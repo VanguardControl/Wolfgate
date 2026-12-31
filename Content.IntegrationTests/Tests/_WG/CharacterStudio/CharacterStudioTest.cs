@@ -2581,6 +2581,13 @@ public sealed class CharacterStudioTest : InteractionTest
         }
     }
 
+    private StudioMovement Choices => Client.ResolveDependency<IUserInterfaceManager>().GetUIController<CharacterStudioUIController>().Movement;
+
+    private string Text(string key, params (string, object)[] arguments)
+    {
+        return Client.ResolveDependency<ILocalizationManager>().GetString(key, arguments);
+    }
+
     private StudioMovementView Movement => Control<StudioMovementView>("_movement");
 
     /// <summary>Has the open body walk and run with feet that go back by as much as the stride says, and opens the view of it moving.</summary>
@@ -2615,7 +2622,7 @@ public sealed class CharacterStudioTest : InteractionTest
         await RunTicks(20);
         Assert.That(Control<Button>("_errorButton").Visible, Is.False, Control<Button>("_errorButton").Text);
         // It goes only as far as the test has it.
-        (StudioMovement.Path, StudioMovement.Speed, StudioMovement.Plays, StudioMovement.Pose, StudioMovement.Rate) = (path, speed, false, -1, 1);
+        (Choices.Path, Choices.Speed, Choices.Plays, Choices.Pose, Choices.Rate) = (path, speed, false, -1, 1);
         await Call("ShowMovement", true);
         await RunTicks(5);
         await Client.WaitPost(() => Movement.Go(0));
@@ -2625,7 +2632,7 @@ public sealed class CharacterStudioTest : InteractionTest
     [TearDown]
     public void ForgetMovement()
     {
-        (StudioMovement.Path, StudioMovement.Speed, StudioMovement.Plays, StudioMovement.Pose, StudioMovement.Rate) = (StudioPath.East, StudioMovement.RunSpeed, true, -1, 1);
+        (Choices.Path, Choices.Speed, Choices.Plays, Choices.Pose, Choices.Rate) = (StudioPath.East, StudioMovement.RunSpeed, true, -1, 1);
     }
 
     /// <summary>Has the body go on for some sixtieths of a second.</summary>
@@ -2664,7 +2671,7 @@ public sealed class CharacterStudioTest : InteractionTest
 
         foreach (var (path, x, y) in new[] { (StudioPath.West, 1, 0), (StudioPath.North, 0, 1), (StudioPath.South, 0, -1) })
         {
-            StudioMovement.Path = path;
+            Choices.Path = path;
             await Client.WaitPost(() => Movement.Restart());
             await Go(20);
             Assert.That(Movement.Floor.X, Is.EqualTo(x * 1.5).Within(0.01), $"{path}");
@@ -2718,16 +2725,16 @@ public sealed class CharacterStudioTest : InteractionTest
         await TryMovement(StudioPath.East, StudioMovement.WalkSpeed);
         await Go(30);
         Assert.That(Movement.Walk, Is.EqualTo(BodyRigData.WalkOf(-1)));
-        Assert.That(Control<Label>("_movementGait").Text, Is.EqualTo(Loc.GetString("wg-character-studio-motion-walk")));
+        Assert.That(Control<Label>("_movementGait").Text, Is.EqualTo(Text("wg-character-studio-motion-walk")));
         await Call("SetMovementSpeed", StudioMovement.RunSpeed);
         await Go(60);
         Assert.That(Movement.Walk, Is.EqualTo(BodyRigData.WalkOf(-1, BodyRigGait.Run)));
-        Assert.That(Control<Label>("_movementGait").Text, Is.EqualTo(Loc.GetString("wg-character-studio-motion-run")));
+        Assert.That(Control<Label>("_movementGait").Text, Is.EqualTo(Text("wg-character-studio-motion-run")));
         await Call("SetMovementSpeed", 3.2f);
         await Go(60);
         Assert.That(Movement.Walk, Is.EqualTo(BodyRigData.WalkOf(-1, BodyRigGait.Run)), "In between it goes on as it did.");
         await Call("SetMovementSpeed", 20f);
-        Assert.That(StudioMovement.Speed, Is.EqualTo(3.2f), "Nothing goes that fast.");
+        Assert.That(Choices.Speed, Is.EqualTo(3.2f), "Nothing goes that fast.");
 
         await Call("EditBody", (Action<BodyRigData>) (body =>
         {
@@ -2747,7 +2754,7 @@ public sealed class CharacterStudioTest : InteractionTest
         await Call("EditBody", (Action<BodyRigData>) (body => body.RemoveAnimations(animation => animation.Trigger == BodyRigTrigger.Pose)));
         await RunTicks(20);
         await Go(30);
-        Assert.That((StudioMovement.Pose, stance.SelectedId), Is.EqualTo((-1, 0)), "Without the pose it stands up.");
+        Assert.That((Choices.Pose, stance.SelectedId), Is.EqualTo((-1, 0)), "Without the pose it stands up.");
         Assert.That(Movement.Walk, Is.EqualTo(BodyRigData.WalkOf(-1, BodyRigGait.Run)));
     }
 
@@ -2758,17 +2765,17 @@ public sealed class CharacterStudioTest : InteractionTest
         await TryMovement(StudioPath.East, StudioMovement.RunSpeed);
         await Go(90);
         Assert.That(Spread(), Is.LessThanOrEqualTo(1), "The feet keep still.");
-        Assert.That(Says(), Is.EqualTo(Loc.GetString("wg-character-studio-movement-still")));
+        Assert.That(Says(), Is.EqualTo(Text("wg-character-studio-movement-still")));
         Assert.That(Movement.Marks.Max(mark => mark.Round) - Movement.Marks.Min(mark => mark.Round), Is.LessThanOrEqualTo(2), "Old ones fade.");
 
         await Stride(40);
         await Go(90);
         Assert.That(Spread(), Is.GreaterThan(4), "They slide.");
-        Assert.That(Says(), Is.EqualTo(Loc.GetString("wg-character-studio-movement-slides", ("pixels", 20), ("stride", 20))));
+        Assert.That(Says(), Is.EqualTo(Text("wg-character-studio-movement-slides", ("pixels", 20), ("stride", 20))));
 
         await Stride(0);
         await Go(10);
-        Assert.That(Says(), Is.EqualTo(Loc.GetString("wg-character-studio-movement-timed", ("stride", 20))));
+        Assert.That(Says(), Is.EqualTo(Text("wg-character-studio-movement-timed", ("stride", 20))));
 
         string Says() => Control<RichTextLabel>("_movementSays").GetMessage();
 
@@ -2796,7 +2803,7 @@ public sealed class CharacterStudioTest : InteractionTest
         Assert.That(CEntMan.EntityExists(first), Is.True);
         await RunTicks(20);
         Assert.That(Movement.Gone, Is.Zero, "It is paused.");
-        StudioMovement.Plays = true;
+        Choices.Plays = true;
         await RunTicks(20);
         Assert.That(Movement.Gone, Is.GreaterThan(0), "It goes by itself.");
 

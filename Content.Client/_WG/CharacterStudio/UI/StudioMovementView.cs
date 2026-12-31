@@ -23,8 +23,8 @@ public enum StudioPath : byte
     Circle,
 }
 
-/// <summary>What is chosen for that view, for as long as the game runs.</summary>
-public static class StudioMovement
+/// <summary>What is chosen for that view. The studio's controller keeps it for as long as the game runs.</summary>
+public sealed class StudioMovement
 {
     public const float SlowestSpeed = 0.5f;
     public const float FastestSpeed = 8;
@@ -38,21 +38,21 @@ public static class StudioMovement
         ("FloorGrass", "grass"), ("FloorConcrete", "concrete"), ("FloorAsteroidSand", "sand"),
     };
 
-    public static StudioPath Path = StudioPath.East;
+    public StudioPath Path = StudioPath.East;
 
     /// <summary>Tiles a second.</summary>
-    public static float Speed = RunSpeed;
+    public float Speed = RunSpeed;
 
     /// <summary>The pose it moves in, or -1 for none.</summary>
-    public static int Pose = -1;
+    public int Pose = -1;
 
-    public static string Floor = Floors[0].Tile;
+    public string Floor = Floors[0].Tile;
 
     /// <summary>How fast time goes.</summary>
-    public static float Rate = 1;
+    public float Rate = 1;
 
-    public static bool Plays = true;
-    public static bool Marks = true;
+    public bool Plays = true;
+    public bool Marks = true;
 }
 
 /// <summary>
@@ -86,6 +86,7 @@ public sealed class StudioMovementView : Control
     private static readonly Color MarkColour = Color.FromHex("#FFC53D");
     private static readonly Color MarkEdge = Color.Black.WithAlpha(0.6f);
 
+    private readonly StudioMovement _choices;
     private readonly IEntityManager _entMan;
     private readonly IResourceCache _cache;
     private readonly ITileDefinitionManager _tiles;
@@ -146,8 +147,9 @@ public sealed class StudioMovementView : Control
     /// <summary>Raised when it goes over to another walk.</summary>
     public event Action? WalkChanged;
 
-    public StudioMovementView(IEntityManager entMan, IResourceCache cache, ITileDefinitionManager tiles)
+    public StudioMovementView(StudioMovement choices, IEntityManager entMan, IResourceCache cache, ITileDefinitionManager tiles)
     {
+        _choices = choices;
         _entMan = entMan;
         _cache = cache;
         _tiles = tiles;
@@ -191,7 +193,7 @@ public sealed class StudioMovementView : Control
         if (_body is not { } body)
             return;
 
-        var pose = body.Animation(BodyRigTrigger.Pose, StudioMovement.Pose);
+        var pose = body.Animation(BodyRigTrigger.Pose, _choices.Pose);
         var stance = pose is { Frames.Count: > 0 } ? BodyRigPose.Apply(body, pose.Frames[^1]) : body;
         var feet = StudioBody.Footing(stance) ?? Box2.CenteredAround(Origin(body) + new Vector2(0, BodyRigRules.FrameSize / 2f), Vector2.One);
         _middle = (feet.Center - Origin(body)) / TileSize;
@@ -240,7 +242,7 @@ public sealed class StudioMovementView : Control
     private (Vector2 Place, Vector2 Towards) At(double gone)
     {
         var feet = _middle * _scale;
-        switch (StudioMovement.Path)
+        switch (_choices.Path)
         {
             case StudioPath.North:
                 return (-feet, new Vector2(0, -1));
@@ -260,7 +262,7 @@ public sealed class StudioMovementView : Control
     /// <summary>How far the floor has gone by once the doll went so many tiles.</summary>
     private (double X, double Y) Passed(double gone)
     {
-        if (StudioMovement.Path == StudioPath.Circle)
+        if (_choices.Path == StudioPath.Circle)
             return (0, 0);
 
         var towards = At(gone).Towards;
@@ -284,7 +286,7 @@ public sealed class StudioMovementView : Control
     {
         base.FrameUpdate(args);
         if (VisibleInTree)
-            Go(StudioMovement.Plays ? Math.Min(args.DeltaSeconds, LongestStep) * StudioMovement.Rate : 0);
+            Go(_choices.Plays ? Math.Min(args.DeltaSeconds, LongestStep) * _choices.Rate : 0);
     }
 
     /// <summary>Has the doll go on for some seconds.</summary>
@@ -303,7 +305,7 @@ public sealed class StudioMovementView : Control
         if (_bodies.WalkOf(doll) is { } walk)
             Follow(walk);
 
-        _bodies.WalkDoll(doll, StudioMovement.Pose, seconds * StudioMovement.Speed, StudioMovement.Speed, seconds);
+        _bodies.WalkDoll(doll, _choices.Pose, seconds * _choices.Speed, _choices.Speed, seconds);
         var facing = FacingOf(At(Gone).Towards);
         if (facing != Facing || !sprite.EnableDirectionOverride)
             _bodies.SetFacing(doll, facing);
@@ -351,7 +353,7 @@ public sealed class StudioMovementView : Control
         var since = Math.Max(0, walk.Round - (double) began / animation.Length);
         var back = animation.Stride > 0
             ? since * animation.Stride * _scale / TileSize
-            : since * animation.Length / 1000 / BodyRigSystem.PaceAt(StudioMovement.Speed) * StudioMovement.Speed;
+            : since * animation.Length / 1000 / BodyRigSystem.PaceAt(_choices.Speed) * _choices.Speed;
         var gone = Gone - back;
         var (place, towards) = At(gone);
         var passed = Passed(gone);
@@ -397,7 +399,7 @@ public sealed class StudioMovementView : Control
         var tile = TileSize * zoom;
         var passed = Floor;
         DrawFloor(handle, middle, tile, passed);
-        if (StudioMovement.Marks)
+        if (_choices.Marks)
             DrawMarks(handle, middle, tile, zoom, passed);
 
         // Nothing else draws a doll, so its layers would otherwise wait to be updated.
@@ -408,7 +410,7 @@ public sealed class StudioMovementView : Control
     /// <summary>The floor in tiles that is cut where it ends, as it goes by without an end.</summary>
     private void DrawFloor(DrawingHandleScreen handle, Vector2 middle, float tile, (double X, double Y) passed)
     {
-        if (!_tiles.TryGetDefinition(StudioMovement.Floor, out var found) || found is not ContentTileDefinition { Sprite: { } sprite } floor)
+        if (!_tiles.TryGetDefinition(_choices.Floor, out var found) || found is not ContentTileDefinition { Sprite: { } sprite } floor)
             return;
 
         var texture = _cache.GetResource<TextureResource>(sprite).Texture;

@@ -25,6 +25,7 @@ public sealed partial class CharacterStudioWindow
     /// <summary>The speeds time can go at, with the names of their strings.</summary>
     private static readonly (float Rate, string Name)[] Rates = { (1, "full"), (0.5f, "half"), (0.25f, "quarter") };
 
+    private StudioMovement _choices = default!;
     private StudioMovementView _movement = default!;
     private Control _movementPanel = default!;
     private Button _movementButton = default!;
@@ -47,8 +48,9 @@ public sealed partial class CharacterStudioWindow
 
     private void InitializeMovement(Vector2 screen)
     {
+        _choices = UserInterfaceManager.GetUIController<CharacterStudioUIController>().Movement;
         _movementBeside = screen.X >= WantedSize.X + MovementRoom.X;
-        _movement = new StudioMovementView(_entMan, _cache, _tileDefs) { ToolTip = Loc.GetString("wg-character-studio-movement-view-tooltip") };
+        _movement = new StudioMovementView(_choices, _entMan, _cache, _tileDefs) { ToolTip = Loc.GetString("wg-character-studio-movement-view-tooltip") };
         _movement.WalkChanged += SayMovement;
         _movementButton = new Button
         {
@@ -91,10 +93,10 @@ public sealed partial class CharacterStudioWindow
         _movementPlay = new CustomMarkingIconButton("play", Loc.GetString("wg-character-studio-movement-play"), IconScale)
         {
             ToggleMode = true,
-            Pressed = StudioMovement.Plays,
+            Pressed = _choices.Plays,
         };
         _movementPlay.AddStyleClass(StyleWolfgate.StyleClassCreatorToggle);
-        _movementPlay.OnToggled += args => StudioMovement.Plays = args.Pressed;
+        _movementPlay.OnToggled += args => _choices.Plays = args.Pressed;
 
         _movementWalk = SpeedButton("wg-character-studio-motion-walk", StudioMovement.WalkSpeed);
         _movementRun = SpeedButton("wg-character-studio-motion-run", StudioMovement.RunSpeed);
@@ -103,7 +105,7 @@ public sealed partial class CharacterStudioWindow
             Name = "MovementSpeed",
             HorizontalExpand = true,
             IsValid = speed => speed is >= StudioMovement.SlowestSpeed and <= StudioMovement.FastestSpeed,
-            Value = StudioMovement.Speed,
+            Value = _choices.Speed,
         };
         _movementSpeed.OnValueChanged += args => SetMovementSpeed(args.Value);
         // The box's own parts are what is pointed at.
@@ -119,24 +121,24 @@ public sealed partial class CharacterStudioWindow
             rate.AddItem(Loc.GetString($"wg-character-studio-movement-rate-{Rates[i].Name}"), i);
         }
 
-        rate.SelectId(Math.Max(0, Array.FindIndex(Rates, known => known.Rate == StudioMovement.Rate)));
+        rate.SelectId(Math.Max(0, Array.FindIndex(Rates, known => known.Rate == _choices.Rate)));
         rate.OnItemSelected += args =>
         {
             rate.SelectId(args.Id);
-            StudioMovement.Rate = Rates[args.Id].Rate;
+            _choices.Rate = Rates[args.Id].Rate;
         };
 
         var path = Options<StudioPath>("wg-character-studio-movement-path", picked =>
         {
-            StudioMovement.Path = picked;
+            _choices.Path = picked;
             _movement.Restart();
         });
-        path.SelectId((byte) StudioMovement.Path);
+        path.SelectId((byte) _choices.Path);
 
         _movementStance = new OptionButton { ToolTip = Loc.GetString("wg-character-studio-movement-stance-tooltip") };
         _movementStance.OnItemSelected += args =>
         {
-            StudioMovement.Pose = args.Id - 1;
+            _choices.Pose = args.Id - 1;
             _movementStance.SelectId(args.Id);
             _movement.Restart();
             SayMovement();
@@ -150,14 +152,14 @@ public sealed partial class CharacterStudioWindow
                 _movementFloor.AddItem(Loc.GetString($"wg-character-studio-movement-floor-{name}"), i);
         }
 
-        _movementFloor.TrySelectId(Array.FindIndex(StudioMovement.Floors, floor => floor.Tile == StudioMovement.Floor));
+        _movementFloor.TrySelectId(Array.FindIndex(StudioMovement.Floors, floor => floor.Tile == _choices.Floor));
         _movementFloor.OnItemSelected += args =>
         {
             _movementFloor.SelectId(args.Id);
-            StudioMovement.Floor = StudioMovement.Floors[args.Id].Tile;
+            _choices.Floor = StudioMovement.Floors[args.Id].Tile;
         };
 
-        var marks = Check("wg-character-studio-movement-marks", "wg-character-studio-movement-marks-tooltip", StudioMovement.Marks, on => StudioMovement.Marks = on);
+        var marks = Check("wg-character-studio-movement-marks", "wg-character-studio-movement-marks-tooltip", _choices.Marks, on => _choices.Marks = on);
         ShowMovementSpeed();
         return Column(
             Row(_movementPlay, _movementWalk, _movementRun, _movementSpeed, rate),
@@ -182,16 +184,16 @@ public sealed partial class CharacterStudioWindow
         if (!_movementSpeed.IsValid!(speed))
             return;
 
-        StudioMovement.Speed = speed;
+        _choices.Speed = speed;
         ShowMovementSpeed();
     }
 
     private void ShowMovementSpeed()
     {
-        _movementWalk.Pressed = StudioMovement.Speed == StudioMovement.WalkSpeed;
-        _movementRun.Pressed = StudioMovement.Speed == StudioMovement.RunSpeed;
-        if (_movementSpeed.Value != StudioMovement.Speed)
-            _movementSpeed.Value = StudioMovement.Speed;
+        _movementWalk.Pressed = _choices.Speed == StudioMovement.WalkSpeed;
+        _movementRun.Pressed = _choices.Speed == StudioMovement.RunSpeed;
+        if (_movementSpeed.Value != _choices.Speed)
+            _movementSpeed.Value = _choices.Speed;
     }
 
     /// <summary>Opens the body moving over a floor, or closes it.</summary>
@@ -273,9 +275,9 @@ public sealed partial class CharacterStudioWindow
                 _movementStance.AddItem(Loc.GetString("wg-character-studio-pose-item", ("number", number), ("name", animation.Name)), number);
         }
 
-        if (!_movementStance.TrySelectId(StudioMovement.Pose + 1))
+        if (!_movementStance.TrySelectId(_choices.Pose + 1))
         {
-            StudioMovement.Pose = -1;
+            _choices.Pose = -1;
             _movementStance.SelectId(0);
         }
 

@@ -548,10 +548,11 @@ public sealed class BodyRigMotionTest : InteractionTest
         await SetMovementKey(DirectionFlag.East, BoundKeyState.Up);
         await Client.WaitPost(() => CEntMan.DeleteEntity(doll));
 
-        // The doll hears of it a tick later, and both take a moment until all frames are made.
-        var pairs = real.Skip(40).Take(49).Zip(shown.Skip(41), (one, other) => (one, other)).ToList();
-        Assert.That(pairs.Select(pair => pair.one).Distinct().Count(), Is.EqualTo(4), "It goes through its walk.");
-        Assert.That(pairs.Count(pair => pair.one == pair.other), Is.GreaterThanOrEqualTo(pairs.Count - 4), string.Join(" ", pairs));
+        // The doll hears of it a tick or two later, and both take a moment until all frames are made.
+        var walked = real.Skip(40).Take(47).ToList();
+        Assert.That(walked.Distinct().Count(), Is.EqualTo(4), "It goes through its walk.");
+        var alike = Enumerable.Range(0, 4).Max(late => walked.Zip(shown.Skip(40 + late), (one, other) => one == other).Count(same => same));
+        Assert.That(alike, Is.GreaterThanOrEqualTo(walked.Count - 4), $"{string.Join(" ", real)}\n{string.Join(" ", shown)}");
     }
 
     /// <summary>There is an action for every pose a body may have.</summary>

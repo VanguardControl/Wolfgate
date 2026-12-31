@@ -771,7 +771,7 @@ public sealed partial class CharacterStudioWindow : CustomMarkingWindow
                 ShowMovement(!_movementOpen);
                 return true;
             case Keyboard.Key.Space when shift && _movementPanel.VisibleInTree:
-                _movementPlay.Pressed = StudioMovement.Plays = !StudioMovement.Plays;
+                _movementPlay.Pressed = _choices.Plays = !_choices.Plays;
                 return true;
             case Keyboard.Key.Space when Art.Frames > 1:
                 SetPlaying(!_playing);
