@@ -235,7 +235,7 @@ public sealed partial class CharacterStudioWindow
         {
             var doll = MakeDoll();
             _dolls[f] = doll;
-            _views[f].Doll = doll;
+            _views[f].Doll = _placeViews[f].Doll = doll;
             _bodies.SetFacing(doll, Directions[f]);
         }
 
@@ -506,7 +506,7 @@ public sealed partial class CharacterStudioWindow
                 _entMan.DeleteEntity(doll);
 
             _dolls[f] = null;
-            _views[f].Doll = null;
+            _views[f].Doll = _placeViews[f].Doll = null;
         }
 
         DeleteOutfitDolls();
@@ -538,7 +538,7 @@ public sealed partial class CharacterStudioWindow
         }
 
         FaceOutfitDolls();
-        foreach (var view in _views.Concat(_outfitViews))
+        foreach (var view in _views.Concat(_outfitViews).Concat(_placeViews))
         {
             view.Canvas = _doc.Body?.Canvas ?? BodyRigRules.FrameSize;
             view.Frame = _doc.Body is { } body ? new Vector2i(body.FrameX, body.FrameY) : Vector2i.Zero;

@@ -59,6 +59,8 @@ public sealed partial class CharacterStudioWindow : CustomMarkingWindow
         "wg-custom-marking-facing-west",
     };
 
+    private static string[] FacingTitles => FacingNames.Select(name => Loc.GetString(name)).ToArray();
+
     private static readonly Direction[] Directions = { Direction.South, Direction.North, Direction.East, Direction.West };
 
     [Dependency] private IComponentFactory _factory = default!;
@@ -251,6 +253,7 @@ public sealed partial class CharacterStudioWindow : CustomMarkingWindow
         _input.FirstChanceOnKeyEvent -= OnKey;
         ShutdownPreview();
         _stack.Dispose();
+        _depthTexture?.Dispose();
         _ghost?.Dispose();
         _sampler.Orphan();
     }

@@ -1,9 +1,11 @@
 using System.Linq;
+using System.Numerics;
 using Content.Client._WG.CustomMarkings.UI;
 using Content.Client._WG.UserInterface.Controls;
 using Content.Shared._WG.BodyRig;
 using Content.Shared._WG.CustomMarkings;
 using Content.Shared._WG.GearMounts;
+using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 
@@ -13,7 +15,15 @@ namespace Content.Client._WG.CharacterStudio.UI;
 // under Abilities what a part can do and the organs in it.
 public sealed partial class CharacterStudioWindow
 {
-    private readonly OptionButton[] _depth = new OptionButton[BodyRigRules.Facings];
+    [Dependency] private IClyde _clyde = default!;
+
+    private readonly TextureRect[] _depthPictures = new TextureRect[BodyRigRules.Facings];
+    private StudioFourViews _depth = default!;
+
+    /// <summary>The pictures of what the part goes in front of, and what they were made from.</summary>
+    private OwnedTexture? _depthTexture;
+
+    private (BodyRigData? Body, int Part, Color Skin, Color Eyes) _depthOf;
     private readonly SpinBox[] _order = new SpinBox[BodyRigRules.Facings];
 
     private Control _shapePanel = default!;
@@ -159,17 +169,49 @@ public sealed partial class CharacterStudioWindow
     /// <summary>What the part goes in front of and behind, in each view.</summary>
     private Control BuildDepth(StudioFold fold)
     {
-        var cells = new GridContainer { Columns = 2, HSeparationOverride = 4 };
+        _depth = new StudioFourViews(RightWidth - 44, FacingTitles, f => _depthPictures[f] = new TextureRect
+        {
+            SetSize = new Vector2(StudioFourViews.Side, StudioFourViews.Side),
+            Stretch = TextureRect.StretchMode.KeepAspectCentered,
+            CanShrink = true,
+        }, false);
+        _depth.Next += facing => EditPart(part => part.Depth[facing] = NextDepth(part.Depth[facing]));
+        fold.Count(_orderPanel, () => PickedPart is { } part && Array.Exists(part.Order, order => order != part.Order[0]));
+        return _depthPanel = ToolBlock("depth", _depth);
+    }
+
+    private static BodyRigDepth NextDepth(BodyRigDepth depth)
+    {
+        return (BodyRigDepth) (((int) depth + 1) % StudioStack.Depths);
+    }
+
+    private static string DepthName(BodyRigDepth depth)
+    {
+        return Loc.GetString($"wg-character-studio-depth-{depth.ToString().ToLowerInvariant()}");
+    }
+
+    /// <summary>Shows what the part picked goes in front of in each view, in words and with the rest of the body dark behind and over it.</summary>
+    private void FillDepth(BodyRigData body, BodyRigPart part)
+    {
         for (var f = 0; f < BodyRigRules.Facings; f++)
         {
-            var facing = f;
-            _depth[f] = Options<BodyRigDepth>("wg-character-studio-depth", depth => EditPart(part => part.Depth[facing] = depth));
-            _depth[f].ToolTip = Loc.GetString("wg-character-studio-depth-tooltip");
-            cells.AddChild(ViewCell(f, _depth[f]));
+            _depth.Set(f, DepthName(part.Depth[f]), DepthName(NextDepth(part.Depth[f])), Loc.GetString("wg-character-studio-depth-tooltip"));
         }
 
-        fold.Count(_orderPanel, () => PickedPart is { } part && Array.Exists(part.Order, order => order != part.Order[0]));
-        return _depthPanel = ToolBlock("depth", cells);
+        (BodyRigData? Body, int Part, Color Skin, Color Eyes) now = (body, _pick.Id, Skin, Eyes);
+        if (_room != StudioRoom.Build || Tab != StudioTab.Shape || now == _depthOf)
+            return;
+
+        _depthOf = now;
+        var before = _depthTexture;
+        _depthTexture = StudioThumbnail.MakeDepths(_clyde, body, _pick.Id, Skin, Eyes);
+        var side = _depthTexture.Height;
+        for (var f = 0; f < BodyRigRules.Facings; f++)
+        {
+            _depthPictures[f].Texture = new AtlasTexture(_depthTexture, UIBox2.FromDimensions(f * (side + 1), 0, side, side));
+        }
+
+        before?.Dispose();
     }
 
     private Control BuildOrder()
