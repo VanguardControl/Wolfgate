@@ -112,7 +112,7 @@ wg-character-studio-part-mirrored = { $name } (mirror)
 wg-character-studio-part-tooltip = { $name } ({ $kind }). Drag onto a part to attach it. Drag to the lower edge of a row to draw it over that part, or to the upper edge to draw it under.
 wg-character-studio-chip-holds = holds
 wg-character-studio-chip-moves = moves
-wg-character-studio-chip-mount = mount
+wg-character-studio-chip-mount = gear
 wg-character-studio-chip-behind = behind
 wg-character-studio-chip-front = front
 
@@ -291,9 +291,9 @@ wg-character-studio-reason-always-moves = A leg always supports the body.
 wg-character-studio-reason-kind = Not available for a decoration, the torso or the head.
 wg-character-studio-reason-max-holds = A maximum of { $max } parts can hold items. Pockets count too.
 wg-character-studio-reason-max-mounts = { $max ->
-    [0] Gear mounts are off on this server.
-    [one] Only 1 part can have a gear mount.
-   *[other] A maximum of { $max } parts can have a gear mount.
+    [0] Gear slots are off on this server.
+    [one] Only 1 part can have a gear slot.
+   *[other] A maximum of { $max } parts can have a gear slot.
 }
 wg-character-studio-reason-must-show = Held items, bags and items in suit storage must be visible in at least one view.
 wg-character-studio-reason-max-moves = Up to { $max } parts can support the body.
@@ -510,9 +510,9 @@ wg-character-studio-summary = { $parts } of { $max } parts{ $redrawn ->
     [one] 1 support part
    *[other] { $movers } support parts
 }, { $mounts ->
-    [0] no mounts
-    [one] 1 mount
-   *[other] { $mounts } mounts
+    [0] no gear slots
+    [one] 1 gear slot
+   *[other] { $mounts } gear slots
 }, { $head ->
     [0] no head
    *[other] a head
@@ -527,7 +527,7 @@ wg-character-studio-task-heads = { $part }: only one part can be the head
 wg-character-studio-task-segments = { $part }: a maximum of { $number } parts can be body segments
 wg-character-studio-task-holders = { $part }: a maximum of { $number } parts can hold items, pockets included
 wg-character-studio-task-movers = { $part }: a maximum of { $number } parts can support the body
-wg-character-studio-task-mounts = { $part }: a maximum of { $number } parts can have a gear mount
+wg-character-studio-task-mounts = { $part }: a maximum of { $number } parts can have a gear slot
 wg-character-studio-task-core = { $part }: attach the torso and the head only to each other, to a decoration, or to a body segment without abilities
 wg-character-studio-task-crowded = { $part }: each side can have a maximum of { $number } limbs of one type. A maximum of { $number } parts can be tails or body segments. Make this part a decoration
 wg-character-studio-task-small-core = { $facing }: the body without its limbs must have a minimum of { $number } pixels in the frame. Draw more on the torso or the head
