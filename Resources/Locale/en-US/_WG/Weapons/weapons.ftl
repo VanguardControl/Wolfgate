@@ -1,5 +1,10 @@
 wg-gun-shield-spread-examine = Its spread is [color=yellow]{$percentage}%[/color] wider while you have a shield raised.
 
+ent-WGLeadBall = lead ball
+    .desc = A ball of lead for a musket or a flintlock pistol.
+ent-WGAmmoBoxLeadBall = ammunition box (lead ball)
+    .desc = Holds lead balls for a musket or a flintlock pistol.
+
 wg-research-viper-group-weaponry = Viper Group Weaponry
 wg-research-viper-group-advanced-weaponry = Advanced Viper Group Weaponry
 

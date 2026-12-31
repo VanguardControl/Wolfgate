@@ -1151,7 +1151,7 @@
     contents:
     - id: ClothingHeadHatPwig
     - id: Musket
-    - id: Cartridge145x114mm
+    - id: WGLeadBall # WOLFGATE(Weapons): the musket's own round
       amount: 2
     - id: PaperMailNTMusket
 
