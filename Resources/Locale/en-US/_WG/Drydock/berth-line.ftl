@@ -2,14 +2,14 @@
 wg-drydock-line-offer = Nae berth free. Order yer work an' ah'll put ye in line.
 wg-drydock-line-joined = Ye're number { $place } in line. Ah'll book ye in as soon as a berth's free.
 wg-drydock-line-place = Ye're number { $place } in line fer a berth.
-wg-drydock-line-lapsed = Ye've lost yer place in line fer a berth. Hail me again if ye still want one.
+wg-drydock-line-lapsed = Ye've lost yer place in line fer a berth. Gimmie a ring again if ye still want one.
 wg-drydock-line-left = Right, ye're oot o' the line.
 wg-drydock-line-one-place = Ye've a place in line already, fer { $ship }. One's all ye get.
 wg-drydock-line-barred = Ye let yer last berth go to waste. Come back in { $minutes } { $minutes ->
     [one] minute
    *[other] minutes
 }.
-wg-drydock-line-too-far = Come within { $range } metres o' the yard an' ask me again.
+wg-drydock-line-too-far = Ye ter damn far away! Come within { $range } metres o' the yard an' ask me again.
 wg-drydock-booking-blocked = There's another ship in yer berth. Yer booking stands, an' ah'm havin' it cleared.
 wg-drydock-line-booked = Number { $place } in line for a berth.
 wg-drydock-line-leave = Leave The Line
