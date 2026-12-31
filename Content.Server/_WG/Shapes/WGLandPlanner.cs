@@ -72,7 +72,7 @@ public static class WGLandPlanner
 
     private const int GateHalf = 3;
 
-    /// <summary>Numbers tried before the land is taken as it comes.</summary>
+    /// <summary>How often the land is laid anew when it is too little. The last time it grows until it is enough.</summary>
     private const int Tries = 12;
 
     /// <param name="rules">The shape. A tile is land if every rule says so.</param>
@@ -83,20 +83,23 @@ public static class WGLandPlanner
     public static WGLandPlan Plan(IReadOnlyList<WGLandRule> rules, bool shore, int seed, int half, int core, IReadOnlyList<Vector2i> gates)
     {
         var random = new Random(seed);
-        WGLandPlan plan;
-        var tries = 0;
-        do
+        for (var tries = 1; tries < Tries; tries++)
         {
-            plan = Lay(rules, shore, random, half, core, gates);
+            var plan = Lay(rules, shore, random, half, core, gates, false);
+            if (plan.Share >= LeastLand)
+                return plan;
         }
-        while (++tries < Tries && plan.Share < LeastLand);
 
-        return plan;
+        return Lay(rules, shore, random, half, core, gates, true);
     }
 
-    private static WGLandPlan Lay(IReadOnlyList<WGLandRule> rules, bool shore, Random random, int half, int core, IReadOnlyList<Vector2i> gates)
+    /// <param name="grow">Whether land that is too little spreads from where it is, or nearly is, until it is enough.</param>
+    private static WGLandPlan Lay(IReadOnlyList<WGLandRule> rules, bool shore, Random random, int half, int core, IReadOnlyList<Vector2i> gates, bool grow)
     {
         var plan = new WGLandPlan(half);
+        var side = half * 2;
+        var depths = new float[side * side];
+        var thickets = new float[side * side];
         var flipX = random.Next(2) == 0 ? -1 : 1;
         var flipY = random.Next(2) == 0 ? -1 : 1;
         var turned = random.Next(2) == 0;
@@ -120,11 +123,21 @@ public static class WGLandPlanner
             }
 
             // Rough edges, and some land around the core whatever the shape.
-            inside = MathF.Max(inside + wide * 0.11f + small * 0.05f, (float) core / half + Apron - MathF.Max(MathF.Abs(u), MathF.Abs(v)));
+            var at = (y + half) * side + x + half;
+            depths[at] = MathF.Max(inside + wide * 0.11f + small * 0.05f, (float) core / half + Apron - MathF.Max(MathF.Abs(u), MathF.Abs(v)));
+            thickets[at] = groves.At(u, v) + small * 0.5f;
+        }
+
+        var edge = grow ? MathF.Min(0, EdgeForLeast(depths)) : 0;
+        for (var y = -half; y < half; y++)
+        for (var x = -half; x < half; x++)
+        {
+            var at = (y + half) * side + x + half;
+            var inside = depths[at] - edge;
             plan[x, y] = x >= -core && y >= -core && x < core && y < core ? WGLandTile.Core
                 : inside <= 0 ? WGLandTile.Outside
                 : shore && inside < 0.07f ? WGLandTile.Shore
-                : groves.At(u, v) + small * 0.5f > 0.22f ? WGLandTile.Grove
+                : thickets[at] > 0.22f ? WGLandTile.Grove
                 : WGLandTile.Land;
         }
 
@@ -135,6 +148,14 @@ public static class WGLandPlanner
         }
 
         return plan;
+    }
+
+    /// <summary>How deep the edge of the land has to lie for the least share of the tiles to be above it.</summary>
+    private static float EdgeForLeast(float[] depths)
+    {
+        var sorted = (float[]) depths.Clone();
+        Array.Sort(sorted);
+        return MathF.BitDecrement(sorted[^(int) MathF.Ceiling(sorted.Length * LeastLand)]);
     }
 
     /// <summary>Joins a gate to the middle by a bent way, laid only where there is no land yet.</summary>

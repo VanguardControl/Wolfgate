@@ -36,7 +36,7 @@ public sealed class LandPlannerTest
         Parallel.ForEach(shapes.SelectMany(shape => Enumerable.Range(1, Numbers).Select(seed => (shape, seed))),
             new ParallelOptions { MaxDegreeOfParallelism = 4 }, run =>
             {
-                if (Fault(run.shape, run.seed) is not { } fault)
+                if (Fault(run.shape.Land, run.shape.Outside != WGLandOutside.Wood, run.seed, Gates(run.seed)) is not { } fault)
                     return;
 
                 lock (faults)
@@ -45,6 +45,27 @@ public sealed class LandPlannerTest
                 }
             });
         Assert.That(faults, Is.Empty);
+    }
+
+    /// <summary>A shape that has hardly any land of its own grows until it has enough, whatever number it gets.</summary>
+    [Test]
+    public void AShapeWithTooLittleLandGrows()
+    {
+        var shapes = new List<WGLandRule[]>
+        {
+            new WGLandRule[] { new WGLandPatches { More = -1 } },
+            new WGLandRule[] { new WGLandPatches { Broad = 0, Fine = 0, More = -1000 } },
+            new WGLandRule[] { new WGLandRing(), new WGLandPatches { More = -3 } },
+        };
+        Assert.Multiple(() =>
+        {
+            for (var i = 0; i < shapes.Count; i++)
+            for (var seed = 1; seed <= 20; seed++)
+            {
+                Assert.That(Fault(shapes[i], true, seed, new List<Vector2i>()), Is.Null, $"Shape {i}, number {seed}, no gates");
+                Assert.That(Fault(shapes[i], true, seed, Gates(seed)), Is.Null, $"Shape {i}, number {seed}");
+            }
+        });
     }
 
     [Test]
@@ -62,10 +83,9 @@ public sealed class LandPlannerTest
         });
     }
 
-    private static string? Fault(WGLandShapePrototype shape, int seed)
+    private static string? Fault(IReadOnlyList<WGLandRule> rules, bool shore, int seed, List<Vector2i> gates)
     {
-        var gates = Gates(seed);
-        var plan = WGLandPlanner.Plan(shape.Land, shape.Outside != WGLandOutside.Wood, seed, Half, Core, gates);
+        var plan = WGLandPlanner.Plan(rules, shore, seed, Half, Core, gates);
         for (var x = -Core; x < Core; x++)
         for (var y = -Core; y < Core; y++)
         {

@@ -8,7 +8,7 @@ Whatever the shape and the number:
 
 - the core in the middle is land,
 - every gate it is told about can be reached from the core on foot. Where the land leaves a gap, a pass is laid,
-- at least a quarter of the square is land.
+- at least a quarter of the square is land. If twelve tries give less, the outline of the last one grows until it is.
 
 `WGLandPlanner.Plan` is the only call. It needs no server and no map, and tiles are counted from the middle, so a
 square of another size needs no change.
