@@ -83,6 +83,12 @@ public sealed partial class WGMadeSprites
         return rsi;
     }
 
+    /// <summary>Lets go of the click map of a sprite that is no longer drawn. It would be kept otherwise, and the sprite with it.</summary>
+    public void Forget(RSI rsi)
+    {
+        (_clicks as ClickMapManager)?.Forget(rsi);
+    }
+
     /// <summary>Where the frames of a state are in a sheet that has only them, facing by facing, as an RSI's file has.</summary>
     public static Vector2i[][] InRows(Vector2i sheet, Vector2i size, int frames)
     {
@@ -146,7 +152,7 @@ public sealed partial class WGMadeSprites
         {
             var blank = Blank(SetOf(name, frames)).RSI;
             // They are given other pictures, with click maps of their own.
-            (_clicks as ClickMapManager)?.Forget(blank);
+            Forget(blank);
             foreach (var one in blank)
             {
                 var known = _spare.GetOrNew((one.StateId.Name!, one.DelayCount));

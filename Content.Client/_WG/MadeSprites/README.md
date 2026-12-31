@@ -6,7 +6,9 @@ Since engine 299.2.5 the client may not add files of its own to the game's resou
 states of a sprite. So blank sprites ship with the game, and `WGMadeSprites` gives their states other pictures.
 
 - `Make(path, size, sheet, states)` makes a sprite. The path is a name only. It isn't in the resource cache, so the
-  sprite goes once nothing draws it. Its click map stays until `ClickMapManager.Forget`.
+  sprite goes once nothing draws it and `Forget` has let go of its click map.
+- A made state keeps the `Size`, `RSI` and `AnimationLength` of the blank it came from. Go by the sprite's own `Size` and the
+  state's `TotalDelay`.
 - `InRows` says where the frames are in a sheet laid out like an RSI's own.
 - `Blank` loads a blank sprite as it is, for the few things that are drawn by a path in the resource cache.
 
@@ -25,6 +27,10 @@ Sounds need none of this: `IAudioManager` decodes them from memory and `IResourc
 ### Client
 
 - [`Content.Client/_WG/MadeSprites/WGMadeSprites.cs`](WGMadeSprites.cs)
+
+### Integration tests
+
+- [`Content.IntegrationTests/Tests/_WG/MadeSprites/MadeSpritesTest.cs`](../../../Content.IntegrationTests/Tests/_WG/MadeSprites/MadeSpritesTest.cs)
 
 ### Textures
 
@@ -119,6 +125,7 @@ Sounds need none of this: `IAudioManager` decodes them from memory and `IResourc
 
 ## Non-modular edits
 
+- [`Content.Client/Clickable/ClickableSystem.cs`](../../Clickable/ClickableSystem.cs): a made state keeps the size of the blank it came from
 - [`Content.Client/IoC/ClientContentIoC.cs`](../../IoC/ClientContentIoC.cs): makes sprites from pictures in memory
 
 <!-- WOLFGATE-GENERATED END -->

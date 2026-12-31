@@ -35,8 +35,8 @@ public sealed partial class WGUploadCacheManager
     /// <summary>The files that are here, by path relative to <see cref="WGUploadCache.Root"/>, with their hashes.</summary>
     private readonly Dictionary<ResPath, (string Hash, byte[] Data)> _files = new();
 
-    /// <summary>The hashes of the sounds that were decoded, and the pictures that were, by path. Main thread only.</summary>
-    private readonly Dictionary<ResPath, string> _sounds = new();
+    /// <summary>The sounds that were decoded, with whether they could be, and the pictures that were. Main thread only.</summary>
+    private readonly Dictionary<ResPath, (string Hash, bool Works)> _sounds = new();
     private readonly Dictionary<ResPath, (string Hash, Texture? Picture)> _pictures = new();
 
     /// <summary>Hashes asked for, to the paths waiting on them.</summary>
@@ -79,11 +79,11 @@ public sealed partial class WGUploadCacheManager
         if (Find(path) is not { } file)
             return _resources.ContentFileExists(path);
 
-        if (_sounds.TryGetValue(path, out var known) && known == file.Hash)
-            return true;
+        if (_sounds.TryGetValue(path, out var known) && known.Hash == file.Hash)
+            return known.Works;
 
-        // Noted first: one that doesn't load isn't tried again until it is replaced.
-        _sounds[path] = file.Hash;
+        // One that doesn't load isn't tried again until it is replaced.
+        _sounds[path] = (file.Hash, false);
         try
         {
             using var stream = new MemoryStream(file.Data, false);
@@ -98,6 +98,7 @@ public sealed partial class WGUploadCacheManager
             return false;
         }
 
+        _sounds[path] = (file.Hash, true);
         return true;
     }
 
