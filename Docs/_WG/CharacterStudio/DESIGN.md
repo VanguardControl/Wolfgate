@@ -76,7 +76,7 @@ Steps 0 to 4 are built. Where the code differs from the plan below, and why:
   part's art, **Place...** goes to it in Anchors mode, and dressed dolls wear the mount's sample gear.
 - **Helmet up** has the dolls wear what their clothing folds away (`ToggleableClothing`, `ModSuit`). Only the server makes those
   pieces, so the studio spawns them from the prototypes the suit names.
-- **Depth and order per facing** are behind the part's Advanced button.
+- **Depth per facing** is four small pictures, and the order within a depth is under More.
 - **Mode keys are Shift+1 to Shift+5.** 1 to 3 already pick the marking's layer, and there is no M1.
 - **Dressed** shows a preview doll on the canvas with what was drawn since it was baked on top, so clothing over the
   picked layer is only seen once the doll catches up, 0.12 seconds after the stroke.
@@ -316,7 +316,7 @@ A 64 marking is offset like the composites, so the frame's centre is the entity'
   - The picked layer is drawn editable and the rest as they are. An Isolate toggle dims the rest.
   - The canvas grows out of `CustomMarkingCanvas`: it already draws the real body under the art. Generalise it to a
     canvas size and to editing a part's art inside a body.
-  - Ctrl+click picks the top part or marking under the cursor.
+  - A click picks the top part or marking under the cursor, and another click there the next one down. While drawing it takes Ctrl.
   - The canvas has four modes:
     - **Draw**: the existing tools, on the picked layer.
     - **Arrange**: drag the picked part's art to move it; the arrow keys nudge it.

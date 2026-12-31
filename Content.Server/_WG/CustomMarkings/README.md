@@ -196,6 +196,7 @@ nothing uses is kept, 0 to keep it forever).
 - [`Content.Client/_WG/CustomMarkings/UI/CustomMarkingSampling.cs`](../../../Content.Client/_WG/CustomMarkings/UI/CustomMarkingSampling.cs)
 - [`Content.Client/_WG/CustomMarkings/UI/CustomMarkingShaderBrush.cs`](../../../Content.Client/_WG/CustomMarkings/UI/CustomMarkingShaderBrush.cs)
 - [`Content.Client/_WG/CustomMarkings/UI/CustomMarkingWindow.cs`](../../../Content.Client/_WG/CustomMarkings/UI/CustomMarkingWindow.cs)
+- [`Content.Client/_WG/CustomMarkings/UI/WGFrameStrip.cs`](../../../Content.Client/_WG/CustomMarkings/UI/WGFrameStrip.cs)
 
 ### Integration tests
 

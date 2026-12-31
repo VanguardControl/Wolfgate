@@ -11,14 +11,21 @@ The window has a rail with five rooms, one for each kind of work. The layer list
 pick the view stay in place; only the panel on the right changes, and it holds just the tools of the room that is open.
 Shift+1 to Shift+5 open the rooms and Shift+6 the abilities.
 
+A click on the canvas picks what is on top under the cursor: a part or a marking, or an item in **Dress**, under **Items**.
+Clicking the same spot again goes on to what is under that. The thing a click would pick is outlined and named over the canvas,
+and what is hidden can't be picked. A drag moves what it starts on: the thing picked if that is anywhere under the cursor, and
+otherwise the top one, which it picks. Dragging where there is nothing moves the thing picked. In **Paint** a click draws and
+Ctrl+click picks. Beside what is picked is a bar to paint, copy, mirror, merge or remove it, which is gone while something is
+dragged; all of it is beside **Add** too.
+
 - **Paint**: the pencil, eraser, fill and color picker, a brush 1 to 8 pixels across (- and =), square up to 3 and round
   above, **Both Halves** (M) and **Both Sides** (S), the colors, and for a marking **Where It Sits** and whether the
   drawing, its glow or the body under it is painted. While Both Halves is on, two arrows move the **Middle Line** half a
   pixel at a time in the view shown. **Fade the Layer** fades all of the picked layer at once as one step, for a part in the
   frames that draw it again too. The other shortcuts are the marking editor's.
 - **Build**, under **Shape**: what a part is, what it is attached to, its color (the drawing's, the skin's, the eyes' or its
-  own, so that art drawn in gray can be shared and colored) and what it goes in front of in each view. Dragging on the
-  canvas moves the art, in every view and with what hangs from it unless turned off. With the whole body picked, its name,
+  own, so that art drawn in gray can be shared and colored) and **In Front or Behind**, four small pictures of which a click takes
+  one to the next setting. Dragging on the canvas moves the art, in every view and with what hangs from it unless turned off. With the whole body picked, its name,
   its canvas and the **Standing Spot**, where a human's square sits on a 64 canvas. Under **Abilities**: whether a part holds
   items, carries the body or is a wing, its gear slot, and the organs, only those that fit the part picked.
   **Is the Visor**, on a decoration of a character whose species has one, makes the part's art the outline of the visor's
@@ -29,7 +36,8 @@ Shift+1 to Shift+5 open the rooms and Shift+6 the abilities.
   of; taking something off makes it a **Custom** one, and picking an outfit puts all of it on. **Underwear** hides the
   character's underwear on the dolls and the canvas, in every room; the same box is under **Show**. See the Underwear module.
 - **Animate**: the walk, the run and the talk, the poses the body strikes on request and the loops of parts, with their
-  frames; or the frames of a marking. A frame that is picked stays picked in Paint and under Items, which then change that
+  frames; or the frames of a marking. The frames are along the bottom, as small pictures beside the four dolls, with the buttons
+  to play, add, remove, reorder and time them. Dragging a frame moves it. A frame that is picked stays picked in Paint and under Items, which then change that
   frame only and say so in a line at the top of the panel, with the frames before and after it.
 - **Check**: **Must Fix** lists what keeps the character from being saved or worn, and **Worth a Look** what may have been
   forgotten. A line goes to its part, room and view. **On Purpose** beside a guess takes it out of the count until it is taken
@@ -46,7 +54,6 @@ of tools: it names the rows of the panels too, so a new tool gets an entry there
   markings under that. Dragging a part onto another attaches it there; at the lower edge of a row it
   goes after that part and draws over it, at the upper edge before and under it. With **Joints** on under **Show**, the canvas
   draws the same attachments as lines. **Add** has a menu of what can be added; beside it are copy, mirror copy, merge and remove.
-  Ctrl+click on the canvas picks the part or marking under the cursor.
 - **Merge Down** draws a decoration into the part it is attached to, or a marking into the one
   before it with the same placement, and takes it off the list as one step.
 - **Anatomy** is listed among the items only for the organs the character has and only while the player is shown
@@ -62,7 +69,7 @@ of tools: it names the rows of the panels too, so a new tool gets an entry there
   choose under **Plays** when it does. **Rest Between** has it rest a random time, from the shortest to the longest set, and
   **Starts With** has it start with another loop. Played by itself it doesn't wait; the dolls at rest play all loops as in the
   game. Press **Make Frames** for the walk or the talk or **New Pose** for a pose, which gets a name, what comes after its
-  last frame, and whether it is kept while moving. Then pick a frame by its number: dragging moves a part there, Paint draws it
+  last frame, and whether it is kept while moving. Then pick a frame in the strip along the bottom: dragging moves a part there, Paint draws it
   again for that frame only, and **Standing** goes back. Frames have times, can be copied, reordered and played on the dolls
   (Space; `[` and `]` go from one to the next). A pose that is kept while moving has **Make Walk**: its first frame is a copy of
   the pose's last, and **Edit Walk** and **Back to Pose** go between the two. The pose can't stop being kept until its walk is
@@ -76,7 +83,8 @@ of tools: it names the rows of the panels too, so a new tool gets an entry there
   step while the feet keep still, a streak where they slide. The view says which walk plays and what stride would keep the feet
   still. On a wide screen it is a column of its own, and otherwise takes the panel's place. The stride of the walk shown can be
   set there, unless the panel beside it has that walk's.
-- **Items** can do more than be moved, turned and flipped. **Only For** gives one kind of item (satchels, tanks, cloaks and so
+- **Items** shows a sample of everything a body wears: the picked one in full and the others faint, unless **Fade Other
+  Items** is off under **Show**. They can do more than be moved, turned and flipped. **Only For** gives one kind of item (satchels, tanks, cloaks and so
   on) a place of its own in the slot. **Behind** puts items over or under a part in the view shown, such as a bag under a tail.
   **Side You See** picks the side of the art and **Keep Items in a Box** places each item by its visible pixels: against the
   edge picked under **Held By**, and in its own size, as large as fits or stretched to fill. A frame can have its own of each.
@@ -85,7 +93,7 @@ of tools: it names the rows of the panels too, so a new tool gets an entry there
   where they are and only opens them there. The place is found, or set with **Find the Tail** unticked.
 - Under Clothes, **Side of the Cloth** and **Turn the Cloth** have a limb wear another side of garments in the view shown: of
   all of them, or of the one picked under **One Garment at a Time**.
-- The **dolls** under the canvas are the character as the game draws it. They wear the outfit in Dress and Check, and in the
+- The **dolls** under the canvas, or in the strip in Animate, are the character as the game draws it. They wear the outfit in Dress and Check, and in the
   other rooms once **Clothes** is on under **Show**. What is wrong with the body is said in the bar at the top, and clicking that
   goes to the part at fault.
 - **Tasks** lists all of that and what was likely forgotten: parts drawn in some
@@ -113,12 +121,14 @@ what they share and `.Tools` for the rows of tools and Find a Tool),
 `StudioDocument` (what is open, and its undo steps), `StudioDraft` (the same as bytes), `StudioBody` (edits of a body;
 `.Motion` keeps its frames right),
 `StudioChecklist` (what is left to do on one), `StudioLibraryWindow`, `StudioStack` (a custom body
-under the pen, drawn part by part), `StudioLayerTree`, `StudioMovementView` (the body moving over a floor: it says how far the
+under the pen, drawn part by part), `StudioCanvasHost` (the view of the canvas, and the place of the bar in it), `StudioFourViews`
+(a setting for each view as pictures), `StudioFrameStrip` (a body's frames as pictures), `StudioLayerTree`, `StudioMovementView` (the body moving over a floor: it says how far the
 body goes, and `BodyRigSystem.WalkDoll` which frame that shows, by the code that everybody's walk goes by). The canvas, the frame strip and the colour sampler are
 `CustomMarkings`' own.
 
 What the cursor does on the canvas (`StudioMode`) follows from the room, its tab, the layer picked and the frame picked; nothing
 sets it by itself. `SetMode` opens the room that has a use of the canvas.
+What lies under the cursor (`.Picking`) is looked up when it gets to another pixel, and outlines are kept until the canvas changes.
 
 How it keeps the picture right: the document never changes in place, so an undo step is a reference, and the dolls
 tell what changed by reference too. They catch up 0.12 seconds after an edit, wearing the unsaved body and markings
@@ -144,6 +154,7 @@ or marking at a time with the pauses the server asks for, and what was drawn on 
 - [`Content.Client/_WG/CharacterStudio/StudioThumbnail.cs`](StudioThumbnail.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioUIController.cs`](UI/CharacterStudioUIController.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Animate.cs`](UI/CharacterStudioWindow.Animate.cs)
+- [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Bar.cs`](UI/CharacterStudioWindow.Bar.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Build.cs`](UI/CharacterStudioWindow.Build.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Canvas.cs`](UI/CharacterStudioWindow.Canvas.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Centre.cs`](UI/CharacterStudioWindow.Centre.cs)
@@ -162,14 +173,19 @@ or marking at a time with the pauses the server asks for, and what was drawn on 
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Movement.cs`](UI/CharacterStudioWindow.Movement.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Organs.cs`](UI/CharacterStudioWindow.Organs.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Paint.cs`](UI/CharacterStudioWindow.Paint.cs)
+- [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Picking.cs`](UI/CharacterStudioWindow.Picking.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Preview.cs`](UI/CharacterStudioWindow.Preview.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Rooms.cs`](UI/CharacterStudioWindow.Rooms.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Sharing.cs`](UI/CharacterStudioWindow.Sharing.cs)
+- [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Strip.cs`](UI/CharacterStudioWindow.Strip.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Tools.cs`](UI/CharacterStudioWindow.Tools.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/StudioCanvasHost.cs`](UI/StudioCanvasHost.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/StudioClothSides.cs`](UI/StudioClothSides.cs)
+- [`Content.Client/_WG/CharacterStudio/UI/StudioColumns.cs`](UI/StudioColumns.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/StudioDollView.cs`](UI/StudioDollView.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/StudioFold.cs`](UI/StudioFold.cs)
+- [`Content.Client/_WG/CharacterStudio/UI/StudioFourViews.cs`](UI/StudioFourViews.cs)
+- [`Content.Client/_WG/CharacterStudio/UI/StudioFrameStrip.cs`](UI/StudioFrameStrip.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/StudioHighlight.cs`](UI/StudioHighlight.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/StudioLayerTree.cs`](UI/StudioLayerTree.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/StudioLibraryWindow.cs`](UI/StudioLibraryWindow.cs)
@@ -183,11 +199,13 @@ or marking at a time with the pauses the server asks for, and what was drawn on 
 - [`Content.Client/_WG/CharacterStudio/UI/StudioSamples.cs`](UI/StudioSamples.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/StudioTaskRow.cs`](UI/StudioTaskRow.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/StudioText.cs`](UI/StudioText.cs)
+- [`Content.Client/_WG/CharacterStudio/UI/StudioTips.cs`](UI/StudioTips.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/StudioTools.cs`](UI/StudioTools.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/StudioWearsFigure.cs`](UI/StudioWearsFigure.cs)
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/CharacterStudio/CharacterStudioTest.Canvas.cs`](../../../Content.IntegrationTests/Tests/_WG/CharacterStudio/CharacterStudioTest.Canvas.cs)
 - [`Content.IntegrationTests/Tests/_WG/CharacterStudio/CharacterStudioTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CharacterStudio/CharacterStudioTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/CharacterStudio/StudioTailChecklistTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CharacterStudio/StudioTailChecklistTest.cs)
 
