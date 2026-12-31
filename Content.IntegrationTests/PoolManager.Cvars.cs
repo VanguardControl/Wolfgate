@@ -70,6 +70,7 @@ public static partial class PoolManager
         ("wg.faction_lock.record", "false"), // WOLFGATE(FactionLock): a faction spawn would lock the pooled character for later tests
         ("wg.sector.capture_idle_seconds", "0"), // WOLFGATE(SectorControl): test players send no input; the capture test turns it on
         ("wg.economy.dump_enabled", "false"), // WOLFGATE(BankLedger): pooled servers would keep every test's bank rows; the dump tests turn it on
+        ("wg.body_rig.frames_ahead", "false"), // WOLFGATE(BodyRig): tests count ticks until a frame shows, which another thread doesn't keep to; its own tests turn it on
         (CCVars.StorageLimit.Name, "1")// Frontier: test failures with multiple storage
     };
 }
