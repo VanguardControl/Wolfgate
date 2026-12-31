@@ -17,6 +17,9 @@ public sealed partial class FeedbackWindow : DefaultWindow
     private bool _sending;
     private int _logMinutes = 10;
 
+    /// <summary>Raised when the player changes what is written in the form.</summary>
+    public event Action? Edited;
+
     /// <summary>Raised with a report that passed the window's own checks.</summary>
     public event Action<FeedbackSubmitEvent>? Submitted;
 
@@ -72,15 +75,21 @@ public sealed partial class FeedbackWindow : DefaultWindow
 
         TitleEdit.PlaceHolder = Loc.GetString("wg-feedback-title-placeholder");
         TitleEdit.IsValid = text => text.Length <= FeedbackRules.MaxTitle;
+        TitleEdit.OnTextChanged += _ => Edited?.Invoke();
+        DescriptionEdit.OnTextChanged += _ => Edited?.Invoke();
+        StepsEdit.OnTextChanged += _ => Edited?.Invoke();
+        ExpectedEdit.OnTextChanged += _ => Edited?.Invoke();
         SubmitButton.OnPressed += _ => Submit();
         DiscardButton.OnConfirmed += _ => DraftDiscarded?.Invoke();
         SetKind(FeedbackKind.Bug);
     }
 
     /// <summary>Shows the screenshot option once there is a screenshot to send.</summary>
-    public void SetScreenshotReady(bool ready)
+    /// <param name="late">Whether it was taken when the player began to write, of the game alone.</param>
+    public void SetScreenshotReady(bool ready, bool late = false)
     {
         ScreenshotCheck.Visible = ready;
+        ScreenshotCheck.Text = Loc.GetString(late ? "wg-feedback-screenshot-late" : "wg-feedback-screenshot");
     }
 
     /// <summary>Sets how many minutes before the form was opened the logs of a report start, which the form says.</summary>

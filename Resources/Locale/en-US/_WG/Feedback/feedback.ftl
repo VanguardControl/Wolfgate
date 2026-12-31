@@ -39,9 +39,10 @@ wg-feedback-expected = What you expected instead
 wg-feedback-expected-placeholder = Leave empty if it's obvious.
 
 wg-feedback-screenshot = Include a screenshot taken when you opened this form
+wg-feedback-screenshot-late = Include a screenshot of the game, taken when you began to write
 wg-feedback-attached-note = [color=#999999]A report carries your account, your character, what is around you, and your game's version and settings. It also carries the errors of your game and the server and the admin log's lines about you, { $when ->
     [earlier] from as far back as they go
-   *[other] from { $minutes } minutes before you opened this form
+   *[other] from { $minutes } minutes before you started this report
 } until you send it.[/color]
 wg-feedback-draft-note = You haven't sent this one yet.
 wg-feedback-draft-discard = Discard Draft

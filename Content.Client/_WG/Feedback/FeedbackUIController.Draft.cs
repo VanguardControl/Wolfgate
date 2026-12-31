@@ -6,17 +6,18 @@ using Robust.Shared.Utility;
 
 namespace Content.Client._WG.Feedback;
 
-// The form the player is writing in: when it was opened, which the server is told, and the copy on the player's disk that
-// brings it back after a crash, a lost connection or a closed window. The copy goes once the server has the report.
+// The form the player is writing in, and the copy on their disk that brings it back after a crash, a lost connection or a
+// closed window. The copy goes once the server has the report.
 public sealed partial class FeedbackUIController
 {
     private static readonly ResPath DraftFolder = new("/Feedback");
     private static readonly TimeSpan DraftInterval = TimeSpan.FromSeconds(2);
 
+    /// <summary>How long a draft that is due waits for a pause in the typing.</summary>
+    private static readonly TimeSpan DraftPatience = TimeSpan.FromSeconds(10);
+
     [Dependency] private IResourceManager _resources = default!;
 
-    private Guid _moment;
-    private DateTime _opened;
     private Guid _key;
 
     // One for each server and account, set when the form opens: the channel is gone by the time a lost connection closes it.
@@ -33,6 +34,10 @@ public sealed partial class FeedbackUIController
         _draftPath = DraftPath();
         _draft = ReadDraft();
         _key = _draft?.Key ?? Guid.NewGuid();
+        // A draft is about the moment it was begun in.
+        _writing = _draft != null;
+        _infoDue = false;
+        _pictureDue = false;
 
         // Soon after, it is still about the same moment, and the server has that yet.
         var now = _log.Now;
@@ -45,13 +50,6 @@ public sealed partial class FeedbackUIController
         }
 
         BeginMoment();
-    }
-
-    private void BeginMoment()
-    {
-        _moment = Guid.NewGuid();
-        _opened = _log.Now;
-        _feedback?.Open(_moment);
     }
 
     /// <summary>The player threw away what they had written: the open form is a new one.</summary>
@@ -81,6 +79,9 @@ public sealed partial class FeedbackUIController
             return;
 
         _window.Clear();
+        _writing = false;
+        _infoDue = false;
+        _pictureDue = false;
         _info = GatherInfo();
         BeginMoment();
     }

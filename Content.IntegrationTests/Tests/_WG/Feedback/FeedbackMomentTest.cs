@@ -116,6 +116,80 @@ public sealed class FeedbackMomentTest : InteractionTest
     }
 
     [Test]
+    public async Task AFormLeftOpenBeginsAnewWhenThePlayerWrites()
+    {
+        var system = CEntMan.System<FeedbackSystem>();
+        var controller = UiMan.GetUIController<FeedbackUIController>();
+        var freshFor = controller.FreshFor;
+        _answers.Clear();
+        system.Answered += _answers.Add;
+        try
+        {
+            var window = await OpenForm();
+            var opened = controller.Moment;
+            var openedAt = DateTime.UtcNow;
+            await Walk(2);
+
+            // The server takes a player down once in five seconds.
+            await WaitFor(() => DateTime.UtcNow - openedAt > Content.Server._WG.Feedback.FeedbackMoments.Interval, "Time stood still.");
+            Assert.That(controller.Moment, Is.EqualTo(opened), "The moment moved with nothing written.");
+
+            // Written soon enough after the opening, it is about the opening.
+            await Client.WaitPost(() => Fill(window));
+            await Look();
+            Assert.That(controller.Moment, Is.EqualTo(opened), "The moment moved within a minute of the opening.");
+
+            // Emptied, and written in again later.
+            await Client.WaitPost(() =>
+            {
+                window.Clear();
+                controller.FreshFor = TimeSpan.Zero;
+            });
+            await Look();
+            Assert.That(controller.Moment, Is.EqualTo(opened));
+            var here = await Position();
+            var began = DateTime.UtcNow;
+            await Client.WaitPost(() => Fill(window));
+            await WaitFor(() => controller.Moment != opened, "The moment is still the one of the opening.");
+            var moment = controller.Moment;
+            await Look();
+            await Walk(2);
+
+            // With text in it the form keeps its moment, also when it is closed and taken up again.
+            await Client.WaitPost(() => window.FindControl<TextEdit>("StepsEdit").TextRope = new Rope.Leaf("1. Fly."));
+            await Look();
+            await Client.WaitPost(() => window.Close());
+            window = await OpenForm();
+            await Look();
+            Assert.That(controller.Moment, Is.EqualTo(moment), "A form with text in it lost its moment.");
+
+            await Client.WaitPost(() => window.Submit());
+            using var context = await Context(await Stored());
+            var root = context.RootElement;
+            Assert.Multiple(() =>
+            {
+                Assert.That(root.GetProperty("moment").GetProperty("captured").GetString(), Is.EqualTo("open"));
+                Assert.That(Time(root.GetProperty("moment"), "opened_utc"), Is.GreaterThanOrEqualTo(began));
+                Assert.That(ReportedPosition(root), Is.EqualTo(here.X).Within(0.5f));
+            });
+        }
+        finally
+        {
+            controller.FreshFor = freshFor;
+            system.Answered -= _answers.Add;
+        }
+
+        return;
+
+        // Long enough for the form to look at itself.
+        async Task Look()
+        {
+            var watch = Stopwatch.StartNew();
+            await WaitFor(() => watch.Elapsed > TimeSpan.FromSeconds(1.5), "Time stood still.");
+        }
+    }
+
+    [Test]
     public async Task NothingIsTakenDownWhileReportsAreOff()
     {
         var system = CEntMan.System<FeedbackSystem>();

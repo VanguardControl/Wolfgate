@@ -114,6 +114,7 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
         _feedback = null;
         // What holds the view goes with the systems.
         _plainView = false;
+        _releaseIn = 0;
         _window?.Close();
         _sent = null;
         _notice?.Close();
@@ -135,11 +136,14 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
         _info = GatherInfo();
         _screenshot = null;
         _capture++;
+        _pictured = _log.Now;
+        // The view is released when the form opens.
+        _releaseIn = 0;
         if (_cfg.GetCVar(FeedbackCVars.Screenshots))
         {
             HoldPlainView();
             var capture = _capture;
-            _clyde.Screenshot(ScreenshotType.Final, image => OnScreenshot(image, capture));
+            _clyde.Screenshot(ScreenshotType.Final, image => OnScreenshot(image, capture, false));
         }
 
         _openIn = OpenDelayFrames;
@@ -154,11 +158,10 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
             OpenWindow();
         }
 
-        if (_window != null && _timing.RealTime > _nextDraft)
-        {
-            _nextDraft = _timing.RealTime + DraftInterval;
-            KeepDraft();
-        }
+        if (_releaseIn > 0 && WillDraw() && --_releaseIn == 0)
+            ReleasePlainView();
+
+        UpdateForm();
 
         // Only a chip offered on the way into cryo times out; one put up on leaving waits for an answer.
         if (_chip != null && _leave == null && _timing.RealTime > _chipUntil)
@@ -317,6 +320,7 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
             KeepDraft();
             _window = null;
         };
+        _window.Edited += OnEdited;
         _window.Submitted += OnSubmitted;
         _window.DraftDiscarded += OnDraftDiscarded;
         _window.HistoryRequested += () => _feedback?.RequestHistory();
@@ -329,6 +333,13 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
     {
         if (_feedback == null || _window == null)
             return;
+
+        CheckWriting();
+        if (_infoDue)
+        {
+            _infoDue = false;
+            _info = GatherInfo();
+        }
 
         report.Moment = _moment;
         report.Key = _key;
@@ -391,7 +402,8 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
         window.OpenCentered();
     }
 
-    private async void OnScreenshot(Image<Rgb24> image, int capture)
+    /// <param name="late">Whether it was taken when the player began to write, of the game alone.</param>
+    private async void OnScreenshot<T>(Image<T> image, int capture, bool late) where T : unmanaged, IPixel<T>
     {
         // Encoding a full frame takes a while, so it stays off the main thread.
         var data = await Task.Run(() => Encode(image));
@@ -399,11 +411,11 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
             return;
 
         _screenshot = data;
-        _window?.SetScreenshotReady(data != null);
+        _window?.SetScreenshotReady(data != null, late);
     }
 
     /// <summary>The frame as a JPEG no larger than the server keeps, or null.</summary>
-    private byte[]? Encode(Image<Rgb24> image)
+    private byte[]? Encode<T>(Image<T> image) where T : unmanaged, IPixel<T>
     {
         try
         {

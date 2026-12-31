@@ -20,7 +20,9 @@ The moment is when the form was opened, not when the report was sent. Opening it
 client makes up, and the server takes its half of the snapshot then. It holds the newest one of each account for 15
 minutes, through a reconnect and a round restart, and takes at most one in 5 seconds. A report that names a moment the
 server doesn't have gets a snapshot of when it was sent. After a report is stored the form is empty and counts as opened
-again. A bug report asks when it happened (Just Now, A Few Minutes Ago, Earlier), which sets how far back its logs go.
+again. When the player begins to write in an empty form that was opened over a minute ago, the moment starts anew: another
+id and snapshot, and the client's half and a screenshot at the next pause in the typing. That screenshot is of the game
+without the interface, so the form isn't in it. A form with text in it keeps its moment. A bug report asks when it happened (Just Now, A Few Minutes Ago, Earlier), which sets how far back its logs go.
 
 What the player has written is kept on their disk, in `Feedback` under the client's user data, one form for each server and
 account, without the screenshot. It comes back with the form after a crash, a lost connection or a closed window, and goes
@@ -105,7 +107,7 @@ refresh of everyone.
 ISO 8601. `build`, `server`, `reporter`, `character` and `nearby` are from the moment that `moment.captured` says.
 
 - `moment`: `captured` (`open` when those parts were taken as the form was opened, `submit` when the report came),
-  `opened_utc` (null when unknown; known for two hours, longer than the snapshot is held), `submitted_utc`, `when` (`now`,
+  `opened_utc` (when the form was opened, or when the player began to write if that was over a minute later; null when unknown; known for two hours, longer than the snapshot is held), `submitted_utc`, `when` (`now`,
   `minutes` or `earlier`, as the player said; null for a suggestion or survey), `round_id` (the round at the capture),
   `round_id_submitted` (the same as the column `round_id`) and `server_started_utc`.
 - `log_window`: for each of `server`, `client` and `admin`, the time its log is about: `from_utc`, `to_utc`,
@@ -204,6 +206,7 @@ until the round has started, and in a round past `wg.admin_logs.cache_max` the l
 - [`Content.Client/_WG/Feedback/FeedbackUIController.cs`](../../../Content.Client/_WG/Feedback/FeedbackUIController.cs)
 - [`Content.Client/_WG/Feedback/FeedbackUIController.Draft.cs`](../../../Content.Client/_WG/Feedback/FeedbackUIController.Draft.cs)
 - [`Content.Client/_WG/Feedback/FeedbackUIController.MenuButton.cs`](../../../Content.Client/_WG/Feedback/FeedbackUIController.MenuButton.cs)
+- [`Content.Client/_WG/Feedback/FeedbackUIController.Moment.cs`](../../../Content.Client/_WG/Feedback/FeedbackUIController.Moment.cs)
 - [`Content.Client/_WG/Feedback/FeedbackWindow.xaml`](../../../Content.Client/_WG/Feedback/FeedbackWindow.xaml)
 - [`Content.Client/_WG/Feedback/FeedbackWindow.xaml.cs`](../../../Content.Client/_WG/Feedback/FeedbackWindow.xaml.cs)
 
