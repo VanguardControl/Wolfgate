@@ -45,8 +45,8 @@ public sealed partial class WieldableSystem : SharedWieldableSystem
         if (offset == null)
             return;
 
-        // WOLFGATE(ScopeToggle): after the offset is tracked, so switching on jumps to the cursor
-        if (TryComp(entity, out WGScopeToggleComponent? scope) && !scope.On)
+        // WOLFGATE(ScopeToggle): WGScopeViewSystem applies the tracked offset, to smooth the move
+        if (HasComp<WGScopeToggleComponent>(entity))
             return;
 
         args.Args.Offset += offset.Value;
