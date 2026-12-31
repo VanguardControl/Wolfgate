@@ -1023,6 +1023,24 @@ public sealed class CharacterStudioTest : InteractionTest
         });
     }
 
+    /// <summary>The tooltip of Find a Tool makes way for what is typed and for what that finds.</summary>
+    [Test]
+    public async Task FindIsNotCovered()
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var find = Control<LineEdit>("_find");
+            Assert.That(find.TooltipSupplier!(find), Is.Not.Null);
+            find.Text = "tail";
+            Invoke("ListFinds");
+            Assert.That(Control<Popup>("_finds").Visible, Is.True);
+            Assert.That(find.TooltipSupplier!(find), Is.Null, "It would hide what is typed.");
+            find.Text = string.Empty;
+            Invoke("ListFinds");
+            Assert.That(find.TooltipSupplier!(find), Is.Not.Null);
+        });
+    }
+
     /// <summary>Shift and a number open the rooms, and the keys of before still lead to what they are for.</summary>
     [Test]
     public async Task ShortcutsOpenRooms()

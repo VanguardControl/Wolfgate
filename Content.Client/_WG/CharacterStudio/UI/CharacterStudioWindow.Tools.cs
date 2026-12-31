@@ -173,7 +173,7 @@ public sealed partial class CharacterStudioWindow
         {
             Name = "FindTool",
             PlaceHolder = Loc.GetString("wg-studio-find"),
-            ToolTip = Loc.GetString("wg-studio-find-tooltip"),
+            TooltipSupplier = _ => FindTip(),
             MinWidth = FindWidth,
             VerticalAlignment = VAlignment.Center,
         };
@@ -207,8 +207,17 @@ public sealed partial class CharacterStudioWindow
         return StudioTools.Find(text, Offers);
     }
 
+    /// <summary>What the box is for, until there is something in it to be hidden.</summary>
+    private Control? FindTip()
+    {
+        return _find.Text.Length > 0 || _finds.Visible ? null : new Tooltip { Text = Loc.GetString("wg-studio-find-tooltip") };
+    }
+
     private void ListFinds()
     {
+        if (_find.Text.Length > 0)
+            _find.HideTooltip();
+
         _found = FindTools(_find.Text);
         if (_find.Text.Trim().Length == 0 || _find.Root is not { } root)
         {
