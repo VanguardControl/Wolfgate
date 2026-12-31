@@ -259,6 +259,7 @@ public sealed partial class CharacterStudioWindow
     private void EnterRoom(StudioRoom room, StudioTab tab = StudioTab.None)
     {
         _room = room;
+        _clicked = null;
         _placingFrame = false;
         if (tab != StudioTab.None)
             _tabs[room] = tab;

@@ -320,21 +320,6 @@ public sealed partial class CharacterStudioWindow
         }
     }
 
-    /// <summary>Picks the limb drawn on top at a pixel of the canvas, past any marking.</summary>
-    private void PickLimb(Vector2i pixel)
-    {
-        if (_doc.Body is not { } body)
-            return;
-
-        var at = Art.Size == body.Canvas ? pixel : pixel + new Vector2i(body.FrameX, body.FrameY);
-        if (!CustomMarkingArt.InFrame(at.X, at.Y, body.Canvas))
-            return;
-
-        var part = _clothingPixels[at.Y * body.Canvas + at.X];
-        if (part >= 0)
-            Pick(StudioPick.Part(part));
-    }
-
     private void UpdateClothingPixels()
     {
         if (_mode != StudioMode.Clothing || _doc.Body is not { } body)

@@ -143,6 +143,7 @@ public sealed partial class CharacterStudioWindow : CustomMarkingWindow
         InitializeMovement(screen);
 
         // First, as the panels are filled with what these show.
+        BuildBar();
         var work = Row(BuildLayers(), BuildCentre());
         work.SeparationOverride = 6;
         work.VerticalExpand = true;
@@ -355,13 +356,20 @@ public sealed partial class CharacterStudioWindow : CustomMarkingWindow
     /// <summary>Picks a layer to work on.</summary>
     public void Pick(StudioPick pick)
     {
+        Pick(pick, false);
+    }
+
+    /// <param name="stay">Whether the room stays open, though it has no tools for the layer.</param>
+    private void Pick(StudioPick pick, bool stay)
+    {
         EndStroke();
         StopPlaying();
+        _clicked = null;
         if (pick != _pick)
             _lineEnd = null;
 
         _pick = pick;
-        if (RoomFor(pick) is var room && room != _room)
+        if (!stay && RoomFor(pick) is var room && room != _room)
             EnterRoom(room, room == StudioRoom.Build ? StudioTab.Shape : StudioTab.None);
 
         CheckPick();
@@ -412,6 +420,8 @@ public sealed partial class CharacterStudioWindow : CustomMarkingWindow
             SchedulePreview();
 
         FollowRoom();
+        FillBar();
+        HoverAgain();
     }
 
     /// <summary>Runs an edit of the body, unless the controls are only being filled in from it.</summary>
@@ -697,6 +707,10 @@ public sealed partial class CharacterStudioWindow : CustomMarkingWindow
     /// </summary>
     private void OnKey(KeyEventArgs key, KeyEventType type)
     {
+        // In Paint, holding Ctrl shows what a click would pick. The key only counts as down after this event.
+        if (key.Key == Keyboard.Key.Control && type != KeyEventType.Repeat)
+            HoverWith(type == KeyEventType.Down);
+
         if (type == KeyEventType.Up || !TakesShortcuts())
             return;
 

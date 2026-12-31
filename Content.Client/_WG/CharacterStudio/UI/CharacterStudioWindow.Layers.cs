@@ -342,6 +342,8 @@ public sealed partial class CharacterStudioWindow
             UpdateStack();
 
         FillStrip();
+        FillBar();
+        HoverAgain();
     }
 
     /// <summary>Starts a custom body from the species' own, which keeps the markings worn.</summary>

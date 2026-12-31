@@ -129,8 +129,27 @@ public sealed partial class CustomMarkingCanvas : Control
     /// <summary>How many pixels across the brush is, as <see cref="CustomMarkingSketch.Brush"/>; its tip is outlined at the cursor.</summary>
     public int Brush = 1;
 
-    /// <summary>The pixel under the cursor, outlined when the canvas takes input.</summary>
-    public Vector2i? Hover { get; private set; }
+    /// <summary>Whether the pixels that the brush would cover are outlined at the cursor.</summary>
+    public bool ShowTip = true;
+
+    private Vector2i? _hover;
+
+    /// <summary>The pixel under the cursor, when the canvas takes input.</summary>
+    public Vector2i? Hover
+    {
+        get => _hover;
+        private set
+        {
+            if (_hover == value)
+                return;
+
+            _hover = value;
+            HoverChanged?.Invoke();
+        }
+    }
+
+    /// <summary>Raised as the cursor gets to another pixel, or leaves the canvas.</summary>
+    public event Action? HoverChanged;
 
     /// <summary>Raised for each pixel the cursor is pressed on or dragged to.</summary>
     public event Action<CustomMarkingStroke>? Stroke;
@@ -253,7 +272,7 @@ public sealed partial class CustomMarkingCanvas : Control
         }
 
         Overlay?.Invoke(handle, cell);
-        if (Hover is not { } hover)
+        if (!ShowTip || Hover is not { } hover)
             return;
 
         DrawTip(handle, hover.X, hover.Y, cell, HoverLine, false);
@@ -565,8 +584,14 @@ public sealed partial class CustomMarkingCanvas : Control
 
     private Vector2i PixelAt(Vector2 position)
     {
-        var cell = PixelSize.X / (float) Size;
-        return new Vector2i((int) MathF.Floor(position.X / cell), (int) MathF.Floor(position.Y / cell));
+        var point = PointAt(position);
+        return new Vector2i((int) MathF.Floor(point.X), (int) MathF.Floor(point.Y));
+    }
+
+    /// <summary>A place on the control in art pixels, with how far into the pixel it is.</summary>
+    private Vector2 PointAt(Vector2 position)
+    {
+        return position / (PixelSize.X / (float) Size);
     }
 
     protected override void KeyBindDown(GUIBoundKeyEventArgs args)
@@ -582,7 +607,7 @@ public sealed partial class CustomMarkingCanvas : Control
         _alt = _input.IsKeyDown(Keyboard.Key.Alt);
         _shift = _input.IsKeyDown(Keyboard.Key.Shift);
         _ctrl = _input.IsKeyDown(Keyboard.Key.Control);
-        Stroke?.Invoke(new CustomMarkingStroke(PixelAt(args.RelativePixelPosition), erase, true, _alt, _shift, _ctrl));
+        Stroke?.Invoke(new CustomMarkingStroke(PixelAt(args.RelativePixelPosition), erase, true, _alt, _shift, _ctrl, PointAt(args.RelativePixelPosition)));
         args.Handle();
     }
 
@@ -612,7 +637,7 @@ public sealed partial class CustomMarkingCanvas : Control
         var pixel = PixelAt(args.RelativePixelPosition);
         Hover = MouseFilter == MouseFilterMode.Stop && CustomMarkingArt.InFrame(pixel.X, pixel.Y, Size) ? pixel : null;
         if (_drawing)
-            Stroke?.Invoke(new CustomMarkingStroke(pixel, _erasing, false, _alt, _shift, _ctrl));
+            Stroke?.Invoke(new CustomMarkingStroke(pixel, _erasing, false, _alt, _shift, _ctrl, PointAt(args.RelativePixelPosition)));
     }
 
     protected override void MouseExited()
@@ -638,4 +663,8 @@ public sealed partial class CustomMarkingCanvas : Control
 /// <param name="Alt">Whether Alt was held when the stroke started.</param>
 /// <param name="Shift">Whether Shift was held when the stroke started.</param>
 /// <param name="Ctrl">Whether Ctrl was held when the stroke started.</param>
-public readonly record struct CustomMarkingStroke(Vector2i Pixel, bool Erase, bool Start, bool Alt, bool Shift, bool Ctrl = false);
+/// <param name="At">Where the cursor is exactly, in art pixels; the middle of the pixel if not given.</param>
+public readonly record struct CustomMarkingStroke(Vector2i Pixel, bool Erase, bool Start, bool Alt, bool Shift, bool Ctrl = false, Vector2? At = null)
+{
+    public Vector2 Point => At ?? (Vector2) Pixel + new Vector2(0.5f, 0.5f);
+}

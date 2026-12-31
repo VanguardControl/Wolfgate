@@ -35,6 +35,7 @@ public sealed partial class CharacterStudioWindow
     public void PickKind(BodyRigItemKind kind)
     {
         _anchorKind = kind;
+        ForgetShapes();
         FillAnchors();
         FinishPanel();
     }

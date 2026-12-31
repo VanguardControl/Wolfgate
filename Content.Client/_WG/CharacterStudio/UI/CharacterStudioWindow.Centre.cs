@@ -24,7 +24,7 @@ public sealed partial class CharacterStudioWindow
 
     private CustomMarkingCanvas _canvas = default!;
     private StudioCanvasHost _canvasHost = default!;
-    private Label _canvasHeading = default!;
+    private StudioText _canvasHeading = default!;
 
     /// <summary>The hint beside the dolls, and the one over them for a window with no room there.</summary>
     private readonly RichTextLabel[] _hints =
@@ -102,7 +102,7 @@ public sealed partial class CharacterStudioWindow
                 _bonesIn.Others = on;
         });
         _isolate = Show("show-only", "wg-character-studio-view-isolate-tooltip", false, _ => UpdateStack());
-        _fadeItems = Show("show-fade", "wg-character-studio-view-fade-items-tooltip", false, _ => { });
+        _fadeItems = Show("show-fade", "wg-character-studio-view-fade-items-tooltip", true, _ => { });
         Show("show-grid", "wg-character-studio-view-grid-tooltip", true, on => _canvas.ShowGrid = on);
         return _showMenu;
 

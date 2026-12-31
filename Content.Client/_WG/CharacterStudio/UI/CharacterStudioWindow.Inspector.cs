@@ -373,9 +373,14 @@ public sealed partial class CharacterStudioWindow
     private void PickAnchor((BodyRigAnchorSlot, int) anchor)
     {
         _pickedAnchor = anchor;
+        _clicked = null;
+        // Only the picked item is shown as one of its kinds.
+        ForgetShapes();
         FillAnchors();
         FinishPanel();
         FollowGarment();
+        FillBar();
+        HoverAgain();
     }
 
     /// <summary>Runs an edit of the picked anchor, as the body stands or in the frame picked.</summary>

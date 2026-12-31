@@ -28,6 +28,9 @@ public sealed partial class StyleWolfgate
     /// <summary>Translucent panel grouping a set of species cards.</summary>
     public const string StyleClassCreatorGroup = "CreatorGroup";
 
+    /// <summary>A small bar over a picture, which must not show through.</summary>
+    public const string StyleClassCreatorFloat = "CreatorFloat";
+
     /// <summary>Card title: the heading font at card scale, keeping the accent colour.</summary>
     public const string StyleClassCreatorCardTitle = "CreatorCardTitle";
 
@@ -91,6 +94,8 @@ public sealed partial class StyleWolfgate
             BorderThickness = new Thickness(1),
         };
         groupBox.SetContentMarginOverride(StyleBox.Margin.All, 10);
+        var floatBox = new StyleBoxFlat { BackgroundColor = Glass.WithAlpha(0.95f), BorderColor = Edge, BorderThickness = new Thickness(1) };
+        floatBox.SetContentMarginOverride(StyleBox.Margin.All, 2);
 
         // Icon button: the button face with the text padding taken off, leaving 7px around the icon.
         var iconButton = new StyleBoxTexture { Texture = Tex("button.png") };
@@ -186,6 +191,8 @@ public sealed partial class StyleWolfgate
                 .Prop(PanelContainer.StylePropertyPanel, insetBox),
             Element<PanelContainer>().Class(StyleClassCreatorGroup)
                 .Prop(PanelContainer.StylePropertyPanel, groupBox),
+            Element<PanelContainer>().Class(StyleClassCreatorFloat)
+                .Prop(PanelContainer.StylePropertyPanel, floatBox),
             Element<Label>().Class(StyleClassCreatorCardTitle)
                 .Prop(Label.StylePropertyFont, Display(13))
                 .Prop(Label.StylePropertyFontColor, Accent),
