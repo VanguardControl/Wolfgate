@@ -266,6 +266,32 @@ Where the code differs from the plan below, and why:
   from it is struck from where it was.
 - **Poses struck from others, strides and runs are stored in version 14**, written only for a body with any. A build that doesn't know
   it refuses such a body whole. All others keep their version, bytes and hash.
+- **Strikes are read from the fight** (`BodyRigTrigger.Strike`, `BodyRigSystem.Fight.cs`). The melee system tells every client near
+  of a windup (`WGMeleeCombatantComponent`) and of a blow (`WGMeleeEffectEvent`), so nothing is sent for them, and nothing of damage,
+  reach or timing goes by them. A strike is for one part of a blow (`BodyRigBlow`), one attack or all of them (`BodyRigAttack`, from the
+  attack mode), and the standing body or one held pose. A pose without strikes of its own shows none: those of the standing body would
+  drop it out of the pose.
+  - A light blow lands at the click, so its strike has no windup of its own to show. Two of them take turns, and after three seconds
+    without a blow the first is next. The frames of a windup are shares of it, however long the weapon and the mode make it.
+  - Only large melee weapons are swung so. For others, and for a body without the strike, the game draws what it draws for any body.
+  - The body's way among its poses and its walk go on underneath (`Struck` comes after `Wanted`). A blow dealt on the way from
+    one pose to another isn't shown, and setting out for one ends a strike. The legs stand while a strike is shown on the move.
+  - A strike is shown only if all of its frames are here (`AreHere`); otherwise the game draws the blow. Whoever holds a long weapon in combat
+    mode has the strikes of their pose and attack mode made right after their walk (`Coming`), and the player's own body all others too.
+  - The game's copies of the weapon, the ghosts of a light blow and the one that flies through a heavy one's arc, are left out while the
+    body swings it. The slash, the wedge and the jump toward the target stay.
+  - A strike takes 1.5 seconds at most, counts toward the frames and redrawn parts as poses do, and doesn't change what a body
+    measures.
+- **Strikes are stored in version 15**, written only for a body with any. A build that doesn't know it refuses such a body whole. All
+  others keep their version, bytes and hash.
+- **The studio can't make strikes yet.** It keeps those a body has. Its Animate room needs:
+  - in the list of animations, for the standing body and under each held pose: Swing, Swing Back, Windup and Release;
+  - for each a row **Attack**: All, Slash, Stab, Blunt or Sunder, with those taken left out (`BodyRigData.StrikeOf` gives the number);
+  - for frames of a windup a share of the whole in place of milliseconds, and for the others their sum against 1.5 seconds
+    (`BodyRigRules.MaxStrikeTime`);
+  - a long weapon in the doll's hand while a strike is picked, and a Play button that shows the windup and then the release;
+  - **From Swing**: a copy of a strike's frames for another blow, attack or pose;
+  - `StudioBody.GraftFrames` counts strikes by their place, and has to go by `BodyRigData.NumberOf`.
 - **More animation for listed accounts** (`BodyRigCaps`). `Limits.Caps` is what a check goes by, and what is read of a
   stored body is always checked against the raised caps, so everybody sees one. The server marks a body over the ordinary
   caps as it reads it (`BodyRigData.Raised`), and `Apply` puts one only on a humanoid that was made for a listed player
