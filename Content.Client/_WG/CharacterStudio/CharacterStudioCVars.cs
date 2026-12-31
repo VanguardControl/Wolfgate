@@ -1,6 +1,6 @@
 using Robust.Shared.Configuration;
 
-namespace Content.Shared._WG.CharacterStudio;
+namespace Content.Client._WG.CharacterStudio;
 
 /// <summary>What the character studio remembers on this computer.</summary>
 [CVarDefs]

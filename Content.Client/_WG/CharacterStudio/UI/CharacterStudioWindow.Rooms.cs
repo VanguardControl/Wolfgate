@@ -3,7 +3,6 @@ using Content.Client._WG.CustomMarkings.UI;
 using Content.Client._WG.FontAwesome;
 using Content.Client._WG.Stylesheets;
 using Content.Shared._WG.BodyRig;
-using Content.Shared._WG.CharacterStudio;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 

@@ -14,7 +14,6 @@ using Content.IntegrationTests.Tests._WG.Genitals;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Server.EUI;
 using Content.Shared._WG.BodyRig;
-using Content.Shared._WG.CharacterStudio;
 using Content.Shared._WG.CustomMarkings;
 using Content.Shared._WG.Modsuits.Components;
 using Content.Shared._WG.GearMounts;

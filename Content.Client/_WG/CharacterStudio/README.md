@@ -122,6 +122,7 @@ or marking at a time with the pauses the server asks for, and what was drawn on 
 
 ### Client
 
+- [`Content.Client/_WG/CharacterStudio/CharacterStudioCVars.cs`](CharacterStudioCVars.cs)
 - [`Content.Client/_WG/CharacterStudio/StudioBody.cs`](StudioBody.cs)
 - [`Content.Client/_WG/CharacterStudio/StudioBody.Motion.cs`](StudioBody.Motion.cs)
 - [`Content.Client/_WG/CharacterStudio/StudioBody.Stride.cs`](StudioBody.Stride.cs)
@@ -131,11 +132,16 @@ or marking at a time with the pauses the server asks for, and what was drawn on 
 - [`Content.Client/_WG/CharacterStudio/StudioStack.cs`](StudioStack.cs)
 - [`Content.Client/_WG/CharacterStudio/StudioThumbnail.cs`](StudioThumbnail.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioUIController.cs`](UI/CharacterStudioUIController.cs)
+- [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Animate.cs`](UI/CharacterStudioWindow.Animate.cs)
+- [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Build.cs`](UI/CharacterStudioWindow.Build.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Canvas.cs`](UI/CharacterStudioWindow.Canvas.cs)
+- [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Centre.cs`](UI/CharacterStudioWindow.Centre.cs)
+- [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Check.cs`](UI/CharacterStudioWindow.Check.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Clothing.cs`](UI/CharacterStudioWindow.Clothing.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.cs`](UI/CharacterStudioWindow.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Draft.cs`](UI/CharacterStudioWindow.Draft.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Drawing.cs`](UI/CharacterStudioWindow.Drawing.cs)
+- [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Dress.cs`](UI/CharacterStudioWindow.Dress.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Fit.cs`](UI/CharacterStudioWindow.Fit.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Frames.cs`](UI/CharacterStudioWindow.Frames.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Inspector.cs`](UI/CharacterStudioWindow.Inspector.cs)
@@ -144,20 +150,26 @@ or marking at a time with the pauses the server asks for, and what was drawn on 
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Motion.cs`](UI/CharacterStudioWindow.Motion.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Movement.cs`](UI/CharacterStudioWindow.Movement.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Organs.cs`](UI/CharacterStudioWindow.Organs.cs)
+- [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Paint.cs`](UI/CharacterStudioWindow.Paint.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Preview.cs`](UI/CharacterStudioWindow.Preview.cs)
+- [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Rooms.cs`](UI/CharacterStudioWindow.Rooms.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Sharing.cs`](UI/CharacterStudioWindow.Sharing.cs)
-- [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Stats.cs`](UI/CharacterStudioWindow.Stats.cs)
+- [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Tools.cs`](UI/CharacterStudioWindow.Tools.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/StudioCanvasHost.cs`](UI/StudioCanvasHost.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/StudioClothSides.cs`](UI/StudioClothSides.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/StudioDollView.cs`](UI/StudioDollView.cs)
+- [`Content.Client/_WG/CharacterStudio/UI/StudioFold.cs`](UI/StudioFold.cs)
+- [`Content.Client/_WG/CharacterStudio/UI/StudioHighlight.cs`](UI/StudioHighlight.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/StudioLayerTree.cs`](UI/StudioLayerTree.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/StudioLibraryWindow.cs`](UI/StudioLibraryWindow.cs)
+- [`Content.Client/_WG/CharacterStudio/UI/StudioMenu.cs`](UI/StudioMenu.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/StudioMovementView.cs`](UI/StudioMovementView.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/StudioPick.cs`](UI/StudioPick.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/StudioRecoverWindow.cs`](UI/StudioRecoverWindow.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/StudioReplaceWindow.cs`](UI/StudioReplaceWindow.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/StudioSamples.Anatomy.cs`](UI/StudioSamples.Anatomy.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/StudioSamples.cs`](UI/StudioSamples.cs)
+- [`Content.Client/_WG/CharacterStudio/UI/StudioTools.cs`](UI/StudioTools.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/StudioWearsFigure.cs`](UI/StudioWearsFigure.cs)
 
 ### Integration tests
@@ -178,6 +190,7 @@ or marking at a time with the pauses the server asks for, and what was drawn on 
 ### Localization
 
 - [`Resources/Locale/en-US/_WG/CharacterStudio/character-studio.ftl`](../../../Resources/Locale/en-US/_WG/CharacterStudio/character-studio.ftl)
+- [`Resources/Locale/en-US/_WG/CharacterStudio/studio-tools.ftl`](../../../Resources/Locale/en-US/_WG/CharacterStudio/studio-tools.ftl)
 
 ### Docs
 
