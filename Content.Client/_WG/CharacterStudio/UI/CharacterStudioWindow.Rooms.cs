@@ -14,13 +14,14 @@ public sealed partial class CharacterStudioWindow
 {
     private const float RailWidth = 72;
 
-    private static readonly Dictionary<StudioRoom, (string Icon, Color Colour)> RoomLooks = new()
+    /// <summary>The icon of each room, and which of the skin's hues it has.</summary>
+    private static readonly Dictionary<StudioRoom, (string Icon, int Hue)> RoomLooks = new()
     {
-        [StudioRoom.Paint] = ("paintbrush", Color.FromHex("#F28B82")),
-        [StudioRoom.Build] = ("person", Color.FromHex("#F5B87A")),
-        [StudioRoom.Dress] = ("shirt", Color.FromHex("#F2E27A")),
-        [StudioRoom.Animate] = ("person-running", Color.FromHex("#7FD1D6")),
-        [StudioRoom.Check] = ("check", Color.FromHex("#9FD98A")),
+        [StudioRoom.Paint] = ("paintbrush", 0),
+        [StudioRoom.Build] = ("person", 1),
+        [StudioRoom.Dress] = ("shirt", 2),
+        [StudioRoom.Animate] = ("person-running", 4),
+        [StudioRoom.Check] = ("check", 3),
     };
 
     private static readonly Dictionary<StudioRoom, StudioTab[]> RoomTabs = new()
@@ -89,10 +90,10 @@ public sealed partial class CharacterStudioWindow
         rail.SetWidth = RailWidth;
         foreach (var room in Enum.GetValues<StudioRoom>())
         {
-            var (icon, colour) = RoomLooks[room];
+            var (icon, hue) = RoomLooks[room];
             var glyph = WGFontAwesome.Label(icon, 16);
             glyph.HorizontalAlignment = HAlignment.Center;
-            glyph.FontColorOverride = colour;
+            glyph.AddStyleClass(StyleWolfgate.StyleClassHue(hue));
             var name = new Label { Text = StudioTools.RoomName(room), HorizontalAlignment = HAlignment.Center };
             var button = new Button
             {
@@ -250,6 +251,10 @@ public sealed partial class CharacterStudioWindow
         EndStroke();
         StopPlaying();
         EnterRoom(room, tab);
+        // Items are on the body, and in the frame picked; a marking's art is over the standing body.
+        if (_room == StudioRoom.Dress && Tab == StudioTab.Items && _doc.Body != null && PickedMarking != null)
+            _pick = StudioPick.Body;
+
         CheckPick();
         LoadSketch();
         Changed(false);
@@ -293,10 +298,6 @@ public sealed partial class CharacterStudioWindow
                 SetRoom(StudioRoom.Dress, StudioTab.Clothes);
                 break;
             case StudioMode.Anchors:
-                // Items are on the body, and in the frame picked; a marking's art is over the standing body.
-                if (PickedMarking != null)
-                    Pick(StudioPick.Body);
-
                 SetRoom(StudioRoom.Dress, StudioTab.Items);
                 break;
             case StudioMode.Frame:

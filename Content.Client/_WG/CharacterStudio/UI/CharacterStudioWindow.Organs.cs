@@ -85,6 +85,9 @@ public sealed partial class CharacterStudioWindow
     /// <summary>The layer that the list last followed.</summary>
     private StudioPick _organsOf = StudioPick.Body;
 
+    /// <summary>Whether what is listed goes by the part picked, rather than by a place or all of them that were asked for.</summary>
+    private bool _organsFollow = true;
+
     /// <summary>The place a drag started on and the option of the organ it moves, if there was one.</summary>
     private (WGAugmentPlace From, string? Option)? _organGrab;
 
@@ -140,18 +143,35 @@ public sealed partial class CharacterStudioWindow
         _organPanel = Column(Mark("organs", Column(Heading("wg-studio-tool-organs"), _organSummary)), _organList);
     }
 
-    /// <summary>Lists what fits the part picked once another layer is picked, or everything without one.</summary>
+    /// <summary>
+    /// Lists what fits the part picked, or everything without one, until something else is asked for. An edit can give the
+    /// part another place, or none.
+    /// </summary>
     private void FollowPick()
     {
-        if (_organsOf == _pick)
-            return;
-
-        _organsOf = _pick;
-        _organFilter = null;
-        foreach (var (place, part) in _organParts)
+        if (_organsOf != _pick)
         {
-            if (PickedPart != null && part == _pick.Id)
-                _organFilter = place;
+            _organsOf = _pick;
+            _organsFollow = true;
+        }
+
+        if (_organsFollow)
+            _organFilter = PickedPlace;
+    }
+
+    /// <summary>The place that the part picked has among those that hold organs, if any.</summary>
+    private WGAugmentPlace? PickedPlace
+    {
+        get
+        {
+            WGAugmentPlace? found = null;
+            foreach (var (place, part) in _organParts)
+            {
+                if (PickedPart != null && part == _pick.Id)
+                    found = place;
+            }
+
+            return found;
         }
     }
 
@@ -609,6 +629,9 @@ public sealed partial class CharacterStudioWindow
     private void FilterOrgans(WGAugmentPlace? place)
     {
         _organFilter = place;
+        // Set before the list is filled, which would go by the part picked otherwise.
+        _organsOf = _pick;
+        _organsFollow = place != null && place == PickedPlace;
         FillOrgans();
     }
 

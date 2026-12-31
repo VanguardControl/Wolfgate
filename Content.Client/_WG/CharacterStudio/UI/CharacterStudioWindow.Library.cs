@@ -114,6 +114,7 @@ public sealed partial class CharacterStudioWindow
         _library.OnItemSelected += args =>
         {
             _library.SelectId(args.Id);
+            FollowDelete();
             FillTopBar();
         };
         _loadButton = Wide(ToolButton("library-open", LoadSelected, _libraryMenu));
@@ -160,6 +161,20 @@ public sealed partial class CharacterStudioWindow
         return save;
     }
 
+    /// <summary>The entry that Delete is about.</summary>
+    private (int Id, bool Body)? _deletes;
+
+    /// <summary>Takes back the first press of Delete once another entry is picked, as it was about the one before.</summary>
+    private void FollowDelete()
+    {
+        (int, bool)? now = SelectedItem is { } item ? (item.Id, item.Body != null) : null;
+        if (now == _deletes)
+            return;
+
+        _deletes = now;
+        _deleteButton.Disarm();
+    }
+
     private LibraryItem? SelectedItem =>
         _library.SelectedId < _items.Count ? _items[_library.SelectedId] : null;
 
@@ -199,12 +214,13 @@ public sealed partial class CharacterStudioWindow
             _library.RemoveItem(0);
         }
 
-        if (selected is not { } before)
-            return;
-
-        var at = _items.FindIndex(item => item.Id == before.Id && item.Body == null == (before.Body == null));
+        var at = selected is { } before
+            ? _items.FindIndex(item => item.Id == before.Id && item.Body == null == (before.Body == null))
+            : -1;
         if (at >= 0)
             _library.SelectId(at);
+
+        FollowDelete();
     }
 
     private void FillTopBar()

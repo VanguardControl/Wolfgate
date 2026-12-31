@@ -39,7 +39,7 @@ public sealed partial class CharacterStudioWindow
         fold.Count(_poseWalkRow, () => _dropWalk.Visible);
         fold.Count(_loopFollow, () => _loopLeader.SelectedId != 0);
         fold.Count(_carryPanel, () => PickedPart != null && PoseFrame?.Get(_pick.Id) is { } part && (part.Turn[Facing] != 0 || part.Cloth != null));
-        fold.Count(_markingOrder, () => _pingPongButton.Pressed);
+        fold.Count(_markingOrder, () => PickedMarking?.Art?.PingPong == true);
         return Column(Mark("marking-frames", _frames), _posePanel, _animateArrange, fold);
     }
 
