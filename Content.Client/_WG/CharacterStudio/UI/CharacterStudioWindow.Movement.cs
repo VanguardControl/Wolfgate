@@ -78,7 +78,7 @@ public sealed partial class CharacterStudioWindow
 
         var controls = BuildMovementControls();
         _movementGait = Heading("wg-character-studio-movement");
-        _movementSays = new RichTextLabel { HorizontalExpand = true, MinHeight = 32, VerticalAlignment = VAlignment.Top };
+        _movementSays = new RichTextLabel { HorizontalExpand = true, MinHeight = 40, VerticalAlignment = VAlignment.Top };
         _movement.VerticalExpand = true;
         _movement.HorizontalExpand = true;
         var close = WGFontAwesome.Label("xmark");

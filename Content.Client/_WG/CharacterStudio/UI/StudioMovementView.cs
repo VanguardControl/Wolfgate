@@ -440,8 +440,8 @@ public sealed class StudioMovementView : Control
 
             var alpha = (float) Math.Clamp(1 - (_rounds - mark.Round) / MarkRounds, 0, 1);
             var spot = (middle + at * tile).Floored();
-            handle.DrawRect(Dot(spot, zoom), MarkEdge.WithAlpha(MarkEdge.A * alpha));
-            handle.DrawRect(Dot(spot, zoom / 2), MarkColour.WithAlpha(alpha));
+            handle.DrawRect(Dot(spot, zoom * 1.5f), MarkEdge.WithAlpha(MarkEdge.A * alpha));
+            handle.DrawRect(Dot(spot, zoom), MarkColour.WithAlpha(alpha));
         }
 
         static UIBox2 Dot(Vector2 spot, float by) => new(spot - new Vector2(by), spot + new Vector2(by));
