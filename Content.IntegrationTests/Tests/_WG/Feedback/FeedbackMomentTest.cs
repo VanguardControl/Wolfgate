@@ -469,8 +469,19 @@ public sealed class FeedbackMomentTest : InteractionTest
             disk.CreateDir(blocked);
             window.FindControl<LineEdit>("TitleEdit").Text = changed;
         });
-        var watch = Stopwatch.StartNew();
-        await WaitFor(() => watch.Elapsed > TimeSpan.FromSeconds(4), "Time stood still.");
+        // It warns of that, which would fail the test.
+        var failureLevel = Pair.ClientLogHandler.FailureLevel;
+        Pair.ClientLogHandler.FailureLevel = LogLevel.Error;
+        try
+        {
+            var watch = Stopwatch.StartNew();
+            await WaitFor(() => watch.Elapsed > TimeSpan.FromSeconds(4), "Time stood still.");
+        }
+        finally
+        {
+            Pair.ClientLogHandler.FailureLevel = failureLevel;
+        }
+
         await Client.WaitPost(() =>
         {
             Assert.That(disk.IsDir(blocked), Is.True, "Precondition: the draft could not be written.");
