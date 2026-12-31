@@ -31,6 +31,9 @@ public sealed partial class WGPlayerPanelHistorySystem : EntitySystem
     /// <summary>Entries kept for each player; the oldest go first.</summary>
     public const int MaxEntries = 80;
 
+    /// <summary>How long after a staff member's action the same one again counts as the same work.</summary>
+    private static readonly TimeSpan SameWork = TimeSpan.FromMinutes(2);
+
     /// <summary>How often everybody's ship is compared with the last one. Movement itself raises nothing here.</summary>
     private static readonly TimeSpan ShipInterval = TimeSpan.FromSeconds(5);
 
@@ -90,10 +93,15 @@ public sealed partial class WGPlayerPanelHistorySystem : EntitySystem
         if (!_timelines.TryGetValue(user, out var entries))
             _timelines[user] = entries = new List<WGPlayerPanelTimelineEntry>();
 
+        var time = _ticker.RunLevel == GameRunLevel.PreRoundLobby ? TimeSpan.Zero : _ticker.RoundDuration();
+        // Emptying a bag thing by thing is one line, not thirty.
+        if (kind == WGPlayerPanelMoment.Staff && entries.Count > 0 && entries[^1] is { Kind: WGPlayerPanelMoment.Staff } last
+            && last.Text == text && time - last.Time < SameWork)
+            entries.RemoveAt(entries.Count - 1);
+
         if (entries.Count >= MaxEntries)
             entries.RemoveAt(0);
 
-        var time = _ticker.RunLevel == GameRunLevel.PreRoundLobby ? TimeSpan.Zero : _ticker.RoundDuration();
         entries.Add(new WGPlayerPanelTimelineEntry(time, kind, text));
     }
 
