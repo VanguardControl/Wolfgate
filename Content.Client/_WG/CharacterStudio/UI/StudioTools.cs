@@ -273,9 +273,11 @@ public static class StudioTools
         if (!words.All(word => all.Contains(word, StringComparison.CurrentCultureIgnoreCase)))
             return -1;
 
-        return name.StartsWith(text, StringComparison.CurrentCultureIgnoreCase) ? 0
-            : name.Contains(text, StringComparison.CurrentCultureIgnoreCase) ? 1
-            : was.Contains(text, StringComparison.CurrentCultureIgnoreCase) ? 2
-            : 3;
+        return name.Equals(text, StringComparison.CurrentCultureIgnoreCase) ? 0
+            : was.Equals(text, StringComparison.CurrentCultureIgnoreCase) ? 1
+            : name.StartsWith(text, StringComparison.CurrentCultureIgnoreCase) ? 2
+            : name.Contains(text, StringComparison.CurrentCultureIgnoreCase) ? 3
+            : was.Contains(text, StringComparison.CurrentCultureIgnoreCase) ? 4
+            : 5;
     }
 }

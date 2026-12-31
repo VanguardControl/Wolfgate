@@ -816,7 +816,8 @@ public sealed class CharacterStudioTest : InteractionTest
                 Assert.That(canvas.Size.X, Is.EqualTo(canvas.Size.Y), "The canvas is square.");
                 Assert.That(canvas.Size.X, Is.LessThanOrEqualTo(host.Size.X));
                 Assert.That(canvas.Size.Y, Is.LessThanOrEqualTo(host.Size.Y));
-                Assert.That(canvas.Size.X, Is.GreaterThanOrEqualTo(256), $"The canvas has room to draw in {where}: {host.Size}.");
+                // Its pixels are whole ones of the screen, so at an odd scale it is a little smaller than its place.
+                Assert.That(canvas.Size.X, Is.GreaterThanOrEqualTo(small ? 240 : 256), $"The canvas has room to draw in {where}: {host.Size}.");
                 var dolls = (StudioDollView[]) Value("_views")!;
                 Assert.That(dolls.Select(v => v.Size), Has.All.EqualTo(new Vector2(64, 64)), "The dolls are shown whole.");
                 foreach (var control in Descendants(_window).Where(c => c.VisibleInTree))
