@@ -431,6 +431,8 @@ The chips and rounds are defined in `lawbringer_upgrades.yml`.
   - the beam is done once traced; this was leaking an entity per split beam
 - [`Content.Shared/_Mono/Weapons/Hitscan/Systems/HitscanMultiRaycastSystem.cs`](../../../Content.Shared/_Mono/Weapons/Hitscan/Systems/HitscanMultiRaycastSystem.cs)
   - a ship gun's beam passes through its own ship
+  - okay the rabbit was right here too, reflections should reflect
+  - the rabbit was right, making the beams not hit and kill downed people
   - the client predicts the beam only; damage, stun and reflections stay server-side
 - [`Content.Shared/_RMC14/Random/Xoroshiro64S.cs`](../../../Content.Shared/_RMC14/Random/Xoroshiro64S.cs): Math.Abs(int.MinValue) throws, and folding negatives biased the low half of the range
 - [`Content.Shared/Blocking/BlockingSystem.User.cs`](../../../Content.Shared/Blocking/BlockingSystem.User.cs): a gun can inherit the exemption and have it switched off
