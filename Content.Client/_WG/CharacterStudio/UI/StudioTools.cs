@@ -36,7 +36,7 @@ public enum StudioFor : byte
 }
 
 /// <summary>One tool of the studio, as Find a Tool lists it and as its row in the panel is named.</summary>
-/// <param name="Id">Its Fluent id after wg-studio-tool-: the name, with what it was called before as .was and what it does as .about.</param>
+/// <param name="Id">Its Fluent id after wg-studio-tool-: the name, with what it was called before under -was and what it does under -about.</param>
 /// <param name="Room">The room it is in, or null for one that is always in sight.</param>
 /// <param name="Near">The tool to point at while this one has nothing to work on.</param>
 public sealed record StudioTool(string Id, StudioRoom? Room = null, StudioTab Tab = StudioTab.None, StudioFor For = StudioFor.Any, string? Near = null)
@@ -51,11 +51,11 @@ public sealed record StudioTool(string Id, StudioRoom? Room = null, StudioTab Ta
     /// <summary>What it was called before the studio had rooms, or null if it is new.</summary>
     public string? Was => Find("was");
 
-    public string About => Loc.GetString($"{Key}.about");
+    public string About => Loc.GetString($"{Key}-about");
 
-    private string? Find(string attribute)
+    private string? Find(string which)
     {
-        return IoCManager.Resolve<ILocalizationManager>().TryGetString($"{Key}.{attribute}", out var text) ? text : null;
+        return IoCManager.Resolve<ILocalizationManager>().TryGetString($"{Key}-{which}", out var text) ? text : null;
     }
 }
 
