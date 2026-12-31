@@ -28,13 +28,20 @@ public sealed partial class WGShardSystem
     private const int AtOnce = 4;
 
     private static readonly TimeSpan AskAgain = TimeSpan.FromSeconds(10);
+
+    /// <summary>How long a server that stops waits for the rows of deleted zones.</summary>
+    private static readonly TimeSpan UnlistWait = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan ClockEvery = TimeSpan.FromMinutes(1);
 
     /// <summary>Changes a zone's row. Tests put a database that fails in its place.</summary>
     internal Func<WolfgateShard, Task> WriteRow = default!;
 
+    /// <summary>Deleted zones whose rows don't say so yet, with what they are to say.</summary>
+    private readonly Dictionary<Guid, (WGShard Shard, WolfgateShard Row)> _unlisting = new();
+
     private Task? _reading;
     private TimeSpan _nextClock;
+    private TimeSpan _nextUnlist;
     private int _server;
 
     /// <summary>Set while everything is saved in one go, with nobody left to notice.</summary>
@@ -219,8 +226,32 @@ public sealed partial class WGShardSystem
             return;
         }
 
-        List(new[] { shard }, DateTime.UtcNow).ContinueWith(task => Log.Error($"{shard} is still on the list and will be back after a restart: {task.Exception}"),
-            CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+        var row = Row(shard, shard.Files, DateTime.UtcNow);
+        _unlisting[shard.Id] = (shard, row);
+        List(new[] { shard }, new[] { row });
+    }
+
+    /// <summary>Marks deleted zones again whose rows could not be changed. Unmarked, they would be back after a restart.</summary>
+    private void UnlistAgain()
+    {
+        if (_unlisting.Count == 0 || _timing.CurTime < _nextUnlist)
+            return;
+
+        _nextUnlist = _timing.CurTime + AskAgain;
+        foreach (var (id, (shard, row)) in _unlisting.ToList())
+        {
+            if (shard.Listing.IsCompletedSuccessfully)
+            {
+                _unlisting.Remove(id);
+                continue;
+            }
+
+            if (!shard.Listing.IsFaulted)
+                continue;
+
+            Log.Error($"{shard} is still on the list. Trying again in {AskAgain.TotalSeconds:0} seconds: {shard.Listing.Exception?.GetBaseException().Message}");
+            List(new[] { shard }, new[] { row });
+        }
     }
 
     /// <summary>Puts an older file of a zone in force. The zone has to be on disk. False if it isn't or there is no such file.</summary>
@@ -246,7 +277,31 @@ public sealed partial class WGShardSystem
     /// </summary>
     public void SaveAllNow()
     {
+        try
+        {
+            SaveAll();
+        }
+        catch (Exception e)
+        {
+            // Whoever stops the server has the database and more to close after this.
+            Log.Error($"Saving the zones at the end went wrong: {e}");
+        }
+        finally
+        {
+            _hurry = false;
+        }
+    }
+
+    private void SaveAll()
+    {
         DropJobs();
+
+        // One that was being deleted is deleted, though its map is still there in part.
+        foreach (var shard in _shards.Values.Where(shard => shard.Goal == WGShardGoal.Gone).ToList())
+        {
+            Forget(shard);
+        }
+
         var watch = Stopwatch.StartNew();
         var waiting = new Queue<WGShard>();
         foreach (var shard in _shards.Values)
@@ -294,10 +349,17 @@ public sealed partial class WGShardSystem
         }
 
         _hurry = false;
-        if (_enabled)
-            WriteClock();
         if (count > 0)
             Log.Info($"Saved {count} zones at the end in {watch.Elapsed.TotalSeconds:0.0} s.");
+
+        Task.WhenAll(_unlisting.Values.Select(gone => gone.Shard.Listing)).ContinueWith(_ => { }).Wait(UnlistWait);
+        foreach (var (shard, _) in _unlisting.Values.Where(gone => !gone.Shard.Listing.IsCompletedSuccessfully))
+        {
+            Log.Error($"{shard} is still on the list and will be back if the server stops now: {shard.Listing.Exception?.GetBaseException().Message}");
+        }
+
+        if (_enabled)
+            WriteClock();
     }
 
     /// <summary>Notes which file of each zone a new round starts with, so that it is still there if the round is rolled back.</summary>
@@ -368,6 +430,7 @@ public sealed partial class WGShardSystem
         }
 
         _shards.Clear();
+        _unlisting.Clear();
         _reading = null;
         Listed = false;
     }

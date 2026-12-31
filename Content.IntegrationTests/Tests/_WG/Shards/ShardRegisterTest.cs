@@ -240,12 +240,108 @@ public sealed class ShardRegisterTest
             Assert.That(shard.File, Is.EqualTo(file));
         });
 
+        // Dying now leaves the zone as it was before.
         shards.WriteRow = write;
         pair.ServerLogHandler.FailureLevel = failure;
         shard = (await Kill(pair, id))!;
         await Wake(pair, shard);
         Assert.That(ShardColony.Difference(before, colony.Things(shard.Map!.Value)), Is.Empty);
         await Store(pair, shard);
+        await Return(pair);
+    }
+
+    /// <summary>A zone that could not be saved is saved the next time, with what has changed since.</summary>
+    [Test]
+    public async Task SavesOnceTheDatabaseIsBack()
+    {
+        await using var pair = await Pair();
+        var server = pair.Server;
+        var shards = server.System<WGShardSystem>();
+        var (shard, colony) = await Colony(pair, 62);
+        await Blink(pair, shard);
+        var write = shards.WriteRow;
+        var failure = pair.ServerLogHandler.FailureLevel;
+        pair.ServerLogHandler.FailureLevel = LogLevel.Fatal;
+        shards.WriteRow = _ => Task.FromException(new TimeoutException("No database."));
+        await server.WaitPost(() =>
+        {
+            colony.Put(shard.Map!.Value, "Wrench", 1, 1);
+            shards.Blink(shard);
+        });
+        await Until(pair, () => !shard.Busy, "the save is over");
+        Assert.That(shard.Fault, Is.Not.Null);
+
+        shards.WriteRow = write;
+        pair.ServerLogHandler.FailureLevel = failure;
+        await Blink(pair, shard);
+        var things = colony.Things(shard.Map!.Value);
+        shard = (await Kill(pair, shard.Id))!;
+        await Wake(pair, shard);
+        Assert.That(ShardColony.Difference(things, colony.Things(shard.Map!.Value)), Is.Empty);
+        await Return(pair);
+    }
+
+    /// <summary>A deleted zone stays deleted, though the database was away then or the server stopped halfway.</summary>
+    [Test]
+    public async Task DeletedIsDeleted([Values] bool stopped)
+    {
+        await using var pair = await Pair();
+        var server = pair.Server;
+        var shards = server.System<WGShardSystem>();
+        var (shard, _) = await Colony(pair, stopped ? 63 : 64);
+        await Blink(pair, shard);
+        if (stopped)
+        {
+            await server.WaitPost(() => shards.Delete(shard));
+            await pair.RunTicksSync(3);
+            Assert.That(shard.State, Is.EqualTo(WGShardState.Leaving));
+            await server.WaitPost(shards.SaveAllNow);
+        }
+        else
+        {
+            var write = shards.WriteRow;
+            var failure = pair.ServerLogHandler.FailureLevel;
+            pair.ServerLogHandler.FailureLevel = LogLevel.Fatal;
+            shards.WriteRow = _ => Task.FromException(new TimeoutException("No database."));
+            await server.WaitPost(() => shards.Delete(shard));
+            await Until(pair, () => shards.Shards.Count == 0, "the zone is deleted");
+            await pair.RunTicksSync(30);
+            shards.WriteRow = write;
+            await Until(pair, () => shard.Listing.IsCompletedSuccessfully, "its row says so");
+            pair.ServerLogHandler.FailureLevel = failure;
+        }
+
+        Assert.That(await Kill(pair, shard.Id), Is.Null);
+        await Return(pair);
+    }
+
+    /// <summary>Switched on in a server that runs already, zones stay off rather than wait for hours behind the clock.</summary>
+    [Test]
+    public async Task SwitchedOnTooLate()
+    {
+        await using var pair = await Pair();
+        var server = pair.Server;
+        var shards = server.System<WGShardSystem>();
+        await Until(pair, () => shards.Listed, "the list is read");
+        await server.WaitPost(() =>
+        {
+            var store = new WGShardStore(server.ResolveDependency<IResourceManager>().UserData);
+            var ahead = server.Timing.CurTime + TimeSpan.FromHours(3);
+            server.CfgMan.SetCVar(WGShardCVars.Enabled, false);
+            store.WriteClock(ahead);
+            var failure = pair.ServerLogHandler.FailureLevel;
+            pair.ServerLogHandler.FailureLevel = LogLevel.Fatal;
+            server.CfgMan.SetCVar(WGShardCVars.Enabled, true);
+            shards.Update(0);
+            pair.ServerLogHandler.FailureLevel = failure;
+            Assert.That(shards.Ready, Is.False);
+            Assert.That(store.ReadClock(), Is.EqualTo(ahead), "The clock is written over.");
+
+            store.WriteClock(TimeSpan.Zero);
+            server.CfgMan.SetCVar(WGShardCVars.Enabled, false);
+            server.CfgMan.SetCVar(WGShardCVars.Enabled, true);
+        });
+        await Until(pair, () => shards.Ready, "zones are on");
         await Return(pair);
     }
 

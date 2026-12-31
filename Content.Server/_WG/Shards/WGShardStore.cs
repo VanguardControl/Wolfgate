@@ -89,6 +89,12 @@ public sealed class WGShardStore(IWritableDirProvider disk)
     public void WriteClock(TimeSpan time)
     {
         disk.CreateDir(Root);
+
+        // The last server may have died between the two steps at the end. What it wrote then isn't to be written over
+        // before there is another whole file.
+        if (!disk.Exists(Clock) && disk.Exists(NewClock))
+            disk.Rename(NewClock, Clock);
+
         using (var writer = new StreamWriter(disk.Open(NewClock, FileMode.Create, FileAccess.Write, FileShare.None)))
         {
             writer.Write(time.ToString("c", CultureInfo.InvariantCulture));

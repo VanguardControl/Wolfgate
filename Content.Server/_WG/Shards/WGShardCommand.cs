@@ -198,10 +198,16 @@ public sealed partial class WGShardCommand : LocalizedEntityCommands
         Note(shell, SubTrips, shard);
     }
 
+    /// <summary>The zones whose id starts like this, two at most.</summary>
+    private List<WGShard> Find(string start)
+    {
+        return _shards.Shards.Where(s => $"{s.Id}".StartsWith(start, StringComparison.OrdinalIgnoreCase)).Take(2).ToList();
+    }
+
     /// <summary>Finds a zone by the start of its id.</summary>
     private bool TryFind(IConsoleShell shell, string start, out WGShard shard)
     {
-        var found = _shards.Shards.Where(s => $"{s.Id}".StartsWith(start, StringComparison.OrdinalIgnoreCase)).Take(2).ToList();
+        var found = Find(start);
         shard = found.FirstOrDefault()!;
         if (found.Count == 1)
             return true;
@@ -228,7 +234,7 @@ public sealed partial class WGShardCommand : LocalizedEntityCommands
             [SubMake, _, _] => CompletionResult.FromHint(Loc.GetString("cmd-wgshard-hint-seed")),
             [SubTrips, _, _] => CompletionResult.FromHint(Loc.GetString("cmd-wgshard-hint-trips")),
             [SubRewind, var id, _] => CompletionResult.FromHintOptions(
-                _shards.Shards.Where(shard => Short(shard) == id).SelectMany(_shards.FilesOf), Loc.GetString("cmd-wgshard-hint-file")),
+                Find(id) is [var one] ? _shards.FilesOf(one) : Array.Empty<string>(), Loc.GetString("cmd-wgshard-hint-file")),
             [SubStore or SubWake or SubBlink or SubTp or SubTrips or SubDelete or SubFiles or SubRewind, _] => CompletionResult.FromHintOptions(
                 _shards.Shards.Select(Short).Order(), Loc.GetString("cmd-wgshard-hint-id")),
             _ => CompletionResult.Empty,
