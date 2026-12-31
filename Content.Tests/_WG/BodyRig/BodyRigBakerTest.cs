@@ -226,7 +226,7 @@ public sealed class BodyRigBakerTest
             }
         }
 
-        Assert.That(art.Corners.Values.SelectMany(corners => corners).SelectMany(frames => frames).Distinct().Count(), Is.EqualTo(9), "Four of the body, four of the map and nothing.");
+        Assert.That(art.Corners.Values.SelectMany(corners => corners).SelectMany(frames => frames).Distinct().Count(), Is.EqualTo(6), "Four of the body, nothing, and one of the map, which is the same all around for a human.");
         Assert.That(art.Bytes, Is.EqualTo(image.Width * image.Height * 4), "What it takes up.");
         Assert.That(art.Prints["body"], Is.EqualTo(art.Prints["again"]).And.EqualTo(BodyRigArt.PrintOf(baked.Body, rig.Canvas)));
         Assert.That(art.Prints["body"], Is.Not.EqualTo(art.Prints["nothing"]));
