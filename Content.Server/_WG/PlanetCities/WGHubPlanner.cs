@@ -88,7 +88,7 @@ public static class WGHubPlanner
     {
         var angles = corners.Select(corner => MathF.Atan2(corner.Y, corner.X)).ToArray();
         var wanted = Math.Min(centre.Settings.Ways, angles.Length);
-        for (var apart = 1.15f; centre.Ways.Count < wanted; apart -= 0.1f)
+        for (var apart = 1.15f; centre.Ways.Count < wanted && apart > -0.1f; apart -= 0.1f)
         {
             random.Shuffle(angles);
             foreach (var angle in angles)
