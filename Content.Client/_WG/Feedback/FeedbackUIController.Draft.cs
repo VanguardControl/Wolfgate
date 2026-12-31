@@ -181,7 +181,8 @@ public sealed partial class FeedbackUIController
     /// <summary>Where a draft is written before it takes the place of the last one.</summary>
     private static ResPath Fresh(ResPath path)
     {
-        return path.WithExtension("new");
+        // The engine only writes files with an extension that it knows to be harmless.
+        return path.WithName($"{path.FilenameWithoutExtension}-new.{path.Extension}");
     }
 
     private void WarnDraft(string what, Exception e)

@@ -326,6 +326,8 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
         _window.HistoryRequested += () => _feedback?.RequestHistory();
         _window.WithdrawRequested += (id, reason) => _feedback?.Withdraw(id, reason);
         _window.SetScreenshotReady(_screenshot != null);
+        // On a small screen or with a large interface the fields scroll, and Send stays in sight.
+        _window.SetHeight = Math.Clamp(UIManager.WindowRoot.Height, _window.MinHeight, _window.SetHeight);
         _window.OpenCentered();
     }
 
