@@ -193,13 +193,20 @@ public static class BodyRigPose
     }
 
     /// <summary>The body as it is in a frame, without its animations. What didn't change is shared with it.</summary>
-    public static BodyRigData Apply(BodyRigData rig, BodyRigFrame frame)
+    /// <param name="alike">A body that has some of the same parts, and what it is in the frame, to share those with.</param>
+    public static BodyRigData Apply(BodyRigData rig, BodyRigFrame frame, (BodyRigData Rig, BodyRigData Posed)? alike = null)
     {
         var moves = Moves(rig, frame);
         var posed = new BodyRigData { Canvas = rig.Canvas, FrameX = rig.FrameX, FrameY = rig.FrameY, Anchors = rig.Anchors };
         for (var i = 0; i < rig.Parts.Count; i++)
         {
             var part = rig.Parts[i];
+            if (alike is { } other && ReferenceEquals(part, other.Rig.Parts[i]))
+            {
+                posed.Parts.Add(other.Posed.Parts[i]);
+                continue;
+            }
+
             var changed = frame.Get(i);
             if (changed?.Pixels is { } drawn)
                 part = part.With(drawn);

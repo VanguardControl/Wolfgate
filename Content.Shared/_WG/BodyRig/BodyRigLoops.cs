@@ -317,15 +317,20 @@ public static class BodyRigLoops
 
     /// <summary>The same in a frame of another animation.</summary>
     /// <param name="standing">What <see cref="Steady(BodyRigData, List{BodyRigLooped})"/> gave, which goes over all the loops' frames and is the same for all others.</param>
-    public static BodyRigData Steady(BodyRigData rig, List<BodyRigLooped> looped, BodyRigData standing, BodyRigFrame frame)
+    /// <param name="posed">The body in the frame, if that was made already.</param>
+    public static BodyRigData Steady(BodyRigData rig, List<BodyRigLooped> looped, BodyRigData standing, BodyRigFrame frame, BodyRigData? posed = null)
     {
-        var steady = BodyRigPose.Apply(standing, frame);
+        posed ??= BodyRigPose.Apply(rig, frame);
+        // Nothing loops: it is the body itself.
+        if (ReferenceEquals(standing, rig))
+            return posed;
+
+        var steady = BodyRigPose.Apply(standing, frame, (rig, posed));
         var changed = looped.FindAll(loop => loop.IsChangedBy(frame));
         if (changed.Count == 0)
             return steady;
 
         // In these the loops don't play, so all of the part shows.
-        var posed = BodyRigPose.Apply(rig, frame);
         for (var i = 0; i < rig.Parts.Count; i++)
         {
             if (changed.Exists(loop => loop.Parts[i]))
