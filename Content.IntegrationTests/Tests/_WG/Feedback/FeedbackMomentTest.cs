@@ -15,6 +15,7 @@ using Content.Shared._WG.Feedback;
 using Content.Shared.Database;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Configuration;
+using Robust.Shared.ContentPack;
 using Robust.Shared.Log;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
@@ -201,6 +202,48 @@ public sealed class FeedbackMomentTest : InteractionTest
         {
             system.Answered -= _answers.Add;
         }
+    }
+
+    [Test]
+    public async Task ADamagedDraftLeavesAnEmptyForm()
+    {
+        var disk = Client.ResolveDependency<IResourceManager>().UserData;
+        var folder = new ResPath("/Feedback");
+        var window = await OpenForm();
+        await Client.WaitPost(() =>
+        {
+            Fill(window);
+            window.Close();
+        });
+
+        var files = disk.DirectoryEntries(folder).ToList();
+        Assert.That(files, Is.Not.Empty, "Precondition: the form was kept on the disk.");
+        await Client.WaitPost(() =>
+        {
+            foreach (var file in files)
+            {
+                disk.WriteAllText(folder / file, new string('\0', 200));
+            }
+        });
+
+        window = await OpenForm();
+        await Client.WaitPost(() =>
+        {
+            Assert.That(window.Read().HasText, Is.False);
+            Fill(window);
+            window.Close();
+        });
+
+        // The next one is kept as ever.
+        window = await OpenForm();
+        await Client.WaitPost(() =>
+        {
+            Assert.That(window.Read().Title, Is.EqualTo(_title));
+            window.FindControl<LineEdit>("TitleEdit").Text = string.Empty;
+            window.FindControl<TextEdit>("DescriptionEdit").TextRope = Rope.Leaf.Empty;
+            window.Close();
+        });
+        Assert.That(disk.DirectoryEntries(folder), Is.Empty, "An emptied form is still on the disk.");
     }
 
     [Test]
