@@ -49,6 +49,19 @@ public sealed class ShardColony(RobustIntegrationTest.ServerIntegrationInstance 
         return Ents.SpawnAttachedTo(proto, new EntityCoordinates(map, new Vector2(x + 0.5f, y + 0.5f)));
     }
 
+    /// <summary>Sets a small ship down beside the colony, with three pipes that join up.</summary>
+    public void Land(EntityUid map)
+    {
+        var steel = new Tile(server.ResolveDependency<ITileDefinitionManager>()["FloorSteel"].TileId);
+        var ship = Sys<SharedMapSystem>().CreateGridEntity(map);
+        Sys<SharedTransformSystem>().SetLocalPosition(ship.Owner, new Vector2(14, -14));
+        for (var y = 0; y < 3; y++)
+        {
+            Sys<SharedMapSystem>().SetTile(ship.Owner, ship.Comp, new Vector2i(0, y), steel);
+            Put(ship.Owner, "GasPipeStraight", 0, y);
+        }
+    }
+
     /// <summary>Everything on a map, containers and all, parents first.</summary>
     public List<EntityUid> On(EntityUid map)
     {
@@ -233,7 +246,11 @@ public sealed class ShardColony(RobustIntegrationTest.ServerIntegrationInstance 
         var all = On(map);
         state["tiles"] = Sys<SharedMapSystem>().GetAllTiles(map, grid).Count().ToString();
         state["lit"] = all.Count(uid => Proto(uid) == "PoweredSmallLight" && Ents.TryGetComponent(uid, out ApcPowerReceiverComponent? power) && power.Powered).ToString();
-        state["moles in the pipes"] = all.Where(uid => Proto(uid) == "GasPipeStraight").Select(uid => Pipe(uid)?.TotalMoles ?? 0).DefaultIfEmpty().Max().ToString("0");
+        var nets = all.Where(uid => Proto(uid) == "GasPipeStraight" && Ents.HasComponent<NodeContainerComponent>(uid))
+            .SelectMany(uid => Ents.GetComponent<NodeContainerComponent>(uid).Nodes.Values.OfType<PipeNode>())
+            .Select(node => node.NodeGroup).OfType<PipeNet>().Distinct().ToList();
+        state["pipe networks"] = string.Join(", ", nets.Select(net => $"{net.Air.Volume:0} l").Order());
+        state["moles in the pipes"] = nets.Sum(net => net.Air.TotalMoles).ToString("0");
         state["plant"] = all.Where(uid => Proto(uid) == "hydroponicsTray").Select(uid => Ents.GetComponent<PlantHolderComponent>(uid).Seed?.Name).FirstOrDefault() ?? "none";
         state["button opens"] = string.Join(",", all.Where(uid => Proto(uid) == "SignalButton")
             .SelectMany(uid => Ents.GetComponent<DeviceLinkSourceComponent>(uid).LinkedPorts.Keys).Select(Proto));

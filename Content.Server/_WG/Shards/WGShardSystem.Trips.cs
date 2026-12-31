@@ -4,6 +4,7 @@ using Content.Shared.Mind.Components;
 using Robust.Shared.EntitySerialization;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.Map;
+using Robust.Shared.Map.Components;
 using Robust.Shared.Map.Events;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
@@ -117,8 +118,12 @@ public sealed partial class WGShardSystem
         var cost = Count(shard, WGShardPhase.Save);
 
         // Notes of a save that failed would put the same gas in twice.
-        _reinit.ForgetPipeGas(map);
-        _reinit.StorePipeGas(map);
+        foreach (var grid in Grids(map))
+        {
+            _reinit.ForgetPipeGas(grid);
+            _reinit.StorePipeGas(grid);
+        }
+
         var roots = new HashSet<EntityUid> { map };
         RaiseLocalEvent(new BeforeSerializationEvent(roots, new HashSet<MapId> { Transform(map).MapID }, FileCategory.Map));
         yield return default;
@@ -155,7 +160,11 @@ public sealed partial class WGShardSystem
         if (serializer.ErroringEntities.Contains(map))
             throw new InvalidOperationException("Its ground could not be written.");
 
-        _reinit.ForgetPipeGas(map);
+        foreach (var grid in Grids(map))
+        {
+            _reinit.ForgetPipeGas(grid);
+        }
+
         yield return default;
 
         file.Finish(new MappingDataNode
@@ -188,6 +197,20 @@ public sealed partial class WGShardSystem
         shard.Things = serializer.EntityData.Count - 1;
         Log.Debug($"Saved {shard}, {shard.Things} things, {size / 1024} KB: {cost}");
         yield return default;
+    }
+
+    /// <summary>The ground of a zone and every other grid that stands on it, such as a ship.</summary>
+    private List<EntityUid> Grids(EntityUid map)
+    {
+        var grids = new List<EntityUid> { map };
+        var children = Transform(map).ChildEnumerator;
+        while (children.MoveNext(out var child))
+        {
+            if (HasComp<MapGridComponent>(child))
+                grids.Add(child);
+        }
+
+        return grids;
     }
 
     private static void Include(EntitySerializer serializer, EntityUid uid, HashSet<EntityUid> things)
@@ -253,6 +276,8 @@ public sealed partial class WGShardSystem
         Evacuate(map);
         yield return default;
 
+        // Again after every wait, as a ghost can get in by itself meanwhile.
+        Evacuate(map);
         var things = new List<EntityUid>();
         var children = Transform(map).ChildEnumerator;
         while (children.MoveNext(out var child))
@@ -265,11 +290,13 @@ public sealed partial class WGShardSystem
             if (!TerminatingOrDeleted(thing))
                 Del(thing);
 
-            if (Spent)
-                yield return default;
+            if (!Spent)
+                continue;
+
+            yield return default;
+            Evacuate(map);
         }
 
-        Evacuate(map);
         Del(map);
         shard.Map = null;
         shard.Emptying = false;
@@ -362,11 +389,20 @@ public sealed partial class WGShardSystem
         Source(shard).Dress(EntityManager, map);
         yield return default;
 
-        _reinit.ReinitLoadedShip(map);
+        var grids = Grids(map);
+        foreach (var grid in grids)
+        {
+            _reinit.ReinitLoadedShip(grid);
+        }
+
         yield return default;
 
-        for (var tick = 0; !_reinit.RestorePipeGas(map); tick++)
+        for (var tick = 0;; tick++)
         {
+            grids.RemoveAll(grid => TerminatingOrDeleted(grid) || _reinit.RestorePipeGas(grid));
+            if (grids.Count == 0)
+                break;
+
             if (tick == PipeTicks)
             {
                 Log.Error($"Some pipes in {shard} never joined up, so their gas is lost.");

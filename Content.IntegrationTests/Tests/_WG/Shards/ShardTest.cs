@@ -130,6 +130,7 @@ public sealed class ShardTest
             // If these don't hold, the hut isn't what the test thinks it is.
             Assert.That(state["lit"], Is.EqualTo("1"));
             Assert.That(state["moles in the pipes"], Is.EqualTo("50"));
+            Assert.That(state["pipe networks"], Is.Not.Empty.And.Not.Contains(","));
             Assert.That(state["room air"], Does.Contain("warm, its own"));
             Assert.That(state["button opens"], Is.EqualTo("BlastDoor"));
         });
@@ -216,6 +217,31 @@ public sealed class ShardTest
             Assert.That(server.EntMan.Deleted(body), Is.False);
             Assert.That(pair.Player!.AttachedEntity, Is.EqualTo(ghost));
         });
+        await Return(pair);
+    }
+
+    /// <summary>A ship that stands in a zone is a grid of its own. Its pipes keep their gas as well.</summary>
+    [Test]
+    public async Task AShipInAZoneKeepsItsGas()
+    {
+        await using var pair = await Pair();
+        var server = pair.Server;
+        var colony = new ShardColony(server);
+        WGShard shard = default!;
+        await server.WaitPost(() => shard = server.System<WGShardSystem>().Create(Kind, 8));
+        await Until(pair, shard, WGShardState.Awake);
+        await server.WaitPost(() => colony.Land(shard.Map!.Value));
+        await pair.RunTicksSync(60);
+        await server.WaitPost(() => colony.Touch(shard.Map!.Value));
+        var before = colony.State(shard.Map!.Value);
+        Assert.That(before["moles in the pipes"], Is.EqualTo("50"));
+
+        await Store(pair, shard);
+        await Wake(pair, shard);
+        await pair.RunTicksSync(60);
+        var after = colony.State(shard.Map!.Value);
+        Assert.That(after["pipe networks"], Is.EqualTo(before["pipe networks"]));
+        Assert.That(after["moles in the pipes"], Is.EqualTo("50"));
         await Return(pair);
     }
 

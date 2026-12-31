@@ -142,16 +142,16 @@ public sealed partial class WGShardSystem
     /// <summary>Saves and loads a zone nobody sees until the server has compiled the code for it.</summary>
     private void RunPractice()
     {
-        var trips = _cfg.GetCVar(WGShardCVars.PracticeTrips);
-        var kind = new ProtoId<WGShardKindPrototype>(_cfg.GetCVar(WGShardCVars.PracticeKind));
-        if (trips <= 0)
-        {
-            Ready = true;
-            return;
-        }
-
         if (_practice == null)
         {
+            var trips = _cfg.GetCVar(WGShardCVars.PracticeTrips);
+            if (trips <= 0)
+            {
+                Ready = true;
+                return;
+            }
+
+            var kind = new ProtoId<WGShardKindPrototype>(_cfg.GetCVar(WGShardCVars.PracticeKind));
             if (!_proto.HasIndex(kind))
             {
                 Log.Error($"No zones to practise with: there is no wgShardKind \"{kind}\". The first loads will stop the server for a moment.");
@@ -169,6 +169,10 @@ public sealed partial class WGShardSystem
         Step(_practice);
         if (!_practice.Over)
             return;
+
+        // One that went wrong may still have its map.
+        if (_practice.Shard.Map is { } left && !TerminatingOrDeleted(left))
+            Del(left);
 
         _store.RemoveAll(_practice.Shard.Id);
         _practice = null;

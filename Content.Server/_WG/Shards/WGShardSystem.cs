@@ -39,6 +39,9 @@ public sealed partial class WGShardSystem : EntitySystem
 
     private static readonly TimeSpan LookEvery = TimeSpan.FromSeconds(1);
 
+    /// <summary>The least time a tick has for zones. With none at all, one that stands still would never go on.</summary>
+    private const float LeastSliceMs = 0.5f;
+
     private readonly Dictionary<Guid, WGShard> _shards = new();
     private readonly HashSet<EntityUid> _inhabited = new();
     private readonly List<WGShard> _looked = new();
@@ -64,7 +67,7 @@ public sealed partial class WGShardSystem : EntitySystem
         _store = new WGShardStore(_resources.UserData);
         Subs.CVar(_cfg, WGShardCVars.Enabled, OnEnabled, true);
         Subs.CVar(_cfg, WGShardCVars.HalfSize, value => _halfSize = value, true);
-        Subs.CVar(_cfg, WGShardCVars.SliceMs, value => _sliceMs = value, true);
+        Subs.CVar(_cfg, WGShardCVars.SliceMs, value => _sliceMs = MathF.Max(LeastSliceMs, value), true);
         Subs.CVar(_cfg, WGShardCVars.EmptySeconds, value => _emptySeconds = value, true);
         Subs.CVar(_cfg, WGShardCVars.BlinkMinutes, value => _blinkMinutes = value, true);
         Subs.CVar(_cfg, WGShardCVars.KeepFiles, value => _keepFiles = Math.Max(1, value), true);
