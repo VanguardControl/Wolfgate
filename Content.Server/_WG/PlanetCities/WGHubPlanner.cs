@@ -21,6 +21,8 @@ public static class WGHubPlanner
 
     private const float Circle = MathF.PI * 2;
 
+    private static readonly Vector2i[] Steps = { new(1, 0), new(-1, 0), new(0, 1), new(0, -1) };
+
     #region Centre
 
     public static WGHubCentre PlanCentre(int season, int half, WGHubCentreSettings? settings = null)
@@ -79,7 +81,10 @@ public static class WGHubPlanner
             // Roughens the edge of the clearing and fades out beyond it, so streets further out run smoothly.
             var rough = 1.6f * MathF.Sin(at.X * 0.55f + shift[0] * Circle) * MathF.Sin(at.Y * 0.5f + shift[1] * Circle)
                         + MathF.Sin(at.X * 1.15f + shift[2] * Circle) * MathF.Sin(at.Y * 1.25f + shift[3] * Circle);
-            centre[x, y] = inside ? rough - distance : distance + rough * MathF.Max(0, 1 - distance / 9);
+            var edge = inside ? rough - distance : distance + rough * MathF.Max(0, 1 - distance / 9);
+
+            // The space for respect is part of the clearing to the last tile, however small the outline came out.
+            centre[x, y] = MathF.Min(edge, at.Length() - centre.Settings.Respect - 1);
         }
     }
 
@@ -186,6 +191,7 @@ public static class WGHubPlanner
         if (form.River)
             LayRiver(plan, random);
         LayWays(plan, form, random);
+        LayLanes(plan);
 
         // Building ground nearest to the clearing goes first, with a little disorder.
         var spots = new List<(Vector2i Tile, float Order)>();
@@ -262,6 +268,59 @@ public static class WGHubPlanner
         }
     }
 
+    /// <summary>
+    /// Keeps a way open from every shop plot to the road around the clearing before anything else is built. Most stand at
+    /// that road already. One further out gets a lane, which bridges water.
+    /// </summary>
+    private static void LayLanes(WGHubPlan plan)
+    {
+        foreach (var plot in plan.Centre.Plots)
+        {
+            var from = new Dictionary<Vector2i, Vector2i>();
+            var open = new Queue<Vector2i>();
+            foreach (var tile in Around(plot))
+            {
+                if (plan.Contains(tile.X, tile.Y) && plan[tile.X, tile.Y] != WGHubTile.Taken && from.TryAdd(tile, tile))
+                    open.Enqueue(tile);
+            }
+
+            while (open.TryDequeue(out var tile))
+            {
+                if (plan.Centre[tile.X, tile.Y] < plan.Centre.Settings.Road)
+                {
+                    PaveBack(plan, from, tile);
+                    break;
+                }
+
+                foreach (var step in Steps)
+                {
+                    var next = tile + step;
+                    if (plan.Contains(next.X, next.Y) && plan[next.X, next.Y] != WGHubTile.Taken && from.TryAdd(next, tile))
+                        open.Enqueue(next);
+                }
+            }
+        }
+    }
+
+    /// <summary>Makes street of the way that led to a tile, three tiles wide where there is room.</summary>
+    private static void PaveBack(WGHubPlan plan, Dictionary<Vector2i, Vector2i> from, Vector2i tile)
+    {
+        while (true)
+        {
+            for (var y = tile.Y - 1; y <= tile.Y + 1; y++)
+            for (var x = tile.X - 1; x <= tile.X + 1; x++)
+            {
+                if (plan.Contains(x, y) && plan[x, y] is WGHubTile.Open or WGHubTile.Water)
+                    plan[x, y] = WGHubTile.Street;
+            }
+
+            if (from[tile] == tile)
+                return;
+
+            tile = from[tile];
+        }
+    }
+
     private static void PlaceLots(WGHubPlan plan, WGHubFormPrototype form, WGHubFolk folk, Random random, List<(Vector2i Tile, float Order)> spots, float shops)
     {
         var areas = new List<Box2i>();
@@ -287,11 +346,15 @@ public static class WGHubPlanner
             }
         }
 
+        var reached = Walk(plan);
+        areas.RemoveAll(area => DropSealed(plan, reached, area));
         areas = areas.OrderBy(area => area.Center.LengthSquared()).ToList();
+
+        // Landmarks are the largest there are, whichever of those that are equal.
         var uses = new WGHubLotUse?[areas.Count];
-        var large = Enumerable.Range(0, areas.Count).Where(i => areas[i].Area > 200).ToArray();
-        random.Shuffle(large);
-        foreach (var i in large.Take(form.Landmarks))
+        var any = Enumerable.Range(0, areas.Count).ToArray();
+        random.Shuffle(any);
+        foreach (var i in any.OrderByDescending(i => areas[i].Area).Take(form.Landmarks))
         {
             uses[i] = WGHubLotUse.Landmark;
         }
@@ -316,7 +379,7 @@ public static class WGHubPlanner
         for (var i = 0; i < areas.Count; i++)
         {
             var use = uses[i] ?? Pick(random, form.Uses, entry => entry.Value).Key;
-            if (use == WGHubLotUse.Home && folk == WGHubFolk.PlayersOnly)
+            if (folk == WGHubFolk.PlayersOnly && use is WGHubLotUse.Home or WGHubLotUse.Shop)
                 use = WGHubLotUse.Shut;
             plan.Lots.Add(new WGHubLot(areas[i], use));
         }
@@ -330,7 +393,7 @@ public static class WGHubPlanner
         foreach (var tile in order)
         {
             if (plan.Things.Count == wanted)
-                return;
+                break;
 
             if ((plan.Centre[tile.X, tile.Y] + form.ThingRing / 2f) % form.ThingRing > form.ThingSpread)
                 continue;
@@ -345,6 +408,9 @@ public static class WGHubPlanner
             Take(plan, area);
             plan.Things.Add(new WGHubPlacedThing(area, thing.Kind, upright, thing.Shop && random.NextSingle() < shops * 1.6f));
         }
+
+        var reached = Walk(plan);
+        plan.Things.RemoveAll(thing => DropSealed(plan, reached, thing.Area));
     }
 
     /// <summary>The place of a thing around a tile, turned if it only fits the other way, or null if it doesn't fit.</summary>
@@ -383,13 +449,58 @@ public static class WGHubPlanner
         return true;
     }
 
-    private static void Take(WGHubPlan plan, Box2i area)
+    private static void Take(WGHubPlan plan, Box2i area, WGHubTile tile = WGHubTile.Taken)
     {
         for (var y = area.Bottom; y < area.Top; y++)
         for (var x = area.Left; x < area.Right; x++)
         {
-            plan[x, y] = WGHubTile.Taken;
+            plan[x, y] = tile;
         }
+    }
+
+    /// <summary>Every tile that can be reached on foot from the middle.</summary>
+    public static HashSet<Vector2i> Walk(WGHubPlan plan)
+    {
+        var reached = new HashSet<Vector2i> { Vector2i.Zero };
+        var open = new Stack<Vector2i>();
+        open.Push(Vector2i.Zero);
+        while (open.TryPop(out var tile))
+        {
+            foreach (var step in Steps)
+            {
+                var next = tile + step;
+                if (plan.Contains(next.X, next.Y) && plan[next.X, next.Y] is not (WGHubTile.Taken or WGHubTile.Water) && reached.Add(next))
+                    open.Push(next);
+            }
+        }
+
+        return reached;
+    }
+
+    /// <summary>The tiles along the four sides of an area.</summary>
+    public static IEnumerable<Vector2i> Around(Box2i area)
+    {
+        for (var x = area.Left; x < area.Right; x++)
+        {
+            yield return new Vector2i(x, area.Bottom - 1);
+            yield return new Vector2i(x, area.Top);
+        }
+
+        for (var y = area.Bottom; y < area.Top; y++)
+        {
+            yield return new Vector2i(area.Left - 1, y);
+            yield return new Vector2i(area.Right, y);
+        }
+    }
+
+    /// <summary>Turns a building nobody could walk up to into a yard. False if it can be reached.</summary>
+    private static bool DropSealed(WGHubPlan plan, HashSet<Vector2i> reached, Box2i area)
+    {
+        if (Around(area).Any(reached.Contains))
+            return false;
+
+        Take(plan, area, WGHubTile.Open);
+        return true;
     }
 
     /// <summary>Whether two areas have less than so many tiles between them.</summary>

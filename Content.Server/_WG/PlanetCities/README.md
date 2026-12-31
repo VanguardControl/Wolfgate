@@ -51,7 +51,7 @@ numbers, without a server or a map; nothing builds one yet.
 - **Who is there** is given apart from the form. With only players in it a hub has no shops, and its homes are shut.
 
 `HubPlannerTest` checks for many numbers that nothing overlaps, leaves the ground or stands in the clearing, and that every
-shop plot and all four edges can be reached on foot.
+building, every shop plot and all four edges can be reached on foot.
 
 ## Plots
 

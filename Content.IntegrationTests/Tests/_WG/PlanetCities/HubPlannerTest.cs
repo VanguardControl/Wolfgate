@@ -13,7 +13,13 @@ public sealed class HubPlannerTest
 {
     private const int Seasons = 30;
 
-    private static readonly Vector2i[] Steps = { new(1, 0), new(-1, 0), new(0, 1), new(0, -1) };
+    /// <summary>Hubs in which lots once shut a shop plot in.</summary>
+    private static readonly (string Form, int Season, int Half, int Seed)[] OnceSealed =
+    {
+        ("WGHubSmallTown", 676, 72, 11492),
+        ("WGHubRiverTown", 473, 72, 8041),
+        ("WGHubSmallTown", 184, 108, 3128),
+    };
 
     [TestCase(72)]
     [TestCase(108)]
@@ -36,6 +42,14 @@ public sealed class HubPlannerTest
         await pair.CleanReturnAsync();
 
         var faults = new List<string>();
+        foreach (var (id, season, size, seed) in OnceSealed.Where(hub => hub.Half == half))
+        {
+            var form = forms.Single(form => form.ID == id);
+            faults.AddRange(Enum.GetValues<WGHubFolk>()
+                .SelectMany(folk => PlanFaults(WGHubPlanner.Plan(WGHubPlanner.PlanCentre(season, size), form, folk, seed), form, folk))
+                .Select(fault => $"season {season}, {id}: {fault}"));
+        }
+
         Parallel.For(1, Seasons + 1, new ParallelOptions { MaxDegreeOfParallelism = 4 }, season =>
         {
             var centre = WGHubPlanner.PlanCentre(season, half);
@@ -52,6 +66,26 @@ public sealed class HubPlannerTest
             }
         });
         Assert.That(faults, Is.Empty);
+    }
+
+    /// <summary>A wider space for respect makes the clearing wider, and a day with only players has no shops whatever the form says.</summary>
+    [Test]
+    public void SettingsAreKept()
+    {
+        var wide = WGHubPlanner.PlanCentre(3, 108, new WGHubCentreSettings { Respect = 40 });
+        Assert.That(wide[39, 0], Is.LessThanOrEqualTo(0));
+        Assert.That(CentreFaults(wide), Is.Empty);
+
+        var form = new WGHubFormPrototype
+        {
+            Block = 26,
+            Landmarks = 7,
+            Lots = new List<Vector2i> { new(12, 12), new(8, 8) },
+            Uses = new Dictionary<WGHubLotUse, float> { [WGHubLotUse.Shop] = 1 },
+        };
+        var centre = WGHubPlanner.PlanCentre(3, 108);
+        Assert.That(PlanFaults(WGHubPlanner.Plan(centre, form, WGHubFolk.PlayersOnly, 5), form, WGHubFolk.PlayersOnly), Is.Empty);
+        Assert.That(PlanFaults(WGHubPlanner.Plan(centre, form, WGHubFolk.Residents, 5), form, WGHubFolk.Residents), Is.Empty);
     }
 
     /// <summary>The middle stays for a season, and the rest changes with the other number.</summary>
@@ -121,23 +155,15 @@ public sealed class HubPlannerTest
             && (plan.Lots.Any(lot => lot.Use is WGHubLotUse.Shop or WGHubLotUse.Home) || plan.Things.Any(thing => thing.Shop)))
             yield return "somebody lives there on a day with only players";
 
-        var reached = new HashSet<Vector2i> { Vector2i.Zero };
-        var open = new Stack<Vector2i>();
-        open.Push(Vector2i.Zero);
-        while (open.TryPop(out var tile))
-        {
-            foreach (var step in Steps)
-            {
-                var next = tile + step;
-                if (plan.Contains(next.X, next.Y) && plan[next.X, next.Y] is not (WGHubTile.Taken or WGHubTile.Water) && reached.Add(next))
-                    open.Push(next);
-            }
-        }
+        var landmarks = plan.Lots.Count(lot => lot.Use == WGHubLotUse.Landmark);
+        if (landmarks != Math.Min(form.Landmarks, plan.Lots.Count))
+            yield return $"{landmarks} landmarks of {form.Landmarks}";
 
-        foreach (var plot in plan.Centre.Plots)
+        var reached = WGHubPlanner.Walk(plan);
+        foreach (var area in all)
         {
-            if (!Tiles(plot).Any(tile => Steps.Any(step => reached.Contains(tile + step))))
-                yield return $"the shop plot {plot} is out of reach";
+            if (!WGHubPlanner.Around(area).Any(reached.Contains))
+                yield return $"{area} is out of reach";
         }
 
         if (!reached.Any(tile => tile.X == -plan.Half) || !reached.Any(tile => tile.X == plan.Half - 1)
