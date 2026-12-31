@@ -101,7 +101,7 @@ public sealed class MadeSpritesTest
         await client.WaitAssertion(() =>
         {
             var ents = client.EntMan;
-            var uid = ents.SpawnEntity(null, new MapCoordinates(new Vector2(3, 3), map.MapId));
+            var uid = ents.Spawn(null, new MapCoordinates(new Vector2(3, 3), map.MapId));
             var sprite = ents.AddComponent<SpriteComponent>(uid);
             ents.AddComponent<ClickableComponent>(uid);
             client.System<SpriteSystem>().AddRsiLayer((uid, sprite), "art", Make(client.ResolveDependency<WGMadeSprites>(), "art", 1));
