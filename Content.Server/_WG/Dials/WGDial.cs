@@ -41,8 +41,8 @@ public abstract class WGDial(string id, string key, Type type, WGDialAttribute a
     public string Group => Loc.GetString($"wg-dial-group-{About.Group}");
     public string Effect => Loc.GetString($"wg-dial-effect-{About.Effect}");
 
-    /// <summary>The words it may be, or null if it isn't a choice.</summary>
-    public IReadOnlyList<string>? Choices => Type.IsEnum ? Enum.GetNames(Type) : About.Choices;
+    /// <summary>The words it may be, or null if it isn't a choice. Only a text can be given a list of them.</summary>
+    public IReadOnlyList<string>? Choices => Type.IsEnum ? Enum.GetNames(Type) : Type == typeof(string) ? About.Choices : null;
 
     /// <summary>What kind of value it holds, for whoever draws it: bool, int, float, text or choice.</summary>
     public string Kind => Choices != null ? "choice"

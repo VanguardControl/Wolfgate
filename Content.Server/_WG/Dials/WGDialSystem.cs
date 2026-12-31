@@ -191,10 +191,18 @@ public sealed partial class WGDialSystem : EntitySystem
 
     private void Turn(WGDial dial, WGDialSetting? setting)
     {
-        dial.Turn(setting?.Value ?? dial.Default);
         dial.Setting = setting;
-        var ev = new WGDialTurnedEvent(dial);
-        RaiseLocalEvent(ref ev);
+        try
+        {
+            dial.Turn(setting?.Value ?? dial.Default);
+            var ev = new WGDialTurnedEvent(dial);
+            RaiseLocalEvent(ref ev);
+        }
+        catch (Exception e)
+        {
+            // Whoever listens to one setting must not keep the others from being set.
+            Log.Error($"Something went wrong when {dial.Id} was set to \"{setting?.Value ?? dial.Default}\": {e}");
+        }
     }
 
     /// <summary>

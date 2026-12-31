@@ -81,7 +81,7 @@ public sealed partial class SymphonyDialsSystem : EntitySystem
     private async Task TurnAsync(IStatusHandlerContext context)
     {
         var body = await ReadAsync<TurnBody>(context);
-        if (body?.Actor is not { Length: > 0 } actor || body.Changes is not { Count: > 0 and <= MostChanges } changes || changes.Any(change => string.IsNullOrEmpty(change.Dial)))
+        if (body?.Actor is not { Length: > 0 } actor || body.Changes is not { Count: > 0 and <= MostChanges } changes || changes.Any(change => string.IsNullOrEmpty(change?.Dial)))
         {
             await context.RespondAsync("expected {\"actor\": \"name\", \"note\": \"\", \"changes\": [{\"dial\": \"id\", \"value\": \"as text, or null for the default\"}]}", HttpStatusCode.BadRequest);
             return;
