@@ -70,7 +70,7 @@ public sealed partial class CharacterStudioWindow
     private TimeSpan _nextMarkingSave;
 
     /// <summary>The body as it was when Save was pressed, which is what is sent and what the answer is about.</summary>
-    private (int Key, BodyRigData Body, int Entry, string? Hash, string Name, string SentName, bool Changed)? _sentBody;
+    private (int Key, BodyRigData Body, int Entry, string? Hash, string Name, string SentName, bool Changed, List<string> Notes)? _sentBody;
 
     private StudioMarking? _sentMarking;
 
@@ -490,7 +490,7 @@ public sealed partial class CharacterStudioWindow
         _freshMarking = null;
         if (_doc.BodyUnsaved)
         {
-            _sentBody = (_doc.BodyKey, _doc.Body!, _doc.BodyEntry, _doc.SourceHash, _doc.BodyName, _doc.BodyName, sendsBody);
+            _sentBody = (_doc.BodyKey, _doc.Body!, _doc.BodyEntry, _doc.SourceHash, _doc.BodyName, _doc.BodyName, sendsBody, _doc.WriteNotes(false));
             _queue.Enqueue(null);
         }
 
@@ -535,7 +535,7 @@ public sealed partial class CharacterStudioWindow
             if (_doc.BodyEntry != 0 && name == _doc.SourceName)
                 name = Loc.GetString("wg-character-studio-part-copied", ("name", name));
 
-            _sentBody = (_doc.BodyKey, body, 0, _doc.SourceHash, _doc.BodyName, name, true);
+            _sentBody = (_doc.BodyKey, body, 0, _doc.SourceHash, _doc.BodyName, name, true, _doc.WriteNotes(false));
             _queue.Enqueue(null);
         }
         else
@@ -667,9 +667,13 @@ public sealed partial class CharacterStudioWindow
         {
             if (_doc.BodyName == sent.Name)
                 _doc.BodyName = saved.Name;
-
-            KeepNotes(false);
         }
+
+        // What was sent has the answers it was sent with, unless it is still what is open.
+        if (_doc.BodyHash == saved.Hash)
+            KeepNotes(false);
+        else
+            WriteNotes(_cfg, StudioNotes.KeyOf(saved.Hash), sent.Notes);
 
         _queue.Dequeue();
         SaveNext();
@@ -707,6 +711,7 @@ public sealed partial class CharacterStudioWindow
             Hash = ReferenceEquals(marking.Art, sent.Art) ? saved.Hash : marking.Hash,
             Worn = marking.Worn == null ? null : worn,
         });
+        KeepNotes(true);
         _queue.Dequeue();
         SaveNext();
     }

@@ -3402,10 +3402,24 @@ public sealed class CharacterStudioTest : InteractionTest
             beside.SetValue(_window, true);
             Invoke("SayMovement");
             Assert.That(Control<Control>("_movementStrideRow").Visible, Is.False);
-            _window.PickMotion(BodyRigTrigger.Walk, 0);
-            Invoke("SayMovement");
-            Assert.That(Control<Control>("_movementStrideRow").Visible, Is.True);
+            _window.PickMotion(BodyRigTrigger.Talk, 0);
+            Assert.That(Control<Control>("_movementStrideRow").Visible, Is.True, "Neither has the stride of the walk that is shown.");
+            _window.PickMotion(BodyRigTrigger.Walk, BodyRigData.WalkOf(-1, BodyRigGait.Run));
+            Assert.That(Control<Control>("_movementStrideRow").Visible, Is.False);
+            _window.SetRoom(StudioRoom.Paint);
+            Assert.That(Control<Control>("_movementStrideRow").Visible, Is.True, "The panel is of another room.");
+            _window.SetRoom(StudioRoom.Animate);
+            Assert.That(Control<Control>("_movementStrideRow").Visible, Is.False);
             beside.SetValue(_window, false);
+
+            // One made as wide as the screen stays on it, and is as wide as it was after.
+            var wide = _window.Parent!.Width - 10;
+            _window.SetSize = new Vector2(wide, size.Y);
+            Invoke("Widen", true, new Vector2(40, 0));
+            Assert.That(_window.SetSize.X, Is.EqualTo(_window.Parent!.Width).Within(0.01f));
+            Invoke("Widen", false, new Vector2(40, 0));
+            Assert.That(_window.SetSize.X, Is.EqualTo(wide).Within(0.01f));
+            _window.SetSize = size;
         });
 
         await Stride(0);
@@ -3830,6 +3844,29 @@ public sealed class CharacterStudioTest : InteractionTest
         Assert.That(Lines("_worthLook"), Is.EqualTo(new[] { Text("wg-character-studio-task-empty", ("part", "First")) }));
         Assert.That(Lines("_onPurpose"), Has.Count.EqualTo(1));
 
+        // Nor does it matter where in the list it is moved, or what is merged into it.
+        await Call("EditBody", (Action<BodyRigData>) (body => StudioBody.Reorder(body, body.Parts.Count - 1, body.Parts.Count - 2)));
+        Assert.That(Lines("_onPurpose"), Is.EqualTo(new[] { Text("wg-character-studio-task-empty", ("part", "Renamed")) }), "The answer went to another part.");
+        await Client.WaitAssertion(() =>
+        {
+            var doc = new StudioDocument();
+            var made = StudioDocument.Copy(Doc.Body!);
+            var parent = StudioBody.Add(made, 0, "Parent");
+            var patch = StudioBody.Add(made, parent, "Patch");
+            made.Parts[patch].Pixels = (byte[]) made.Parts[0].Pixels.Clone();
+            // The one merged comes before the one it goes in.
+            StudioBody.Reorder(made, patch, parent);
+            doc.NewBody(made, "Merged");
+            int At(string name) => doc.Body!.Parts.FindIndex(p => p.Name == name);
+            StudioTask On(string name) => new("about", false, At(name));
+            doc.SetOnPurpose(On("Parent"), true);
+            doc.EditBody(body => StudioBody.Merge(body, At("Patch"), Color.White, Color.White));
+            Assert.That(At("Patch"), Is.EqualTo(-1));
+            Assert.That(doc.IsOnPurpose(On("Parent")), Is.True, "The parent lost its answer to what was merged into it.");
+            Assert.That(Enumerable.Range(0, doc.Body!.Parts.Count).Count(i => doc.IsOnPurpose(new StudioTask("about", false, i))), Is.EqualTo(1));
+        });
+        await Click("_undoButton");
+
         // A fault is told first, in red, and there is no saying that it is meant.
         await Call("EditBody", (Action<BodyRigData>) (body => StudioBody.SetKind(body, body.Parts.Count - 1, BodyRigKind.Torso)));
         Assert.That(Lines("_mustFix"), Is.Not.Empty);
@@ -3888,6 +3925,109 @@ public sealed class CharacterStudioTest : InteractionTest
         Assert.That(Client.CfgMan.GetCVar(CharacterStudioCVars.OnPurpose), Is.Empty);
         await Client.WaitPost(() => bodies.Delete(entry));
         await RunTicks(10);
+    }
+
+    /// <summary>Answers go with the body as it is saved, also when it is changed on the way there or undone to it.</summary>
+    [Test]
+    public async Task OnPurposeGoesWithWhatIsSaved()
+    {
+        var bodies = CEntMan.System<ClientBodyRigSystem>();
+        string Kept() => Client.CfgMan.GetCVar(CharacterStudioCVars.OnPurpose);
+        await Click("_customButton");
+        await Call("EditBody", (Action<BodyRigData>) (body => StudioBody.Add(body, 0, "Blank")));
+        await Call("Answer", 0, true);
+        await Client.WaitPost(() =>
+        {
+            _window.Save(true, false);
+            // Changed before the server answers.
+            Invoke("EditBody", (Action<BodyRigData>) (body => body.Parts[0].Name = "Later"));
+        });
+        await WaitFor(() => _profile.BodyRig != null && Value("_saving") is false, 400);
+        var entry = Doc.BodyEntry;
+        Assert.That(Doc.BodyHash, Is.Null, "It was changed since.");
+        Assert.That(Kept(), Does.StartWith(_profile.BodyRig![..16]), "What was saved has no answers.");
+
+        // Taken back while it was changed, and then the change is undone.
+        await Call("Answer", Tasks.FindIndex(task => !task.Blocks), false);
+        Assert.That(Kept(), Is.Not.Empty, "It isn't the saved one that was answered for.");
+        await Click("_undoButton");
+        Assert.That(Doc.BodyHash, Is.EqualTo(_profile.BodyRig));
+        Assert.That(Kept(), Is.Empty);
+        await Client.WaitPost(() => bodies.Delete(entry));
+        await RunTicks(10);
+    }
+
+    /// <summary>An answer about a marking is that marking's, is kept with it, and goes with its character.</summary>
+    [Test]
+    public async Task OnPurposeIsForOneMarking()
+    {
+        const string about = "wg-custom-marking-editor-erase-too-much";
+        var controller = UiMan.GetUIController<CharacterStudioUIController>();
+        await Client.WaitAssertion(() =>
+        {
+            var doc = new StudioDocument();
+            var (first, second) = (doc.AddMarking(Marked('a')), doc.AddMarking(Marked('b')));
+            doc.SetOnPurpose(new StudioTask(about, false, Marking: first), true);
+            Assert.That(doc.IsOnPurpose(new StudioTask(about, false, Marking: first)), Is.True);
+            Assert.That(doc.IsOnPurpose(new StudioTask(about, false, Marking: second)), Is.False, "It was answered for another marking.");
+            var kept = doc.WriteNotes(true);
+            Assert.That(kept, Has.Count.EqualTo(1));
+
+            // The other one is open again first, and the notes on the one that isn't are left alone.
+            var later = new StudioDocument();
+            second = later.AddMarking(Marked('b'));
+            later.ReadNotes(kept, true);
+            Assert.That(later.IsOnPurpose(new StudioTask(about, false, Marking: second)), Is.False);
+            Assert.That(later.WriteNotes(true), Is.EqualTo(kept));
+            first = later.AddMarking(Marked('a'));
+            Assert.That(later.IsOnPurpose(new StudioTask(about, false, Marking: first)), Is.True);
+            later.SetOnPurpose(new StudioTask(about, false, Marking: first), false);
+            Assert.That(later.WriteNotes(true), Is.Empty);
+
+            // The slot is given to somebody new.
+            var net = Client.ResolveDependency<Robust.Shared.Network.IClientNetManager>();
+            CharacterStudioWindow.WriteNotes(Client.CfgMan, CharacterStudioWindow.DraftName(net, 3), kept);
+            CharacterStudioWindow.WriteNotes(Client.CfgMan, CharacterStudioWindow.DraftName(net, 4), kept);
+            controller.ForgetCharacter(3);
+            Assert.That(StudioNotes.Read(Client.CfgMan.GetCVar(CharacterStudioCVars.OnPurpose), CharacterStudioWindow.DraftName(net, 3)), Is.Empty);
+            Assert.That(StudioNotes.Read(Client.CfgMan.GetCVar(CharacterStudioCVars.OnPurpose), CharacterStudioWindow.DraftName(net, 4)), Is.EqualTo(kept));
+        });
+
+        static StudioMarking Marked(char hash) => new() { Hash = new string(hash, CustomMarkingRules.HashLength), Art = new CustomMarkingArt() };
+    }
+
+    /// <summary>Must Fix lists what saving refuses: art that isn't here, and not a drawing that nothing was drawn in yet.</summary>
+    [Test]
+    public async Task MustFixIsWhatSavingRefuses()
+    {
+        await RunTicks(5);
+        await Client.WaitPost(() =>
+        {
+            // As many as fit, and one more that is still empty.
+            while ((bool) Invoke("HasRoom", CustomMarkingPlacement.Skin)!)
+            {
+                var art = new CustomMarkingArt();
+                art.SetPixel(0, 0, 10, 10, new SixLabors.ImageSharp.PixelFormats.Rgba32(255, 0, 0, 255));
+                Doc.AddMarking(new StudioMarking { Art = art, Placement = CustomMarkingPlacement.Skin });
+            }
+
+            Doc.AddMarking(new StudioMarking { Art = new CustomMarkingArt(), Placement = CustomMarkingPlacement.Skin });
+            Invoke("AfterEdit");
+        });
+        Assert.That(Lines("_mustFix"), Is.Empty, "Saving leaves out what is empty.");
+
+        var hash = new string('c', CustomMarkingRules.HashLength);
+        await Client.WaitPost(() =>
+        {
+            var worn = new CustomMarking(hash, CustomMarkingPlacement.Skin);
+            Doc.UpdateMarking(Doc.Markings[0].Key, m => m with { Art = null, Hash = hash, Worn = worn, Placement = CustomMarkingPlacement.Hair });
+            Invoke("AfterEdit");
+        });
+        Assert.That(Tasks.Count(task => task.Blocks), Is.EqualTo(1));
+        var task = Tasks.Single(task => task.Blocks);
+        Assert.That((task.Loc, task.Marking), Is.EqualTo(("wg-character-studio-error-art", (int?) Doc.Markings[0].Key)));
+        await Client.WaitPost(() => _window.Save(true, false));
+        Assert.That(Control<StudioText>("_status").Text, Is.EqualTo(Lines("_mustFix")[0]), "Saving says something else.");
     }
 
     /// <summary>The checklist doesn't ask about what is often meant, and still does about what is likely forgotten.</summary>
@@ -4109,6 +4249,10 @@ public sealed class CharacterStudioTest : InteractionTest
         {
             var attached = Control<StudioNames>("_attached");
             Assert.That(attached.Cut, Is.EqualTo(name));
+            // Opened, it has all of each, to tell apart those that start the same.
+            var entries = Descendants(attached.OptionsScroll).OfType<Button>().ToList();
+            Assert.That(entries.Count(entry => entry.Text == name), Is.GreaterThan(1));
+            Assert.That(entries.Select(entry => entry.Text), Has.None.EndsWith("…"));
             Assert.That(CharacterStudioWindow.TipText(StudioTools.Get("attached"), _window.ToolRows["attached"], attached), Does.StartWith(name));
         });
     }
