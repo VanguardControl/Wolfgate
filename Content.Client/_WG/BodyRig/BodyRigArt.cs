@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text;
 using Content.Shared._WG.BodyRig;
 
@@ -75,7 +76,7 @@ public sealed class BodyRigArt
         var down = Math.Max(1, (pictures.Count + across - 1) / across);
         foreach (var (state, at) in places)
         {
-            Corners[state] = Array.ConvertAll(at, frames => Array.ConvertAll(frames, place => new Vector2i(place % across, place / across) * canvas));
+            Corners[state] = at.Select(frames => frames.Select(place => new Vector2i(place % across, place / across) * canvas).ToArray()).ToArray();
         }
 
         Bytes = (long) across * down * canvas * canvas * 4;

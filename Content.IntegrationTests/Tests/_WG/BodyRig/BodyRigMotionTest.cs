@@ -743,7 +743,9 @@ public sealed class BodyRigMotionTest : InteractionTest
         await Client.WaitAssertion(() =>
         {
             Assert.That(Variant.Poses, Has.Count.EqualTo(6));
-            Assert.That(Kept<long>("_poseBytes"), Is.EqualTo(Variant.Poses.Sum(posed => posed.Bytes)).And.EqualTo(Variant.PoseBytes));
+            Assert.That(Variant.PoseBytes, Is.EqualTo(Variant.Poses.Sum(posed => posed.Bytes)));
+            // The body worn before may have some too.
+            Assert.That(Kept<long>("_poseBytes"), Is.EqualTo(Kept<HashSet<BodyRigPosed>>("_baked").Sum(posed => posed.Bytes)));
             _bodies.ShowFrames(CPlayer, BodyRigTrigger.Walk, 1);
         });
         await RunTicks(1);
@@ -845,10 +847,21 @@ public sealed class BodyRigMotionTest : InteractionTest
         try
         {
             var made = new List<RSI>();
+            BodyRigVariant old = default!;
+            var most = 0L;
             await Client.WaitPost(() =>
             {
-                room.SetValue(_bodies, Variant.Poses.Max(posed => posed.Bytes) * 7 / 2);
+                old = Variant;
+                most = old.Poses.Max(posed => posed.Bytes);
+                room.SetValue(_bodies, 0L);
                 Call("EvictAll", new object[] { null });
+            });
+            await Until(() => Variant != old, "The body is made anew.");
+            await Client.WaitPost(() =>
+            {
+                // How large a frame is taken to be before there is one is more than all of these.
+                Variant.FrameBytes = most;
+                room.SetValue(_bodies, most * 7 / 2);
             });
             // Long enough for all to be made several times over.
             await Until(() => Variant.Poses[0].Body != null && Variant.Poses[1].Body != null, "The walk is made.");
