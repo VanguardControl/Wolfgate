@@ -66,7 +66,8 @@ public sealed partial class CharacterStudioWindow
         _addMenu = new StudioMenu(Loc.GetString("wg-studio-add")) { ToolTip = Loc.GetString("wg-studio-add-tooltip") };
         _addPart = ToolButton("add-part", AddPart, _addMenu);
         _addMarking = ToolButton("add-marking", AddMarking, _addMenu);
-        _regular = new OptionButton();
+        // Its arrow takes room that it doesn't ask for.
+        _regular = new OptionButton { MinWidth = 180 };
         _regular.OnItemSelected += args =>
         {
             _regular.SelectId(0);

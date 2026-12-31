@@ -1088,6 +1088,11 @@ public sealed class CharacterStudioTest : InteractionTest
             _window = Open();
         });
         Assert.That((Fold("items").Open, Fold("paint").Open), Is.EqualTo((true, false)));
+
+        await Click("_addMarking");
+        await RunTicks(3);
+        Assert.That(Fold("paint").VisibleInTree, Is.True);
+        Assert.That(Fold("paint").Changed, Is.Zero, "Nothing is changed on a new marking.");
     }
 
     /// <summary>The dolls wear their outfit in the rooms that are about clothes, and elsewhere once told to.</summary>

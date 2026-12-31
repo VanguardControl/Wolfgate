@@ -472,7 +472,7 @@ public sealed partial class CharacterStudioWindow
         foreach (var fold in _folds)
         {
             fold.Refresh(fold == _garmentFold ? Loc.GetString("wg-studio-tool-garments")
-                : title.Length == 0 ? Loc.GetString("wg-studio-more")
+                : title.Length == 0 || fold.Holds(_organSearch) && PickedPart == null ? Loc.GetString("wg-studio-more")
                 : Loc.GetString("wg-studio-more-for", ("name", title)));
         }
     }

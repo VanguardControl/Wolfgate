@@ -13,7 +13,9 @@ namespace Content.Client._WG.CharacterStudio.UI;
 public sealed partial class CharacterStudioWindow
 {
     /// <summary>Two lines of the hint, under the canvas.</summary>
-    private const float HintHeight = 48;
+    private const float HintHeight = 40;
+
+    private const int HintFontSize = 10;
 
     private CustomMarkingCanvas _canvas = default!;
     private StudioCanvasHost _canvasHost = default!;
@@ -142,9 +144,11 @@ public sealed partial class CharacterStudioWindow
 
     private void SetHint(string text)
     {
+        // As small as the names of the dolls, so that the longest are read whole beside them.
+        var message = FormattedMessage.FromMarkupPermissive($"[font size={HintFontSize}]{FormattedMessage.EscapeText(text)}[/font]");
         foreach (var hint in _hints)
         {
-            hint.SetMessage(FormattedMessage.FromUnformatted(text));
+            hint.SetMessage(message);
         }
     }
 }

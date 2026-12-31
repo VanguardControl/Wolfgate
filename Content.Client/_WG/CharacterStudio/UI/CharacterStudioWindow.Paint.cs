@@ -211,7 +211,8 @@ public sealed partial class CharacterStudioWindow
             _largeCanvas,
             Row(Wide(ToolButton("import", Import)), Wide(ToolButton("export", Export))));
         fold.Count(_placementCells, () => PickedMarking is { Sides: not 0 });
-        fold.Count(_fade.Row, () => MathF.Round(_fade.Slider.Value) < FullFade);
+        // A blank layer has nothing that could be fainter.
+        fold.Count(_fade.Row, () => CanFade && Percent(AlphaOf(_doc.Body, _doc.Markings)) is > 0 and < FullFade);
         fold.Count(_lineRow, () => _lineShift[Facing] != 0);
         fold.Count(_largeCanvas, () => _largeCanvas.Pressed);
     }
