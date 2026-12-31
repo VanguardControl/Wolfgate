@@ -19257,3 +19257,112 @@ Entries:
   id: 110209
   time: '2026-12-30T14:10:00.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1567
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        A ship or character name with a square bracket in it no longer breaks
+        the PDA or reloads your game.
+    - type: Fix
+      message: >-
+        The billiards window is no longer drawn upside down compared with your
+        mouse.
+    - type: Fix
+      message: Wearing a toy or plushie on your head no longer shows ERROR.
+    - type: Fix
+      message: Glowing tails keep their glow while wagging.
+    - type: Fix
+      message: >-
+        Markings set to go on top of clothing draw over hats in the character
+        preview, and on Harpies and IPCs.
+    - type: Fix
+      message: >-
+        Ship announcements are centred on the game view, and long Overwatch
+        announcements wrap.
+    - type: Tweak
+      message: The PDV Artificer has its own job icon.
+    - type: Tweak
+      message: The Mentor Help alert is much quieter.
+    - type: Fix
+      message: The Right Now box is no longer squeezed beside its instructions.
+    - type: Fix
+      message: Clicking beside a lathe's checkboxes no longer ticks them.
+    - type: Tweak
+      message: The planet scan marks Carcinoma as quarantined.
+    - type: Tweak
+      message: Combat music stops 10 seconds after you leave combat mode.
+    - type: Add
+      message: >-
+        You are told who changed the pace and strength, and can stop a partner
+        changing them on actions you start.
+  id: 110210
+  time: '2026-12-30T17:18:20.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1562
+- author: GalacticCoalitionOps
+  changes:
+    - type: Tweak
+      message: >-
+        Reworded 8 lines of in-game text (_WG/Allergies, _WG/JoinQueue,
+        _WG/RaceAvali, _WG/Shipyard, _HL/reagents and 1 others). Written by
+        sobyshka, moonridden, M3739 and orchard.
+  id: 110211
+  time: '2026-12-30T18:36:53.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1556
+- author: ImogenOC
+  changes:
+    - type: Tweak
+      message: The server hitches less when players join.
+  id: 110212
+  time: '2026-12-30T19:26:00.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1564
+- author: mnemosynium
+  changes:
+    - type: Fix
+      message: Caseless and ASF coil magazines are no longer destroyed by explosions.
+  id: 110213
+  time: '2026-12-30T19:26:25.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1571
+- author: mnemosynium
+  changes:
+    - type: Add
+      message: Scoped guns now have a Toggle Scope action button.
+    - type: Fix
+      message: >-
+        Fixed the screen going black when reconnecting with a wielded scoped gun
+        or binoculars.
+  id: 110214
+  time: '2026-12-31T02:46:46.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1574
+- author: mnemosynium
+  changes:
+    - type: Add
+      message: Your action bar layout is now remembered between rounds.
+  id: 110215
+  time: '2026-12-31T02:48:05.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1576
+- author: Balls2zawall
+  changes:
+    - type: Fix
+      message: >-
+        Fixed the corner docking ports on Zeta Node's non-cargo docks being
+        unpowered.
+  id: 110216
+  time: '2026-12-31T03:05:28.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1578
+- author: ImogenOC
+  changes:
+    - type: Tweak
+      message: >-
+        A safety deposit box refuses an item while something it doesn't take is
+        inside, and tells you what to take out.
+    - type: Fix
+      message: >-
+        A safety deposit box takes Basilisk, Calico and 13.4x92mm cartridges, so
+        a loaded Basilisk or Calico goes in.
+    - type: Tweak
+      message: >-
+        Items inside others that a safety deposit box no longer takes are left
+        at your feet when you take the box out.
+  id: 110217
+  time: '2026-12-31T05:52:01.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1575

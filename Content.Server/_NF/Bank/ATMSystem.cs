@@ -68,6 +68,16 @@ public sealed partial class BankSystem
         state.Savings = GetEntSavings(player);
         state.WGSavingsHeld = WGHeldSavings(player); // WOLFGATE(Savings)
 
+        // WOLFGATE(SideServer) START: no cash comes out of a bank that never runs dry
+        if (!WgGivesCash)
+        {
+            ConsolePopup(args.Actor, Loc.GetString("wg-side-no-money"));
+            PlayDenySound(uid, component);
+            _uiSystem.SetUiState(uid, args.UiKey, state);
+            return;
+        }
+        // WOLFGATE END
+
         // check for sufficient funds
         if (bank.Balance < args.Amount)
         {
