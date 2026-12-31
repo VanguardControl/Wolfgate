@@ -35,12 +35,12 @@
                     <Label Text="{Loc 'wg-feedback-title'}" />
                     <LineEdit Name="TitleEdit" />
                     <Label Name="DescriptionLabel" />
-                    <TextEdit Name="DescriptionEdit" MinSize="0 110" VerticalExpand="True" />
+                    <TextEdit Name="DescriptionEdit" MinSize="0 80" VerticalExpand="True" />
                     <BoxContainer Name="BugFields" Orientation="Vertical" SeparationOverride="6" VerticalExpand="True">
                         <Label Text="{Loc 'wg-feedback-steps'}" />
-                        <TextEdit Name="StepsEdit" MinSize="0 80" VerticalExpand="True" />
+                        <TextEdit Name="StepsEdit" MinSize="0 50" VerticalExpand="True" />
                         <Label Text="{Loc 'wg-feedback-expected'}" />
-                        <TextEdit Name="ExpectedEdit" MinSize="0 50" VerticalExpand="True" />
+                        <TextEdit Name="ExpectedEdit" MinSize="0 40" VerticalExpand="True" />
                     </BoxContainer>
                     <CheckBox Name="ScreenshotCheck" Text="{Loc 'wg-feedback-screenshot'}" Pressed="True" Visible="False" />
                     <RichTextLabel Name="AttachedNote" />
