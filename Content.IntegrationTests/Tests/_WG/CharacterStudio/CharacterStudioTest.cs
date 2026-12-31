@@ -844,14 +844,14 @@ public sealed class CharacterStudioTest : InteractionTest
             });
         }
 
-        var rules = Descendants(_window).OfType<Label>().Single(l => l.Text == Loc.GetString("wg-character-studio-rules"));
-        Assert.That(rules.ToolTip, Is.EqualTo(rules.Text), "They can be read whole.");
-        if (small)
-            return;
-
         await Client.WaitAssertion(() =>
         {
+            var rules = Descendants(_window).OfType<Label>().Single(l => l.Text == Loc.GetString("wg-character-studio-rules"));
             Assert.That(rules.ClipText, Is.True);
+            Assert.That(rules.ToolTip, Is.EqualTo(rules.Text), "They can be read whole.");
+            if (small)
+                return;
+
             var width = rules.Width;
             rules.ClipText = false;
             rules.Measure(Vector2Helpers.Infinity);
@@ -875,6 +875,7 @@ public sealed class CharacterStudioTest : InteractionTest
     [Test]
     public async Task ToolsAreFound()
     {
+        await Client.WaitIdleAsync();
         var controller = Client.ResolveDependency<IUserInterfaceManager>().GetUIController<CharacterStudioUIController>();
         var reached = new HashSet<string>();
         await Client.WaitPost(() => controller.EditVisor = _ => { });
@@ -941,8 +942,8 @@ public sealed class CharacterStudioTest : InteractionTest
         }
         finally
         {
-            await GenitalConsentTestHelpers.SetPlayerConsent(Pair);
             await Client.WaitPost(() => controller.EditVisor = null);
+            await GenitalConsentTestHelpers.SetPlayerConsent(Pair);
         }
 
         // Each from a closed fold, on the body as it stands, and from another room.
@@ -1443,7 +1444,9 @@ public sealed class CharacterStudioTest : InteractionTest
         await Client.WaitPost(() =>
         {
             Doc.EditBody(body => body.Parts[1].Name = "Changed");
+            Control<StudioMenu>("_saveMenu").Open();
             Press(Control<Button>("_saveNewButton"));
+            Assert.That(Control<StudioMenu>("_saveMenu").IsOpen, Is.False, "What was picked closes its menu.");
         });
         await WaitFor(() => Value("_saving") is false && Doc.BodyEntry != first, 1500);
         await Client.WaitAssertion(() =>
@@ -1476,7 +1479,11 @@ public sealed class CharacterStudioTest : InteractionTest
         {
             await Server.WaitPost(() => Server.CfgMan.SetCVar(BodyRigCVars.LibraryLimit, 1));
             await RunTicks(5);
-            await Client.WaitPost(() => Press(Control<Button>("_saveNewButton")));
+            await Client.WaitPost(() =>
+            {
+                Control<StudioMenu>("_saveMenu").Open();
+                Press(Control<Button>("_saveNewButton"));
+            });
             await WaitFor(() => Value("_saving") is false, 1500);
             Assert.That(Doc.BodyName, Is.EqualTo("Copied"));
             Assert.That(Doc.BodyUnsaved, Is.False);
@@ -2893,9 +2900,10 @@ public sealed class CharacterStudioTest : InteractionTest
     }
 
     [TearDown]
-    public void ForgetMovement()
+    public async Task ForgetMovement()
     {
-        (Choices.Path, Choices.Speed, Choices.Plays, Choices.Pose, Choices.Rate) = (StudioPath.East, StudioMovement.RunSpeed, true, -1, 1);
+        await Client.WaitPost(() =>
+            (Choices.Path, Choices.Speed, Choices.Plays, Choices.Pose, Choices.Rate) = (StudioPath.East, StudioMovement.RunSpeed, true, -1, 1));
     }
 
     /// <summary>Has the body go on for some sixtieths of a second.</summary>
@@ -3229,6 +3237,7 @@ public sealed class CharacterStudioTest : InteractionTest
 
         // It stays with its pose when the one before goes, and goes with its own.
         await Client.WaitPost(() => _window.PickMotion(BodyRigTrigger.Pose, 0));
+        await RunTicks(2);
         await Click("_dropPose");
         Assert.That(Doc.Body!.Frames(BodyRigTrigger.Walk, BodyRigData.WalkOf(0)), Has.Count.EqualTo(2), "The pose is the first now.");
         await Client.WaitPost(() => _window.PickMotion(BodyRigTrigger.Walk, BodyRigData.WalkOf(0)));
