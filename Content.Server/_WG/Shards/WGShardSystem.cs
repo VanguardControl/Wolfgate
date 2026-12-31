@@ -6,6 +6,7 @@ using Content.Shared._WG.Shards;
 using Content.Shared.GameTicking;
 using Content.Shared.Ghost;
 using Content.Shared.Mind.Components;
+using Robust.Shared;
 using Robust.Shared.Configuration;
 using Robust.Shared.ContentPack;
 using Robust.Shared.EntitySerialization.Systems;
@@ -75,7 +76,17 @@ public sealed partial class WGShardSystem : EntitySystem
     {
         _enabled = enabled;
         if (!enabled)
+        {
             Ready = false;
+            return;
+        }
+
+        // An empty server stands still by default, and the zone the last player left would never be saved.
+        if (!_cfg.GetCVar(CVars.GameAutoPauseEmpty))
+            return;
+
+        _cfg.SetCVar(CVars.GameAutoPauseEmpty, false);
+        Log.Info("Switched game.auto_pause_empty off: zones are saved and stored after the last player has left.");
     }
 
     public override void Shutdown()

@@ -3,7 +3,8 @@
 Zones: maps that exist on disk while nobody is in them and are built back when somebody wants in. It is a load type and
 nothing more. What a zone is for, who may enter and what lies beyond its edge belong to the features that use it.
 
-Off by default. `wg.shards.enabled` turns it on for a server.
+Off by default. `wg.shards.enabled` turns it on for a server. That also switches off `game.auto_pause_empty`: a server that stands still
+while nobody is on it would never save the zone the last player left.
 
 ## Using it
 

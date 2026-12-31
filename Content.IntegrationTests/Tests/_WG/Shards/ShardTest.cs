@@ -7,6 +7,7 @@ using Content.Server._WG.Shards;
 using Content.Server._WG.Shipyard;
 using Content.Server.GameTicking;
 using Content.Shared._WG.Shards;
+using Robust.Shared;
 using Robust.Shared.ContentPack;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Log;
@@ -34,12 +35,13 @@ public sealed class ShardTest
     /// </summary>
     private const string TripsVariable = "WG_SHARD_TRIPS";
 
-    private static async Task<TestPair> Pair(bool connected = false, int practice = 0, bool rounds = false, int half = 24)
+    private static async Task<TestPair> Pair(bool connected = false, int practice = 0, bool rounds = false, int half = 24, bool pausing = false)
     {
         var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true, Connected = connected, DummyTicker = !rounds });
         await pair.Server.WaitPost(() =>
         {
             var cfg = pair.Server.CfgMan;
+            cfg.SetCVar(CVars.GameAutoPauseEmpty, pausing);
             cfg.SetCVar(WGShardCVars.PracticeTrips, practice);
             cfg.SetCVar(WGShardCVars.HalfSize, half);
             cfg.SetCVar(WGShardCVars.EmptySeconds, 100000f);
@@ -383,11 +385,15 @@ public sealed class ShardTest
         await Return(pair);
     }
 
-    /// <summary>The server practises before it does anything else, and nothing of that is left.</summary>
+    /// <summary>
+    /// The server practises before it does anything else, and nothing of that is left. It does so with nobody on it, though
+    /// an empty server stands still by default.
+    /// </summary>
     [Test]
     public async Task PractisesFirst()
     {
-        await using var pair = await Pair(practice: 2);
+        await using var pair = await Pair(practice: 2, pausing: true);
+        Assert.That(pair.Server.CfgMan.GetCVar(CVars.GameAutoPauseEmpty), Is.False);
         var server = pair.Server;
         var shards = server.System<WGShardSystem>();
         WGShard shard = default!;
