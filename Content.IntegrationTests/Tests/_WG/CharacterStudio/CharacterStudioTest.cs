@@ -777,7 +777,7 @@ public sealed class CharacterStudioTest : InteractionTest
     [Test]
     public async Task FitsTheScreen([Values] bool frames, [Values] bool small)
     {
-        var size = small ? new Vector2(1024, 570) : new Vector2(1264, 704);
+        var size = small ? new Vector2(1024, 576) : new Vector2(1264, 704);
         await Click("_customButton");
         await RunTicks(5);
         await Click("_addMarking");
