@@ -72,7 +72,7 @@ safety-deposit-console-withdraw-failed = {$count ->
 }
 
 # Putting an item in the box
-safety-deposit-box-refuses-contents = {CAPITALIZE(THE($item))} can't go in while it holds {THE($inside)}. Take that out first.
+safety-deposit-box-refuses-contents = You can't put {THE($item)} in that while it holds {THE($inside)}. Take that out first.
 
 # Examine text
 safety-deposit-stored-examine = [color=gray]This item has a signature on it that indicates that it was at one point stowed in a deposit box.[/color]
