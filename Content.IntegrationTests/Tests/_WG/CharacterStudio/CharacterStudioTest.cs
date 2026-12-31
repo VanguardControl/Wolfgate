@@ -2410,7 +2410,7 @@ public sealed class CharacterStudioTest : InteractionTest
         await Click("_newPose");
         Assert.That(Doc.Body!.Count(BodyRigTrigger.Pose), Is.EqualTo(2));
         Assert.That(Doc.Body!.Animation(BodyRigTrigger.Pose, 1)!.Name, Is.Not.EqualTo(Doc.Body!.Animation(BodyRigTrigger.Pose)!.Name));
-        Assert.That(Control<OptionButton>("_motionPick").ItemCount, Is.EqualTo(4), "The walk, the talk and both poses.");
+        Assert.That(Control<OptionButton>("_motionPick").ItemCount, Is.EqualTo(5), "The walk, the run, the talk and both poses.");
         Assert.That(Control<OptionButton>("_motionPick").SelectedId, Is.EqualTo(2));
         Assert.That(Control<Control>("_poseSettings").VisibleInTree, Is.True);
 
@@ -2490,6 +2490,105 @@ public sealed class CharacterStudioTest : InteractionTest
         Assert.That(Control<Button>("_errorButton").Visible, Is.False, Control<Button>("_errorButton").Text);
     }
 
+    /// <summary>A player has poses start from others, and gives a walk and a run their strides. The dolls go from pose to pose, over ground.</summary>
+    [Test]
+    public async Task MakesTheFlow()
+    {
+        var bodies = CEntMan.System<ClientBodyRigSystem>();
+        await Click("_customButton");
+        await RunTicks(10);
+        var leg = Doc.Body!.Parts.FindIndex(p => p.Kind == BodyRigKind.Leg && p.Side == BodyRigSide.Right);
+        await Pick(StudioPick.Part(leg));
+        BodyRigAnimation Pose(int number) => Doc.Body!.Animation(BodyRigTrigger.Pose, number)!;
+
+        // Three poses of two frames, held.
+        for (var pose = 0; pose < 3; pose++)
+        {
+            await Click("_newPose");
+            await Call("EditPose", (Action<BodyRigAnimation>) (made => made.Play = BodyRigPlay.Hold));
+            await Click("_addPose");
+        }
+
+        var from = Control<OptionButton>("_poseFrom");
+        Assert.That((from.ItemCount, from.SelectedId), Is.EqualTo((3, 0)), "Standing, and the other two.");
+        await Client.WaitPost(() => Choose(from, 2));
+        Assert.That(Pose(2).From, Is.EqualTo(1), "The third starts from the second.");
+        await Client.WaitPost(() => _window.PickMotion(BodyRigTrigger.Pose, 1));
+        await RunTicks(2);
+        Assert.That((from.ItemCount, from.SelectedId), Is.EqualTo((2, 0)), "Not from what starts from it.");
+        Assert.That(Control<Button>("_errorButton").Visible, Is.False, Control<Button>("_errorButton").Text);
+
+        // Played, the doll goes in through the pose before, and from one to the next.
+        await Client.WaitPost(() => _window.PickMotion(BodyRigTrigger.Pose, 2));
+        await RunTicks(20);
+        await Client.WaitPost(() => Invoke("SetPlayingMotion", true));
+        var seen = await Watch(60);
+        Assert.That(seen.SkipWhile(shown => shown is null or (2, _)).Take(4), Is.EqualTo(new (int, int)?[] { (1, 0), (1, 1), (2, 0), (2, 1) }), "In through the second.");
+        await Client.WaitPost(() => _window.PickMotion(BodyRigTrigger.Pose, 0));
+        seen = await Watch(60);
+        Assert.That(Control<BaseButton>("_playMotion").Pressed, Is.True, "It plays on.");
+        Assert.That(seen.SkipWhile(shown => shown?.Item1 == 2 || shown == (1, 1)).Take(4), Is.EqualTo(new (int, int)?[] { (1, 0), null, (0, 0), (0, 1) }), "Out of them and into the first.");
+
+        // One that ends has nothing start from it.
+        await Client.WaitPost(() => _window.PickMotion(BodyRigTrigger.Pose, 1));
+        await Client.WaitPost(() => Choose(Control<OptionButton>("_posePlay"), (int) BodyRigPlay.Once));
+        Assert.That((Pose(1).Play, Pose(2).From), Is.EqualTo((BodyRigPlay.Once, -1)), "The third starts from standing.");
+
+        // The leg goes back by 4 pixels between two frames, and forward through the air.
+        await Client.WaitPost(() => Choose(Control<OptionButton>("_motionPick"), 98));
+        await RunTicks(2);
+        Assert.That(Control<Control>("_strideRow").Visible, Is.False, "There is no run yet.");
+        await Click("_makeMotion");
+        await Click("_addPose");
+        await Click("_addPose");
+        var run = BodyRigData.WalkOf(-1, BodyRigGait.Run);
+        Assert.That(Doc.Body!.Animation(BodyRigTrigger.Walk, run)?.Frames, Has.Count.EqualTo(3), "The run is made.");
+        Assert.That(Doc.Body!.Animation(BodyRigTrigger.Walk), Is.Null, "And no walk.");
+        Assert.That(Control<Control>("_strideRow").VisibleInTree, Is.True, "It can have a stride.");
+        await Call("SuggestStride");
+        Assert.That(Doc.Body!.Animation(BodyRigTrigger.Walk, run)!.Stride, Is.Zero, "Nothing moves yet.");
+        await Call("EditBody", (Action<BodyRigData>) (body =>
+        {
+            var frames = body.Animation(BodyRigTrigger.Walk, run)!.Frames;
+            (frames[0].Ensure(leg).X, frames[2].Ensure(leg).X) = (new[] { 0, 0, 4, -4 }, new[] { 0, 0, 2, -2 });
+            frames[2].Ensure(leg).Y = new[] { -4, -4, -4, -4 };
+        }));
+        await Call("SuggestStride");
+        Assert.That(Doc.Body!.Animation(BodyRigTrigger.Walk, run)!.Stride, Is.EqualTo(12), "It goes on in the air.");
+        Assert.That(Control<FloatSpinBox>("_stride").Value, Is.EqualTo(12), "It is shown.");
+        await Enter("_stride", "30");
+        Assert.That(Doc.Body!.Animation(BodyRigTrigger.Walk, run)!.Stride, Is.EqualTo(30), "It can be set.");
+        await Enter("_stride", null);
+        Assert.That(Doc.Body!.Animation(BodyRigTrigger.Walk, run)!.Stride, Is.EqualTo(30), "It isn't lost.");
+        Assert.That(Control<Button>("_errorButton").Visible, Is.False, Control<Button>("_errorButton").Text);
+
+        await RunTicks(20);
+        await Client.WaitAssertion(() => Assert.That(bodies.GroundOf(Dolls[0]!.Value), Is.Null, "It stands still."));
+        await Click("_playMotion");
+        await RunTicks(5);
+        double? before = null;
+        await Client.WaitPost(() => before = bodies.GroundOf(Dolls[0]!.Value));
+        await RunTicks(10);
+        await Client.WaitAssertion(() => Assert.That(bodies.GroundOf(Dolls[0]!.Value), Is.GreaterThan(before!.Value + 30), "It runs over ground."));
+
+        async Task<List<(int, int)?>> Watch(int ticks)
+        {
+            var shown = new List<(int, int)?>();
+            for (var i = 0; i < ticks; i++)
+            {
+                await RunTicks(1);
+                await Client.WaitPost(() =>
+                {
+                    (int, int)? now = bodies.PoseOf(Dolls[0]!.Value) is { } posed ? (posed.Number, posed.Index) : null;
+                    if (shown.Count == 0 || shown[^1] != now)
+                        shown.Add(now);
+                });
+            }
+
+            return shown;
+        }
+    }
+
     /// <summary>A player gives a kept pose a walk of its own, which starts from the pose.</summary>
     [Test]
     public async Task MakesTheWalkOfAPose()
@@ -2506,7 +2605,7 @@ public sealed class CharacterStudioTest : InteractionTest
         await Click("_poseStays");
         Assert.That(Control<Control>("_poseWalkRow").VisibleInTree, Is.True, "A kept pose can have a walk.");
         Assert.That(Control<Control>("_dropWalk").Visible, Is.False, "It has none yet.");
-        Assert.That(Control<OptionButton>("_motionPick").ItemCount, Is.EqualTo(5), "The walk, the talk, both poses and the walk of one.");
+        Assert.That(Control<OptionButton>("_motionPick").ItemCount, Is.EqualTo(7), "The walk, the run, the talk, both poses and the walk and the run of one.");
 
         // The most rows the panel has for a pose leave the canvas its room.
         await Client.WaitAssertion(() =>
