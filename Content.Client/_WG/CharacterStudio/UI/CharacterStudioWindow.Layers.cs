@@ -49,10 +49,12 @@ public sealed partial class CharacterStudioWindow
         Mark("eye", _tree);
         Mark("drag", _tree);
 
+        var buttons = Row(Wide(BuildAdd()), _copyPart, _mirrorPart, _merge, _remove);
+        buttons.SeparationOverride = 2;
         var column = Column(
             Heading("wg-character-studio-layers"),
             new ScrollContainer { HScrollEnabled = false, VerticalExpand = true, Children = { _tree } },
-            Row(Wide(BuildAdd()), _copyPart, _mirrorPart, _merge, _remove));
+            buttons);
         column.SetWidth = LeftWidth;
         return Card(column);
     }

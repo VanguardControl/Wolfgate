@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Numerics;
 using Content.Client._WG.FontAwesome;
 using Content.Client._WG.Stylesheets;
@@ -291,8 +292,8 @@ public sealed partial class CharacterStudioWindow
             case StudioFor.Body when _pick.Kind != StudioPickKind.Body:
                 Pick(StudioPick.Body);
                 break;
-            case StudioFor.Part when body != null && (PickedPart is not { } picked || !Suits(tool, picked)):
-                var part = body.Parts.FindIndex(other => Suits(tool, other));
+            case StudioFor.Part when body != null && (PickedPart == null || !Suits(tool, body, _pick.Id)):
+                var part = Enumerable.Range(0, body.Parts.Count).FirstOrDefault(other => Suits(tool, body, other), -1);
                 if (part >= 0)
                     Pick(StudioPick.Part(part));
                 else if (PickedPart == null && body.Parts.Count > 0)
@@ -325,14 +326,16 @@ public sealed partial class CharacterStudioWindow
     }
 
     /// <summary>Whether a tool has a use on a part, beyond being about parts.</summary>
-    private static bool Suits(StudioTool tool, BodyRigPart part)
+    private bool Suits(StudioTool tool, BodyRigData body, int index)
     {
+        var part = body.Parts[index];
         return tool.Id switch
         {
             "place-held" => BodyRigRules.Can(part, BodyRigAbility.Holds),
             "place-gear" => part.Mount.Length > 0,
             "visor-edit" => part.Visor,
-            "visor" or "to-underwear" => part.Kind == BodyRigKind.None,
+            "visor" => part.Kind == BodyRigKind.None,
+            "to-underwear" => _doc.CanDetachGarment(index),
             "holds" or "moves" or "wing" => BodyRigRules.TakesAbilities(part.Kind),
             _ => true,
         };

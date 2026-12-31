@@ -107,6 +107,8 @@ public sealed partial class CharacterStudioWindow
     {
         var group = new ButtonGroup();
         var row = Row();
+        // The smallest window has just the room for them.
+        row.SeparationOverride = 0;
         for (var i = 0; i < BodyRigRules.Facings; i++)
         {
             var facing = i;

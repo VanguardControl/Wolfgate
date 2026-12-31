@@ -777,7 +777,7 @@ public sealed class CharacterStudioTest : InteractionTest
     [Test]
     public async Task FitsTheScreen([Values] bool frames, [Values] bool small)
     {
-        var size = small ? new Vector2(1008, 560) : new Vector2(1264, 704);
+        var size = small ? new Vector2(1024, 560) : new Vector2(1264, 704);
         await Click("_customButton");
         await RunTicks(5);
         await Click("_addMarking");
@@ -912,6 +912,8 @@ public sealed class CharacterStudioTest : InteractionTest
                 var fin = StudioBody.Add(body, 0, "Fin");
                 body.Parts[fin].Pixels = (byte[]) body.Parts[0].Pixels.Clone();
                 body.Parts[fin].WearAll(BodyRigWear.None);
+                var patch = StudioBody.Add(body, 0, "Patch");
+                (body.Parts[patch].Tint, body.Parts[patch].Pixels) = (BodyRigTint.None, (byte[]) body.Parts[0].Pixels.Clone());
                 foreach (var name in new[] { "Wag", "Flick" })
                 {
                     StudioBody.AddLoop(body, fin, name);
@@ -1035,6 +1037,7 @@ public sealed class CharacterStudioTest : InteractionTest
         });
 
         // Space plays the walk in the room that it is drawn in too.
+        await RunTicks(3);
         await Click("_makeMotion");
         await Client.WaitAssertion(() =>
         {

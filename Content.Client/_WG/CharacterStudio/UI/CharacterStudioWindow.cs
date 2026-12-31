@@ -30,7 +30,7 @@ public sealed partial class CharacterStudioWindow : CustomMarkingWindow
 {
     private static readonly Vector2 WantedSize = new(1330, 830);
     /// <summary>Fits a 1280x720 screen at a UI scale of 1.25.</summary>
-    private static readonly Vector2 SmallestSize = new(1008, 560);
+    private static readonly Vector2 SmallestSize = new(1024, 560);
 
     /// <summary>The width from which the hint has room beside the dolls.</summary>
     private const float HintBeside = 1180;
@@ -41,8 +41,8 @@ public sealed partial class CharacterStudioWindow : CustomMarkingWindow
     /// <summary>How much of the title bar the rules get for each share of the title.</summary>
     private const float RulesShare = 5;
 
-    private const float LeftWidth = 200;
-    private const float RightWidth = 392;
+    private const float LeftWidth = 190;
+    private const float RightWidth = 376;
 
     /// <summary>The width that names of settings have in front of them.</summary>
     private const float FieldWidth = 112;
