@@ -213,6 +213,7 @@ public sealed class BodyRigRaisedTest : InteractionTest
     }
 
     /// <summary>The database, noting what it is asked.</summary>
+    [Robust.Shared.Analyzers.Virtual]
     public class AskedDb : DispatchProxy
     {
         public readonly List<string> Names = new();
@@ -253,7 +254,7 @@ public sealed class BodyRigRaisedTest : InteractionTest
                 await Server.WaitAssertion(() =>
                 {
                     Server.CfgMan.SetCVar(BodyRigCVars.MaxPoses, most);
-                    var mob = SEntMan.SpawnEntity("MobHuman", MapData.GridCoords);
+                    var mob = SEntMan.SpawnAtPosition("MobHuman", MapData.GridCoords);
                     if (forPlayer)
                         _server.SetWearer(mob, ServerSession);
 

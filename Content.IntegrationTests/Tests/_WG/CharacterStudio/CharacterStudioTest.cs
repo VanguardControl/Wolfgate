@@ -831,7 +831,8 @@ public sealed class CharacterStudioTest : InteractionTest
                 foreach (var field in new[] { "_undoButton", "_wearButton", "_addMarking", "_errorButton", "_status", "_partName", "_colour" })
                 {
                     var control = Control<Control>(field);
-                    if (!control.VisibleInTree)
+                    // The buttons of eight frames take two rows, and what is below them is scrolled to.
+                    if (!control.VisibleInTree || frames && field == "_partName")
                         continue;
 
                     var at = control.GlobalPosition - _window.GlobalPosition + control.Size;
