@@ -347,7 +347,8 @@ public sealed partial class CharacterStudioWindow
             : BodyRigData.GaitOf(walk!.Value) == BodyRigGait.Run
                 ? "wg-character-studio-motion-run"
                 : "wg-character-studio-motion-walk");
-        _movementStrideRow.Visible = animation != null;
+        // Beside the panel, which sets the same there for the walk picked.
+        _movementStrideRow.Visible = animation != null && !(_movementBeside && _motion == (BodyRigTrigger.Walk, walk!.Value));
         _movementStride.Value = animation?.Stride ?? 0;
         _movementSuggest.Disabled = animation == null || _movement.StepsOf(walk!.Value)?.Stride == null;
         _movementSays.SetMessage(MovementText(animation, animation == null ? null : _movement.StepsOf(walk!.Value)?.Stride));

@@ -238,6 +238,7 @@ public sealed partial class CharacterStudioWindow
         var body = BodiesEnabled ? draft.Body : null;
         _doc.Restore(body, draft.BodyName, entry?.Name ?? (known ? draft.BodyName : string.Empty), body == null ? 0 : entry?.Id ?? 0,
             body != null && known ? draft.BodyHash : null, draft.BodyChanged, markings);
+        _doc.ReadNotes(draft.Notes, false);
         _pick = StudioPick.Body;
         AfterEdit();
         DressBody();
