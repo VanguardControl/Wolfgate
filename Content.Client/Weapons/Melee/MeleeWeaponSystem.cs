@@ -41,6 +41,7 @@ public sealed partial class MeleeWeaponSystem : SharedMeleeWeaponSystem
     [Dependency] private WGMeleeCombatSystem _wgMelee = default!; // WOLFGATE(MeleeCombat): attack modes adjust reach and heavy arc
 
     [Dependency] private WGHoldToAttackSystem _wgHold = default!; // WOLFGATE(HoldToAttack): repeats light swings while the button is held
+    [Dependency] private Content.Client._WG.BodyRig.BodyRigSystem _wgBodies = default!; // WOLFGATE(BodyRig): a custom body may swing its weapon itself
 
     private EntityQuery<TransformComponent> _xformQuery;
 
