@@ -3135,6 +3135,12 @@ public sealed class CharacterStudioTest : InteractionTest
             _window.PickMotion(BodyRigTrigger.Walk, BodyRigData.WalkOf(-1, BodyRigGait.Run));
             Assert.That(Control<FloatSpinBox>("_stride").Value, Is.EqualTo(21), "The panel says the same.");
             Assert.That(Control<Control>("_movementStrideRow").Visible, Is.True, "It has the place of the panel.");
+            LayoutContainer.SetPosition(_window, new Vector2(_window.Parent!.Width - _window.SetSize.X, 0));
+            var size = _window.SetSize;
+            Invoke("Widen", true, new Vector2(40, 0));
+            Assert.That(_window.SetSize.X, Is.EqualTo(size.X + 40));
+            Assert.That(_window.Position.X + _window.SetSize.X, Is.LessThanOrEqualTo(Math.Max(_window.Parent!.Width, _window.SetSize.X) + 0.5f), "It grew off the screen.");
+            Invoke("Widen", false, new Vector2(40, 0));
             var beside = typeof(CharacterStudioWindow).GetField("_movementBeside", Private)!;
             beside.SetValue(_window, true);
             Invoke("SayMovement");

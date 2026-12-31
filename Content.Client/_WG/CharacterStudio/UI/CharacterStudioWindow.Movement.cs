@@ -278,6 +278,9 @@ public sealed partial class CharacterStudioWindow
     {
         MinSize = wider ? SmallestSize + room : SmallestSize;
         SetSize = Vector2.Max(MinSize, wider ? SetSize + room : SetSize - room);
+        // It grows to the right, where it may have no room left.
+        if (wider && Parent is { } screen)
+            LayoutContainer.SetPosition(this, Position with { X = MathF.Max(0, MathF.Min(Position.X, screen.Width - SetSize.X)) });
     }
 
     /// <summary>Makes the doll that moves, dressed as the others are.</summary>
