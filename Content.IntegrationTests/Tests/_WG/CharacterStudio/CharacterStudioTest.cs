@@ -820,6 +820,11 @@ public sealed class CharacterStudioTest : InteractionTest
                 Assert.That(canvas.Size.X, Is.GreaterThanOrEqualTo(small ? 240 : 256), $"The canvas has room to draw in {where}: {host.Size}.");
                 var dolls = (StudioDollView[]) Value("_views")!;
                 Assert.That(dolls.Select(v => v.Size), Has.All.EqualTo(new Vector2(64, 64)), "The dolls are shown whole.");
+                var hint = ((RichTextLabel[]) Value("_hints")!)[small ? 1 : 0];
+                Assert.That(hint.VisibleInTree, Is.True);
+                if (!small)
+                    Assert.That(hint.Height, Is.LessThanOrEqualTo(hint.Parent!.Height + 0.5f), $"The hint has to be scrolled {where}.");
+
                 Assert.That(Control<Control>("_remove").Width, Is.GreaterThanOrEqualTo(Control<Control>("_copyPart").Width - 4), $"The last button under the list is squeezed {where}.");
                 foreach (var control in Descendants(_window).Where(c => c.VisibleInTree))
                 {

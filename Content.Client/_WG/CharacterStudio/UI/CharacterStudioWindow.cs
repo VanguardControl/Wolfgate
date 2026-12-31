@@ -44,7 +44,7 @@ public sealed partial class CharacterStudioWindow : CustomMarkingWindow
     private const float LeftWidth = 204;
 
     /// <summary>The same in a window with room to spare.</summary>
-    private const float LeftWidthWide = 236;
+    private const float LeftWidthWide = 224;
 
     private const float RightWidth = 376;
 

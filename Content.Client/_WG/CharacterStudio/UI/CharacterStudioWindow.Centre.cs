@@ -4,6 +4,7 @@ using Content.Client.Stylesheets;
 using Content.Shared._WG.BodyRig;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
+using Robust.Client.UserInterface.RichText;
 using Robust.Shared.Utility;
 
 namespace Content.Client._WG.CharacterStudio.UI;
@@ -16,6 +17,8 @@ public sealed partial class CharacterStudioWindow
     private const float HintHeight = 40;
 
     private const int HintFontSize = 10;
+
+    private static readonly Type[] HintTags = { typeof(FontTag) };
 
     private CustomMarkingCanvas _canvas = default!;
     private StudioCanvasHost _canvasHost = default!;
@@ -148,7 +151,7 @@ public sealed partial class CharacterStudioWindow
         var message = FormattedMessage.FromMarkupPermissive($"[font size={HintFontSize}]{FormattedMessage.EscapeText(text)}[/font]");
         foreach (var hint in _hints)
         {
-            hint.SetMessage(message);
+            hint.SetMessage(message, HintTags);
         }
     }
 }
