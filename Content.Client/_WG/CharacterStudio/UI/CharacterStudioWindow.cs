@@ -30,7 +30,7 @@ public sealed partial class CharacterStudioWindow : CustomMarkingWindow
 {
     private static readonly Vector2 WantedSize = new(1330, 830);
     /// <summary>Fits a 1280x720 screen at a UI scale of 1.25.</summary>
-    private static readonly Vector2 SmallestSize = new(1024, 560);
+    private static readonly Vector2 SmallestSize = new(1024, 570);
 
     /// <summary>The width from which the hint has room beside the dolls.</summary>
     private const float HintBeside = 1180;

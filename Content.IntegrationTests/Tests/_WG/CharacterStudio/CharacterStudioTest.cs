@@ -777,7 +777,7 @@ public sealed class CharacterStudioTest : InteractionTest
     [Test]
     public async Task FitsTheScreen([Values] bool frames, [Values] bool small)
     {
-        var size = small ? new Vector2(1024, 560) : new Vector2(1264, 704);
+        var size = small ? new Vector2(1024, 570) : new Vector2(1264, 704);
         await Click("_customButton");
         await RunTicks(5);
         await Click("_addMarking");
@@ -905,6 +905,7 @@ public sealed class CharacterStudioTest : InteractionTest
 
             // A body with something for each of them: a large one with a marking, gear, a visor, frames of every kind and a boxed cloak.
             await Click("_customButton");
+            await Reach("make-frames");
             await Call("EditBody", (Action<BodyRigData>) (body =>
             {
                 StudioBody.Resize(body, BodyRigRules.MaxCanvas);
@@ -930,8 +931,9 @@ public sealed class CharacterStudioTest : InteractionTest
             await Click("_addMarking");
             await Client.WaitPost(() => Invoke("SetMirror", true));
             await Call("PickAnchor", (BodyRigAnchorSlot.Neck, -1));
-            await Reach(StudioTools.All.Select(tool => tool.Id).Where(id => id is not ("make-custom" or "item-fit" or "item-carrier" or "item-draw" or "item-own")).ToArray());
+            await Reach(StudioTools.All.Select(tool => tool.Id).Where(id => id is not ("make-custom" or "make-frames" or "item-fit" or "item-carrier" or "item-draw" or "item-own")).ToArray());
 
+            await Client.WaitPost(() => _window.PickPose(-1));
             await Call("PickAnchor", (BodyRigAnchorSlot.Undershirt, -1));
             await Call("ToggleGarmentFit");
             await Reach("item-fit", "item-carrier");

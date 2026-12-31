@@ -323,6 +323,10 @@ public sealed partial class CharacterStudioWindow
                 PickPose(0);
                 break;
         }
+
+        // Frames of a loop are about its part only.
+        if (tool.Id is "turn-items" or "reset-part" && PoseFrame != null && (PickedPart == null || OffLoop))
+            Pick(StudioPick.Part(PickedLoop?.Part ?? 0));
     }
 
     /// <summary>Whether a tool has a use on a part, beyond being about parts.</summary>
