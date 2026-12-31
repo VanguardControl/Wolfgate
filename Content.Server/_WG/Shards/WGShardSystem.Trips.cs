@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Threading.Tasks;
+using Content.Shared.Mind.Components;
 using Robust.Shared.EntitySerialization;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.Map;
@@ -250,7 +251,6 @@ public sealed partial class WGShardSystem
         var cost = Count(shard, WGShardPhase.Delete);
         shard.Emptying = true;
         Evacuate(map);
-        _maps.SetPaused(map, true);
         yield return default;
 
         var things = new List<EntityUid>();
@@ -276,14 +276,26 @@ public sealed partial class WGShardSystem
         Log.Debug($"Took {shard} out of memory: {cost}");
     }
 
-    /// <summary>Sends whoever is on a map to where ghosts start, so they aren't deleted with it.</summary>
+    /// <summary>
+    /// Sends whoever is on a map to where ghosts start, so they aren't deleted with it: those at the keys, and bodies
+    /// somebody will come back to.
+    /// </summary>
     private void Evacuate(EntityUid map)
     {
-        var there = new List<EntityUid>();
+        // Nobody is sent to a map that stands still, so not back here either.
+        _maps.SetPaused(map, true);
+        var there = new HashSet<EntityUid>();
         var players = AllEntityQuery<ActorComponent, TransformComponent>();
         while (players.MoveNext(out var uid, out _, out var xform))
         {
             if (xform.MapUid == map)
+                there.Add(uid);
+        }
+
+        var minds = AllEntityQuery<MindContainerComponent, TransformComponent>();
+        while (minds.MoveNext(out var uid, out var mind, out var xform))
+        {
+            if (mind.HasMind && xform.MapUid == map)
                 there.Add(uid);
         }
 
