@@ -196,9 +196,9 @@ Both are in the construction menu for an Oni only (`WGOniArmsComponent`). Only a
 
 | | Made from | Blunt in two hands |
 |---|---|---|
-| Wooden kanabo | 4 planks | 15.4 |
-| Banded kanabo | the wooden one and 5 steel | 22 |
-| Studded kanabo | the banded one and 2 plasteel | 29.7 |
+| Wooden kanabo | 4 planks | 20.9 |
+| Banded kanabo | the wooden one and 5 steel | 28.6 |
+| Studded kanabo | the banded one and 2 plasteel | 41.8 |
 
 - That is what an Oni hits for, with the tenth they do more in melee. In anyone else's single hand each does 12. They swing 0.75 times a second and reach 1.75. They go on the back or in a deposit box and in no other bag.
 - The war bow takes 15 planks and 5 cloth, shoots once every 1.7 seconds and has no spread. It gives an arrow 1.6 times its

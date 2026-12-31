@@ -30,6 +30,18 @@
   #   damage: 75
   #   sound: /Audio/Weapons/egloves.ogg
   # WOLFGATE END
+  # WOLFGATE(BalanceClasses) START: keeps the damage it had when the stun baton it is built on got more
+  - type: ItemToggleMeleeWeapon
+    activatedDamage:
+      types:
+        Blunt: 7
+        Shock: 5
+    activatedSoundOnHit: /Audio/Weapons/egloves.ogg
+  - type: MeleeWeapon
+    damage:
+      types:
+        Blunt: 7
+  # WOLFGATE END
   - type: UseDelay
   - type: Item
     size: Small

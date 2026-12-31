@@ -33,7 +33,7 @@
   - type: IncreaseDamageOnWield
     damage:
       types:
-        Blunt: 50
+        Blunt: 30 # WOLFGATE(BalanceClasses): was 50
         Structural: 250 # takes about 1 minute to breach a plastitanium wall
   - type: Tool
     qualities:

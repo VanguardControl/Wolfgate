@@ -15,7 +15,7 @@ using Robust.Shared.GameObjects;
 namespace Content.IntegrationTests.Tests._WG.Wolfmed.Scenarios;
 
 /// <summary>
-/// Playtest 4: a machete (Slash 32, 36.8 on a Skrell) reaching the chest. Before, organs held 15 under a cap of 5,
+/// Playtest 4: a machete of that day (Slash 32, 36.8 on a Skrell) reaching the chest. Before, organs held 15 under a cap of 5,
 /// so any organ a heavy hit reached died on the third, and a Skrell, whose torso carries Wolfmed data on the heart and
 /// lungs only, went into arrest on three hits while a human was merely Downed. With organs at 25 under a cap of 3
 /// the heart survives three hits on both bodies and goes between the seventh and twelfth.

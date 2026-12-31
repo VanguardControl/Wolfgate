@@ -338,7 +338,7 @@
       collection: MetalThud
     activatedDamage:
       types:
-        Blunt: 30
+        Blunt: 17
   - type: MeleeWeapon
     damage:
       types:

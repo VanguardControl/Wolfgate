@@ -195,7 +195,7 @@
     heavyStaminaCost: 10 # goob edit
     damage:
       types:
-        Blunt: 30
+        Blunt: 23 # WOLFGATE(BalanceClasses): was 30
 
 - type: entity
   name: golden toolbox
