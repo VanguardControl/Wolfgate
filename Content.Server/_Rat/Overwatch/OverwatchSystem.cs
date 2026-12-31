@@ -502,7 +502,7 @@ public sealed partial class OverwatchSystem : EntitySystem // WOLFGATE(CameraNet
         if (!camera.Comp.Active) // WOLFGATE(CameraNetworks): a body camera works in any neck slot
             _cameraSystem.SetActive(camera, true, camera.Comp);
 
-        _cameraSystem.AddActiveViewer(camera, actor, component: camera.Comp); // WOLFGATE(CameraNetworks): a camera stops being in use when its last viewer leaves
+        _cameraSystem.AddActiveViewer(camera, actor, component: camera.Comp); // WOLFGATE(CameraNetworks): an overwatch feed doesn't keep a camera in use after it ends
         _wgWatchedCameraByWatcher[actor] = camera; // WOLFGATE(CameraNetworks): a feed ends on the camera it began on
 
         var cameraCompTarget = EnsureComp<RatOverwatchCameraComponent>(target);

@@ -20,7 +20,7 @@ anywhere in range.
 - [`Content.Server/_Rat/Overwatch/OverwatchSystem.cs`](../../_Rat/Overwatch/OverwatchSystem.cs)
   - extended in _WG
   - a body camera works in any neck slot
-  - a camera stops being in use when its last viewer leaves
+  - an overwatch feed doesn't keep a camera in use after it ends
   - a feed ends on the camera it began on
 - [`Content.Server/SurveillanceCamera/Systems/SurveillanceCameraRouterSystem.cs`](../../SurveillanceCamera/Systems/SurveillanceCameraRouterSystem.cs): a local router hides its subnet from monitors on other grids
 - [`Resources/Prototypes/_Mono/Entities/Structures/Machines/Computers/surveillance_camera_routers.yml`](../../../Resources/Prototypes/_Mono/Entities/Structures/Machines/Computers/surveillance_camera_routers.yml): only monitors on this grid see the subnet
