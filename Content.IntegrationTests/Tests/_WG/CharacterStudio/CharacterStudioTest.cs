@@ -2799,6 +2799,62 @@ public sealed class CharacterStudioTest : InteractionTest
         }
     }
 
+    /// <summary>A foot that stands as seen from one side may be in the air from the other, and leaves no mark there.</summary>
+    [Test]
+    public async Task FeetStandBySide()
+    {
+        await Click("_customButton");
+        await RunTicks(5);
+        var walk = new BodyRigAnimation();
+        // On the ground in the first two frames facing east, and in the last two facing west.
+        foreach (var (x, east, west) in new[] { (2, 0, -4), (-2, 0, -4), (2, -4, 0), (-2, -4, 0) })
+        {
+            var frame = new BodyRigFrame();
+            foreach (var part in Enumerable.Range(0, Doc.Body!.Parts.Count).Where(part => Doc.Body.Parts[part].Kind == BodyRigKind.Leg))
+            {
+                var leg = frame.Ensure(part);
+                (leg.X, leg.Y) = (new[] { 0, 0, x, -x }, new[] { 0, 0, east, west });
+            }
+
+            walk.Frames.Add(frame);
+        }
+
+        var steps = StudioBody.StepsOf(Doc.Body!, walk);
+        Assert.That(steps.Feet, Is.EqualTo(2));
+        for (var foot = 0; foot < steps.Feet; foot++)
+        {
+            for (var frame = 0; frame < 4; frame++)
+            {
+                Assert.That(steps.StandsAt(foot, frame, 2) != null, Is.EqualTo(frame < 2), $"Foot {foot} in frame {frame}, facing east.");
+                Assert.That(steps.StandsAt(foot, frame, 3) != null, Is.EqualTo(frame >= 2), $"Foot {foot} in frame {frame}, facing west.");
+                Assert.That(steps.StandsAt(foot, frame, 0), Is.Not.Null, "From the front it stands while it does from either side.");
+                Assert.That(steps.StandsAt(foot, frame, 1), Is.Not.Null, "From behind, too.");
+            }
+        }
+    }
+
+    /// <summary>The marks are at the feet of a body that is taller than it is wide, also once only its height changes.</summary>
+    [Test]
+    public async Task FootMarksFollowTheHeight()
+    {
+        await TryMovement(StudioPath.East, StudioMovement.RunSpeed);
+        var place = Movement.Place;
+        Assert.That(place.Y, Is.LessThan(-0.2f), "The feet are below the middle of the body.");
+        await Client.WaitPost(() =>
+        {
+            var sprites = CEntMan.System<SpriteSystem>();
+            var mover = (EntityUid) Value("_mover")!;
+            var scale = CEntMan.GetComponent<SpriteComponent>(mover).Scale;
+            sprites.SetScale(mover, new Vector2(scale.X, scale.Y * 1.2f));
+            Movement.Go(0);
+        });
+        Assert.That(Movement.Place.Y, Is.EqualTo(place.Y * 1.2f).Within(0.001f), "The body stands higher over its feet.");
+        Assert.That(Movement.Place.X, Is.EqualTo(place.X).Within(0.001f), "It is no wider.");
+        await Go(30);
+        Assert.That(Movement.Marks, Is.Not.Empty);
+        Assert.That(Movement.Marks.Select(mark => Math.Abs(mark.Y) * 32), Is.All.LessThanOrEqualTo(2), "The marks are where the feet are.");
+    }
+
     /// <summary>The body that moves is there only while the view is open, and stops when it is paused.</summary>
     [Test]
     public async Task MovementLeavesNoDoll()

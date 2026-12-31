@@ -16,6 +16,9 @@ public static partial class StudioBody
     /// <summary>The facings a walk is seen from the side in, and which way is forward there.</summary>
     private static readonly (int Facing, int Forward)[] Sides = { (2, 1), (3, -1) };
 
+    /// <summary>The facings that don't show how high a foot is: there it stands while it does from either side.</summary>
+    private static readonly int[] Ends = { 0, 1 };
+
     /// <summary>The stride of a walk by how far the feet that stand on the ground go back in it, from the sides; null when none does.</summary>
     public static int? SuggestStride(BodyRigData body, BodyRigAnimation walk)
     {
@@ -28,7 +31,7 @@ public static partial class StudioBody
         var posed = walk.Frames.ConvertAll(frame => BodyRigPose.Apply(body, frame));
         var feet = FeetOf(body);
         var soles = feet.ConvertAll(foot => posed.ConvertAll(frame => SolesOf(frame, foot)));
-        var down = feet.ConvertAll(_ => new bool[posed.Count]);
+        var down = feet.ConvertAll(_ => posed.ConvertAll(_ => new bool[BodyRigRules.Facings]));
         var back = 0f;
         var time = 0;
         foreach (var (facing, forward) in Sides)
@@ -48,7 +51,14 @@ public static partial class StudioBody
                     }
 
                     steps.Add((here.X - there.X) * forward);
-                    down[foot][i] = down[foot][next] = true;
+                    foreach (var frame in new[] { i, next })
+                    {
+                        down[foot][frame][facing] = true;
+                        foreach (var end in Ends)
+                        {
+                            down[foot][frame][end] = true;
+                        }
+                    }
                 }
 
                 if (steps.Count == 0)
@@ -127,14 +137,14 @@ public static partial class StudioBody
 /// <summary>The feet of a body in the frames of a walk.</summary>
 /// <param name="Stride">The stride they stand still with, or null when none stands on the ground.</param>
 /// <param name="Soles">Where each foot's sole is, by foot, frame and facing.</param>
-/// <param name="Down">Whether each foot stands on the ground, by foot and frame, as seen from the sides.</param>
-public sealed record StudioSteps(int? Stride, List<List<(float X, int Bottom)?[]>> Soles, List<bool[]> Down)
+/// <param name="Down">Whether each foot stands on the ground, by foot, frame and facing.</param>
+public sealed record StudioSteps(int? Stride, List<List<(float X, int Bottom)?[]>> Soles, List<List<bool[]>> Down)
 {
     public int Feet => Down.Count;
 
     /// <summary>Where a foot stands on the canvas in a frame and a facing; null while it is in the air or out of sight.</summary>
     public Vector2? StandsAt(int foot, int frame, int facing)
     {
-        return Down[foot][frame] && Soles[foot][frame][facing] is { } sole ? new Vector2(sole.X, sole.Bottom) + new Vector2(0.5f) : null;
+        return Down[foot][frame][facing] && Soles[foot][frame][facing] is { } sole ? new Vector2(sole.X, sole.Bottom) + new Vector2(0.5f) : null;
     }
 }
