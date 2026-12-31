@@ -41,7 +41,11 @@ public sealed partial class CharacterStudioWindow : CustomMarkingWindow
     /// <summary>How much of the title bar the rules get for each share of the title.</summary>
     private const float RulesShare = 5;
 
-    private const float LeftWidth = 190;
+    private const float LeftWidth = 204;
+
+    /// <summary>The same in a window with room to spare.</summary>
+    private const float LeftWidthWide = 236;
+
     private const float RightWidth = 376;
 
     /// <summary>The width that names of settings have in front of them.</summary>

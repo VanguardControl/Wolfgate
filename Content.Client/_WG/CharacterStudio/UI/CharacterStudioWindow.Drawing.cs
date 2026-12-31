@@ -68,7 +68,7 @@ public sealed partial class CharacterStudioWindow
     private Slider _opacity = default!;
     private FloatSpinBox _opacityValue = default!;
     private BoxContainer _ownColours = default!;
-    private BoxContainer _usedColours = default!;
+    private WrapContainer _usedColours = default!;
     private Label _noUsedColours = default!;
     private CheckBox _symmetry = default!;
     private Label _brush = default!;
@@ -728,6 +728,7 @@ public sealed partial class CharacterStudioWindow
         }
 
         _noUsedColours.Visible = counts.Count == 0;
+        _usedColours.Visible = counts.Count > 0;
         var used = counts.OrderByDescending(pair => pair.Value).Take(MaxUsedColours).Select(pair => pair.Key).ToList();
         if (used.SequenceEqual(_usedColourList))
             return;

@@ -13,7 +13,7 @@ namespace Content.Client._WG.CharacterStudio.UI;
 public sealed partial class CharacterStudioWindow
 {
     /// <summary>Two lines of the hint, under the canvas.</summary>
-    private const float HintHeight = 38;
+    private const float HintHeight = 48;
 
     private CustomMarkingCanvas _canvas = default!;
     private StudioCanvasHost _canvasHost = default!;
@@ -55,6 +55,7 @@ public sealed partial class CharacterStudioWindow
         var beside = Size.X >= HintBeside;
         _hintBeside.Visible = beside;
         _hintOver.Visible = !beside;
+        _layers.SetWidth = beside ? LeftWidthWide : LeftWidth;
     }
 
     /// <summary>What the canvas shows besides what is worked on.</summary>

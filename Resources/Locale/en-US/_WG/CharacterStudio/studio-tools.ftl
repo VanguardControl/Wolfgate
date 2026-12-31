@@ -61,7 +61,7 @@ wg-studio-hint-check = This is your character as the game shows it.
 
 ## Find a Tool
 
-wg-studio-find = Find a tool
+wg-studio-find = Find a Tool
 wg-studio-find-tooltip = Type what you want to do, or the name of a setting. Old names work too.
 wg-studio-find-none = Nothing by that name. Try what you want to do, such as "tail" or "hide".
 wg-studio-find-place-was = { $room }, was { $name }

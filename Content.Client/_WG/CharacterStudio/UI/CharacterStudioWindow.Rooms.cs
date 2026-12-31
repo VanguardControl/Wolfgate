@@ -109,6 +109,8 @@ public sealed partial class CharacterStudioWindow
                         Orientation = BoxContainer.LayoutOrientation.Vertical,
                         SeparationOverride = 2,
                         VerticalAlignment = VAlignment.Center,
+                        // Names may use the button's own margins.
+                        Margin = new Thickness(-9, 0),
                         Children = { glyph, name },
                     },
                 },

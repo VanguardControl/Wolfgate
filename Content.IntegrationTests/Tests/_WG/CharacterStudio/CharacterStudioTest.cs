@@ -820,6 +820,7 @@ public sealed class CharacterStudioTest : InteractionTest
                 Assert.That(canvas.Size.X, Is.GreaterThanOrEqualTo(small ? 240 : 256), $"The canvas has room to draw in {where}: {host.Size}.");
                 var dolls = (StudioDollView[]) Value("_views")!;
                 Assert.That(dolls.Select(v => v.Size), Has.All.EqualTo(new Vector2(64, 64)), "The dolls are shown whole.");
+                Assert.That(Control<Control>("_remove").Width, Is.GreaterThanOrEqualTo(Control<Control>("_copyPart").Width - 4), $"The last button under the list is squeezed {where}.");
                 foreach (var control in Descendants(_window).Where(c => c.VisibleInTree))
                 {
                     // Names in the list give way, and are cut on purpose.
@@ -950,6 +951,12 @@ public sealed class CharacterStudioTest : InteractionTest
             await Client.WaitPost(() => controller.EditVisor = null);
             await GenitalConsentTestHelpers.SetPlayerConsent(Pair);
         }
+
+        // The frame around what was found goes by itself.
+        await Reach("depth");
+        await Client.WaitPost(() => typeof(StudioHighlight).GetField("_shown", Private)!.SetValue(Value("_highlight"), 10f));
+        await RunTicks(3);
+        await Client.WaitAssertion(() => Assert.That(_window.Highlighted, Is.Null));
 
         // Each from a closed fold, on the body as it stands, and from another room.
         async Task Reach(params string[] ids)

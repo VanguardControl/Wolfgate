@@ -95,8 +95,7 @@ public sealed partial class CharacterStudioWindow
         _colour.OnColorChanged += _ => DrawAgain();
         _ownColours = Row();
         FillOwnColours();
-        _usedColours = Row();
-        _usedColours.SeparationOverride = 2;
+        _usedColours = new WrapContainer { SeparationOverride = 2, CrossSeparationOverride = 2, HorizontalExpand = true };
         _noUsedColours = new Label
         {
             Text = Loc.GetString("wg-custom-marking-editor-used-colours-none"),

@@ -37,7 +37,9 @@ public sealed class StudioHighlight : Control
         _shown += args.DeltaSeconds;
         if (_shown > Seconds || !_around.VisibleInTree)
         {
-            Orphan();
+            // Its parent is going through its children now.
+            Visible = false;
+            UserInterfaceManager.DeferAction(Orphan);
             return;
         }
 

@@ -17,6 +17,7 @@ namespace Content.Client._WG.CharacterStudio.UI;
 public sealed partial class CharacterStudioWindow
 {
     private StudioLayerTree _tree = default!;
+    private BoxContainer _layers = default!;
     private StudioMenu _addMenu = default!;
     private Button _addPart = default!;
     private Button _addLoose = default!;
@@ -50,13 +51,13 @@ public sealed partial class CharacterStudioWindow
         Mark("drag", _tree);
 
         var buttons = Row(Wide(BuildAdd()), _copyPart, _mirrorPart, _merge, _remove);
-        buttons.SeparationOverride = 2;
-        var column = Column(
+        buttons.SeparationOverride = 0;
+        _layers = Column(
             Heading("wg-character-studio-layers"),
             new ScrollContainer { HScrollEnabled = false, VerticalExpand = true, Children = { _tree } },
             buttons);
-        column.SetWidth = LeftWidth;
-        return Card(column);
+        _layers.SetWidth = LeftWidth;
+        return Card(_layers);
     }
 
     /// <summary>The one button that adds layers, with a menu of what can be added.</summary>
@@ -302,11 +303,13 @@ public sealed partial class CharacterStudioWindow
             if (part.Depth[Facing] != BodyRigDepth.Body)
                 chips.Add(Loc.GetString($"wg-character-studio-chip-{part.Depth[Facing].ToString().ToLowerInvariant()}"));
 
+            // The row may have no room for them.
+            var about = string.Join(", ", chips.Prepend(kind).ToList());
             if (chips.Count == 0)
                 chips.Add(kind);
 
             _tree.Add(StudioPick.Part(i), indent, PartName(i), string.Join(" ", chips),
-                Loc.GetString("wg-character-studio-part-tooltip", ("name", PartName(i)), ("kind", kind)),
+                Loc.GetString("wg-character-studio-part-tooltip", ("name", PartName(i)), ("kind", about)),
                 _pick == StudioPick.Part(i), !_hidden.Contains(i));
             AddParts(body, i, indent + 1);
         }
