@@ -7,6 +7,7 @@ using Content.IntegrationTests.Tests.Interaction;
 using Content.Shared._WG.BodyRig;
 using Content.Shared.Actions;
 using Content.Shared.Humanoid;
+using Content.Shared.Movement.Components;
 using Content.Shared.Standing;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Input;
@@ -281,6 +282,39 @@ public sealed class BodyRigFlowPlayTest : InteractionTest
         await SetKey(EngineKeyFunctions.Walk, BoundKeyState.Up);
         await RunTicks(5);
         Assert.That(Shown, Is.Null, "It stands.");
+    }
+
+    /// <summary>One that goes backwards steps backwards, and sideways as ever.</summary>
+    [Test]
+    [TestCase(Direction.West, -1)]
+    [TestCase(Direction.North, 1)]
+    [TestCase(Direction.East, 1)]
+    public async Task BackwardsIsBackwards(Direction faces, int way)
+    {
+        await Pave();
+        await Server.WaitPost(() => Turn(SEntMan, SPlayer));
+        await Client.WaitPost(() => Turn(CEntMan, CPlayer));
+        await SetMovementKey(DirectionFlag.East, BoundKeyState.Down);
+        await RunTicks(30);
+        var (last, forwards, backwards) = (Shown, 0, 0);
+        for (var i = 0; i < 40; i++)
+        {
+            await RunTicks(1);
+            var step = (Shown!.Value.Index - last!.Value.Index + Count) % Count;
+            forwards += step == 1 ? 1 : 0;
+            backwards += step == Count - 1 ? 1 : 0;
+            last = Shown;
+        }
+
+        Assert.That(CEntMan.GetComponent<TransformComponent>(CPlayer).LocalRotation.GetCardinalDir(), Is.EqualTo(faces), "It faces there still.");
+        Assert.That((forwards > Count, backwards > Count), Is.EqualTo((way > 0, way < 0)), $"{forwards} steps on and {backwards} back.");
+        await SetMovementKey(DirectionFlag.East, BoundKeyState.Up);
+
+        void Turn(IEntityManager entMan, EntityUid uid)
+        {
+            entMan.EnsureComponent<NoRotateOnMoveComponent>(uid);
+            entMan.System<SharedTransformSystem>().SetLocalRotation(uid, faces.ToAngle());
+        }
     }
 
     /// <summary>The frames to be made ahead are all of the player's own body, each once: its way first, and the walks before other poses.</summary>

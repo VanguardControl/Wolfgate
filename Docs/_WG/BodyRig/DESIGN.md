@@ -236,7 +236,7 @@ Where the code differs from the plan below, and why:
   longer at a walk than at a run.
 - **A stride ties a walk to the ground** (`BodyRigAnimation.Stride`, pixels in one round). Its frames go by how far the mob
   moved in what it stands on, as it is drawn, so feet stay put at any speed, on a moving ship and against a wall. A change of
-  grid or a jump no body could make is no step. Frame times are then shares of the stride.
+  grid or a jump no body could make is no step. Against the way the mob faces the frames go backwards. Frame times are then shares of the stride.
 - **A walk and a run** (`BodyRigGait`) may both be made for the standing body and for each kept pose. The run plays from 3.4 tiles
   a second on and the walk below 3.0, by the speed over the ground, smoothed over a quarter of a second. The round goes on from the
   one in the other. Either stands in for the other where only one is made.

@@ -80,7 +80,7 @@ public sealed partial class BodyRigSystem
         {
             Hasten(flow, covered, speed, frameTime);
             if (worn.Variant.Rig.WalkFor(pose, flow.Runs ? BodyRigGait.Run : BodyRigGait.Walk) is { } walk)
-                return Cycle(worn, BodyRigTrigger.Walk, walk, covered / Math.Max(0.1f, Comp<SpriteComponent>(uid).Scale.X), frameTime * pace);
+                return Cycle(worn, BodyRigTrigger.Walk, walk, covered / Math.Max(0.1f, Comp<SpriteComponent>(uid).Scale.X), frameTime * (covered < 0 ? -pace : pace));
 
             return pose >= 0 ? Here(worn, FrameOf(worn.Variant, flow.At)) : null;
         }
@@ -176,8 +176,8 @@ public sealed partial class BodyRigSystem
     }
 
     /// <summary>The frame of a walk or the talk after some more of it.</summary>
-    /// <param name="covered">The tiles gone, which a walk with a stride goes by.</param>
-    /// <param name="time">The seconds gone, which all else goes by.</param>
+    /// <param name="covered">The tiles gone, which a walk with a stride goes by; less than 0 for backwards.</param>
+    /// <param name="time">The seconds gone, which all else goes by; likewise.</param>
     private BodyRigPosed? Cycle(Worn worn, BodyRigTrigger trigger, int number, float covered, float time)
     {
         if (worn.Variant.Rig.Animation(trigger, number) is not { Length: > 0 } animation)
@@ -189,11 +189,11 @@ public sealed partial class BodyRigSystem
 
         // A walk goes on from where a run was, and a run from where the walk was.
         flow.Round += animation.Stride > 0 ? covered * EyeManager.PixelsPerMeter / animation.Stride : time * 1000 / animation.Length;
-        flow.Round %= 1;
+        flow.Round -= Math.Floor(flow.Round);
         return Here(worn, PosedOf(worn.Variant, trigger, number, animation.FrameAt(flow.Round * animation.Length)));
     }
 
-    /// <summary>How far a body went over what it stands on since it was last asked, in tiles.</summary>
+    /// <summary>How far a body went over what it stands on since it was last asked, in tiles; less than 0 against the way it faces.</summary>
     private float Cover(EntityUid uid, Flow flow, float frameTime)
     {
         var xform = Transform(uid);
@@ -202,8 +202,13 @@ public sealed partial class BodyRigSystem
         if (before is not { } last || last.Parent != xform.ParentUid)
             return 0;
 
-        var covered = (xform.LocalPosition - last.At).Length();
-        return covered > frameTime * MostSpeed + MostSlip ? 0 : covered;
+        var gone = xform.LocalPosition - last.At;
+        var covered = gone.Length();
+        if (covered > frameTime * MostSpeed + MostSlip)
+            return 0;
+
+        // Sideways is forwards.
+        return Vector2.Dot(gone, xform.LocalRotation.ToWorldVec()) < -covered / 2 ? -covered : covered;
     }
 
     /// <summary>Finds out whether a body that goes somewhere walks or runs.</summary>
@@ -213,7 +218,7 @@ public sealed partial class BodyRigSystem
         if (!flow.Walks)
             (flow.Walks, flow.Speed, flow.Runs) = (true, speed, speed >= RunFrom);
         else if (frameTime > 0)
-            flow.Speed += (covered / frameTime - flow.Speed) * Math.Min(1, frameTime / SpeedTime);
+            flow.Speed += (Math.Abs(covered) / frameTime - flow.Speed) * Math.Min(1, frameTime / SpeedTime);
 
         flow.Runs = flow.Speed >= RunFrom || flow.Runs && flow.Speed >= WalkBelow;
     }
