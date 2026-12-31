@@ -17,7 +17,13 @@ public sealed partial class BodyRigSystem
     /// <param name="Frames">Each a sheet of the body's canvas.</param>
     /// <param name="Delays">How long each shows, in seconds.</param>
     /// <param name="Srgb">False for a map.</param>
-    private sealed record Drawing(string State, List<byte[]> Frames, float[] Delays, bool Srgb = true);
+    private sealed record Drawing(string State, List<byte[]> Frames, float[] Delays, bool Srgb = true)
+    {
+        public BodyRigArt Pack(int canvas)
+        {
+            return new BodyRigArt(canvas, new[] { new BodyRigState(State, Frames, Frames.Count > 1 ? Delays : null) }, Srgb);
+        }
+    }
 
     /// <summary>Logs what went wrong with a body, once.</summary>
     private void Fail(string body, string what, Exception e)
@@ -53,13 +59,8 @@ public sealed partial class BodyRigSystem
         {
             if (draw() is { } drawing)
             {
-                var name = $"{what}{++_madeCount}";
-                if (drawing.Frames.Count > 1)
-                    _resources.Store(name, drawing.State, variant.Canvas, drawing.Frames, drawing.Delays);
-                else
-                    _resources.Store(name, variant.Canvas, new List<(string, byte[])> { (drawing.State, drawing.Frames[0]) }, drawing.Srgb);
-
-                made = (LoadRsi(name, $"A {what} of custom body {variant.Key}"), drawing.Frames.Count * (long) BodyRigRules.SheetBytes(variant.Canvas));
+                var art = drawing.Pack(variant.Canvas);
+                made = (LoadRsi($"{what}{++_madeCount}", $"A {what} of custom body {variant.Key}", art), art.Bytes);
             }
         }
         catch (Exception e)

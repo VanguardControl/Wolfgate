@@ -1231,8 +1231,18 @@ public sealed class BodyRigLoopsTest : InteractionTest
         await RunTicks(10);
         await Client.WaitAssertion(() =>
         {
-            Assert.That(_bodies.PoseOf(CPlayer)?.Maps, Is.Not.Null);
-            Assert.That(Layer(map).ActualRsi, Is.EqualTo(_bodies.PoseOf(CPlayer)!.Maps));
+            var posed = _bodies.PoseOf(CPlayer);
+            Assert.That(posed?.Maps, Is.Not.Null);
+            Assert.That(posed!.Drawn & BodyRigDrawn.Fire, Is.EqualTo(BodyRigDrawn.None), "Nothing burns, so there is no map for it.");
+            Assert.That(Layer(map).ActualRsi, Is.Not.EqualTo(posed.Maps));
+            Assert.That(Layer(map).ActualRsi!.TryGetState(BodyRigVariant.FireState, out _), Is.True);
+            _sprites.LayerSetVisible((CPlayer, Sprite), FireVisualLayers.Fire, true);
+        });
+
+        await RunTicks(10);
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(Layer(map).ActualRsi, Is.EqualTo(_bodies.PoseOf(CPlayer)!.Maps), "Once it does, there is, in the frame shown.");
             // Again, as after a limb is lost.
             _bodies.Refresh(CPlayer);
             Assert.That(Fire(FireVisualLayers.Fire).Scale, Is.EqualTo(new Vector2(2, 2)));

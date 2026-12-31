@@ -154,10 +154,10 @@ Entry points:
   hit circle, weight, what limbs take, closed slots), `BodyRigSystem.Admin` and
   `BodyRigAdminEui` (the admin library), `ServerDbBase.BodyRig`.
   The limbs are named as the body's parts are, and `LimbTargeting` tells them apart when several share a zone.
-- Client: `BodyRigSystem` (fetches and bakes bodies, kept as RSIs in `BodyRigResources`), `.Template` (the body a
+- Client: `BodyRigSystem` (fetches and bakes bodies, packed by `BodyRigArt` and loaded as RSIs through `BodyRigResources`), `.Template` (the body a
   custom one starts from), `.Rsi` (reads sprites' pixels, packed ones too), `.Sprite` (hides the
   species' body and draws the composites, wounds and anchors), `.Clothing` (maps and anchors for worn and held
-  items), `.Motion` (which frame a body shows, and its art), `.Wrap` (which garments are long enough to wrap, and the maps that put their cloth around parts) and `.Library`, which also keeps the studio's unsaved bodies for its dolls.
+  items), `.Motion` (which frame a body shows), `.Frames` (makes frames on another thread, in the order they are wanted, and lets go of them), `.Wrap` (which garments are long enough to wrap, and the maps that put their cloth around parts) and `.Library`, which also keeps the studio's unsaved bodies for its dolls.
 
 `Tools/_WG/BodyRig/rig.py` and `bodies.py` are the offline experiment the design rests on; `wounds.py` makes the
 tiling wound textures.
@@ -258,6 +258,7 @@ outfits on every body, and asserts that every garment comes out unchanged on the
 
 - [`Content.Client/_WG/BodyRig/Admin/BodyRigAdminEui.cs`](../../../Content.Client/_WG/BodyRig/Admin/BodyRigAdminEui.cs)
 - [`Content.Client/_WG/BodyRig/Admin/BodyRigAdminWindow.cs`](../../../Content.Client/_WG/BodyRig/Admin/BodyRigAdminWindow.cs)
+- [`Content.Client/_WG/BodyRig/BodyRigArt.cs`](../../../Content.Client/_WG/BodyRig/BodyRigArt.cs)
 - [`Content.Client/_WG/BodyRig/BodyRigPixels.cs`](../../../Content.Client/_WG/BodyRig/BodyRigPixels.cs)
 - [`Content.Client/_WG/BodyRig/BodyRigResources.cs`](../../../Content.Client/_WG/BodyRig/BodyRigResources.cs)
 - [`Content.Client/_WG/BodyRig/BodyRigSpriteView.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSpriteView.cs)
@@ -270,6 +271,7 @@ outfits on every body, and asserts that every garment comes out unchanged on the
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Errors.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Errors.cs)
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Fire.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Fire.cs)
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Fit.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Fit.cs)
+- [`Content.Client/_WG/BodyRig/BodyRigSystem.Frames.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Frames.cs)
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Grip.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Grip.cs)
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Library.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Library.cs)
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Loops.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Loops.cs)
@@ -368,6 +370,7 @@ outfits on every body, and asserts that every garment comes out unchanged on the
 - [`Content.Client/_Shitmed/Medical/Surgery/SurgeryBui.cs`](../../../Content.Client/_Shitmed/Medical/Surgery/SurgeryBui.cs): reattaching names the limbs that are missing
 - [`Content.Client/Administration/Systems/KillSignSystem.cs`](../../../Content.Client/Administration/Systems/KillSignSystem.cs): a custom body's canvas is larger than what is drawn on it
 - [`Content.Client/Clickable/ClickableSystem.cs`](../../../Content.Client/Clickable/ClickableSystem.cs): what is refitted to a custom body isn't drawn where its art has it
+- [`Content.Client/Clickable/ClickMapManager.cs`](../../../Content.Client/Clickable/ClickMapManager.cs): a state may be another RSI's
 - [`Content.Client/Clothing/ClientClothingSystem.cs`](../../../Content.Client/Clothing/ClientClothingSystem.cs)
   - clothing refitted to a custom body is drawn as for a human
   - was inventory.SpeciesId
@@ -410,6 +413,7 @@ outfits on every body, and asserts that every garment comes out unchanged on the
 - [`Content.Client/UserInterface/Systems/Character/Windows/CharacterWindow.xaml`](../../../Content.Client/UserInterface/Systems/Character/Windows/CharacterWindow.xaml)
   - the bodyRig xmlns, for the sprite view below
   - a view that places a custom body's hair and items for the facing it shows, with its xmlns
+- [`Content.IntegrationTests/PoolManager.Cvars.cs`](../../../Content.IntegrationTests/PoolManager.Cvars.cs): tests count ticks until a frame shows, which another thread doesn't keep to; its own tests turn it on
 - [`Content.Server.Database/Model.cs`](../../../Content.Server.Database/Model.cs)
   - player-made bodies and each player's library of them
   - a library entry points at its body, which outlives it

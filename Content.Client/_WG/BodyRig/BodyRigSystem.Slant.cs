@@ -122,7 +122,6 @@ public sealed partial class BodyRigSystem
         }
 
         var stored = $"slant{++_wholeCount}";
-        _resources.Store(stored, SlantState, turned, sheets, art.Delays);
-        return LoadRsi(stored, $"{own.State} of {rsi.Path} turned") is { } made ? new Slant(made, added) : null;
+        return LoadRsi(stored, $"{own.State} of {rsi.Path} turned", new Drawing(SlantState, sheets, art.Delays).Pack(turned)) is { } made ? new Slant(made, added) : null;
     }
 }

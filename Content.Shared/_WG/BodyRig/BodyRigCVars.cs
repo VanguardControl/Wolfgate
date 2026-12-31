@@ -46,6 +46,13 @@ public sealed class BodyRigCVars
     public static readonly CVarDef<int> MaxLoops =
         CVarDef.Create("wg.body_rig.max_loops", BodyRigRules.MaxLoopsCap, CVar.SERVER | CVar.REPLICATED);
 
+    /// <summary>
+    /// Whether the frames of bodies are made on another thread, and before they are wanted. Without, those that are wanted are made
+    /// between two times the screen is drawn, which is what tests go by.
+    /// </summary>
+    public static readonly CVarDef<bool> FramesAhead =
+        CVarDef.Create("wg.body_rig.frames_ahead", true, CVar.CLIENTONLY);
+
     /// <summary>Fewest pixels, at least half opaque, every facing must show inside the human frame, so no body is invisible.</summary>
     public static readonly CVarDef<int> MinPixels =
         CVarDef.Create("wg.body_rig.min_pixels", 60, CVar.SERVER | CVar.REPLICATED);

@@ -118,7 +118,6 @@ public sealed partial class BodyRigSystem
             return null;
 
         var stored = $"whole{++_wholeCount}";
-        _resources.Store(stored, WholeState, size, sheets, art.Delays);
-        return LoadRsi(stored, $"{name} of {rsi.Path} made whole") is { } made ? new Whole(made, added, new StateArt(rsi.Size, closed, art.Delays)) : null;
+        return LoadRsi(stored, $"{name} of {rsi.Path} made whole", new Drawing(WholeState, sheets, art.Delays).Pack(size)) is { } made ? new Whole(made, added, new StateArt(rsi.Size, closed, art.Delays)) : null;
     }
 }
