@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -13,6 +14,7 @@ using Content.IntegrationTests.Tests._WG.Genitals;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Server.EUI;
 using Content.Shared._WG.BodyRig;
+using Content.Shared._WG.CharacterStudio;
 using Content.Shared._WG.CustomMarkings;
 using Content.Shared._WG.Modsuits.Components;
 using Content.Shared._WG.GearMounts;
@@ -57,7 +59,11 @@ public sealed class CharacterStudioTest : InteractionTest
     [TearDown]
     public async Task CloseStudio()
     {
-        await Client.WaitPost(() => CloseStudio(_window));
+        await Client.WaitPost(() =>
+        {
+            CloseStudio(_window);
+            Client.CfgMan.SetCVar(CharacterStudioCVars.OpenFolds, string.Empty);
+        });
         await RunTicks(5);
     }
 
@@ -102,6 +108,19 @@ public sealed class CharacterStudioTest : InteractionTest
     {
         await Client.WaitPost(() => _window.Pick(pick));
         await RunTicks(1);
+    }
+
+    private async Task OpenRoom(StudioRoom room, StudioTab tab = StudioTab.None)
+    {
+        await Client.WaitPost(() => _window.SetRoom(room, tab));
+        await RunTicks(2);
+    }
+
+    /// <summary>Opens the fine settings of every room.</summary>
+    private async Task OpenFolds()
+    {
+        await Client.WaitPost(() => ((List<StudioFold>) Value("_folds")!).ForEach(fold => fold.Open = true));
+        await RunTicks(2);
     }
 
     /// <summary>Drags a part's row onto another row.</summary>
@@ -234,6 +253,7 @@ public sealed class CharacterStudioTest : InteractionTest
     public async Task MirrorLineMoves()
     {
         await Click("_customButton");
+        await OpenRoom(StudioRoom.Paint);
         await Click("_symmetry");
         var canvas = Control<CustomMarkingCanvas>("_canvas");
         var middle = canvas.MirrorAxis;
@@ -277,6 +297,7 @@ public sealed class CharacterStudioTest : InteractionTest
         var start = Doc.Body!.Parts.Count;
 
         // Draw on a part: the torso, in the middle of the canvas.
+        await OpenRoom(StudioRoom.Paint);
         var before = Doc.Body!.Parts[0].Pixels;
         await ClickControl(Control<CustomMarkingCanvas>("_canvas"));
         var drawn = Doc.Body!.Parts[0].Pixels;
@@ -309,7 +330,7 @@ public sealed class CharacterStudioTest : InteractionTest
         {
             Assert.That(BodyRigRules.Can(Doc.Body!.Parts[tail], BodyRigAbility.Holds), Is.True);
             Assert.That(BodyRigRules.Can(Doc.Body.Parts[tail], BodyRigAbility.Moves), Is.True);
-            Assert.That(Control<Label>("_summary").Text, Does.Contain("3 hands"));
+            Assert.That(Control<RichTextLabel>("_summary").GetMessage(), Does.Contain("3 hands"));
         });
 
         // Attached by dragging its row, but never to what hangs from it.
@@ -406,8 +427,8 @@ public sealed class CharacterStudioTest : InteractionTest
         await Click("_copyPart");
         var added = StudioBody.Subtree(Doc.Body!, 3).Count;
         Assert.That(Doc.Body!.Parts, Has.Count.EqualTo(start + added), "A copy takes along what hangs from the part.");
-        await Click("_removePart");
-        await Click("_removePart");
+        await Click("_remove");
+        await Click("_remove");
         Assert.That(Doc.Body!.Parts, Has.Count.EqualTo(start + added - 2));
         for (var i = 0; i < 3; i++)
         {
@@ -464,7 +485,7 @@ public sealed class CharacterStudioTest : InteractionTest
         await Click("_clothingBare");
         var eyes = Doc.Body!.Parts.FindIndex(p => p.Kind == BodyRigKind.None);
         await Pick(StudioPick.Body);
-        await Click("_clothingAuto");
+        await Click("_dressAll");
         Assert.That(Doc.Body!.Parts[leg].Wears, Has.All.EqualTo(BodyRigWear.LLeg));
         Assert.That(Doc.Body!.Parts[eyes].Wears, Has.All.EqualTo(BodyRigWear.Under));
         await Pick(StudioPick.Part(leg));
@@ -503,7 +524,7 @@ public sealed class CharacterStudioTest : InteractionTest
             await Client.WaitPost(() => _window.SetPerGarment(each));
             await RunTicks(5);
             Assert.That(Control<RichTextLabel>("_clothingMixed").Visible, Is.True);
-            Assert.That(Control<RichTextLabel>("_clothingMixed").GetMessage(), Does.Contain("Uniform: Wrapped, Suit: Bare, Shoes: left leg"));
+            Assert.That(Control<RichTextLabel>("_clothingMixed").GetMessage(), Does.Contain("Uniform: Wrapped, Suit: None, Shoes: left leg"));
         }
 
         await Click("_clothingAuto");
@@ -675,9 +696,10 @@ public sealed class CharacterStudioTest : InteractionTest
         if (frames)
             await FillFrames();
 
+        await OpenRoom(StudioRoom.Check);
         await Client.WaitAssertion(() =>
         {
-            var rows = Control<Label>("_summary").Parent!.Children.Where(c => c.Visible).ToList();
+            var rows = Control<Control>("_summaryPanel").Parent!.Children.Where(c => c.Visible).ToList();
             var bottom = float.MinValue;
             foreach (var row in rows)
             {
@@ -702,8 +724,8 @@ public sealed class CharacterStudioTest : InteractionTest
     {
         const string type = "WGGearMountPack";
         await Click("_customButton");
-        await Client.WaitPost(() => _window.SetMode(StudioMode.Clothing));
-        await Client.WaitPost(() => _window.SetMode(StudioMode.Draw));
+        // The dolls wear their outfit there, and the gear that goes with it.
+        await OpenRoom(StudioRoom.Dress, StudioTab.Items);
         await RunTicks(10);
 
         async Task Give(int part, string mount)
@@ -733,7 +755,6 @@ public sealed class CharacterStudioTest : InteractionTest
         await Click("_placeMount");
         Assert.That(Control<OptionButton>("_anchorSlot").ItemCount, Is.GreaterThan(1));
 
-        await Client.WaitPost(() => _window.SetMode(StudioMode.Draw));
         await Give(0, "WGGearMountBand");
         await Pick(StudioPick.Part(1));
         Assert.That(mount.Disabled, Is.True, "The body has all the mounts it may.");
@@ -751,98 +772,338 @@ public sealed class CharacterStudioTest : InteractionTest
     }
 
     /// <summary>
-    /// The window's parts stay inside it, and it fits a 1280x720 screen, whatever is picked. Every layout settles
-    /// instead of asking for another one each frame.
+    /// The window's parts stay inside it, and it fits a 1280x720 screen, also at a UI scale of 1.25, whatever room is open and
+    /// whatever is picked. Every layout settles instead of asking for another one each frame.
     /// </summary>
     [Test]
-    public async Task FitsTheScreen([Values] bool frames)
+    public async Task FitsTheScreen([Values] bool frames, [Values] bool small)
     {
+        var size = small ? new Vector2(1008, 560) : new Vector2(1264, 704);
         await Click("_customButton");
         await RunTicks(5);
         await Click("_addMarking");
+        await OpenFolds();
         if (frames)
             await FillFrames();
 
         var marking = StudioPick.Marking(Doc.Markings[0].Key);
-        foreach (var (pick, mode) in new[]
+        foreach (var (pick, room, tab) in new[]
                  {
-                     (StudioPick.Body, StudioMode.Draw), (StudioPick.Part(0), StudioMode.Draw), (StudioPick.Part(5), StudioMode.Draw),
-                     (marking, StudioMode.Draw), (StudioPick.Part(5), StudioMode.Clothing), (StudioPick.Part(5), StudioMode.Arrange),
-                     (StudioPick.Part(5), StudioMode.Anchors),
+                     (StudioPick.Body, StudioRoom.Paint, StudioTab.None), (StudioPick.Part(5), StudioRoom.Paint, StudioTab.None),
+                     (marking, StudioRoom.Paint, StudioTab.None), (StudioPick.Body, StudioRoom.Build, StudioTab.Shape),
+                     (StudioPick.Part(5), StudioRoom.Build, StudioTab.Shape), (marking, StudioRoom.Build, StudioTab.Shape),
+                     (StudioPick.Part(5), StudioRoom.Build, StudioTab.Abilities), (StudioPick.Part(5), StudioRoom.Dress, StudioTab.Items),
+                     (StudioPick.Part(5), StudioRoom.Dress, StudioTab.Clothes), (StudioPick.Part(5), StudioRoom.Animate, StudioTab.None),
+                     (marking, StudioRoom.Animate, StudioTab.None), (StudioPick.Body, StudioRoom.Check, StudioTab.None),
                  })
         {
             await Pick(pick);
             await Client.WaitPost(() =>
             {
-                if (frames)
-                    _window.PickPose(mode == StudioMode.Clothing ? -1 : 3);
+                _window.SetRoom(room, tab);
+                if (frames && (room is StudioRoom.Paint or StudioRoom.Animate || tab == StudioTab.Items))
+                    _window.PickPose(3);
 
-                _window.SetMode(mode);
+                _window.SetSize = size;
             });
-            await RunTicks(1);
+            await RunTicks(3);
             await Client.WaitAssertion(() =>
             {
-                _window.SetSize = new Vector2(1240, 690);
-                _window.Measure(new Vector2(1240, 690));
-                _window.Arrange(UIBox2.FromDimensions(Vector2.Zero, new Vector2(1240, 690)));
+                var where = $"in {room} {tab} with {pick} picked";
+                Assert.That((_window.Room, _window.Picked), Is.EqualTo((room, pick)));
+                Assert.That(_window.Size, Is.EqualTo(size), $"The window asks for more {where}.");
                 var canvas = Control<Control>("_canvas");
                 var host = canvas.Parent!;
                 Assert.That(canvas.Size.X, Is.EqualTo(canvas.Size.Y), "The canvas is square.");
                 Assert.That(canvas.Size.X, Is.LessThanOrEqualTo(host.Size.X));
                 Assert.That(canvas.Size.Y, Is.LessThanOrEqualTo(host.Size.Y));
-                Assert.That(canvas.Size.X, Is.GreaterThanOrEqualTo(256), $"The canvas has room to draw in, in {mode} with {pick} picked: {host.Size}.");
-                var views = _window.Contents.Children.SelectMany(Descendants).OfType<StudioDollView>().Where(v => v.VisibleInTree).ToList();
+                Assert.That(canvas.Size.X, Is.GreaterThanOrEqualTo(256), $"The canvas has room to draw in {where}: {host.Size}.");
                 var dolls = (StudioDollView[]) Value("_views")!;
-                Assert.That(dolls.Select(v => v.Parent!.Size.Y), Has.All.GreaterThanOrEqualTo(128), "The dolls are shown whole.");
-                Assert.That(dolls, Is.SubsetOf(views));
-                foreach (var view in views)
+                Assert.That(dolls.Select(v => v.Size), Has.All.EqualTo(new Vector2(64, 64)), "The dolls are shown whole.");
+                foreach (var control in Descendants(_window).Where(c => c.VisibleInTree))
                 {
-                    Assert.That(view.Parent!.Size.Y, Is.GreaterThanOrEqualTo(view.MinSize.Y), "The outfits are shown whole.");
-                }
-
-                if (frames && pick != marking && mode != StudioMode.Clothing)
-                {
-                    var panel = Control<Control>("_posePanel");
-                    Assert.That(panel.VisibleInTree, Is.True, $"{mode} {pick}");
-                    var scroll = panel.Parent!;
-                    while (scroll is not ScrollContainer)
-                    {
-                        scroll = scroll.Parent!;
-                    }
-
-                    Assert.That(Control<Control>("_resetPose").VisibleInTree, Is.True);
-                    foreach (var control in Descendants(panel).Concat(Descendants(Control<Control>("_anchorPanel"))).Where(c => c.VisibleInTree))
-                    {
-                        var right = control.GlobalPosition.X - scroll.GlobalPosition.X + control.Size.X;
-                        Assert.That(right, Is.LessThanOrEqualTo(scroll.Size.X + 0.5f), $"{control} {control.ToolTip} is cut off.");
-                        Assert.That(control.Size.X, Is.GreaterThanOrEqualTo(control.DesiredSize.X - 1), $"{control} {control.ToolTip} is squeezed.");
-                    }
-                }
-
-                var rules = Descendants(_window).OfType<Label>().Single(l => l.Text == Loc.GetString("wg-character-studio-rules"));
-                Assert.That(rules.ClipText, Is.True);
-                rules.ClipText = false;
-                rules.Measure(Vector2Helpers.Infinity);
-                Assert.That(rules.Width, Is.GreaterThanOrEqualTo(rules.DesiredSize.X), "The rules are cut off.");
-                rules.ClipText = true;
-                _window.Measure(new Vector2(1240, 690));
-                _window.Arrange(UIBox2.FromDimensions(Vector2.Zero, new Vector2(1240, 690)));
-
-                foreach (var field in new[] { "_undoButton", "_wearButton", "_addMarking", "_errorButton", "_status", "_partName", "_colour" })
-                {
-                    var control = Control<Control>(field);
-                    // The buttons of eight frames take two rows, and what is below them is scrolled to.
-                    if (!control.VisibleInTree || frames && field == "_partName")
+                    // Names in the list give way, and are cut on purpose.
+                    if (Above(control).Any(above => above is StudioLayerTree or StudioCanvasHost))
                         continue;
 
-                    var at = control.GlobalPosition - _window.GlobalPosition + control.Size;
-                    Assert.That(at.X, Is.LessThanOrEqualTo(1240), $"{field} fits horizontally with {pick} picked");
-                    Assert.That(at.Y, Is.LessThanOrEqualTo(690), $"{field} fits vertically with {pick} picked");
+                    // What is scrolled is cut off by what it scrolls in, and only goes on below.
+                    var scroll = Above(control).OfType<ScrollContainer>().FirstOrDefault();
+                    var bounds = scroll == null
+                        ? UIBox2.FromDimensions(_window.GlobalPosition, _window.Size)
+                        : UIBox2.FromDimensions(scroll.GlobalPosition, scroll.Size);
+                    var end = control.GlobalPosition + control.Size;
+                    var what = $"{control} \"{(control as Button)?.Text ?? (control as Label)?.Text}\" {control.ToolTip} {where}";
+                    Assert.That(end.X, Is.LessThanOrEqualTo(bounds.Right + 0.5f), $"{what} is cut off.");
+                    if (scroll == null)
+                        Assert.That(end.Y, Is.LessThanOrEqualTo(bounds.Bottom + 0.5f), $"{what} is cut off below.");
+
+                    if (control is Button or CheckBox or LineEdit or OptionButton)
+                        Assert.That(control.Size.X, Is.GreaterThanOrEqualTo(control.DesiredSize.X - 1), $"{what} is squeezed.");
                 }
+
+                Assert.That(Control<CustomMarkingCanvas>("_canvas").Parent!.IsMeasureValid, Is.True, "The canvas lays out again every frame.");
             });
-            await RunTicks(3);
+        }
+
+        var rules = Descendants(_window).OfType<Label>().Single(l => l.Text == Loc.GetString("wg-character-studio-rules"));
+        Assert.That(rules.ToolTip, Is.EqualTo(rules.Text), "They can be read whole.");
+        if (small)
+            return;
+
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(rules.ClipText, Is.True);
+            var width = rules.Width;
+            rules.ClipText = false;
+            rules.Measure(Vector2Helpers.Infinity);
+            Assert.That(width, Is.GreaterThanOrEqualTo(rules.DesiredSize.X), "The rules are cut off.");
+            rules.ClipText = true;
+        });
+    }
+
+    private static IEnumerable<Control> Above(Control control)
+    {
+        for (var at = control.Parent; at != null; at = at.Parent)
+        {
+            yield return at;
+        }
+    }
+
+    /// <summary>
+    /// Every tool in the list is found by its name and its old one, and has a row in the window, which Find a Tool opens the
+    /// way to and points at while something fitting is there.
+    /// </summary>
+    [Test]
+    public async Task ToolsAreFound()
+    {
+        var controller = Client.ResolveDependency<IUserInterfaceManager>().GetUIController<CharacterStudioUIController>();
+        var reached = new HashSet<string>();
+        await Client.WaitPost(() => controller.EditVisor = _ => { });
+        try
+        {
+            await Reopen(HumanoidCharacterProfile.DefaultWithSpecies("Protogen").WithAge(30).WithGenitals(GenitalTestHelpers.FullProfile().WithVagina(null)));
+            await Reach("make-custom", "wear", "save", "save-copy", "undo", "rules", "add-marking", "library-saved", "library-browse");
             await Client.WaitAssertion(() =>
-                Assert.That(Control<CustomMarkingCanvas>("_canvas").Parent!.IsMeasureValid, Is.True, "The canvas lays out again every frame."));
+            {
+                Assert.That(_window.FindTools("anatomy"), Is.Empty, "It isn't told of while adult content is off.");
+                foreach (var tool in StudioTools.All)
+                {
+                    Assert.That(tool.Name, Does.Not.Contain("wg-studio"), tool.Id);
+                    Assert.That(tool.About, Does.Not.Contain("wg-studio").And.Not.Empty, tool.Id);
+                    Assert.That(_window.ToolRows.Keys, Does.Contain(tool.Id), "It has no row.");
+                    if (tool.Id is "item-draw" or "item-own")
+                        continue;
+
+                    Assert.That(_window.FindTools(tool.Name), Does.Contain(tool), $"{tool.Id} isn't found by its name.");
+                    if (tool.Was is { } was)
+                        Assert.That(_window.FindTools(was), Does.Contain(tool), $"{tool.Id} isn't found as {was}.");
+                }
+
+                Assert.That(_window.ToolRows.Keys, Is.SubsetOf(StudioTools.All.Select(tool => tool.Id)));
+            });
+
+            // A body with something for each of them: a large one with a marking, gear, a visor, frames of every kind and a boxed cloak.
+            await Click("_customButton");
+            await Call("EditBody", (Action<BodyRigData>) (body =>
+            {
+                StudioBody.Resize(body, BodyRigRules.MaxCanvas);
+                body.Parts[1].Mount = "WGGearMountPack";
+                var fin = StudioBody.Add(body, 0, "Fin");
+                body.Parts[fin].Pixels = (byte[]) body.Parts[0].Pixels.Clone();
+                body.Parts[fin].WearAll(BodyRigWear.None);
+                foreach (var name in new[] { "Wag", "Flick" })
+                {
+                    StudioBody.AddLoop(body, fin, name);
+                }
+
+                body.Animations.Add(new BodyRigAnimation { Frames = { new BodyRigFrame(), new BodyRigFrame() } });
+                body.Animations.Add(new BodyRigAnimation { Trigger = BodyRigTrigger.Pose, Name = "Sit", Stays = true, Frames = { new BodyRigFrame() } });
+                if (!body.Parts.Exists(part => part.Visor))
+                    body.Parts[fin].Visor = true;
+
+                var cloak = StudioBody.Anchor(body, BodyRigAnchorSlot.Neck, -1);
+                cloak.Boxes[0] = new BodyRigBox(20, 20, 20, 20) { Stretch = BodyRigStretch.Drape };
+            }));
+            await Click("_addMarking");
+            await Client.WaitPost(() => Invoke("SetMirror", true));
+            await Call("PickAnchor", (BodyRigAnchorSlot.Neck, -1));
+            await Reach(StudioTools.All.Select(tool => tool.Id).Where(id => id is not ("make-custom" or "item-fit" or "item-carrier" or "item-draw" or "item-own")).ToArray());
+
+            await Call("PickAnchor", (BodyRigAnchorSlot.Undershirt, -1));
+            await Call("ToggleGarmentFit");
+            await Reach("item-fit", "item-carrier");
+
+            await GenitalConsentTestHelpers.SetPlayerConsent(Pair, GenitalTestHelpers.MasterToggle);
+            await Client.WaitPost(() => Invoke("RebuildDolls"));
+            await RunTicks(5);
+            await Call("PickAnchor", (BodyRigAnchorSlot.Penis, -1));
+            await Reach("item-draw", "item-own");
+            Assert.That(reached, Is.EquivalentTo(StudioTools.All.Select(tool => tool.Id)));
+        }
+        finally
+        {
+            await GenitalConsentTestHelpers.SetPlayerConsent(Pair);
+            await Client.WaitPost(() => controller.EditVisor = null);
+        }
+
+        // Each from a closed fold, on the body as it stands, and from another room.
+        async Task Reach(params string[] ids)
+        {
+            foreach (var id in ids)
+            {
+                var body = Doc.Body;
+                await Client.WaitPost(() =>
+                {
+                    ((List<StudioFold>) Value("_folds")!).ForEach(fold => fold.Open = false);
+                    _window.PickPose(-1);
+                    _window.SetRoom(StudioTools.Get(id).Room == StudioRoom.Check ? StudioRoom.Paint : StudioRoom.Check);
+                    _window.GoToTool(StudioTools.Get(id));
+                });
+                await RunTicks(8);
+                await Client.WaitAssertion(() =>
+                {
+                    var row = _window.ToolRows[id];
+                    Assert.That(_window.Highlighted, Is.SameAs(row), $"{id} isn't pointed at, but {_window.Highlighted?.ToolTip ?? _window.Highlighted?.ToString()}.");
+                    Assert.That(row.VisibleInTree, Is.True, id);
+                    foreach (var scroll in Above(row).OfType<ScrollContainer>().Take(1))
+                    {
+                        var top = row.GlobalPosition.Y - scroll.GlobalPosition.Y;
+                        Assert.That(top, Is.LessThan(scroll.Height), $"{id} is scrolled out of sight.");
+                        Assert.That(top + row.Height, Is.Positive, $"{id} is scrolled out of sight.");
+                    }
+
+                    Assert.That(Doc.Body, Is.SameAs(body), $"Looking for {id} changed the body.");
+                });
+                reached.Add(id);
+            }
+        }
+    }
+
+    /// <summary>A tool says its old name in its tooltip, under what it says there anyway.</summary>
+    [Test]
+    public async Task OldNamesAreInTooltips()
+    {
+        await Click("_customButton");
+        await Client.WaitAssertion(() =>
+        {
+            foreach (var (id, control, says) in new[]
+                     {
+                         ("standing-spot", (Control) Value("_frameSpot")!, "Frame, Frame X, Frame Y"),
+                         ("kind", Control<Control>("_kind"), "Kind"),
+                         ("item-angle", Control<SpinBox>("_anchorTurn").LineEditControl, null),
+                         ("wear", Control<Control>("_wearButton"), "Save and Wear"),
+                     })
+            {
+                var tool = StudioTools.Get(id);
+                var text = CharacterStudioWindow.TipText(tool, _window.ToolRows[id], control);
+                Assert.That(text, Is.Not.Empty.And.Not.Contain("wg-"), id);
+                Assert.That(control.TooltipSupplier, Is.Not.Null, id);
+                if (says == null)
+                    Assert.That(text, Is.EqualTo(Loc.GetString("wg-character-studio-anchor-turn-tooltip")));
+                else
+                    Assert.That(text, Does.EndWith(Loc.GetString("wg-studio-tool-was", ("name", says))));
+            }
+        });
+    }
+
+    /// <summary>Shift and a number open the rooms, and the keys of before still lead to what they are for.</summary>
+    [Test]
+    public async Task ShortcutsOpenRooms()
+    {
+        await Click("_customButton");
+        await RunTicks(5);
+        await Client.WaitAssertion(() =>
+        {
+            foreach (var room in Enum.GetValues<StudioRoom>())
+            {
+                Assert.That(Invoke("Shortcut", Keyboard.Key.Num1 + (int) room, true), Is.True);
+                Assert.That(_window.Room, Is.EqualTo(room));
+                Assert.That(((Dictionary<StudioRoom, Button>) Value("_roomButtons")!)[room].Pressed, Is.True, "The rail says so.");
+            }
+
+            Invoke("Shortcut", Keyboard.Key.Num6, true);
+            Assert.That((_window.Room, _window.Tab, Value("_mode")), Is.EqualTo((StudioRoom.Build, StudioTab.Abilities, (object) StudioMode.Organs)));
+            Invoke("Shortcut", Keyboard.Key.E, false);
+            Assert.That((_window.Room, Value("_mode")), Is.EqualTo((StudioRoom.Paint, (object) StudioMode.Draw)));
+            Invoke("Shortcut", Keyboard.Key.M, false);
+            Assert.That(Control<CheckBox>("_symmetry").Pressed, Is.True);
+            Invoke("Shortcut", Keyboard.Key.T, false);
+            Assert.That((_window.Room, Value("_movementOpen")), Is.EqualTo((StudioRoom.Animate, (object) true)));
+            Invoke("Shortcut", Keyboard.Key.T, false);
+            Assert.That(Value("_movementOpen"), Is.False);
+        });
+
+        // Space plays the walk in the room that it is drawn in too.
+        await Click("_makeMotion");
+        await Client.WaitAssertion(() =>
+        {
+            Assert.That(_window.Room, Is.EqualTo(StudioRoom.Animate));
+            _window.SetRoom(StudioRoom.Paint);
+            Assert.That(Control<Control>("_frameRow").VisibleInTree, Is.True);
+            Invoke("Shortcut", Keyboard.Key.Space, false);
+            Assert.That(Value("_playingMotion"), Is.True);
+            _window.SetRoom(StudioRoom.Build);
+            Assert.That((Value("_playingMotion"), Value("_pose")), Is.EqualTo(((object) false, (object) -1)), "Build is about how the body stands.");
+        });
+    }
+
+    /// <summary>The fine settings stay open or closed as they were left, and say how many of them were changed.</summary>
+    [Test]
+    public async Task FoldsAreRemembered()
+    {
+        await Click("_customButton");
+        await OpenRoom(StudioRoom.Dress, StudioTab.Items);
+        StudioFold Fold(string id) => ((List<StudioFold>) Value("_folds")!).Single(fold => fold.Id == id);
+        Assert.That(Fold("items").VisibleInTree, Is.True);
+        Assert.That(Fold("clothes").VisibleInTree, Is.False, "It is another tab's.");
+        Assert.That((Fold("items").Open, Fold("items").Changed), Is.EqualTo((false, 0)));
+        await ClickControl(Fold("items").Children.OfType<Button>().First());
+        Assert.That(Fold("items").Open, Is.True);
+        Assert.That(Client.CfgMan.GetCVar(CharacterStudioCVars.OpenFolds), Is.EqualTo("items"));
+
+        await Call("PickAnchor", (BodyRigAnchorSlot.Head, -1));
+        await Call("ScaleAnchor", 150);
+        Assert.That(Fold("items").Changed, Is.EqualTo(1));
+        await Click("_anchorHides");
+        Assert.That(Fold("items").Changed, Is.EqualTo(2));
+        await Click("_anchorReset");
+        Assert.That(Fold("items").Changed, Is.Zero, "It is where the game has it.");
+
+        await Client.WaitPost(() =>
+        {
+            CloseStudio(_window);
+            _window = Open();
+        });
+        Assert.That((Fold("items").Open, Fold("paint").Open), Is.EqualTo((true, false)));
+    }
+
+    /// <summary>The dolls wear their outfit in the rooms that are about clothes, and elsewhere once told to.</summary>
+    [Test]
+    public async Task DollsDressForTheRoom()
+    {
+        await Click("_customButton");
+        foreach (var (room, dressed) in new[]
+                 {
+                     (StudioRoom.Paint, false), (StudioRoom.Dress, true), (StudioRoom.Animate, false), (StudioRoom.Check, true), (StudioRoom.Build, false),
+                 })
+        {
+            await OpenRoom(room);
+            await AssertDressed(dressed, room);
+        }
+
+        await Click("_dressed");
+        await RunTicks(2);
+        await AssertDressed(true, StudioRoom.Build);
+        await OpenRoom(StudioRoom.Animate);
+        await AssertDressed(true, StudioRoom.Animate);
+
+        async Task AssertDressed(bool dressed, StudioRoom room)
+        {
+            await Client.WaitAssertion(() =>
+            {
+                var worn = CEntMan.System<InventorySystem>().TryGetSlotEntity(Dolls[0]!.Value, "jumpsuit", out _);
+                Assert.That(worn, Is.EqualTo(dressed), room.ToString());
+            });
         }
     }
 
@@ -992,15 +1253,17 @@ public sealed class CharacterStudioTest : InteractionTest
     public async Task UnderwearTools()
     {
         await Click("_customButton");
+        await OpenRoom(StudioRoom.Dress, StudioTab.Items);
+        await OpenFolds();
+        await Call("PickAnchor", (BodyRigAnchorSlot.Bottoms, -1));
+        await Click("_fitGarment");
+        Assert.That(Doc.Body!.GetAnchor(BodyRigAnchorSlot.Bottoms)?.Part, Is.GreaterThanOrEqualTo(0));
+        Assert.That(Control<CheckBox>("_fitGarment").Pressed, Is.True);
+        Assert.That(Control<OptionButton>("_anchorPart").VisibleInTree, Is.True);
+        await Click("_fitGarment");
+        Assert.That(Doc.Body!.GetAnchor(BodyRigAnchorSlot.Bottoms), Is.Null);
         await Client.WaitAssertion(() =>
         {
-            _window.SetMode(StudioMode.Anchors);
-            Invoke("PickAnchor", (BodyRigAnchorSlot.Bottoms, -1));
-            Press(Control<Button>("_fitGarment"));
-            Assert.That(Doc.Body!.GetAnchor(BodyRigAnchorSlot.Bottoms)?.Part, Is.GreaterThanOrEqualTo(0));
-            Assert.That(Control<OptionButton>("_anchorPart").VisibleInTree, Is.True);
-            Press(Control<Button>("_fitGarment"));
-            Assert.That(Doc.Body.GetAnchor(BodyRigAnchorSlot.Bottoms), Is.Null);
             _window.OpenGarment(UnderwearSlot.Socks);
             _window.OpenGarment(UnderwearSlot.Socks);
             Assert.That(Doc.Markings, Has.Count.EqualTo(1));
@@ -1077,13 +1340,13 @@ public sealed class CharacterStudioTest : InteractionTest
         await RunTicks(10);
         await AssertWorn(true, true);
 
-        // On a screen of 1280x800 the row still has room for all of its controls.
-        await Client.WaitPost(() => _window.SetSize = new Vector2(1280, 800));
-        await RunTicks(10);
+        // The box shows whole in its room.
+        await OpenRoom(StudioRoom.Dress);
         await Client.WaitAssertion(() =>
         {
-            var last = Control<BaseButton>("_statsButton");
-            Assert.That(last.GlobalPosition.X + last.Width, Is.LessThanOrEqualTo(_window.GlobalPosition.X + 1280), "The row is clipped.");
+            var box = Control<BaseButton>("_underwear");
+            Assert.That(box.VisibleInTree, Is.True);
+            Assert.That(box.GlobalPosition.X + box.Width, Is.LessThanOrEqualTo(_window.GlobalPosition.X + _window.Width), "The row is clipped.");
         });
 
         async Task AssertWorn(bool top, bool bottom)
@@ -1274,7 +1537,7 @@ public sealed class CharacterStudioTest : InteractionTest
             Assert.That(Value("_saving"), Is.False);
             Assert.That(_window.Picked, Is.EqualTo(StudioPick.Part(Doc.Body!.Parts.Count - 1)));
             Assert.That(Control<Label>("_status").Text, Does.Contain("Tail 2").And.Contain("4"));
-            Assert.That(Control<Label>("_summary").Text, Does.Contain($"{Doc.Body.Parts.Count} of 24"));
+            Assert.That(Control<RichTextLabel>("_summary").GetMessage(), Does.Contain($"{Doc.Body.Parts.Count} of 24"));
 
             var bodies = CEntMan.System<ClientBodyRigSystem>();
             foreach (var error in new[] { "parts", "holders", "segments", "movers", "budget", "crowded", "small", "small-core",
@@ -1301,9 +1564,11 @@ public sealed class CharacterStudioTest : InteractionTest
         {
             Frames = { new BodyRigFrame { Parts = { new BodyRigFramePart { Part = part, Pixels = body.Parts[part].Pixels } } } },
         })));
+        await OpenRoom(StudioRoom.Paint);
+        await OpenFolds();
         await Pick(StudioPick.Part(part));
 
-        var slider = Descendants(_window).OfType<Slider>().Single(control => control.Name == "PartFade");
+        var slider = Descendants(_window).OfType<Slider>().Single(control => control.Name == "LayerFade");
         Assert.That(slider.VisibleInTree, Is.True);
         await Client.WaitPost(() =>
         {
@@ -1768,12 +2033,12 @@ public sealed class CharacterStudioTest : InteractionTest
         var standing = Doc.Body!.GetAnchor(BodyRigAnchorSlot.Back)!;
         Assert.That(standing.Turn, Is.EqualTo(new[] { 270, 0, 0, 0 }));
         Assert.That(Control<SpinBox>("_anchorTurn").Value, Is.EqualTo(-90));
-        Assert.That(Control<Button>("_anchorReset").Visible, Is.False);
+        Assert.That(Control<Button>("_anchorReset").Disabled, Is.False, "It can go back to where the game has it.");
 
         // What a frame does comes on top, in that frame only.
         await Click("_newPose");
         Assert.That(Value("_mode"), Is.EqualTo(StudioMode.Anchors), "Items are placed in frames too.");
-        Assert.That(Control<Control>("_posePanel").Visible, Is.True);
+        Assert.That(Control<Control>("_frameRow").VisibleInTree, Is.True, "It says which frame.");
         Assert.That(Control<SpinBox>("_anchorTurn").Value, Is.Zero);
         pin = await PinNow();
         await Call("TurnAnchor", 45);
@@ -1822,7 +2087,7 @@ public sealed class CharacterStudioTest : InteractionTest
         Assert.That(Control<Control>("_kindRow").Visible, Is.False, "Hats are all alike.");
         await Call("PickAnchor", (BodyRigAnchorSlot.Back, -1));
         Assert.That(Control<OptionButton>("_anchorKindPick").ItemCount, Is.EqualTo(5), "All, and four kinds.");
-        Assert.That(Control<Control>("_anchorBoxed").Visible, Is.False, "The rare ones are put away.");
+        Assert.That(Control<Control>("_anchorBoxed").VisibleInTree, Is.False, "The rare ones are put away.");
         await Client.WaitPost(() => _window.PickKind(BodyRigItemKind.Satchel));
         Assert.That(Doc.Body!.Anchors, Is.Empty, "Looking changes nothing.");
 
@@ -1891,7 +2156,6 @@ public sealed class CharacterStudioTest : InteractionTest
 
         // A cloak can be split at the tail, where that is found or where it is put.
         await Call("PickAnchor", (BodyRigAnchorSlot.Neck, -1));
-        await Client.WaitPost(() => Control<Button>("_anchorAdvanced").Pressed = true);
         await Client.WaitPost(() => _window.PickKind(BodyRigItemKind.Cloak));
         await Call("SetBoxed", true);
         BodyRigBox Cloak() => Doc.Body!.GetAnchor(BodyRigAnchorSlot.Neck, -1, BodyRigItemKind.Cloak)!.Boxes[0];
@@ -2075,7 +2339,7 @@ public sealed class CharacterStudioTest : InteractionTest
         await RunTicks(2);
         Assert.That(_window.Picked, Is.EqualTo(StudioPick.Body));
         Assert.That(Value("_mode"), Is.EqualTo(StudioMode.Anchors));
-        Assert.That(Control<Control>("_posePanel").Visible, Is.True);
+        Assert.That(Control<Control>("_frameRow").VisibleInTree, Is.True);
         var standing = Doc.Body!.GetAnchor(BodyRigAnchorSlot.Hair)?.X[0] ?? 0;
         await Client.WaitPost(() =>
         {
@@ -2266,7 +2530,7 @@ public sealed class CharacterStudioTest : InteractionTest
                     Assert.That(button.GlobalPosition.X + button.Width, Is.LessThanOrEqualTo(panel.GlobalPosition.X + panel.Width + 1), $"{button.Text} isn't cut off.");
                 }
 
-                Assert.That(Control<Label>("_summary").Text, Does.Contain($"{BodyRigCaps.Raised.Frames} of {BodyRigCaps.Raised.Redrawn} "), "It is told by the raised limit.");
+                Assert.That(Control<RichTextLabel>("_summary").GetMessage(), Does.Contain($"{BodyRigCaps.Raised.Frames} of {BodyRigCaps.Raised.Redrawn} "), "It is told by the raised limit.");
             });
         }
         finally
@@ -2851,8 +3115,7 @@ public sealed class CharacterStudioTest : InteractionTest
             }
 
             var low = panel.GlobalPosition - _window.GlobalPosition + panel.Size;
-            Assert.That(low.Y, Is.LessThanOrEqualTo(size.Y), "All of it is on the screen, with the colors above it.");
-            Assert.That(Control<Control>("_coloursCard").VisibleInTree, Is.True, "Drawing goes on.");
+            Assert.That(low.Y, Is.LessThanOrEqualTo(size.Y), "All of it is on the screen.");
             Assert.That(Movement.Size.X, Is.GreaterThanOrEqualTo(192), "The floor is shown at twice its size.");
             Assert.That(Movement.Size.Y, Is.GreaterThanOrEqualTo(192), "The floor is shown at twice its size.");
             Assert.That(Control<Control>("_inspector").Visible, Is.False);
@@ -2862,9 +3125,8 @@ public sealed class CharacterStudioTest : InteractionTest
             Assert.That(canvas.Size, Is.EqualTo(before), "The canvas is as large as without it.");
             Assert.That(Control<Control>("_inspector").Visible, Is.True);
             Invoke("ShowMovement", true);
-            Invoke("ShowStats", true);
-            Assert.That((Value("_movementOpen"), panel.Visible), Is.EqualTo((false, false)), "The stats take its place.");
-            Invoke("ShowStats", false);
+            _window.SetRoom(StudioRoom.Check);
+            Assert.That((Value("_movementOpen"), panel.Visible), Is.EqualTo((false, false)), "Another room takes its place.");
             Assert.That(Control<Control>("_inspector").Visible, Is.True);
         });
     }
@@ -2882,6 +3144,7 @@ public sealed class CharacterStudioTest : InteractionTest
         await Click("_newPose");
         var walk = BodyRigData.WalkOf(1);
         Assert.That(Control<Control>("_poseWalkRow").Visible, Is.False, "The pose isn't kept.");
+        await OpenFolds();
         await Click("_poseStays");
         Assert.That(Control<Control>("_poseWalkRow").VisibleInTree, Is.True, "A kept pose can have a walk.");
         Assert.That(Control<Control>("_dropWalk").Visible, Is.False, "It has none yet.");
@@ -3131,7 +3394,7 @@ public sealed class CharacterStudioTest : InteractionTest
         }
     }
 
-    /// <summary>What a part's panel leads to isn't offered in a frame, so it goes to the standing body for it.</summary>
+    /// <summary>Clothing and what a part can do are the same in every frame, so their rooms go to the standing body for it.</summary>
     [Test]
     public async Task ButtonsLeaveTheFrame([Values] bool mount)
     {
@@ -3145,11 +3408,14 @@ public sealed class CharacterStudioTest : InteractionTest
         await Click("_makeMotion");
         await Client.WaitPost(() => _window.PickPose(0));
         await RunTicks(2);
-        var text = Client.ResolveDependency<ILocalizationManager>()
-            .GetString(mount ? "wg-character-studio-mount-place" : "wg-character-studio-clothing-open");
+        await OpenFolds();
         await Client.WaitAssertion(() =>
         {
-            Press(Descendants(Control<Control>("_partPanel")).OfType<Button>().Single(b => b.Text == text));
+            Assert.That(Value("_pose"), Is.Zero);
+            _window.SetRoom(mount ? StudioRoom.Build : StudioRoom.Dress, mount ? StudioTab.Abilities : StudioTab.Clothes);
+            if (mount)
+                Press(Control<Button>("_placeMount"));
+
             Assert.That(Value("_pose"), Is.EqualTo(-1));
             Assert.That(Value("_mode"), Is.EqualTo(mount ? StudioMode.Anchors : StudioMode.Clothing));
         });
@@ -3392,18 +3658,16 @@ public sealed class CharacterStudioTest : InteractionTest
         await RunTicks(10);
     }
 
-    /// <summary>The stats follow the body, and on a small screen give the inspector its place back once something is picked.</summary>
+    /// <summary>The stats follow the body in the Check room, which picking a part leaves for the one where it is changed.</summary>
     [Test]
     public async Task StatsFollowTheBody()
     {
         var panel = Control<BodyRigStatsPanel>("_stats");
-        Assert.That(Value("_statsBeside"), Is.False, "The test's screen has no room for it.");
         Assert.That(panel.VisibleInTree, Is.False);
-        await Click("_statsButton");
+        await OpenRoom(StudioRoom.Check);
         Assert.Multiple(() =>
         {
             Assert.That(panel.VisibleInTree, Is.True);
-            Assert.That(Control<Control>("_inspector").Visible, Is.False);
             var build = panel.Stats.Single(s => s.Id == "build");
             Assert.That(build.Number, Is.EqualTo(100));
             Assert.That(build.Name, Is.EqualTo("Average"));
@@ -3414,7 +3678,7 @@ public sealed class CharacterStudioTest : InteractionTest
         await Client.WaitPost(() =>
         {
             Invoke("MakeCustom");
-            Invoke("ShowStats", true);
+            _window.SetRoom(StudioRoom.Check);
         });
         await RunTicks(10);
         Assert.That(panel.Stats, Is.Not.Empty);
@@ -3441,8 +3705,8 @@ public sealed class CharacterStudioTest : InteractionTest
 
         await Pick(StudioPick.Part(0));
         Assert.That(panel.VisibleInTree, Is.False);
-        Assert.That(Control<Control>("_inspector").Visible, Is.True);
-        Assert.That(Control<Button>("_statsButton").Pressed, Is.False);
+        Assert.That((_window.Room, _window.Tab), Is.EqualTo((StudioRoom.Build, StudioTab.Shape)));
+        Assert.That(Control<Control>("_partPanel").VisibleInTree, Is.True);
     }
 
     /// <summary>What was open when the game went away is offered, and opens as it was.</summary>
@@ -3450,8 +3714,8 @@ public sealed class CharacterStudioTest : InteractionTest
     public async Task UnsavedWorkIsRecovered()
     {
         await Click("_customButton");
-        await ClickControl(Control<CustomMarkingCanvas>("_canvas"));
         await Client.WaitPost(() => _window.SetMode(StudioMode.Draw));
+        await ClickControl(Control<CustomMarkingCanvas>("_canvas"));
         await Click("_addMarking");
         await ClickControl(Control<CustomMarkingCanvas>("_canvas"));
         await Client.WaitPost(() =>
@@ -3759,11 +4023,11 @@ public sealed class CharacterStudioTest : InteractionTest
             _window.Pick(StudioPick.Part(0));
             _window.SetMode(StudioMode.Frame);
         });
-        var modes = (Dictionary<StudioMode, Button>) Value("_modeButtons")!;
         Assert.That(Value("_mode"), Is.EqualTo(StudioMode.Frame));
+        Assert.That(_window.Picked, Is.EqualTo(StudioPick.Body), "It is about the whole body.");
         await Pick(StudioPick.Marking(Doc.Markings[0].Key));
-        Assert.That(Value("_mode"), Is.EqualTo(StudioMode.Draw), "The frame can't be told from the small marking's canvas.");
-        Assert.That(modes[StudioMode.Frame].Disabled, Is.True);
+        Assert.That(Value("_mode"), Is.EqualTo(StudioMode.Arrange), "The frame can't be told from the small marking's canvas.");
+        Assert.That(Control<Control>("_framePanel").Visible, Is.False);
 
         // Clothing is for the standing body, so a new frame leaves it, and all that shows of it.
         await Pick(StudioPick.Part(0));
@@ -3785,9 +4049,9 @@ public sealed class CharacterStudioTest : InteractionTest
         await Client.WaitPost(() => Invoke("AddPose"));
         Assert.Multiple(() =>
         {
-            Assert.That(Value("_mode"), Is.EqualTo(StudioMode.Draw));
+            Assert.That(Value("_mode"), Is.EqualTo(StudioMode.Arrange));
+            Assert.That(_window.Room, Is.EqualTo(StudioRoom.Animate));
             Assert.That(Control<Control>("_clothingPanel").Visible, Is.False);
-            Assert.That(Control<Control>("_partPanel").Visible, Is.True);
             Assert.That((EntityUid?[]) Value("_outfitDolls")!, Has.All.Null);
         });
 
@@ -3802,7 +4066,7 @@ public sealed class CharacterStudioTest : InteractionTest
         });
         Assert.Multiple(() =>
         {
-            Assert.That(Value("_mode"), Is.EqualTo(StudioMode.Draw));
+            Assert.That(Value("_mode"), Is.EqualTo(StudioMode.Look));
             Assert.That(Control<Control>("_anchorPanel").Visible, Is.False);
             Assert.That(Control<Control>("_speciesPanel").Visible, Is.True);
             Assert.That(Value("_localKey"), Is.Null, "The body nobody wears is kept.");
