@@ -202,6 +202,7 @@ public sealed partial class CharacterStudioWindow
         return tool.Id switch
         {
             "item-draw" or "item-own" => _anchorChoices.Exists(anchor => BodyRigRules.IsAnatomy(anchor.Slot)),
+            "make-custom" => _doc.Body == null && BodiesEnabled,
             "visor" or "visor-edit" => SpeciesVisor != null,
             _ => _toolRows.ContainsKey(tool.Id),
         };
@@ -278,6 +279,21 @@ public sealed partial class CharacterStudioWindow
         _find.Text = string.Empty;
         _find.ReleaseKeyboardFocus();
         CloseFinds();
+        // Two tools can each be near the other.
+        var tried = new HashSet<string>();
+        for (var at = tool; at != null && tried.Add(at.Id); at = at.Near is { } near ? StudioTools.Get(near) : null)
+        {
+            if (OpenAt(at))
+                return;
+        }
+
+        if (_doc.Body == null && BodiesEnabled)
+            OpenAt(StudioTools.Get("make-custom"));
+    }
+
+    /// <summary>Goes to where a tool is, with something for it to work on, and points at it. False if it still isn't there.</summary>
+    private bool OpenAt(StudioTool tool)
+    {
         PickFor(tool);
         if (tool.Room is { } room)
             SetRoom(room, tool.Tab);
@@ -288,14 +304,7 @@ public sealed partial class CharacterStudioWindow
         else if (!_movementBeside)
             ShowMovement(false);
 
-        for (var at = tool; at != null; at = at.Near is { } near ? StudioTools.Get(near) : null)
-        {
-            if (Reveal(at))
-                return;
-        }
-
-        if (_doc.Body == null)
-            Reveal(StudioTools.Get("make-custom"));
+        return Reveal(tool);
     }
 
     /// <summary>Picks a layer or a frame that a tool works on, unless one is picked. Changes nothing of the character.</summary>
@@ -318,6 +327,7 @@ public sealed partial class CharacterStudioWindow
             case StudioFor.Marking when PickedMarking == null && _doc.Markings.Count > 0:
                 Pick(StudioPick.Marking(_doc.Markings[0].Key));
                 break;
+            case StudioFor.Any when tool.Room == StudioRoom.Animate && PickedMarking != null:
             case StudioFor.Walk or StudioFor.Pose or StudioFor.Loop or StudioFor.Frame when PickedMarking != null:
                 Pick(StudioPick.Body);
                 break;

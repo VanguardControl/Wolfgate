@@ -250,7 +250,7 @@ public sealed partial class CharacterStudioWindow
     {
         var count = MotionFrames?.Count ?? 0;
         _posePanel.Visible = _room == StudioRoom.Animate && HasFrames;
-        _markingOrder.Visible = _room == StudioRoom.Animate && PickedMarking != null && _frames.Visible;
+        _markingOrder.Visible = _room == StudioRoom.Animate && HasMarkingFrames;
         _frameItems.Visible = _posePanel.Visible && PoseFrame != null;
         // There is nothing to stop it with in the other rooms.
         if (!HasFrames && _playingMotion)
@@ -262,6 +262,10 @@ public sealed partial class CharacterStudioWindow
         _makeMotion.Visible = count == 0;
         _poseControls.Visible = count > 0;
         FillPose();
+        // An animation of the body stays the one worked on while a marking is picked, but isn't what the panel is about.
+        if (!_posePanel.Visible)
+            _poseWalkRow.Visible = _loopFollow.Visible = _dropRow.Visible = false;
+
         if (_poseButtons.Count != count + 1)
             MakePoseButtons(count);
 

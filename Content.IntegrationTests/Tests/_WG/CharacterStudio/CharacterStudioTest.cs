@@ -8,6 +8,7 @@ using Content.Client._WG.BodyRig.UI;
 using Content.Client._WG.CharacterStudio;
 using Content.Client._WG.CharacterStudio.UI;
 using Content.Client._WG.CustomMarkings.UI;
+using Content.Client._WG.Stylesheets;
 using Content.Client._WG.UserInterface.Controls;
 using Content.Client.Inventory;
 using Content.IntegrationTests.Tests._WG.Genitals;
@@ -1016,6 +1017,252 @@ public sealed class CharacterStudioTest : InteractionTest
                 reached.Add(id);
             }
         }
+    }
+
+    /// <summary>Whatever the character has and whatever is picked, each tool that is told of leads to something to point at.</summary>
+    [Test]
+    public async Task ToolsAlwaysPointAtSomething([Values] bool custom, [Values] bool marking)
+    {
+        if (custom)
+            await Click("_customButton");
+
+        await RunTicks(5);
+        if (marking)
+            await Click("_addMarking");
+
+        await RunTicks(5);
+        var pick = _window.Picked;
+        Assert.That(pick.Kind == StudioPickKind.Marking, Is.EqualTo(marking));
+        var body = Doc.Body;
+        var lost = new List<string>();
+        foreach (var tool in StudioTools.All)
+        {
+            foreach (var from in new[] { StudioRoom.Paint, StudioRoom.Check })
+            {
+                await Client.WaitAssertion(() =>
+                {
+                    if (!(bool) Invoke("Offers", tool)!)
+                        return;
+
+                    _window.Pick(pick);
+                    _window.SetRoom(from);
+                    typeof(CharacterStudioWindow).GetField("_revealed", Private)!.SetValue(_window, null);
+                    _window.GoToTool(tool);
+                    if (Value("_revealed") is not Control { VisibleInTree: true })
+                        lost.Add($"{tool.Id} from {from}");
+
+                    Assert.That(Doc.Body, Is.SameAs(body));
+                });
+            }
+        }
+
+        Assert.That(lost, Is.Empty, "They lead to nothing.");
+    }
+
+    /// <summary>The links from a tool to the one near it can go round, which must not hang the game.</summary>
+    [Test]
+    public async Task FindingFramesWithoutAnyEnds()
+    {
+        foreach (var id in new[] { "item-hide", "item-sight", "frames", "make-frames" })
+        {
+            await Client.WaitAssertion(() =>
+            {
+                _window.GoToTool(StudioTools.Get(id));
+                Assert.That(Value("_revealed"), Is.SameAs(_window.ToolRows["make-custom"]), $"{id} needs a custom body first.");
+                Assert.That(_window.Room, Is.EqualTo(StudioRoom.Build));
+            });
+        }
+
+        // Frames are the body's, so the marking is let go of.
+        await Click("_customButton");
+        await RunTicks(5);
+        await Click("_addMarking");
+        await Client.WaitAssertion(() =>
+        {
+            _window.GoToTool(StudioTools.Get("make-frames"));
+            Assert.That(Value("_revealed"), Is.SameAs(_window.ToolRows["make-frames"]));
+            Assert.That(_window.Picked, Is.EqualTo(StudioPick.Body));
+        });
+    }
+
+    /// <summary>What is done to an animation of the body isn't offered for a marking, whose own order is at once.</summary>
+    [Test]
+    public async Task MarkingsHaveTheirOwnFrameTools()
+    {
+        await Click("_customButton");
+        await RunTicks(5);
+        await Click("_addMarking");
+        var key = Doc.Markings[0].Key;
+        var art = new CustomMarkingArt { PingPong = true };
+        art.AddFrame(0);
+        art.AddFrame(0);
+        Assert.That(art.Frames, Is.EqualTo(3));
+        await Client.WaitPost(() => Doc.EditMarking(key, m => m with { Art = art }));
+        await Pick(StudioPick.Body);
+        await OpenRoom(StudioRoom.Animate);
+        await OpenFolds();
+        await Click("_newPose");
+        await Click("_poseStays");
+        string[] bodyRows = { "_dropRow", "_poseWalkRow", "_frameItems" };
+        foreach (var row in bodyRows)
+        {
+            Assert.That(Control<Control>(row).Visible, Is.True, row);
+        }
+
+        Assert.That(Control<Control>("_markingOrder").Visible, Is.False);
+        var fold = ((List<StudioFold>) Value("_folds")!).Single(f => f.Id == "animate");
+        await Client.WaitAssertion(() =>
+        {
+            _window.Pick(StudioPick.Marking(key));
+            foreach (var row in bodyRows.Append("_loopFollow").Append("_carryPanel"))
+            {
+                Assert.That(Control<Control>(row).Visible, Is.False, row);
+            }
+
+            Assert.That(Control<Control>("_markingOrder").Visible, Is.True, "It takes another look to be shown.");
+            Assert.That(fold.Changed, Is.EqualTo(1), "Back and forth isn't counted.");
+            _window.Pick(StudioPick.Body);
+            Assert.That(Control<Control>("_markingOrder").Visible, Is.False);
+            Assert.That(Control<Control>("_dropRow").Visible, Is.True);
+        });
+        Assert.That(Doc.Body!.Count(BodyRigTrigger.Pose), Is.EqualTo(1));
+    }
+
+    /// <summary>The first press of Delete is about one entry, and doesn't count for the one that takes its place in the list.</summary>
+    [Test]
+    public async Task DeleteIsAboutOneEntry()
+    {
+        var system = CEntMan.System<CustomMarkingSystem>();
+        for (var i = 0; i < 2; i++)
+        {
+            await Click("_addMarking");
+            await ClickControl(Control<CustomMarkingCanvas>("_canvas"));
+            var key = Doc.Markings[i].Key;
+            var name = $"Entry {i}";
+            await Client.WaitPost(() => Doc.UpdateMarking(key, m => m with { Name = name }));
+        }
+
+        await Click("_saveButton");
+        await WaitFor(() => Value("_saving") is false && Doc.Markings.All(m => !m.Unsaved), 1500);
+        await RunTicks(5);
+        var ids = Doc.Markings.Select(m => m.Entry!.Value.Id).ToArray();
+        var delete = Control<WGWarnButton>("_deleteButton");
+        var menu = Control<StudioMenu>("_libraryMenu");
+        await Client.WaitPost(() =>
+        {
+            menu.Open();
+            delete.ResetTime = TimeSpan.FromMinutes(5);
+        });
+        await RunTicks(3);
+        var item = typeof(CharacterStudioWindow).GetProperty("SelectedItem", Private)!.GetValue(_window)!;
+        var first = (int) item.GetType().GetProperty("Id")!.GetValue(item)!;
+        await ClickControl(delete);
+        await RunTicks(5);
+        Assert.That(delete.IsArmed, Is.True);
+
+        // It goes while the player still thinks about it.
+        await Client.WaitPost(() => system.Delete(first));
+        await WaitFor(() => system.Library!.All(entry => entry.Id != first));
+        await RunTicks(3);
+        Assert.That(delete.IsArmed, Is.False, "The next press deletes another one.");
+        var left = ids.Single(id => id != first);
+        Assert.That(system.Library!.Any(entry => entry.Id == left), Is.True);
+        await Client.WaitPost(() =>
+        {
+            menu.Close();
+            system.Delete(left);
+        });
+        await RunTicks(10);
+    }
+
+    /// <summary>The organs listed go by the part picked as it is after an edit, and by what was asked for after Show All.</summary>
+    [Test]
+    public async Task OrgansFollowThePart()
+    {
+        await Click("_customButton");
+        await RunTicks(5);
+        var tails = new int[2];
+        await Call("EditBody", (Action<BodyRigData>) (body =>
+        {
+            for (var i = 0; i < tails.Length; i++)
+            {
+                tails[i] = StudioBody.Add(body, 0, $"Tail {i}");
+                body.Parts[tails[i]].Pixels = (byte[]) body.Parts[0].Pixels.Clone();
+                StudioBody.SetKind(body, tails[i], BodyRigKind.Tail);
+            }
+        }));
+        await Pick(StudioPick.Part(tails[0]));
+        await OpenRoom(StudioRoom.Build, StudioTab.Abilities);
+        var place = Value("_organFilter");
+        Assert.That(place, Is.Not.Null);
+
+        // Its place goes to the other tail.
+        await OpenRoom(StudioRoom.Build, StudioTab.Shape);
+        await Call("EditBody", (Action<BodyRigData>) (body => StudioBody.SetKind(body, tails[0], BodyRigKind.None)));
+        await OpenRoom(StudioRoom.Build, StudioTab.Abilities);
+        Assert.That(Value("_organFilter"), Is.Null, "It lists what fits the other tail.");
+
+        await Pick(StudioPick.Part(tails[1]));
+        Assert.That(Value("_organFilter"), Is.EqualTo(place));
+        await Client.WaitPost(() => typeof(CharacterStudioWindow).GetMethod("FilterOrgans", Private)!.Invoke(_window, new object[] { null }));
+        Assert.That(Value("_organFilter"), Is.Null);
+        await Call("EditBody", (Action<BodyRigData>) (body => StudioBody.SetKind(body, tails[0], BodyRigKind.Tail)));
+        Assert.That(Value("_organFilter"), Is.Null, "All were asked for.");
+        await Pick(StudioPick.Part(0));
+        await Pick(StudioPick.Part(tails[1]));
+        Assert.That(Value("_organFilter"), Is.Not.Null, "Picking another part starts anew.");
+    }
+
+    /// <summary>A menu near the corner of the screen opens upward and is still all on it.</summary>
+    [Test]
+    public async Task MenusStayOnTheScreen()
+    {
+        StudioMenu menu = null;
+        LayoutContainer place = null;
+        await Client.WaitPost(() =>
+        {
+            menu = new StudioMenu("Corner") { SetSize = new Vector2(80, 30) };
+            menu.Items.AddChild(new Control { MinSize = new Vector2(240, 160) });
+            place = new LayoutContainer { SetSize = UiMan.WindowRoot.Size };
+            place.AddChild(menu);
+            LayoutContainer.SetPosition(menu, UiMan.WindowRoot.Size - new Vector2(90, 35));
+            UiMan.WindowRoot.AddChild(place);
+        });
+        await RunTicks(3);
+        await Client.WaitPost(() => menu!.Open());
+        await RunTicks(3);
+        await Client.WaitAssertion(() =>
+        {
+            var root = menu!.Root!;
+            var end = menu.Items.GlobalPosition + menu.Items.Size;
+            Assert.That(menu.IsOpen, Is.True);
+            Assert.That(end.X, Is.LessThanOrEqualTo(root.Size.X), "It runs off to the right.");
+            Assert.That(end.Y, Is.LessThanOrEqualTo(menu.GlobalPosition.Y), "It covers its button.");
+            Assert.That(menu.Items.GlobalPosition.X, Is.GreaterThanOrEqualTo(0));
+            menu.Close();
+            place!.Orphan();
+        });
+    }
+
+    /// <summary>The rooms' icons have the hues of the skin in use.</summary>
+    [Test]
+    public async Task RoomIconsFollowTheSkin()
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var rooms = (Dictionary<StudioRoom, Button>) Value("_roomButtons")!;
+            var hues = new List<Color>();
+            foreach (var (room, button) in rooms)
+            {
+                var icon = Descendants(button).OfType<Label>().Single(label => label.StyleClasses.Any(style => style.StartsWith("Hue")));
+                Assert.That(icon.FontColorOverride, Is.Null, room.ToString());
+                Assert.That(icon.TryGetStyleProperty(Label.StylePropertyFontColor, out Color hue), Is.True);
+                hues.Add(hue);
+            }
+
+            Assert.That(hues, Is.Unique);
+            Assert.That(WolfgateSkins.All.Any(skin => hues.All(hue => skin.Spectrum.Contains(hue))), Is.True, "They are of no skin.");
+        });
     }
 
     /// <summary>A tool says its old name in its tooltip, under what it says there anyway.</summary>
@@ -2410,7 +2657,7 @@ public sealed class CharacterStudioTest : InteractionTest
 
     /// <summary>Items aren't placed on the standing body by a player who has a marking picked while a frame is worked on.</summary>
     [Test]
-    public async Task ItemsArePlacedInTheFrameAfterAMarking()
+    public async Task ItemsArePlacedInTheFrameAfterAMarking([Values] bool byRoom)
     {
         await Click("_customButton");
         await RunTicks(10);
@@ -2421,8 +2668,18 @@ public sealed class CharacterStudioTest : InteractionTest
         var marking = StudioPick.Marking(Doc.Markings[0].Key);
         Assert.That(_window.Picked, Is.EqualTo(marking));
 
-        await Client.WaitPost(() => _window.SetMode(StudioMode.Anchors));
-        await RunTicks(2);
+        if (byRoom)
+        {
+            // As the rail and the shortcuts open it, on the tab that was open last.
+            await OpenRoom(StudioRoom.Dress);
+            Assert.That(_window.Tab, Is.EqualTo(StudioTab.Items));
+        }
+        else
+        {
+            await Client.WaitPost(() => _window.SetMode(StudioMode.Anchors));
+            await RunTicks(2);
+        }
+
         Assert.That(_window.Picked, Is.EqualTo(StudioPick.Body));
         Assert.That(Value("_mode"), Is.EqualTo(StudioMode.Anchors));
         Assert.That(Control<Control>("_frameRow").VisibleInTree, Is.True);
