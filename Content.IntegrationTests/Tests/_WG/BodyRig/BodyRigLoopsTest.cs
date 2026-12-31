@@ -975,16 +975,18 @@ public sealed class BodyRigLoopsTest : InteractionTest
     {
         var variant = await WearHurtAnew();
         var meta = CEntMan.System<MetaDataSystem>();
+        // The client by itself: no word comes of somebody out of sight.
+        await Client.WaitRunTicks(10);
         await Client.WaitPost(() => _bodies.ShowFrames(CPlayer, BodyRigTrigger.Pose, 0));
         for (var i = 0; i < 40 && variant.FrameWounds.Count == 0; i++)
         {
-            await RunTicks(1);
+            await Client.WaitRunTicks(1);
         }
 
         await Client.WaitPost(() => meta.AddFlag(CPlayer, MetaDataFlags.Detached));
-        await RunTicks(2);
+        await Client.WaitRunTicks(2);
         var made = variant.FrameWounds.Count;
-        await RunTicks(10);
+        await Client.WaitRunTicks(10);
         Assert.That(variant.FrameWounds, Has.Count.EqualTo(made).And.Count.LessThan(variant.WoundParts.Count * 2), "No more are made for one that nobody sees.");
         await Client.WaitPost(() => meta.RemoveFlag(CPlayer, MetaDataFlags.Detached));
         await RunTicks(40);
