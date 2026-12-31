@@ -1,9 +1,10 @@
 using System.Linq;
+using System.Numerics;
 using Content.Shared._WG.BodyRig;
 
 namespace Content.Client._WG.CharacterStudio;
 
-// How far a body has to go in a round of its walk for its feet not to slide.
+// How far a body has to go in a round of its walk for its feet not to slide, and where they are meanwhile.
 public static partial class StudioBody
 {
     /// <summary>The rows of a foot, from its lowest pixel up, that say where it is.</summary>
@@ -18,23 +19,36 @@ public static partial class StudioBody
     /// <summary>The stride of a walk by how far the feet that stand on the ground go back in it, from the sides; null when none does.</summary>
     public static int? SuggestStride(BodyRigData body, BodyRigAnimation walk)
     {
+        return StepsOf(body, walk).Stride;
+    }
+
+    /// <summary>Finds the feet of a body in the frames of a walk.</summary>
+    public static StudioSteps StepsOf(BodyRigData body, BodyRigAnimation walk)
+    {
         var posed = walk.Frames.ConvertAll(frame => BodyRigPose.Apply(body, frame));
-        var feet = Enumerable.Range(0, body.Parts.Count).Where(part => IsLeg(body.Parts[part]) && !body.Parts.Exists(other => other.Parent == part && IsLeg(other))).ToList();
+        var feet = FeetOf(body);
+        var soles = feet.ConvertAll(foot => posed.ConvertAll(frame => SolesOf(frame, foot)));
+        var down = feet.ConvertAll(_ => new bool[posed.Count]);
         var back = 0f;
         var time = 0;
         foreach (var (facing, forward) in Sides)
         {
-            var soles = feet.ConvertAll(foot => posed.ConvertAll(frame => Sole(frame, foot, facing)));
             for (var i = 0; i < posed.Count; i++)
             {
                 var next = (i + 1) % posed.Count;
                 var steps = new List<float>();
-                foreach (var foot in soles)
+                for (var foot = 0; foot < feet.Count; foot++)
                 {
-                    var ground = foot.Max(sole => sole?.Bottom ?? 0) - Lifted;
+                    var ground = soles[foot].Max(sole => sole[facing]?.Bottom ?? 0) - Lifted;
                     // One that goes forward is on its way through the air, however low.
-                    if (foot[i] is { } here && foot[next] is { } there && here.Bottom >= ground && there.Bottom >= ground && (here.X - there.X) * forward > 0)
-                        steps.Add((here.X - there.X) * forward);
+                    if (soles[foot][i][facing] is not { } here || soles[foot][next][facing] is not { } there
+                        || here.Bottom < ground || there.Bottom < ground || (here.X - there.X) * forward <= 0)
+                    {
+                        continue;
+                    }
+
+                    steps.Add((here.X - there.X) * forward);
+                    down[foot][i] = down[foot][next] = true;
                 }
 
                 if (steps.Count == 0)
@@ -46,12 +60,46 @@ public static partial class StudioBody
         }
 
         // The body goes on while no foot stands, too.
-        return time > 0 ? Math.Clamp((int) MathF.Round(back * walk.Length / time), 1, BodyRigRules.MaxStride) : null;
+        int? stride = time > 0 ? Math.Clamp((int) MathF.Round(back * walk.Length / time), 1, BodyRigRules.MaxStride) : null;
+        return new StudioSteps(stride, soles, down);
+    }
+
+    /// <summary>The box around where a body stands on its feet, over all facings, in pixels of its canvas; null for one without any.</summary>
+    public static Box2? Footing(BodyRigData body)
+    {
+        Box2? footing = null;
+        foreach (var sole in FeetOf(body).SelectMany(foot => SolesOf(body, foot)))
+        {
+            if (sole is not { } at)
+                continue;
+
+            var foot = Box2.CenteredAround(new Vector2(at.X, at.Bottom) + new Vector2(0.5f), Vector2.One);
+            footing = footing?.Union(foot) ?? foot;
+        }
+
+        return footing;
+    }
+
+    /// <summary>The parts a body stands on: the last of each leg.</summary>
+    private static List<int> FeetOf(BodyRigData body)
+    {
+        return Enumerable.Range(0, body.Parts.Count).Where(part => IsLeg(body.Parts[part]) && !body.Parts.Exists(other => other.Parent == part && IsLeg(other))).ToList();
     }
 
     private static bool IsLeg(BodyRigPart part)
     {
         return part.Kind is BodyRigKind.Leg or BodyRigKind.Foot || (part.Abilities & BodyRigAbility.Moves) != 0;
+    }
+
+    private static (float X, int Bottom)?[] SolesOf(BodyRigData body, int part)
+    {
+        var soles = new (float, int)?[BodyRigRules.Facings];
+        for (var f = 0; f < soles.Length; f++)
+        {
+            soles[f] = Sole(body, part, f);
+        }
+
+        return soles;
     }
 
     /// <summary>Where the lowest pixels of a part are in a facing; null when nothing of it shows.</summary>
@@ -73,5 +121,20 @@ public static partial class StudioBody
         }
 
         return bottom < 0 ? null : ((float) found.Average(), bottom);
+    }
+}
+
+/// <summary>The feet of a body in the frames of a walk.</summary>
+/// <param name="Stride">The stride they stand still with, or null when none stands on the ground.</param>
+/// <param name="Soles">Where each foot's sole is, by foot, frame and facing.</param>
+/// <param name="Down">Whether each foot stands on the ground, by foot and frame, as seen from the sides.</param>
+public sealed record StudioSteps(int? Stride, List<List<(float X, int Bottom)?[]>> Soles, List<bool[]> Down)
+{
+    public int Feet => Down.Count;
+
+    /// <summary>Where a foot stands on the canvas in a frame and a facing; null while it is in the air or out of sight.</summary>
+    public Vector2? StandsAt(int foot, int frame, int facing)
+    {
+        return Down[foot][frame] && Soles[foot][frame][facing] is { } sole ? new Vector2(sole.X, sole.Bottom) + new Vector2(0.5f) : null;
     }
 }

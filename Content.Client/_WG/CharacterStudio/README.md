@@ -40,6 +40,12 @@ body** to turn the species artwork into editable parts. Hair, facial hair and un
   go from one to the next). A pose that is kept while moving has **Make Walk**: its first frame is a copy of the pose's last,
   and **Edit Walk** and **Back to Pose** go between the two. The pose can't stop being kept until its walk is deleted.
   In a frame, **Visibility** hides an item in the facing shown, or shows one that the standing body hides.
+- **Try Movement**, under the animations (T), has the body walk or run over three by three tiles of floor, dressed as the dolls
+  are: straight North, South, East or West with the floor going by under it, or in a **Circle**. **Walk** and **Run** are the
+  game's usual speeds, and the box takes any from 0.5 to 8 tiles a second; time can be slowed or paused (Shift+Space).
+  **Stance** picks a pose that is kept while moving. **Foot Marks** leaves a mark where each foot stands: one spot for each
+  step while the feet keep still, a streak where they slide. The view says which walk plays and what stride would keep the feet
+  still. On a wide screen it is a column of its own, in place of the body stats, and otherwise opens where the inspector scrolls.
 - **Items** can do more than be moved, turned and flipped. **For** gives one kind of item (satchels, tanks, cloaks and so on) a
   place of its own in the slot. **Drawn** puts items over or under a part in the facing shown, such as a bag under a tail. Under
   **Advanced**, **View** picks the side of the art and **Fit to a Box** places each item by its visible pixels: against the
@@ -76,7 +82,8 @@ Entry points: `CharacterStudioUIController` (one studio at a time), `CharacterSt
 `StudioDocument` (what is open, and its undo steps), `StudioDraft` (the same as bytes), `StudioBody` (edits of a body;
 `.Motion` keeps its frames right),
 `StudioChecklist` (what is left to do on one), `StudioLibraryWindow`, `StudioStack` (a custom body
-under the pen, drawn part by part), `StudioLayerTree`. The canvas, the frame strip and the colour sampler are
+under the pen, drawn part by part), `StudioLayerTree`, `StudioMovementView` (the body moving over a floor: it says how far the
+body goes, and `BodyRigSystem.WalkDoll` which frame that shows, by the code that everybody's walk goes by). The canvas, the frame strip and the colour sampler are
 `CustomMarkings`' own.
 
 How it keeps the picture right: the document never changes in place, so an undo step is a reference, and the dolls
@@ -111,6 +118,7 @@ or marking at a time with the pauses the server asks for, and what was drawn on 
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Layers.cs`](UI/CharacterStudioWindow.Layers.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Library.cs`](UI/CharacterStudioWindow.Library.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Motion.cs`](UI/CharacterStudioWindow.Motion.cs)
+- [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Movement.cs`](UI/CharacterStudioWindow.Movement.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Organs.cs`](UI/CharacterStudioWindow.Organs.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Preview.cs`](UI/CharacterStudioWindow.Preview.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/CharacterStudioWindow.Sharing.cs`](UI/CharacterStudioWindow.Sharing.cs)
@@ -120,6 +128,7 @@ or marking at a time with the pauses the server asks for, and what was drawn on 
 - [`Content.Client/_WG/CharacterStudio/UI/StudioDollView.cs`](UI/StudioDollView.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/StudioLayerTree.cs`](UI/StudioLayerTree.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/StudioLibraryWindow.cs`](UI/StudioLibraryWindow.cs)
+- [`Content.Client/_WG/CharacterStudio/UI/StudioMovementView.cs`](UI/StudioMovementView.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/StudioPick.cs`](UI/StudioPick.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/StudioRecoverWindow.cs`](UI/StudioRecoverWindow.cs)
 - [`Content.Client/_WG/CharacterStudio/UI/StudioReplaceWindow.cs`](UI/StudioReplaceWindow.cs)

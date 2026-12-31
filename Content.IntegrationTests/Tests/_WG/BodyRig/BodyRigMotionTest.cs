@@ -484,6 +484,76 @@ public sealed class BodyRigMotionTest : InteractionTest
         await SetMovementKey(DirectionFlag.West, BoundKeyState.Up);
     }
 
+    /// <summary>A doll that is told to go as far as somebody went shows the same frames as they did.</summary>
+    [Test]
+    public async Task DollsWalkAsTheirWearersDo([Values(0, 26)] int stride)
+    {
+        var rig = _rig.Clone();
+        rig.Animations.Clear();
+        var walk = new BodyRigAnimation { Stride = stride };
+        for (var y = 0; y < 4; y++)
+        {
+            walk.Frames.Add(new BodyRigFrame { Time = 100 + y * 40, Parts = { new BodyRigFramePart { Part = _head, Y = new[] { y, y, y, y } } } });
+        }
+
+        rig.Animations.Add(walk);
+        var hash = ServerBodyRigSystem.Hash(rig);
+        EntityUid doll = default;
+        await Client.WaitPost(() =>
+        {
+            _bodies.Remember(hash, rig);
+            doll = Client.ResolveDependency<IUserInterfaceManager>().GetUIController<Content.Client.Lobby.LobbyUIController>()
+                .LoadProfileEntity(Content.Shared.Preferences.HumanoidCharacterProfile.DefaultWithSpecies("Human"), null, false);
+            var humanoid = CEntMan.GetComponent<HumanoidAppearanceComponent>(doll);
+            humanoid.BodyRig = hash;
+            humanoid.BodyRigPresent = ulong.MaxValue;
+            _bodies.Refresh(doll);
+        });
+        await Server.WaitPost(() =>
+        {
+            var humanoid = SEntMan.GetComponent<HumanoidAppearanceComponent>(SPlayer);
+            humanoid.BodyRig = hash;
+            SEntMan.Dirty(SPlayer, humanoid);
+        });
+        for (var x = 1; x <= 24; x++)
+        {
+            await SetTile(Plating, new NetCoordinates(PlayerCoords.NetEntity, PlayerCoords.Position + new Vector2(x, 0)), MapData.Grid);
+        }
+
+        await RunTicks(20);
+        var transforms = CEntMan.System<SharedTransformSystem>();
+        var frame = (float) Client.ResolveDependency<Robust.Shared.Timing.IGameTiming>().TickPeriod.TotalSeconds;
+        var last = Vector2.Zero;
+        var real = new List<int?>();
+        var shown = new List<int?>();
+        await Client.WaitPost(() => last = transforms.GetWorldPosition(CPlayer));
+        await SetMovementKey(DirectionFlag.East, BoundKeyState.Down);
+        for (var i = 0; i < 90; i++)
+        {
+            await RunTicks(1);
+            await Client.WaitPost(() =>
+            {
+                real.Add(_bodies.PoseOf(CPlayer)?.Index);
+                shown.Add(_bodies.PoseOf(doll)?.Index);
+                var at = transforms.GetWorldPosition(CPlayer);
+                var speeds = CEntMan.GetComponent<Content.Shared.Movement.Components.MovementSpeedModifierComponent>(CPlayer);
+                var speed = CEntMan.GetComponent<Content.Shared.Movement.Components.InputMoverComponent>(CPlayer).Sprinting ? speeds.CurrentSprintSpeed : speeds.CurrentWalkSpeed;
+                if (real.Exists(index => index != null))
+                    _bodies.WalkDoll(doll, -1, (at - last).Length(), speed, frame);
+
+                last = at;
+            });
+        }
+
+        await SetMovementKey(DirectionFlag.East, BoundKeyState.Up);
+        await Client.WaitPost(() => CEntMan.DeleteEntity(doll));
+
+        // The doll hears of it a tick later, and both take a moment until all frames are made.
+        var pairs = real.Skip(40).Take(49).Zip(shown.Skip(41), (one, other) => (one, other)).ToList();
+        Assert.That(pairs.Select(pair => pair.one).Distinct().Count(), Is.EqualTo(4), "It goes through its walk.");
+        Assert.That(pairs.Count(pair => pair.one == pair.other), Is.GreaterThanOrEqualTo(pairs.Count - 4), string.Join(" ", pairs));
+    }
+
     /// <summary>There is an action for every pose a body may have.</summary>
     [Test]
     public async Task EveryPoseHasAnAction()

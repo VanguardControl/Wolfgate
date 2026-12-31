@@ -37,20 +37,9 @@ public sealed partial class BodyRigSystem
     private const double MostBehind = 1000;
 
     /// <summary>How fast the ground goes under a doll that walks or runs, in tiles a second.</summary>
-    public static float DollSpeed(BodyRigGait gait)
+    private static float DollSpeed(BodyRigGait gait)
     {
         return gait == BodyRigGait.Run ? MovementSpeedModifierComponent.DefaultBaseSprintSpeed : MovementSpeedModifierComponent.DefaultBaseWalkSpeed;
-    }
-
-    /// <summary>How many pixels a doll has walked, or null for one that doesn't, or whose walk goes by time.</summary>
-    public double? GroundOf(EntityUid uid)
-    {
-        return _worn.TryGetValue(uid, out var worn)
-               && _shown.TryGetValue(uid, out var shown)
-               && shown is { Trigger: BodyRigTrigger.Walk, Frame: null } doll
-               && worn.Variant.Rig.Animation(doll.Trigger, doll.Number) is { Stride: > 0 }
-            ? worn.Flow.Covered
-            : null;
     }
 
     /// <summary>The frame a body should show now, or null for standing.</summary>
@@ -74,13 +63,7 @@ public sealed partial class BodyRigSystem
 
         var pose = flow.At.Pose;
         if (_animate && IsMoving(uid, out var pace, out var speed))
-        {
-            Hasten(flow, covered, speed, frameTime);
-            if (worn.Variant.Rig.WalkFor(pose, flow.Runs ? BodyRigGait.Run : BodyRigGait.Walk) is { } walk)
-                return Cycle(worn, BodyRigTrigger.Walk, walk, covered / Math.Max(0.1f, Comp<SpriteComponent>(uid).Scale.X), frameTime * (covered < 0 ? -pace : pace));
-
-            return pose >= 0 ? Here(worn, FrameOf(worn.Variant, flow.At)) : null;
-        }
+            return Walk(uid, worn, covered, speed, pace, frameTime);
 
         flow.Walks = false;
         if (pose < 0 && _animate && IsTalking(uid) && worn.Variant.Rig.Animation(BodyRigTrigger.Talk) != null)
@@ -88,6 +71,20 @@ public sealed partial class BodyRigSystem
 
         flow.Rest();
         return Here(worn, FrameOf(worn.Variant, flow.At));
+    }
+
+    /// <summary>The frame of a body that goes somewhere, standing or in the pose it is in.</summary>
+    /// <param name="covered">The tiles it went since the last one; less than 0 for backwards.</param>
+    /// <param name="speed">How fast it means to go, in tiles a second.</param>
+    /// <param name="pace">How fast that plays what goes by time.</param>
+    private BodyRigPosed? Walk(EntityUid uid, Worn worn, float covered, float speed, float pace, float frameTime)
+    {
+        var flow = worn.Flow;
+        Hasten(flow, covered, speed, frameTime);
+        if (worn.Variant.Rig.WalkFor(flow.At.Pose, flow.Runs ? BodyRigGait.Run : BodyRigGait.Walk) is { } walk)
+            return Cycle(worn, BodyRigTrigger.Walk, walk, covered / Math.Max(0.1f, Comp<SpriteComponent>(uid).Scale.X), frameTime * (covered < 0 ? -pace : pace));
+
+        return flow.At.Pose >= 0 ? Here(worn, FrameOf(worn.Variant, flow.At)) : null;
     }
 
     /// <summary>Takes note of where the server has a body go.</summary>
@@ -238,7 +235,7 @@ public sealed partial class BodyRigSystem
         if (TryComp<MovementSpeedModifierComponent>(uid, out var modifier))
         {
             speed = mover.Sprinting ? modifier.CurrentSprintSpeed : modifier.CurrentWalkSpeed;
-            pace = Math.Clamp(speed / MovementSpeedModifierComponent.DefaultBaseSprintSpeed, SlowestPlay, FastestPlay);
+            pace = PaceAt(speed);
         }
 
         return true;
@@ -257,7 +254,6 @@ public sealed partial class BodyRigSystem
             return Rehearse(worn, number, frameTime);
 
         var ground = trigger == BodyRigTrigger.Walk ? frameTime * DollSpeed(BodyRigData.GaitOf(number)) : 0;
-        worn.Flow.Covered += ground * EyeManager.PixelsPerMeter;
         return Cycle(worn, trigger, number, ground, frameTime);
     }
 
@@ -446,9 +442,6 @@ public sealed partial class BodyRigSystem
 
         /// <summary>What it stood on and where when that was last looked at.</summary>
         public (EntityUid Parent, Vector2 At)? Ground;
-
-        /// <summary>How many pixels a doll has walked.</summary>
-        public double Covered;
 
         public void Set(BodyRigWay way, bool hurries, double time = 0)
         {

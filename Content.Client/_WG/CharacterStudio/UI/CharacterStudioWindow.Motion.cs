@@ -232,7 +232,11 @@ public sealed partial class CharacterStudioWindow
             _poseRow,
             Row(_playMotion, _addPose, _removePose, _poseEarlier, _poseLater, _poseTimeAll, _ghostBox),
             _poseTimeRow);
-        return _posePanel = Column(Row(heading, _makeMotion), Row(_newPose, _newLoop), _motionPick, _poseSettings, _poseWalkRow, _strideRow, _poseControls);
+        _posePanel = Column(Row(heading, _makeMotion), Row(_newPose, _newLoop), _motionPick, _poseSettings, _poseWalkRow, _strideRow, _poseControls, _movementButton);
+        if (!_movementBeside)
+            _posePanel.AddChild(_movementPanel);
+
+        return _posePanel;
     }
 
     /// <summary>Makes what sets how far the body goes in a round of the walk worked on.</summary>
@@ -369,6 +373,9 @@ public sealed partial class CharacterStudioWindow
         // There is nothing to stop it with while the panel is away.
         if (!_posePanel.Visible && _playingMotion)
             SetPlayingMotion(false);
+
+        if (_doc.Body == null)
+            ShowMovement(false);
 
         _makeMotion.Visible = count == 0;
         _poseControls.Visible = count > 0;

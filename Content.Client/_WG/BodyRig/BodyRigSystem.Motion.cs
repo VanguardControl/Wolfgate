@@ -53,6 +53,7 @@ public sealed partial class BodyRigSystem
     /// <param name="number">Which of the trigger's animations it is.</param>
     public void ShowFrames(EntityUid uid, BodyRigTrigger trigger, int? frame = null, int number = 0)
     {
+        _walked.Remove(uid);
         var shown = (trigger, number, frame);
         if (_shown.TryGetValue(uid, out var before) && before == shown)
             return;
@@ -80,6 +81,7 @@ public sealed partial class BodyRigSystem
     /// <summary>Has a doll stand from now on, with nothing looping.</summary>
     public void Stand(EntityUid uid)
     {
+        _walked.Remove(uid);
         _shown[uid] = null;
         if (_worn.TryGetValue(uid, out var worn))
             worn.Flow = new Flow();
@@ -107,10 +109,13 @@ public sealed partial class BodyRigSystem
 
     private void UpdateMotion(EntityUid uid, Worn worn, float frameTime)
     {
+        // One without any animation goes somewhere all the same.
+        var walk = _walked.GetValueOrDefault(uid);
+        var (tiles, time) = walk != null ? Take(walk) : default;
         if (worn.Variant.Poses.Count == 0)
             return;
 
-        var wanted = Wanted(uid, worn, frameTime);
+        var wanted = walk != null ? WalkDoll(uid, worn, walk, tiles, time) : Wanted(uid, worn, frameTime);
         if (wanted != worn.Posed)
             Pose(uid, worn, wanted);
     }

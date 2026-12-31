@@ -2563,15 +2563,6 @@ public sealed class CharacterStudioTest : InteractionTest
         Assert.That(Doc.Body!.Animation(BodyRigTrigger.Walk, run)!.Stride, Is.EqualTo(30), "It isn't lost.");
         Assert.That(Control<Button>("_errorButton").Visible, Is.False, Control<Button>("_errorButton").Text);
 
-        await RunTicks(20);
-        await Client.WaitAssertion(() => Assert.That(bodies.GroundOf(Dolls[0]!.Value), Is.Null, "It stands still."));
-        await Click("_playMotion");
-        await RunTicks(5);
-        double? before = null;
-        await Client.WaitPost(() => before = bodies.GroundOf(Dolls[0]!.Value));
-        await RunTicks(10);
-        await Client.WaitAssertion(() => Assert.That(bodies.GroundOf(Dolls[0]!.Value), Is.GreaterThan(before!.Value + 30), "It runs over ground."));
-
         async Task<List<(int, int)?>> Watch(int ticks)
         {
             var shown = new List<(int, int)?>();
@@ -2588,6 +2579,276 @@ public sealed class CharacterStudioTest : InteractionTest
 
             return shown;
         }
+    }
+
+    private StudioMovementView Movement => Control<StudioMovementView>("_movement");
+
+    /// <summary>Has the open body walk and run with feet that go back by as much as the stride says, and opens the view of it moving.</summary>
+    private async Task TryMovement(StudioPath path, float speed)
+    {
+        await Click("_customButton");
+        await RunTicks(5);
+        await Call("EditBody", (Action<BodyRigData>) (body =>
+        {
+            foreach (var (gait, by) in new[] { (BodyRigGait.Walk, 3), (BodyRigGait.Run, 5) })
+            {
+                var walk = new BodyRigAnimation { Gait = gait, Stride = by * 4 };
+                for (var i = 0; i < 4; i++)
+                {
+                    var frame = new BodyRigFrame();
+                    // Three frames on the ground and one through the air, the other leg two frames later.
+                    foreach (var (side, late) in new[] { (BodyRigSide.Left, 0), (BodyRigSide.Right, 2) })
+                    {
+                        var at = (i + late) % 4;
+                        var x = at == 3 ? 0 : by - at * by;
+                        var y = at == 3 ? -4 : 0;
+                        var leg = frame.Ensure(body.Parts.FindIndex(p => p.Kind == BodyRigKind.Leg && p.Side == side));
+                        (leg.X, leg.Y) = (new[] { 0, 0, x, -x }, new[] { y, y, y, y });
+                    }
+
+                    walk.Frames.Add(frame);
+                }
+
+                body.Animations.Add(walk);
+            }
+        }));
+        await RunTicks(20);
+        Assert.That(Control<Button>("_errorButton").Visible, Is.False, Control<Button>("_errorButton").Text);
+        // It goes only as far as the test has it.
+        (StudioMovement.Path, StudioMovement.Speed, StudioMovement.Plays, StudioMovement.Pose, StudioMovement.Rate) = (path, speed, false, -1, 1);
+        await Call("ShowMovement", true);
+        await RunTicks(5);
+        await Client.WaitPost(() => Movement.Go(0));
+        Assert.That(Movement.VisibleInTree, Is.True);
+    }
+
+    [TearDown]
+    public void ForgetMovement()
+    {
+        (StudioMovement.Path, StudioMovement.Speed, StudioMovement.Plays, StudioMovement.Pose, StudioMovement.Rate) = (StudioPath.East, StudioMovement.RunSpeed, true, -1, 1);
+    }
+
+    /// <summary>Has the body go on for some sixtieths of a second.</summary>
+    private async Task Go(int steps, Action each = null)
+    {
+        for (var i = 0; i < steps; i++)
+        {
+            await Client.WaitPost(() => Movement.Go(1 / 60f));
+            await RunTicks(1);
+            await Client.WaitPost(() =>
+            {
+                Movement.Go(0);
+                each?.Invoke();
+            });
+        }
+    }
+
+    /// <summary>The floor goes by under the body as fast as it moves, against the way it goes, and edits don't start it over.</summary>
+    [Test]
+    public async Task FloorGoesBy()
+    {
+        await TryMovement(StudioPath.East, StudioMovement.RunSpeed);
+        await Go(60);
+        Assert.That(Movement.Floor.X * 32, Is.EqualTo(-4.5 * 32).Within(0.1), "In a second it goes by as many pixels as the speed says.");
+        Assert.That(Movement.Floor.Y, Is.Zero);
+        Assert.That(Movement.Facing, Is.EqualTo(Direction.East));
+        Assert.That(Movement.Feet.Length(), Is.LessThan(0.001f), "The feet are in the middle.");
+
+        await Call("EditBody", (Action<BodyRigData>) (body => body.Parts[0].Name = "Another"));
+        await RunTicks(20);
+        await Go(1);
+        Assert.That(Movement.Floor.X, Is.EqualTo(-4.5 * 61 / 60).Within(0.01), "It goes on from there.");
+        await Client.WaitPost(() => Invoke("RebuildDolls"));
+        await Go(1);
+        Assert.That(Movement.Floor.X, Is.EqualTo(-4.5 * 62 / 60).Within(0.01), "With another doll, too.");
+
+        foreach (var (path, x, y) in new[] { (StudioPath.West, 1, 0), (StudioPath.North, 0, 1), (StudioPath.South, 0, -1) })
+        {
+            StudioMovement.Path = path;
+            await Client.WaitPost(() => Movement.Restart());
+            await Go(20);
+            Assert.That(Movement.Floor.X, Is.EqualTo(x * 1.5).Within(0.01), $"{path}");
+            Assert.That(Movement.Floor.Y, Is.EqualTo(y * 1.5).Within(0.01), $"{path}");
+            Assert.That(Movement.Facing.ToString(), Is.EqualTo(path.ToString()));
+        }
+    }
+
+    /// <summary>In a circle the body goes round clockwise over the floor that stands still, and faces the way it goes.</summary>
+    [Test]
+    public async Task CirclesOnTheFloor()
+    {
+        await TryMovement(StudioPath.Circle, StudioMovement.RunSpeed);
+        var start = Movement.Feet;
+        var faced = new List<Direction> { Movement.Facing };
+        var last = Movement.Feet;
+        var sides = 0f;
+        var round = 0;
+        await Go(150, () =>
+        {
+            var feet = Movement.Feet;
+            var by = feet - last;
+            last = feet;
+            Assert.That(Movement.Floor, Is.EqualTo((0d, 0d)), "The floor stands still.");
+            Assert.That(Math.Max(Math.Abs(feet.X), Math.Abs(feet.Y)), Is.LessThan(1.5f), "The feet are on it.");
+            sides = Math.Max(sides, feet.Length());
+            // Where it is clear which way that is.
+            if (Math.Abs(by.X) > Math.Abs(by.Y) * 1.5f)
+                Assert.That(Movement.Facing, Is.EqualTo(by.X > 0 ? Direction.East : Direction.West), $"At {feet}.");
+            else if (Math.Abs(by.Y) > Math.Abs(by.X) * 1.5f)
+                Assert.That(Movement.Facing, Is.EqualTo(by.Y > 0 ? Direction.South : Direction.North), $"At {feet}.");
+
+            if (faced[^1] != Movement.Facing)
+                faced.Add(Movement.Facing);
+
+            if (Movement.Gone > MathF.Tau * sides * (round + 1))
+            {
+                round++;
+                Assert.That((feet - start).Length(), Is.LessThan(0.15f), "It is back where it began.");
+            }
+        });
+        Assert.That(round, Is.GreaterThanOrEqualTo(1));
+        Assert.That(sides, Is.GreaterThan(0.5f));
+        Assert.That(faced.Take(5), Is.EqualTo(new[] { Direction.East, Direction.South, Direction.West, Direction.North, Direction.East }), "Clockwise from the top.");
+    }
+
+    /// <summary>The body goes over from its walk to its run by its speed, and in a pose with the pose's own.</summary>
+    [Test]
+    public async Task GaitGoesBySpeed()
+    {
+        await TryMovement(StudioPath.East, StudioMovement.WalkSpeed);
+        await Go(30);
+        Assert.That(Movement.Walk, Is.EqualTo(BodyRigData.WalkOf(-1)));
+        Assert.That(Control<Label>("_movementGait").Text, Is.EqualTo(Loc.GetString("wg-character-studio-motion-walk")));
+        await Call("SetMovementSpeed", StudioMovement.RunSpeed);
+        await Go(60);
+        Assert.That(Movement.Walk, Is.EqualTo(BodyRigData.WalkOf(-1, BodyRigGait.Run)));
+        Assert.That(Control<Label>("_movementGait").Text, Is.EqualTo(Loc.GetString("wg-character-studio-motion-run")));
+        await Call("SetMovementSpeed", 3.2f);
+        await Go(60);
+        Assert.That(Movement.Walk, Is.EqualTo(BodyRigData.WalkOf(-1, BodyRigGait.Run)), "In between it goes on as it did.");
+        await Call("SetMovementSpeed", 20f);
+        Assert.That(StudioMovement.Speed, Is.EqualTo(3.2f), "Nothing goes that fast.");
+
+        await Call("EditBody", (Action<BodyRigData>) (body =>
+        {
+            var pose = new BodyRigAnimation { Trigger = BodyRigTrigger.Pose, Name = "Crouch", Play = BodyRigPlay.Hold, Stays = true };
+            pose.Frames.Add(new BodyRigFrame { Parts = { new BodyRigFramePart { Part = 0, Y = new[] { 1, 1, 1, 1 } } } });
+            body.Animations.Add(pose);
+            var crawl = new BodyRigAnimation { Pose = 0 };
+            crawl.Frames.Add(new BodyRigFrame { Parts = { new BodyRigFramePart { Part = 0, Y = new[] { 2, 2, 2, 2 } } } });
+            body.Animations.Add(crawl);
+        }));
+        await RunTicks(20);
+        var stance = Control<OptionButton>("_movementStance");
+        Assert.That(stance.ItemCount, Is.EqualTo(2));
+        await Client.WaitPost(() => Choose(stance, 1));
+        await Go(60);
+        Assert.That(Movement.Walk, Is.EqualTo(BodyRigData.WalkOf(0)), "It crawls.");
+        await Call("EditBody", (Action<BodyRigData>) (body => body.RemoveAnimations(animation => animation.Trigger == BodyRigTrigger.Pose)));
+        await RunTicks(20);
+        await Go(30);
+        Assert.That((StudioMovement.Pose, stance.SelectedId), Is.EqualTo((-1, 0)), "Without the pose it stands up.");
+        Assert.That(Movement.Walk, Is.EqualTo(BodyRigData.WalkOf(-1, BodyRigGait.Run)));
+    }
+
+    /// <summary>Feet leave one spot for each step with the right stride, and a streak with a wrong one. The view says which it is.</summary>
+    [Test]
+    public async Task FootMarksShowSlides()
+    {
+        await TryMovement(StudioPath.East, StudioMovement.RunSpeed);
+        await Go(90);
+        Assert.That(Spread(), Is.LessThanOrEqualTo(1), "The feet keep still.");
+        Assert.That(Says(), Is.EqualTo(Loc.GetString("wg-character-studio-movement-still")));
+        Assert.That(Movement.Marks.Max(mark => mark.Round) - Movement.Marks.Min(mark => mark.Round), Is.LessThanOrEqualTo(2), "Old ones fade.");
+
+        await Stride(40);
+        await Go(90);
+        Assert.That(Spread(), Is.GreaterThan(4), "They slide.");
+        Assert.That(Says(), Is.EqualTo(Loc.GetString("wg-character-studio-movement-slides", ("pixels", 20), ("stride", 20))));
+
+        await Stride(0);
+        await Go(10);
+        Assert.That(Says(), Is.EqualTo(Loc.GetString("wg-character-studio-movement-timed", ("stride", 20))));
+
+        string Says() => Control<RichTextLabel>("_movementSays").GetMessage();
+
+        async Task Stride(int stride)
+        {
+            await Call("EditBody", (Action<BodyRigData>) (body => body.Animation(BodyRigTrigger.Walk, BodyRigData.WalkOf(-1, BodyRigGait.Run))!.Stride = stride));
+            await RunTicks(20);
+        }
+
+        // How far apart the marks of one step are at most, in pixels.
+        double Spread()
+        {
+            var steps = Movement.Marks.GroupBy(mark => (mark.Foot, mark.Stand)).Where(step => step.Count() > 1).ToList();
+            Assert.That(steps.Select(step => step.Key.Foot).Distinct().Count(), Is.EqualTo(2), "Both feet leave marks.");
+            return steps.Max(step => Math.Max(step.Max(mark => mark.X) - step.Min(mark => mark.X), step.Max(mark => mark.Y) - step.Min(mark => mark.Y))) * 32;
+        }
+    }
+
+    /// <summary>The body that moves is there only while the view is open, and stops when it is paused.</summary>
+    [Test]
+    public async Task MovementLeavesNoDoll()
+    {
+        await TryMovement(StudioPath.East, StudioMovement.RunSpeed);
+        var first = (EntityUid) Value("_mover")!;
+        Assert.That(CEntMan.EntityExists(first), Is.True);
+        await RunTicks(20);
+        Assert.That(Movement.Gone, Is.Zero, "It is paused.");
+        StudioMovement.Plays = true;
+        await RunTicks(20);
+        Assert.That(Movement.Gone, Is.GreaterThan(0), "It goes by itself.");
+
+        await Call("ShowMovement", false);
+        Assert.That(CEntMan.EntityExists(first), Is.False);
+        Assert.That(Value("_mover"), Is.Null);
+        var gone = Movement.Gone;
+        await RunTicks(10);
+        Assert.That(Movement.Gone, Is.EqualTo(gone), "Nothing moves while it is closed.");
+
+        await Call("ShowMovement", true);
+        var second = (EntityUid) Value("_mover")!;
+        await Client.WaitPost(() => CloseStudio(_window));
+        await RunTicks(2);
+        Assert.That(CEntMan.EntityExists(second), Is.False, "It goes with the window.");
+    }
+
+    /// <summary>The view opens among the animations without anything of them cut off or pushed out, on the smallest screen.</summary>
+    [Test]
+    public async Task MovementFitsTheScreen()
+    {
+        await TryMovement(StudioPath.Circle, StudioMovement.RunSpeed);
+        await Client.WaitAssertion(() =>
+        {
+            var size = new Vector2(1240, 690);
+            Assert.That(Value("_movementBeside"), Is.False, "A test's screen has no room for a column.");
+            var canvas = Control<Control>("_canvas");
+            _window.SetSize = size;
+            _window.Measure(size);
+            _window.Arrange(UIBox2.FromDimensions(Vector2.Zero, size));
+            var before = canvas.Size;
+            Assert.That(before.X, Is.GreaterThanOrEqualTo(256));
+            var panel = Control<Control>("_movementPanel");
+            var scroll = panel.Parent!;
+            while (scroll is not ScrollContainer)
+            {
+                scroll = scroll.Parent!;
+            }
+
+            foreach (var control in Descendants(panel).Append(Control<Control>("_movementButton")).Where(c => c.VisibleInTree))
+            {
+                var right = control.GlobalPosition.X - scroll.GlobalPosition.X + control.Size.X;
+                Assert.That(right, Is.LessThanOrEqualTo(scroll.Size.X + 0.5f), $"{control} {control.ToolTip} is cut off.");
+                Assert.That(control.Size.X, Is.GreaterThanOrEqualTo(control.DesiredSize.X - 1), $"{control} {control.ToolTip} is squeezed.");
+            }
+
+            Assert.That(Movement.Size.Y, Is.GreaterThanOrEqualTo(192), "The floor is shown at twice its size.");
+            Invoke("ShowMovement", false);
+            _window.Measure(size);
+            _window.Arrange(UIBox2.FromDimensions(Vector2.Zero, size));
+            Assert.That(canvas.Size, Is.EqualTo(before), "The canvas is as large as without it.");
+        });
     }
 
     /// <summary>A player gives a kept pose a walk of its own, which starts from the pose.</summary>

@@ -239,6 +239,9 @@ public sealed partial class BodyRigSystem
         if (!worn.Flow.Arrived && when is BodyRigWhen.Standing or BodyRigWhen.Moving)
             return false;
 
+        if (_walked.ContainsKey(uid))
+            return when is BodyRigWhen.Always or BodyRigWhen.Moving;
+
         if (_shown.TryGetValue(uid, out var shown))
         {
             // A doll that plays something else does what its wearer would meanwhile.

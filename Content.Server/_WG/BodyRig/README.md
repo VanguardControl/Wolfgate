@@ -158,7 +158,7 @@ Entry points:
 - Client: `BodyRigSystem` (fetches and bakes bodies, packed by `BodyRigArt` and loaded as RSIs through `BodyRigResources`), `.Template` (the body a
   custom one starts from), `.Rsi` (reads sprites' pixels, packed ones too), `.Sprite` (hides the
   species' body and draws the composites, wounds and anchors), `.Clothing` (maps and anchors for worn and held
-  items), `.Motion` (plays a body's walk, talk and poses), `.Flow` (which frame a body shows, and which it may next), `.Frames` (makes frames on another thread, in the order they are wanted, and lets go of them), `.Wrap` (which garments are long enough to wrap, and the maps that put their cloth around parts) and `.Library`, which also keeps the studio's unsaved bodies for its dolls.
+  items), `.Motion` (plays a body's walk, talk and poses), `.Flow` (which frame a body shows, and which it may next), `.Doll` (the same for a doll that is told how far it goes), `.Frames` (makes frames on another thread, in the order they are wanted, and lets go of them), `.Wrap` (which garments are long enough to wrap, and the maps that put their cloth around parts) and `.Library`, which also keeps the studio's unsaved bodies for its dolls.
 
 `Tools/_WG/BodyRig/rig.py` and `bodies.py` are the offline experiment the design rests on; `wounds.py` makes the
 tiling wound textures.
@@ -268,6 +268,7 @@ outfits on every body, and asserts that every garment comes out unchanged on the
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Clothing.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Clothing.cs)
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Copies.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Copies.cs)
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.cs)
+- [`Content.Client/_WG/BodyRig/BodyRigSystem.Doll.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Doll.cs)
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Drape.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Drape.cs)
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Edge.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Edge.cs)
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Errors.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Errors.cs)

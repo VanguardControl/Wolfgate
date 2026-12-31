@@ -351,7 +351,7 @@ public sealed partial class BodyRigSystem
             Variant = variant,
             Facing = Facing(uid, spriteComp),
             // Another body has other poses, but may go on walking.
-            Flow = old == null ? new Flow() : old.Variant.Key == key ? old.Flow : new Flow { Cycles = old.Flow.Cycles, Round = old.Flow.Round, Covered = old.Flow.Covered },
+            Flow = old == null ? new Flow() : old.Variant.Key == key ? old.Flow : new Flow { Cycles = old.Flow.Cycles, Round = old.Flow.Round, Walks = old.Flow.Walks, Speed = old.Flow.Speed, Runs = old.Flow.Runs },
             Underwear = UnderwearOf(humanoid),
         };
         _worn[uid] = worn;
@@ -872,7 +872,7 @@ public sealed partial class BodyRigSystem
                 _asker = AskerOf(uid);
                 UpdateMotion(uid, worn, frameTime);
                 UpdateWorn(uid, worn, false);
-                UpdateLoops(uid, worn, frameTime);
+                UpdateLoops(uid, worn, _walked.TryGetValue(uid, out var walk) ? walk.Took : frameTime);
                 PlaceHeld(uid, worn);
                 FollowWielding(uid, worn);
             }
@@ -888,6 +888,7 @@ public sealed partial class BodyRigSystem
         // Those that wear no custom body are among these.
         ForgetGone(_overlays);
         ForgetGone(_shown);
+        ForgetGone(_walked);
         ForgetGone(_talking);
     }
 
