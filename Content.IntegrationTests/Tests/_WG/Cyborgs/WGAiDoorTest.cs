@@ -13,6 +13,7 @@ using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Silicons.StationAi;
 using Content.Shared.Station.Components;
+using Content.Shared.SurveillanceCamera.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
@@ -348,6 +349,47 @@ public sealed class WGAiDoorTest
 
             Assert.That(Watch(people[0]), Is.Null, "An AI watches someone its console doesn't offer.");
             Assert.That(Watch(people[1]), Is.EqualTo(people[1]));
+            server.PlayerMan.SetAttachedEntity(pair.Player!, null);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A body camera in a spare neck slot can be watched, lets an AI help with doors, and is released when the feed ends.</summary>
+    [Test]
+    public async Task SpareNeckSlotCameraTest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var brain = WGAiTestHelpers.SpawnAi(entMan, map.GridCoords, "PlayerStationAiTSFMC");
+            var console = entMan.SpawnAttachedTo("TSFOverwatchComputer", map.GridCoords);
+            var person = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            entMan.EnsureComponent<CompanyComponent>(person).CompanyName = "TSF";
+            var inventory = entMan.System<InventorySystem>();
+            Assert.That(inventory.SpawnItemInSlot(person, "neck2", "ClothingNeckWearableCamera", true, true), Is.True,
+                "Precondition: a camera fits a spare neck slot.");
+            Assert.That(inventory.TryGetSlotEntity(person, "neck2", out var worn), Is.True, "Precondition: the camera is worn.");
+            var camera = entMan.GetComponent<SurveillanceCameraComponent>(worn!.Value);
+            server.PlayerMan.SetAttachedEntity(pair.Player!, brain);
+
+            entMan.EventBus.RaiseLocalEvent(console,
+                new OverwatchViewCameraMessage(entMan.GetNetEntity(person)) { Actor = brain, UiKey = OverwatchUiKey.Key });
+            Assert.That(entMan.TryGetComponent<RatOverwatchWatchingComponent>(brain, out var watching), Is.True,
+                "The console can't watch a camera in a spare neck slot.");
+            Assert.That(entMan.System<WGAiDoorSystem>().MayWatch(watching!, person), Is.True,
+                "The AI can't help someone with a camera in a spare neck slot.");
+            Assert.That(camera.ActiveViewers, Does.Contain(brain), "The feed didn't begin on the worn camera.");
+
+            // A second camera, on by default, in a slot that is searched first.
+            Assert.That(inventory.SpawnItemInSlot(person, "neck", "ClothingNeckWearableCamera", true, true), Is.True,
+                "Precondition: a second camera fits the main neck slot.");
+            entMan.EventBus.RaiseLocalEvent(console, new OverwatchStopWatchingMessage { Actor = brain, UiKey = OverwatchUiKey.Key });
+            Assert.That(camera.ActiveViewers, Is.Empty, "The feed didn't end on the camera it began on.");
             server.PlayerMan.SetAttachedEntity(pair.Player!, null);
         });
 
