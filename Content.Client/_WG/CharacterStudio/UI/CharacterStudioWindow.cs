@@ -143,13 +143,24 @@ public sealed partial class CharacterStudioWindow : CustomMarkingWindow
         InitializeMovement(screen);
 
         // First, as the panels are filled with what these show.
-        var layers = BuildLayers();
-        var centre = BuildCentre();
-        var columns = Row(BuildRail(), layers, centre, BuildRight());
-        columns.SeparationOverride = 6;
-        columns.VerticalExpand = true;
+        var work = Row(BuildLayers(), BuildCentre());
+        work.SeparationOverride = 6;
+        work.VerticalExpand = true;
+        var rail = BuildRail();
+        Control right = BuildRight();
         if (_movementBeside)
-            columns.AddChild(_movementPanel);
+        {
+            var sides = Row(right, _movementPanel);
+            sides.SeparationOverride = 6;
+            right = sides;
+        }
+
+        // The strip has the width of the layers and the canvas, as the canvas alone is too narrow for many frames.
+        var middle = Column(work, BuildStrip());
+        middle.SeparationOverride = 4;
+        middle.HorizontalExpand = true;
+        var columns = new StudioColumns(rail, middle, right, 6);
+        columns.VerticalExpand = true;
 
         // In the title bar, as a small screen has no height to spare for it. The title is short and takes the rest.
         var rules = Mark("rules", Warning("wg-character-studio-rules"));
@@ -253,6 +264,7 @@ public sealed partial class CharacterStudioWindow : CustomMarkingWindow
         _input.FirstChanceOnKeyEvent -= OnKey;
         ShutdownPreview();
         _stack.Dispose();
+        _poseRow.Forget();
         _depthTexture?.Dispose();
         _ghost?.Dispose();
         _sampler.Orphan();
@@ -379,6 +391,7 @@ public sealed partial class CharacterStudioWindow : CustomMarkingWindow
         {
             FillLayers();
             FillRoom();
+            PlaceStrip();
             FillInspector();
             FillPoses();
             FillTopBar();

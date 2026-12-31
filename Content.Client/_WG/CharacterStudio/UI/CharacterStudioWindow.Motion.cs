@@ -15,7 +15,6 @@ public sealed partial class CharacterStudioWindow
 {
     private const float GhostAlpha = 0.35f;
 
-    private readonly List<Button> _poseButtons = new();
 
     private Control _posePanel = default!;
     private Control _poseControls = default!;
@@ -42,7 +41,6 @@ public sealed partial class CharacterStudioWindow
     private Button _newPose = default!;
     private Button _newLoop = default!;
     private Button _dropPose = default!;
-    private WrapContainer _poseRow = default!;
     private Button _makeMotion = default!;
     private CustomMarkingIconButton _playMotion = default!;
     private CustomMarkingIconButton _addPose = default!;
@@ -50,7 +48,7 @@ public sealed partial class CharacterStudioWindow
     private CustomMarkingIconButton _poseEarlier = default!;
     private CustomMarkingIconButton _poseLater = default!;
     private CustomMarkingIconButton _poseTimeAll = default!;
-    private CheckBox _ghostBox = default!;
+    private ContainerButton _ghostBox = default!;
     private FloatSpinBox _poseTime = default!;
     private Control _poseTimeRow = default!;
     private Button _resetPose = default!;
@@ -261,15 +259,9 @@ public sealed partial class CharacterStudioWindow
 
         _makeMotion.Visible = count == 0;
         _poseControls.Visible = count > 0;
+        _resetPose.Visible = count > 0;
         FillPose();
-        if (_poseButtons.Count != count + 1)
-            MakePoseButtons(count);
-
-        for (var i = 0; i < _poseButtons.Count; i++)
-        {
-            _poseButtons[i].Pressed = i == _pose + 1;
-        }
-
+        FillStrip();
         _playMotion.Pressed = _playingMotion;
         var picked = PoseFrame;
         var reason = picked == null ? Loc.GetString("wg-character-studio-reason-pose") : null;
@@ -467,29 +459,6 @@ public sealed partial class CharacterStudioWindow
             return _bodies.ErrorText("wg-body-rig-error-frames-off");
 
         return RedrawnReason(StudioBody.LastFrame(_doc.Body!, _motion.Number)) ?? FullReason(false);
-    }
-
-    /// <summary>Makes a button for the standing body and one for each frame.</summary>
-    private void MakePoseButtons(int count)
-    {
-        _poseRow.RemoveAllChildren();
-        _poseButtons.Clear();
-        var group = new ButtonGroup();
-        for (var i = -1; i < count; i++)
-        {
-            var pose = i;
-            var button = new Button
-            {
-                Text = i < 0 ? Loc.GetString("wg-character-studio-motion-standing") : (i + 1).ToString(),
-                ToolTip = Loc.GetString(i < 0 ? "wg-character-studio-motion-standing-tooltip" : "wg-character-studio-motion-frame-tooltip"),
-                ToggleMode = true,
-                Group = group,
-                StyleClasses = { StyleWolfgate.StyleClassCreatorToggle },
-            };
-            button.OnPressed += _ => PickPose(pose);
-            _poseButtons.Add(button);
-            _poseRow.AddChild(button);
-        }
     }
 
     /// <summary>Picks an animation to work on, and its first frame if it has any.</summary>

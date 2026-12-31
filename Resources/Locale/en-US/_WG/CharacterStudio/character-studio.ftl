@@ -184,7 +184,6 @@ wg-character-studio-motion-make-run-tooltip = Add the first frame of the run. It
 wg-character-studio-motion-make-talk-tooltip = Add the first frame of the talking animation. It plays when speaking aloud while standing still. Walking and poses take priority.
 wg-character-studio-motion-standing = Standing
 wg-character-studio-motion-standing-tooltip = Edit the standing body. Frames use this artwork unless you redraw a part in that frame.
-wg-character-studio-motion-frame-tooltip = Edit only this frame. Drag a part to move it and its attachments. In Paint, drawing on a part changes its artwork for this frame.
 wg-character-studio-motion-play = Play the animation on the characters below (Space).
 wg-character-studio-motion-add = Insert a copy after the selected frame.
 wg-character-studio-motion-remove = Remove the selected frame.

@@ -33,6 +33,9 @@ public sealed partial class CharacterStudioWindow
         new() { HorizontalExpand = true, MouseFilter = MouseFilterMode.Pass },
     };
 
+    /// <summary>The hint in Animate's panel, as the frames have its place there.</summary>
+    private readonly RichTextLabel _panelHint = new() { HorizontalExpand = true };
+
     private string _hint = string.Empty;
 
     private Control _hintBeside = default!;
@@ -57,9 +60,10 @@ public sealed partial class CharacterStudioWindow
         _hintOver = new ScrollContainer { HScrollEnabled = false, MinHeight = HintHeight, Children = { _hints[1] } };
         _hintBeside.OnResized += FitHints;
         _hintOver.OnResized += FitHints;
-        var strip = Row(BuildDolls(), _hintBeside);
-        strip.SeparationOverride = 10;
-        var card = Card(Column(head, Mark("pick", _canvasHost), _hintOver, strip));
+        _dolls4 = BuildDolls();
+        _dollRow = Row(_dolls4, _hintBeside);
+        _dollRow.SeparationOverride = 10;
+        var card = Card(Column(head, Mark("pick", _canvasHost), _hintOver, _dollRow));
         card.HorizontalExpand = true;
         return card;
     }
@@ -69,7 +73,7 @@ public sealed partial class CharacterStudioWindow
         base.Resized();
         var beside = Size.X >= HintBeside;
         _hintBeside.Visible = beside;
-        _hintOver.Visible = !beside;
+        PlaceStrip();
         _layers.SetWidth = beside ? LeftWidthWide : LeftWidth;
     }
 
@@ -162,7 +166,13 @@ public sealed partial class CharacterStudioWindow
             return;
 
         _hint = text;
+        _panelHint.SetMessage(SmallText(text), HintTags);
         FitHints();
+    }
+
+    private static FormattedMessage SmallText(string text)
+    {
+        return FormattedMessage.FromMarkupPermissive($"[font size={HintFontSize}]{FormattedMessage.EscapeText(text)}[/font]");
     }
 
     /// <summary>Shows as many sentences of the hint as there is room for, the first ones first, and all of them when pointed at.</summary>
@@ -176,7 +186,7 @@ public sealed partial class CharacterStudioWindow
             {
                 var text = shown == sentences.Length ? _hint : $"{string.Join(". ", sentences.Take(shown).ToList())}.";
                 // As small as the names of the dolls, so that the longest are read whole beside them.
-                hint.SetMessage(FormattedMessage.FromMarkupPermissive($"[font size={HintFontSize}]{FormattedMessage.EscapeText(text)}[/font]"), HintTags);
+                hint.SetMessage(SmallText(text), HintTags);
                 hint.ToolTip = shown == sentences.Length ? null : _hint;
                 if (room.X <= 0)
                     break;

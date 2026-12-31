@@ -9,8 +9,10 @@ namespace Content.Client._WG.CharacterStudio.UI;
 // The frames of an animated marking: a strip to pick and move them, what can be done to them, and how long each shows.
 public sealed partial class CharacterStudioWindow
 {
-    /// <summary>Tall enough for a frame's preview, its time and a scroll bar under them.</summary>
-    private const float FrameStripHeight = CustomMarkingRules.FrameSize * CustomMarkingFrameStrip.PreviewScale + 44;
+    /// <summary>Tall enough for a frame's picture, its number or time and a scroll bar under them.</summary>
+    private const float FrameStripHeight = 60;
+
+    private const float FrameTimeWidth = 104;
 
     private Control _frames = default!;
     private Label _frameLabel = default!;
@@ -21,7 +23,7 @@ public sealed partial class CharacterStudioWindow
     private CustomMarkingIconButton _reverseFrames = default!;
     private CustomMarkingIconButton _pingPongButton = default!;
     private CustomMarkingIconButton _timeAllButton = default!;
-    private CheckBox _onionSkin = default!;
+    private ContainerButton _onionSkin = default!;
     private FloatSpinBox _frameTime = default!;
     private Control _frameTimeRow = default!;
 
@@ -80,34 +82,23 @@ public sealed partial class CharacterStudioWindow
             StopPlaying();
             Change(edited => edited.PingPong = args.Pressed);
         };
-        _onionSkin = Check("wg-custom-marking-editor-onion-skin", "wg-custom-marking-editor-onion-skin-tooltip", false,
-            on => _canvas.OnionSkin = on);
+        _onionSkin = GhostToggle(false, on => _canvas.OnionSkin = on);
+        _onionSkin.ToolTip = Loc.GetString("wg-custom-marking-editor-onion-skin-tooltip");
         _frameTime = new FloatSpinBox(0.01f, 2)
         {
             Name = "FrameTime",
-            HorizontalExpand = true,
+            MinWidth = FrameTimeWidth,
             IsValid = seconds => seconds * 1000 >= CustomMarkingRules.MinFrameTime && seconds * 1000 <= CustomMarkingRules.MaxFrameTime,
         };
         _frameTime.OnValueChanged += args => SetFrameTime(args.Value);
-        _frameTimeRow = Row(FieldLabel("wg-custom-marking-editor-frame-time"), _frameTime);
+        _frameTimeRow = Row(_frameTime, _timeAllButton);
         _frameTimeRow.ToolTip = Loc.GetString("wg-custom-marking-editor-frame-time-tooltip",
             ("min", CustomMarkingFrameStrip.Seconds(CustomMarkingRules.MinFrameTime)),
             ("max", CustomMarkingFrameStrip.Seconds(CustomMarkingRules.MaxFrameTime)));
 
-        var heading = Heading("wg-custom-marking-editor-frames");
-        heading.HorizontalExpand = true;
-        _frames = Column(
-            Row(heading, _frameLabel),
-            new ScrollContainer
-            {
-                HScrollEnabled = true,
-                VScrollEnabled = false,
-                HorizontalExpand = true,
-                MinHeight = FrameStripHeight,
-                Children = { _frameStrip },
-            },
-            Row(_playButton, _addFrame, _removeFrame, _timeAllButton, _onionSkin),
-            _frameTimeRow);
+        var strip = Column(FrameScroll(_frameStrip), FrameControls(_playButton, Row(_addFrame, _removeFrame), _onionSkin, _frameTimeRow, _frameLabel));
+        strip.SeparationOverride = 0;
+        _frames = strip;
     }
 
     private void UpdateFrames()

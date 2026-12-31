@@ -40,6 +40,7 @@ wg-studio-own-colors = Yours
 wg-studio-four-tooltip = { $view }: { $setting }. Click for { $next }.
     { $about }
 wg-studio-four-hands = Hands and Feet
+wg-studio-strip-tooltip = Click a frame to work on it. Drag it to move it.
 wg-studio-canvas-normal = Normal ({ $size })
 wg-studio-canvas-large = Large ({ $size })
 wg-studio-library-tooltip = Open or delete what you saved, or browse shared bodies and parts.
@@ -468,7 +469,7 @@ wg-studio-tool-make-frames = Make Frames
 wg-studio-tool-make-frames-about = Start this animation with a first frame.
 wg-studio-tool-frames = Frames
 wg-studio-tool-frames-was = Standing, 1, 2, 3
-wg-studio-tool-frames-about = Pick the frame to work on, or how the body stands.
+wg-studio-tool-frames-about = Pick the frame to work on, or how the body stands. Drag a frame to move it.
 wg-studio-tool-play = Play
 wg-studio-tool-play-about = Play the animation on the characters below (Space).
 wg-studio-tool-edit-frames = Add, Remove, Reorder
