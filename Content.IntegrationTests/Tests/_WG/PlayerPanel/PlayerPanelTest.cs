@@ -10,6 +10,7 @@ using Content.Server.Administration.Logs;
 using Content.Server.Administration.Managers;
 using Content.Server.Database;
 using Content.Shared._WG.PlayerPanel;
+using Content.Shared._WG.PlayerPanel.Inventory;
 using Content.Shared.Administration;
 using Content.Shared.Atmos;
 using Content.Shared.Atmos.Components;
@@ -149,7 +150,7 @@ public sealed class PlayerPanelTest
 
         await client.WaitAssertion(() =>
         {
-            Assert.That(window!.TabIds, Is.EqualTo(new[] { WGPlayerPanelIds.Overview, WGPlayerPanelIds.Round, WGPlayerPanelIds.Record, WGPlayerPanelIds.Tools }));
+            Assert.That(window!.TabIds, Is.EqualTo(new[] { WGPlayerPanelIds.Overview, WGPlayerPanelIds.Round, WGCarriedIds.Section, WGPlayerPanelIds.Record, WGPlayerPanelIds.Tools }));
             window.Players.SetFilter(WGPlayerPanelFilter.Disconnected);
             Assert.That(window.Players.Shown, Does.Contain(user).And.Not.Contain(session.UserId));
             window.Players.SetFilter(null);
