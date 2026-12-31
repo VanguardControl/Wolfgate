@@ -258,6 +258,7 @@ public sealed partial class CharacterStudioWindow
         // It leaves the tree each time it closes, which opening it again does first.
         CloseFinds();
         root.ModalRoot.AddChild(_finds);
+        StudioTips.KeepBeside(_finds, _findRows, new HashSet<Control>());
         var below = _find.GlobalPosition.Y + _find.Size.Y + 2;
         _finds.Open(
             UIBox2.FromDimensions(new Vector2(_find.GlobalPosition.X, below), new Vector2(_find.Size.X, 0)),
