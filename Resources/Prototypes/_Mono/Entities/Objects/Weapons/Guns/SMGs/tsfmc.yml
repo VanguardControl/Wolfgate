@@ -39,6 +39,8 @@
     - SemiAuto
     shotsPerBurst: 3
     burstCooldown: 0.25
+  - type: WGGunStamina # WOLFGATE(BalanceClasses): rubber is a little slower than live rounds
+    modifier: 0.5
   - type: ItemSlots
     slots:
       gun_magazine:

@@ -348,6 +348,8 @@
     - SemiAuto
     soundGunshot:
       path: /Audio/_DV/Weapons/Guns/Gunshots/universal.ogg
+  - type: WGGunStamina # WOLFGATE(BalanceClasses): rubber is a little slower than live rounds
+    modifier: 0.5
   - type: PirateBountyItem # Frontier
     id: WeaponPistolMk58 # Frontier
   - type: ItemSlots

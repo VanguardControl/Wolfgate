@@ -12,6 +12,8 @@
   - type: Gun
     fireRate: 2.5
     resetOnHandSelected: false
+  - type: WGGunStamina # WOLFGATE(BalanceClasses): rubber is a little slower than live rounds
+    modifier: 0.68
   - type: RevolverAmmoProvider
     whitelist:
       tags:

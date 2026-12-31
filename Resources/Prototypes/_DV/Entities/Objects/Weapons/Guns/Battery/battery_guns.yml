@@ -35,6 +35,8 @@
     availableModes:
     - SemiAuto
     - Burst
+  - type: WGGunStamina # WOLFGATE(BalanceClasses): four disabler shots to a knockout, not three
+    modifier: 0.75
   - type: Battery
     maxCharge: 2250 # Mono 2000->2250
     startingCharge: 2250 # Mono 2000->2250
