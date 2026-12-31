@@ -18,6 +18,38 @@ public enum BodyRigTrigger : byte
 
     /// <summary>Talking aloud, over and over while the body is heard saying something and doesn't walk.</summary>
     Talk,
+
+    /// <summary>A blow with a long weapon: one for each <see cref="BodyRigBlow"/>, attack and pose.</summary>
+    Strike,
+}
+
+/// <summary>What of a blow a strike is.</summary>
+[Serializable, NetSerializable]
+public enum BodyRigBlow : byte
+{
+    /// <summary>A light blow. It lands as it begins.</summary>
+    Swing,
+
+    /// <summary>Every other light blow of a few in a row, as from where the one before ended.</summary>
+    SwingBack,
+
+    /// <summary>The windup of a heavy blow. Its frames are shares of that, however long it takes.</summary>
+    Windup,
+
+    /// <summary>A heavy blow once it is wound up.</summary>
+    Release,
+}
+
+/// <summary>The attack a strike is for, by how the weapon is swung (<see cref="Content.Shared._WG.MeleeCombat.WGMeleeModeMark"/>).</summary>
+[Serializable, NetSerializable]
+public enum BodyRigAttack : byte
+{
+    /// <summary>All that have none of their own.</summary>
+    Any,
+    Slash,
+    Stab,
+    Blunt,
+    Sunder,
 }
 
 /// <summary>When a loop plays.</summary>
@@ -80,10 +112,15 @@ public sealed class BodyRigAnimation
     public bool Stays;
 
     /// <summary>
-    /// The pose a walk is for, by its place among the body's poses, which must be one that <see cref="Stays"/>; -1 for the
-    /// standing body's walk and all that isn't a walk.
+    /// The pose a walk or a strike is for, by its place among the body's poses: for a walk one that <see cref="Stays"/>, for a strike
+    /// one that is held. -1 for the standing body's and all that is neither.
     /// </summary>
     public int Pose = -1;
+
+    /// <summary>What of a blow a strike is, and of which attack.</summary>
+    public BodyRigBlow Blow;
+
+    public BodyRigAttack Attack;
 
     /// <summary>How fast the body goes for a walk to play.</summary>
     public BodyRigGait Gait;
@@ -150,6 +187,8 @@ public sealed class BodyRigAnimation
             Pose = Pose,
             Gait = Gait,
             Stride = Stride,
+            Blow = Blow,
+            Attack = Attack,
             From = From,
             ShortestWait = ShortestWait,
             LongestWait = LongestWait,

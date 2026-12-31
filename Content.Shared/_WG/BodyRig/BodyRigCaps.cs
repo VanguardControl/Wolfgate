@@ -4,7 +4,7 @@ namespace Content.Shared._WG.BodyRig;
 /// <param name="Frames">Frames of one animation.</param>
 /// <param name="Poses">Poses. Each has an action (poses.yml).</param>
 /// <param name="Loops">Loops. Each may have an action (poses.yml).</param>
-/// <param name="TotalFrames">Frames of the walks, the talk and the poses together.</param>
+/// <param name="TotalFrames">Frames of the walks, the talk, the poses and the strikes together.</param>
 /// <param name="LoopFrames">Frames of the loops together. They are all baked as soon as the body is seen.</param>
 /// <param name="Redrawn">Sheets drawn anew for frames, over all animations.</param>
 /// <param name="LoopSheets">
@@ -31,7 +31,7 @@ public readonly record struct BodyRigCaps(int Frames, int Poses, int Loops, int 
 
     public const int RaisedKib = 4096;
 
-    /// <summary>The most frames the loops may have together, or the walks, the talk and the poses.</summary>
+    /// <summary>The most frames the loops may have together, or the walks, the talk, the poses and the strikes.</summary>
     public int Total(bool loops)
     {
         return loops ? LoopFrames : TotalFrames;

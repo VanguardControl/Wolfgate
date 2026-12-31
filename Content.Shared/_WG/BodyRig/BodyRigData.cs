@@ -180,20 +180,81 @@ public sealed class BodyRigData
 
     /// <summary>
     /// The animation of a trigger, by its place among those; null when the body has none there. The standing body's walk
-    /// is always number 0, and a pose's has the number <see cref="WalkOf"/> gives.
+    /// is always number 0, a pose's has the number <see cref="WalkOf"/> gives and a strike that of <see cref="StrikeOf"/>.
     /// </summary>
     public BodyRigAnimation? Animation(BodyRigTrigger trigger, int number = 0)
     {
+        var place = 0;
         foreach (var animation in Animations)
         {
             if (animation.Trigger != trigger)
                 continue;
 
-            if (trigger == BodyRigTrigger.Walk ? WalkOf(animation.Pose, animation.Gait) == number : number-- == 0)
+            if ((NumberOf(animation) ?? place++) == number)
                 return animation;
         }
 
         return null;
+    }
+
+    /// <summary>The number of an animation that goes by what it is for; null for one that goes by its place among those of its trigger.</summary>
+    public static int? NumberOf(BodyRigAnimation animation)
+    {
+        return animation.Trigger switch
+        {
+            BodyRigTrigger.Walk => WalkOf(animation.Pose, animation.Gait),
+            BodyRigTrigger.Strike => StrikeOf(animation.Pose, animation.Blow, animation.Attack),
+            _ => null,
+        };
+    }
+
+    /// <summary>How many numbers there are for the attacks of a blow, and for the blows of a pose.</summary>
+    private const int AttackNumbers = 8;
+
+    private const int BlowNumbers = 8 * AttackNumbers;
+
+    /// <summary>The number of a strike, by the place of the pose it is for among the poses, -1 for the standing body.</summary>
+    public static int StrikeOf(int pose, BodyRigBlow blow, BodyRigAttack attack)
+    {
+        return (pose + 1) * BlowNumbers + (int) blow * AttackNumbers + (int) attack;
+    }
+
+    /// <summary>The pose that the strike of a number is for, or -1 for the standing body.</summary>
+    public static int PoseOfStrike(int strike)
+    {
+        return strike / BlowNumbers - 1;
+    }
+
+    /// <summary>
+    /// The number of the strike that a body in a pose shows for a blow: that of the attack, or else the one for all attacks. A light blow
+    /// is swung either way if there is only one. Null for none.
+    /// </summary>
+    public int? StrikeFor(int pose, BodyRigBlow blow, BodyRigAttack attack)
+    {
+        return Of(blow) ?? blow switch
+        {
+            BodyRigBlow.Swing => Of(BodyRigBlow.SwingBack),
+            BodyRigBlow.SwingBack => Of(BodyRigBlow.Swing),
+            _ => null,
+        };
+
+        int? Of(BodyRigBlow which)
+        {
+            int? any = null;
+            foreach (var animation in Animations)
+            {
+                if (animation.Trigger != BodyRigTrigger.Strike || animation.Pose != pose || animation.Blow != which)
+                    continue;
+
+                if (animation.Attack == attack)
+                    return NumberOf(animation);
+
+                if (animation.Attack == BodyRigAttack.Any)
+                    any = NumberOf(animation);
+            }
+
+            return any;
+        }
     }
 
     /// <summary>The numbers of runs are those of the walks of the same poses and this.</summary>
@@ -235,7 +296,7 @@ public sealed class BodyRigData
     }
 
     /// <summary>
-    /// Takes animations away, and with a pose its walks. The walks left still belong to the poses they were made for, and loops
+    /// Takes animations away, and with a pose its walks and strikes. Those left still belong to the poses they were made for, and loops
     /// still follow the same ones, or none when theirs is gone. What was struck from a pose is struck from where that was.
     /// </summary>
     public void RemoveAnimations(Predicate<BodyRigAnimation> gone)
@@ -268,13 +329,13 @@ public sealed class BodyRigData
         }
 
         // One of a pose that was never there stays wrong, to be refused.
-        bool IsPoseWalk(BodyRigAnimation animation) =>
-            animation.Trigger == BodyRigTrigger.Walk && animation.Pose >= 0 && animation.Pose < before.Count;
+        bool IsOfPose(BodyRigAnimation animation) =>
+            animation.Trigger is BodyRigTrigger.Walk or BodyRigTrigger.Strike && animation.Pose >= 0 && animation.Pose < before.Count;
 
-        Animations.RemoveAll(animation => IsPoseWalk(animation) && !after.Contains(before[animation.Pose]));
+        Animations.RemoveAll(animation => IsOfPose(animation) && !after.Contains(before[animation.Pose]));
         foreach (var animation in Animations)
         {
-            if (IsPoseWalk(animation))
+            if (IsOfPose(animation))
                 animation.Pose = after.IndexOf(before[animation.Pose]);
         }
     }

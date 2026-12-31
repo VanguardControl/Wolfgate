@@ -50,7 +50,7 @@ public static class BodyRigRules
     /// <summary>Hard cap on a body's loops, whatever the server's setting. Each may have an action (poses.yml).</summary>
     public const int MaxLoopsCap = 6;
 
-    /// <summary>The most frames of a body's walk, talk and poses together.</summary>
+    /// <summary>The most frames of a body's walk, talk, poses and strikes together.</summary>
     public const int MaxTotalFrames = 64;
 
     /// <summary>The most frames of a body's loops together. They are all baked as soon as the body is seen.</summary>
@@ -60,6 +60,9 @@ public static class BodyRigRules
     public const int MinFrameTime = 40;
 
     public const int MaxFrameTime = 10000;
+
+    /// <summary>The longest a strike may take, in milliseconds, about as long as the slowest weapons need between blows.</summary>
+    public const int MaxStrikeTime = 1500;
 
     /// <summary>The longest a loop may wait between plays, in milliseconds.</summary>
     public const int MaxLoopWait = 300000;
@@ -1131,7 +1134,7 @@ public static class BodyRigRules
         return rig.Animations.TrueForAll(animation => !IsNamed(animation.Trigger) || animation.Name.Length > 0 && names.Add(animation.Name));
     }
 
-    /// <summary>How many frames a body's loops have, or its walks, talk and poses.</summary>
+    /// <summary>How many frames a body's loops have, or its walks, talk, poses and strikes.</summary>
     public static int CountFrames(BodyRigData rig, bool loops)
     {
         return rig.Animations.Where(animation => (animation.Trigger == BodyRigTrigger.Loop) == loops).Sum(animation => animation.Frames.Count);
@@ -1177,8 +1180,10 @@ public static class BodyRigRules
         // Poses and loops keep their order, which is that of their actions. Their walks go in that order too.
         rig.Animations = rig.Animations
             .OrderBy(animation => animation.Trigger)
-            .ThenBy(animation => animation.Trigger == BodyRigTrigger.Walk ? animation.Pose : 0)
+            .ThenBy(animation => animation.Trigger is BodyRigTrigger.Walk or BodyRigTrigger.Strike ? animation.Pose : 0)
             .ThenBy(animation => animation.Trigger == BodyRigTrigger.Walk ? animation.Gait : BodyRigGait.Walk)
+            .ThenBy(animation => animation.Trigger == BodyRigTrigger.Strike ? animation.Blow : BodyRigBlow.Swing)
+            .ThenBy(animation => animation.Trigger == BodyRigTrigger.Strike ? animation.Attack : BodyRigAttack.Any)
             .ToList();
         if (caps.Frames > 0 && rig.Count(BodyRigTrigger.Pose) > caps.Poses)
             return caps.Poses > 0 ? "wg-body-rig-error-poses" : "wg-body-rig-error-poses-off";
@@ -1197,10 +1202,21 @@ public static class BodyRigRules
         {
             var animation = rig.Animations[i];
             var loop = animation.Trigger == BodyRigTrigger.Loop;
+            var strike = animation.Trigger == BodyRigTrigger.Strike;
             if (animation.Trigger != BodyRigTrigger.Walk)
-                (animation.Pose, animation.Gait, animation.Stride) = (-1, BodyRigGait.Walk, 0);
+                (animation.Gait, animation.Stride) = (BodyRigGait.Walk, 0);
             else if (animation.Pose != -1 && rig.Animation(BodyRigTrigger.Pose, animation.Pose) is not { Stays: true })
                 return "wg-body-rig-error-pose-walk";
+
+            if (!strike)
+                (animation.Blow, animation.Attack) = (BodyRigBlow.Swing, BodyRigAttack.Any);
+            else if (animation.Pose != -1 && (rig.Animation(BodyRigTrigger.Pose, animation.Pose) is not { } held || held.Play == BodyRigPlay.Once))
+                return "wg-body-rig-error-strike-pose";
+            else if (animation.Length > MaxStrikeTime)
+                return "wg-body-rig-error-strike-time";
+
+            if (!strike && animation.Trigger != BodyRigTrigger.Walk)
+                animation.Pose = -1;
 
             if (animation.Trigger != BodyRigTrigger.Pose)
                 animation.From = -1;
@@ -1209,9 +1225,11 @@ public static class BodyRigRules
 
             if (!Enum.IsDefined(animation.Trigger) || !Enum.IsDefined(animation.Play) || !Enum.IsDefined(animation.When)
                 || !Enum.IsDefined(animation.Gait) || animation.Stride is < 0 or > MaxStride
+                || !Enum.IsDefined(animation.Blow) || !Enum.IsDefined(animation.Attack)
                 || loop && (animation.Part < 0 || animation.Part >= rig.Parts.Count)
                 || !IsNamed(animation.Trigger) && i > 0 && rig.Animations[i - 1].Trigger == animation.Trigger
-                && rig.Animations[i - 1].Pose == animation.Pose && rig.Animations[i - 1].Gait == animation.Gait)
+                && rig.Animations[i - 1].Pose == animation.Pose && rig.Animations[i - 1].Gait == animation.Gait
+                && rig.Animations[i - 1].Blow == animation.Blow && rig.Animations[i - 1].Attack == animation.Attack)
             {
                 return "wg-body-rig-error-invalid";
             }
@@ -1227,7 +1245,9 @@ public static class BodyRigRules
             }
 
             // One that always plays never starts again, so it can't end either.
-            if (!IsNamed(animation.Trigger) || loop && animation.When == BodyRigWhen.Always)
+            if (strike)
+                animation.Play = BodyRigPlay.Once;
+            else if (!IsNamed(animation.Trigger) || loop && animation.When == BodyRigWhen.Always)
                 animation.Play = BodyRigPlay.Loop;
 
             if (animation.Frames.Count > caps.Frames)
