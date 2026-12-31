@@ -811,6 +811,23 @@ public sealed class BodyRigItemFitTest
         Assert.That(BodyRigRules.Validate(rig, BodyRigRules.Limits.Default), Is.Null, "It can be saved.");
     }
 
+    /// <summary>What a loop and a pose do to an item is put together before it is rounded to whole pixels, and only once.</summary>
+    [Test]
+    public void CarriesAreRoundedOnce()
+    {
+        var rig = Body(BodyRigRules.FrameSize);
+        var loop = new BodyRigFrame { Parts = { new BodyRigFramePart { Part = Tail, Turn = new[] { 15, 0, 0, 0 }, PivotX = new[] { 15, 0, 0, 0 }, PivotY = new[] { 16, 0, 0, 0 } } } };
+        var pose = new BodyRigFrame { Parts = { new BodyRigFramePart { Part = Torso, Turn = new[] { 15, 0, 0, 0 }, PivotX = new[] { 16, 0, 0, 0 }, PivotY = new[] { 16, 0, 0, 0 } } } };
+        var place = new BodyRigPlace { Move = new Vector2i(0, 1) };
+        var twice = place;
+        twice.CarryBy(rig, BodyRigAnchorSlot.Penis, BodyRigCarry.Of(rig, loop, Tail, 0));
+        twice.CarryBy(rig, BodyRigAnchorSlot.Penis, BodyRigCarry.Of(rig, pose, Tail, 0));
+        place.CarryBy(rig, BodyRigAnchorSlot.Penis, BodyRigCarry.Of(rig, new[] { loop, null, pose }, Tail, 0));
+        Assert.That((place.Move, place.Turn), Is.EqualTo((new Vector2i(-1, 1), 30)), "It is where both together put it.");
+        Assert.That(twice.Move, Is.Not.EqualTo(place.Move), "Rounded in between it would be a pixel off.");
+        Assert.That(BodyRigCarry.Of(rig, new BodyRigFrame[] { null, null }, Tail, 0), Is.EqualTo(default(BodyRigCarry)), "Standing, nothing carries it.");
+    }
+
     /// <summary>On a trunk that lies down the front of a garment goes along the back, and stays on it in a pose.</summary>
     [Test]
     public void ClothComesFromAnotherSide()

@@ -25,6 +25,19 @@ public readonly record struct BodyRigCarry(int Turn, Vector2 Move)
         return carry;
     }
 
+    /// <summary>What frames do one after another, a loop's before that of a pose. Taken together, as each by itself would be rounded to whole pixels.</summary>
+    public static BodyRigCarry Of(BodyRigData rig, IEnumerable<BodyRigFrame?> frames, int part, int facing)
+    {
+        var carry = default(BodyRigCarry);
+        foreach (var frame in frames)
+        {
+            if (frame != null)
+                carry = carry.Then(Of(rig, frame, part, facing));
+        }
+
+        return carry;
+    }
+
     public BodyRigCarry Then(BodyRigCarry next)
     {
         return new BodyRigCarry(Turn + next.Turn, next.Put(Move));

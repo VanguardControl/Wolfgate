@@ -742,17 +742,19 @@ public sealed class BodyRigMotionTest : InteractionTest
     public async Task FramesGoWithTheirBody()
     {
         await WearAhead(Poser());
+        await RunTicks(2);
         BodyRigVariant old = default!;
-        await Until(() =>
+        await Client.WaitAssertion(() =>
         {
-            // Some are done, some are being made and some wait.
-            if (Kept<System.Collections.ICollection>("_ordered").Count == 0)
-                return false;
-
-            old = Variant;
+            // Put on anew and let go of before the screen is drawn again, so that none of its frames can be loaded in between.
             Call("EvictAll", new object[] { null });
-            return true;
-        }, "Frames are being made.");
+            _bodies.Refresh(CPlayer);
+            Call("SeeWhatIsWorn");
+            Call("OrderFrames");
+            old = Variant;
+            Assert.That(old.Poses, Has.Some.Matches<BodyRigPosed>(posed => posed.Job != null), "Frames are being made.");
+            Call("EvictAll", new object[] { null });
+        });
         await Until(() => Variant != old && Variant.Poses.TrueForAll(posed => posed.Body != null) && Kept<System.Collections.ICollection>("_ordered").Count == 0,
             "The frames are made anew.");
         await Client.WaitAssertion(() =>
