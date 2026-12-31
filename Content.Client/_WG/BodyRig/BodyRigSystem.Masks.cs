@@ -35,7 +35,7 @@ public sealed partial class BodyRigSystem
     private int _made;
 
     /// <summary>What a layer showed when it got its mask; the default for one that has none yet.</summary>
-    private readonly record struct Masked(bool Made, int Facing, int Side, bool Flip, RSI? Art, RSI.StateId State);
+    private readonly record struct Masked(bool Made, int Facing, int Side, bool Flip, bool Draped, RSI? Art, RSI.StateId State);
 
     /// <summary>How a layer of an item is drawn: where its art goes, how it is without that, and the turned picture it shows instead, if it does.</summary>
     private readonly record struct Drawn(BodyRigPlace Place, Rest Rest, Slant? Slant);
@@ -183,7 +183,9 @@ public sealed partial class BodyRigSystem
         }
 
         var size = drawn.ActualRsi?.Size ?? new Vector2i(BodyRigRules.FrameSize, BodyRigRules.FrameSize);
-        var shown = new Masked(true, worn.Facing, place.Side(worn.Facing), place.Flip, drawn.ActualRsi, drawn.State);
+        // A draped picture lies on the body, so what hides it is the same whichever of them shows.
+        var known = item.Layers.Find(layer => layer.Key == key);
+        var shown = new Masked(true, worn.Facing, place.Side(worn.Facing), place.Flip, worn.Draped.Contains(key), how.Slant?.Rsi ?? known?.Whole?.Rsi ?? known?.Rsi, known?.State ?? default);
         if (!TryMask(sprite.Owner, worn, key, anchor, item, place, how, size, out var texture))
         {
             // Of a weapon's layers all are cut or none: a new mask of one and an old one of another could hide it together.

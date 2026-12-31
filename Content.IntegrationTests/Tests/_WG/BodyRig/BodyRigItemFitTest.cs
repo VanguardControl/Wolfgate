@@ -616,43 +616,6 @@ public sealed class BodyRigItemFitTest
         });
     }
 
-    /// <summary>A pose that lays a cloak elsewhere shows another picture, which the mask of the one before isn't for.</summary>
-    [Test]
-    public async Task PicturesHaveTheirOwnMask()
-    {
-        await Dress("ClothingNeckCloakGoliathCloak", "neck", rig =>
-        {
-            var arm = rig.Parts.FindIndex(p => p.Kind == BodyRigKind.Arm && p.Side == BodyRigSide.Right);
-            var anchor = new BodyRigAnchor { Slot = BodyRigAnchorSlot.Neck };
-            anchor.Boxes[East] = new BodyRigBox(4, 8, 24, 20, BodyRigHold.Top, BodyRigStretch.Drape);
-            (anchor.Orders[East], anchor.Beside[East]) = (BodyRigOrder.Under, arm);
-            rig.Anchors.Add(anchor);
-            var frame = new BodyRigFrame();
-            frame.EnsureAnchor(BodyRigAnchorSlot.Neck).Boxes[East] = new BodyRigBox(4, 11, 24, 16, BodyRigHold.Top, BodyRigStretch.Drape);
-            rig.Animations.Add(new BodyRigAnimation { Trigger = BodyRigTrigger.Pose, Name = "Lower", Frames = { frame } });
-        });
-        await _pair.RunTicksSync(10);
-        var bodies = _pair.Client.System<ClientBodyRigSystem>();
-        var white = await White();
-        var standing = Layer("neck-0-displacement").Texture;
-        Assert.That(standing, Is.Not.Null.And.Not.SameAs(white), "The arm hides some of it.");
-        await Make(0);
-        try
-        {
-            await _pair.Client.WaitPost(() => bodies.ShowFrames(_doll, BodyRigTrigger.Pose, 0));
-            await _pair.RunTicksSync(10);
-            Assert.That(bodies.PoseOf(_doll), Is.Not.Null, "It is posed.");
-            Assert.That(Layer("neck-0-displacement").Texture, Is.SameAs(white), "It is whole until it has its own.");
-        }
-        finally
-        {
-            await Make(4);
-        }
-
-        await _pair.RunTicksSync(10);
-        Assert.That(Layer("neck-0-displacement").Texture, Is.Not.SameAs(white).And.Not.SameAs(standing), "It has its own now.");
-    }
-
     /// <summary>Small tanks have a place of their own, and without one go where all in the slot does, not where large ones do.</summary>
     [Test]
     [TestCase("OxygenTank", 20)]
