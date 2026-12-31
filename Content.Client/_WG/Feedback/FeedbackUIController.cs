@@ -72,6 +72,8 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
     private bool _surveyed;
     // The next answer from the server is for the survey, not the report window.
     private bool _awaitingSurvey;
+    // A report was sent that the server hasn't answered. Another waits for that, also in a form opened since.
+    private bool _awaitingReport;
     private ISawmill _sawmill = default!;
 
     private int _openIn;
@@ -108,6 +110,7 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
         _leave = null;
         _surveyed = false;
         _awaitingSurvey = false;
+        _awaitingReport = false;
         RemoveChip();
         _survey?.Close();
         // Closed first: closing the notice tells the server it was seen, and there is no server to tell.
@@ -256,8 +259,7 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
                 return;
 
             survey.ClientInfo = GatherInfo();
-            var now = _log.Now;
-            survey.ClientLog = _log.Read(now, FeedbackWhen.Now, _cfg.GetCVar(FeedbackCVars.LogMinutes), now);
+            survey.ClientLog = _log.Read(null, FeedbackWhen.Now, _cfg.GetCVar(FeedbackCVars.LogMinutes));
             _awaitingSurvey = true;
             _feedback.Submit(survey);
         };
@@ -315,6 +317,8 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
         _window.SetLogMinutes(_cfg.GetCVar(FeedbackCVars.LogMinutes));
         if (_draft != null)
             _window.Restore(_draft.Form);
+        if (_awaitingReport)
+            _window.ShowSending();
         _window.OnClose += () =>
         {
             KeepDraft();
@@ -333,7 +337,7 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
 
     private void OnSubmitted(FeedbackSubmitEvent report)
     {
-        if (_feedback == null || _window == null)
+        if (_feedback == null || _window == null || _awaitingReport)
             return;
 
         CheckWriting();
@@ -346,10 +350,11 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
         report.Moment = _moment;
         report.Key = _key;
         report.ClientInfo = _info;
-        report.ClientLog = _log.Read(_opened, report.When, _cfg.GetCVar(FeedbackCVars.LogMinutes), _log.Now);
+        report.ClientLog = _log.Read(_opened, report.When, _cfg.GetCVar(FeedbackCVars.LogMinutes));
         report.Screenshot = _window.AttachScreenshot ? _screenshot : null;
         _sent = _window.Read();
         KeepDraft();
+        _awaitingReport = true;
         _feedback.Submit(report);
     }
 
@@ -357,8 +362,9 @@ public sealed partial class FeedbackUIController : UIController, IOnSystemChange
     {
         if (!_awaitingSurvey)
         {
-            if (result.Error == null)
+            if (result.Error == null && _awaitingReport)
                 OnStored();
+            _awaitingReport = false;
             _window?.ShowResult(result);
             return;
         }

@@ -98,23 +98,25 @@ public sealed class FeedbackLogStore
     }
 
     /// <summary>What was logged in the window of a report.</summary>
-    /// <param name="moment">When the player opened the form, or when the report came if that isn't known.</param>
+    /// <param name="moment">When the player opened the form, or null for the end of the window if that isn't known.</param>
     /// <param name="when">When the player says it happened.</param>
     /// <param name="minutes">How long before <paramref name="moment"/> the window starts.</param>
-    /// <param name="now">Where the window ends.</param>
-    public FeedbackLogSlice Read(DateTime moment, FeedbackWhen when, int minutes, DateTime now)
+    /// <param name="clock">Tells the time, which is where the window ends. Asked while nothing can be logged, so that all that is counted came before it.</param>
+    public FeedbackLogSlice Read(DateTime? moment, FeedbackWhen when, int minutes, Func<DateTime> clock)
     {
+        DateTime now;
         var entries = new List<FeedbackLogEntry>();
         DateTime from;
         DateTime covered;
         lock (_lock)
         {
+            now = clock();
             Expire(now);
             covered = FloorMinute(now - Keep);
             if (covered < _since)
                 covered = _since;
 
-            from = WindowStart(moment, when, minutes, covered);
+            from = WindowStart(moment ?? now, when, minutes, covered);
             _warnings.Read(from, now, entries);
             _errors.Read(from, now, entries);
         }
@@ -288,7 +290,7 @@ public sealed class FeedbackLogStore
                 if (repeats == 0)
                     continue;
 
-                // Another thread may have logged since the window's end was taken.
+                // Only later than the end when the clock was set back.
                 var last = line.Last;
                 entries.Add(new FeedbackLogEntry(line.Key.Level, line.Key.Sawmill, line.Message, repeats,
                     first < to ? first : to, last < to ? last : to));

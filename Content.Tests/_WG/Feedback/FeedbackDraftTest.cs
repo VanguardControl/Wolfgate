@@ -58,7 +58,7 @@ public sealed class FeedbackDraftTest
     [Test]
     public void TextTooLongForAReportIsNotLost()
     {
-        var form = Draft.Form with { Description = new string('x', FeedbackRules.MaxText + 500) };
+        var form = Draft.Form with { Description = new string('x', 90000), Steps = new string('\n', 30000), Expected = new string('\u4e16', 30000) };
         Assert.That(FeedbackDraft.Decode((Draft with { Form = form }).Encode())!.Form, Is.EqualTo(form));
     }
 }

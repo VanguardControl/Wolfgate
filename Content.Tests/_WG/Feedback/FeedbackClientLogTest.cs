@@ -22,7 +22,7 @@ public sealed class FeedbackClientLogTest
         log.Add("[ERRO] ui: broke\nat Window.Draw()", time);
         log.Add("[FATL] no sawmill here", time);
 
-        var lines = log.Read(time, FeedbackWhen.Now, 10, time).Lines;
+        var lines = log.Read(time, FeedbackWhen.Now, 10, () => time).Lines;
         Assert.That(lines.Select(l => (l.Level, l.Sawmill, l.Message)), Is.EquivalentTo(new[]
         {
             ("warning", "loc.en", "Unknown messageId (en-US): thing-12"),
@@ -40,7 +40,7 @@ public sealed class FeedbackClientLogTest
         log.Add("[WARN] test: tick 2", start + TimeSpan.FromMinutes(3));
 
         var opened = start + TimeSpan.FromMinutes(4);
-        var data = log.Read(opened, FeedbackWhen.Minutes, 10, start + TimeSpan.FromMinutes(5));
+        var data = log.Read(opened, FeedbackWhen.Minutes, 10, () => start + TimeSpan.FromMinutes(5));
         var line = data.Lines.Single();
         Assert.Multiple(() =>
         {
@@ -63,7 +63,7 @@ public sealed class FeedbackClientLogTest
             log.Add($"[ERRO] flood: {Letters(i)} {new string('x', 900)}", time + TimeSpan.FromSeconds(i));
         }
 
-        var data = log.Read(time, FeedbackWhen.Now, 10, time + TimeSpan.FromSeconds(450));
+        var data = log.Read(time, FeedbackWhen.Now, 10, () => time + TimeSpan.FromSeconds(450));
         Assert.Multiple(() =>
         {
             Assert.That(data.Lines.Sum(l => l.Message.Length), Is.LessThanOrEqualTo(FeedbackRules.MaxClientLogSize));

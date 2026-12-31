@@ -239,10 +239,16 @@ public sealed partial class FeedbackWindow : DefaultWindow
             return;
         }
 
+        ShowSending();
+        Submitted?.Invoke(report);
+    }
+
+    /// <summary>Keeps the form from being sent until the server has answered the last report.</summary>
+    public void ShowSending()
+    {
         _sending = true;
         SubmitButton.Disabled = true;
         StatusLabel.SetMarkup(Loc.GetString("wg-feedback-sending"));
-        Submitted?.Invoke(report);
     }
 
     private void ShowError(string text)

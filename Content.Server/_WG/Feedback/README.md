@@ -27,10 +27,13 @@ without the interface, so the form isn't in it. A form with text in it keeps its
 What the player has written is kept on their disk, in `Feedback` under the client's user data, one form for each server and
 account, without the screenshot. It comes back with the form after a crash, a lost connection or a closed window, and goes
 once the server has stored the report or the player discards it. Coming back within 15 minutes keeps the first moment.
-A report that is sent again, because the answer never came, is stored once: the server knows it by its key and text, and
-after a restart by its text among the player's reports of the last day.
+A report that is sent again, because the answer never came, is stored once: the server knows it by its key, area, severity
+and text, and after a restart by all but the key among the player's reports of the last day. Until the server has answered
+a report, no other can be sent.
 
-Rollback: a report is never rolled back with the round it was sent in. Nothing but its row is kept between rounds.
+Rollback: a report is never rolled back with the round it was sent in. In the database it is only its own row. The server's
+memory also holds the moments, the numbers of the last reports, the logs and the last rounds past the end of a round, and
+loses them when it restarts.
 
 Entry points: `FeedbackSystem` (server: checks, limits, storing, statuses and notices; `FeedbackSystem.Context.cs`
 builds the snapshot), `FeedbackMoments` and `FeedbackReceipts` (what the server holds of a player between opening the form

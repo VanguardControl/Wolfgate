@@ -347,9 +347,11 @@ public sealed partial class FeedbackSystem : EntitySystem
             // Everything read from the game is read here, before the first await, while the moment still stands.
             report.Screenshot = AcceptScreenshot(ev.Screenshot);
             var moment = survey ? null : _moments.Find(user, ev.Moment, submitted);
-            var opened = moment?.OpenedUtc ?? submitted;
             var when = ev.Kind == FeedbackKind.Bug ? ev.When : FeedbackWhen.Now;
-            var log = _buffer.Read(opened, when, _cfg.GetCVar(FeedbackCVars.LogMinutes), submitted);
+            var log = _buffer.Read(moment?.OpenedUtc, when, _cfg.GetCVar(FeedbackCVars.LogMinutes));
+            // The report counts as sent when its logs end.
+            report.CreatedAt = submitted = log.To;
+            var opened = moment?.OpenedUtc ?? submitted;
             var context = BuildContext(session, ev, moment, log, submitted, report.Screenshot != null);
             var rounds = RoundsSince(log.From, out var roundsSince);
 
@@ -499,6 +501,7 @@ public sealed partial class FeedbackSystem : EntitySystem
                     Round = round,
                     AnyPlayers = new[] { user.UserId },
                     After = from,
+                    Before = submitted,
                     Limit = FeedbackLogJson.MaxAdminRead,
                 });
 

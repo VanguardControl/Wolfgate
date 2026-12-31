@@ -47,12 +47,19 @@ public sealed class FeedbackClientLog
             _store.Add(level, text.Substring(PrefixLength, colon - PrefixLength), text.Substring(colon + 2), time);
     }
 
-    /// <summary>What a report sent at <paramref name="now"/> says of the log.</summary>
-    /// <param name="moment">When the form was opened.</param>
-    public FeedbackClientLogData Read(DateTime moment, FeedbackWhen when, int minutes, DateTime now)
+    /// <summary>What a report sent now says of the log.</summary>
+    /// <param name="moment">When the form was opened, or null for now.</param>
+    public FeedbackClientLogData Read(DateTime? moment, FeedbackWhen when, int minutes)
     {
-        var slice = _store.Read(moment, when, minutes, now);
-        var kept = FeedbackTrim.Fit(slice.Entries, moment, Cost, FeedbackRules.MaxClientLogLines, FeedbackRules.MaxClientLogSize);
+        return Read(moment, when, minutes, () => Now);
+    }
+
+    /// <summary>What a report says of the log that is sent at the time <paramref name="clock"/> tells.</summary>
+    public FeedbackClientLogData Read(DateTime? moment, FeedbackWhen when, int minutes, Func<DateTime> clock)
+    {
+        var slice = _store.Read(moment, when, minutes, clock);
+        var now = slice.To;
+        var kept = FeedbackTrim.Fit(slice.Entries, moment ?? now, Cost, FeedbackRules.MaxClientLogLines, FeedbackRules.MaxClientLogSize);
         var data = new FeedbackClientLogData
         {
             FromAge = now - slice.From,

@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -37,7 +38,7 @@ public sealed class FeedbackLogStoreTest
         store.Add("error", "net", "Unknown messageId 3", At(25));
         store.Add("warning", "loc", "Unknown messageId 3", At(25));
 
-        var slice = store.Read(At(26), FeedbackWhen.Now, 10, At(27));
+        var slice = store.Read(At(26), FeedbackWhen.Now, 10, () => At(27));
         var net = slice.Entries.Single(e => e is { Level: "warning", Sawmill: "net" });
         Assert.Multiple(() =>
         {
@@ -47,6 +48,29 @@ public sealed class FeedbackLogStoreTest
             Assert.That(net.First, Is.EqualTo(At(20)));
             Assert.That(net.Last, Is.EqualTo(At(24.9)).Within(TimeSpan.FromMilliseconds(1)));
             Assert.That(slice.Entries.Single(e => e.Sawmill == "ui").Repeats, Is.EqualTo(50));
+        });
+    }
+
+    [Test]
+    public void NothingLoggedAfterTheEndCounts()
+    {
+        var store = Store();
+        store.Add("warning", "net", "In time", At(26));
+        Task? late = null;
+        var slice = store.Read(null, FeedbackWhen.Now, 10, () =>
+        {
+            // From another thread, just as the report is read.
+            late = Task.Run(() => store.Add("warning", "net", "In time", At(27.1)));
+            Assert.That(late.Wait(100), Is.False, "It was logged after the end was taken, and would count.");
+            return At(27);
+        });
+        Assert.That(late!.Wait(5000), Is.True, "It was not logged at all.");
+        Assert.Multiple(() =>
+        {
+            Assert.That(slice.To, Is.EqualTo(At(27)));
+            Assert.That(slice.Entries.Single().Repeats, Is.EqualTo(1));
+            Assert.That(slice.Entries.Single().Last, Is.EqualTo(At(26)));
+            Assert.That(store.Read(null, FeedbackWhen.Now, 10, () => At(28)).Entries.Single().Repeats, Is.EqualTo(2));
         });
     }
 
@@ -72,7 +96,7 @@ public sealed class FeedbackLogStoreTest
             store.Add("error", "test", $"only at {minute} {new string('x', minute)}", At(minute));
         }
 
-        var slice = store.Read(At(60), when, 10, At(65));
+        var slice = store.Read(At(60), when, 10, () => At(65));
         Assert.Multiple(() =>
         {
             Assert.That(slice.From, Is.EqualTo(At(from)));
@@ -90,7 +114,7 @@ public sealed class FeedbackLogStoreTest
         store.Add("warning", "test", "tick", At(49.99));
         store.Add("warning", "test", "tick", At(50.01));
 
-        var slice = store.Read(At(60.5), FeedbackWhen.Now, 10, At(61));
+        var slice = store.Read(At(60.5), FeedbackWhen.Now, 10, () => At(61));
         Assert.That(slice.From, Is.EqualTo(At(50)));
         Assert.That(slice.Entries.Single().Repeats, Is.EqualTo(1));
         Assert.That(slice.Entries.Single().First, Is.EqualTo(At(50.01)));
@@ -99,11 +123,11 @@ public sealed class FeedbackLogStoreTest
     [Test]
     public void ALogThatBeganLaterSaysSo()
     {
-        var slice = Store().Read(At(3), FeedbackWhen.Now, 10, At(4));
+        var slice = Store().Read(At(3), FeedbackWhen.Now, 10, () => At(4));
         Assert.That(slice.From, Is.EqualTo(At(-7)));
         Assert.That(slice.CoveredFrom, Is.EqualTo(Start));
 
-        slice = Store().Read(At(30), FeedbackWhen.Now, 10, At(31));
+        slice = Store().Read(At(30), FeedbackWhen.Now, 10, () => At(31));
         Assert.That(slice.CoveredFrom, Is.EqualTo(slice.From), "All of the window is covered.");
     }
 
@@ -116,7 +140,7 @@ public sealed class FeedbackLogStoreTest
             store.Add("warning", "test", new string('x', i + 1), At(51 + i));
         }
 
-        var slice = store.Read(At(60), FeedbackWhen.Now, 10, At(61));
+        var slice = store.Read(At(60), FeedbackWhen.Now, 10, () => At(61));
         Assert.Multiple(() =>
         {
             Assert.That(slice.Entries.Select(e => e.Message.Length), Is.EqualTo(new[] { 3, 4, 5 }));
@@ -126,7 +150,7 @@ public sealed class FeedbackLogStoreTest
         // One logged again is not the oldest any more.
         store.Add("warning", "test", "xxx", At(60));
         store.Add("warning", "test", "new", At(60));
-        slice = store.Read(At(60), FeedbackWhen.Now, 10, At(61));
+        slice = store.Read(At(60), FeedbackWhen.Now, 10, () => At(61));
         Assert.That(slice.Entries.Select(e => e.Message), Is.EquivalentTo(new[] { "xxxxx", "xxx", "new" }));
     }
 
@@ -138,7 +162,7 @@ public sealed class FeedbackLogStoreTest
         store.Add("error", "test", "still going", At(1));
         store.Add("error", "test", "still going", At(200));
 
-        var slice = store.Read(At(200), FeedbackWhen.Earlier, 10, At(201));
+        var slice = store.Read(At(200), FeedbackWhen.Earlier, 10, () => At(201));
         Assert.Multiple(() =>
         {
             Assert.That(store.Count, Is.EqualTo(1));
@@ -167,7 +191,7 @@ public sealed class FeedbackLogStoreTest
             }
         });
 
-        var slice = store.Read(At(5), FeedbackWhen.Now, 10, At(6));
+        var slice = store.Read(At(5), FeedbackWhen.Now, 10, () => At(6));
         Assert.Multiple(() =>
         {
             Assert.That(store.Count, Is.LessThanOrEqualTo(maxLines + 1));
@@ -190,7 +214,7 @@ public sealed class FeedbackLogStoreTest
             }
         });
 
-        Assert.That(store.Read(At(5), FeedbackWhen.Now, 10, At(6)).Entries.Single().Repeats, Is.EqualTo(40000));
+        Assert.That(store.Read(At(5), FeedbackWhen.Now, 10, () => At(6)).Entries.Single().Repeats, Is.EqualTo(40000));
     }
 
     [Test]
@@ -201,7 +225,7 @@ public sealed class FeedbackLogStoreTest
         store.Add("warning", "test", "far", At(2));
         store.Add("warning", "test", "near", At(9));
         store.Add("warning", "test", "after", At(12));
-        var entries = store.Read(At(10), FeedbackWhen.Now, 10, At(13)).Entries;
+        var entries = store.Read(At(10), FeedbackWhen.Now, 10, () => At(13)).Entries;
 
         Assert.Multiple(() =>
         {

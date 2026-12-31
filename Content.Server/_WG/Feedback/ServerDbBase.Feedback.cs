@@ -40,6 +40,8 @@ public abstract partial class ServerDbBase
             .Where(r => r.PlayerUserId == report.PlayerUserId
                         && r.CreatedAt > since
                         && r.Kind == report.Kind
+                        && r.Category == report.Category
+                        && r.Severity == report.Severity
                         && r.Title == report.Title
                         && r.Description == report.Description
                         && r.Steps == report.Steps

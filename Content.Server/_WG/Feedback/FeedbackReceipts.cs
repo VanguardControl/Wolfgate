@@ -30,7 +30,7 @@ public sealed class FeedbackReceipts
     private static string TextOf(WolfgateFeedbackReport report)
     {
         // None of these can hold a NUL: it is taken out of whatever the client sends.
-        var text = string.Join('\0', report.Kind, report.Title, report.Description, report.Steps, report.Expected);
+        var text = string.Join('\0', report.Kind, report.Category, report.Severity, report.Title, report.Description, report.Steps, report.Expected);
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
     }
 }

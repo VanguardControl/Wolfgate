@@ -27,11 +27,8 @@ public sealed record FeedbackForm(
 /// <param name="Key">The <see cref="FeedbackSubmitEvent.Key"/> it is sent with.</param>
 public sealed record FeedbackDraft(FeedbackForm Form, Guid Moment, DateTime Opened, Guid Key)
 {
-    /// <summary>Largest file that is read back.</summary>
-    public const int MaxBytes = 512 * 1024;
-
-    // Longer than the server takes, so that text over the limit isn't lost before the player can cut it down.
-    private const int MaxText = 20000;
+    /// <summary>Largest file that is read back: far more than anybody writes, since text over a report's limit is kept whole for the player to cut down.</summary>
+    public const int MaxBytes = 8 * 1024 * 1024;
 
     private const string Header = "wg-feedback-draft 1";
     private const string Footer = "end";
@@ -81,10 +78,10 @@ public sealed record FeedbackDraft(FeedbackForm Form, Guid Moment, DateTime Open
             || !TryNumber(values, "when", out var when) || !Enum.IsDefined((FeedbackWhen) when)
             || !TryNumber(values, "severity", out var severity) || !Enum.IsDefined((FeedbackSeverity) severity)
             || !values.TryGetValue("category", out var category) || Array.IndexOf(FeedbackRules.Categories, category) < 0
-            || !TryText(values, "title", FeedbackRules.MaxTitle, out var title)
-            || !TryText(values, "description", MaxText, out var description)
-            || !TryText(values, "steps", MaxText, out var steps)
-            || !TryText(values, "expected", MaxText, out var expected))
+            || !values.TryGetValue("title", out var title) || title.Length > FeedbackRules.MaxTitle
+            || !values.TryGetValue("description", out var description)
+            || !values.TryGetValue("steps", out var steps)
+            || !values.TryGetValue("expected", out var expected))
         {
             return null;
         }
@@ -139,14 +136,5 @@ public sealed record FeedbackDraft(FeedbackForm Form, Guid Moment, DateTime Open
     private static bool TryNumber(Dictionary<string, string> values, string name, out byte number)
     {
         return byte.TryParse(values.GetValueOrDefault(name), NumberStyles.None, CultureInfo.InvariantCulture, out number);
-    }
-
-    private static bool TryText(Dictionary<string, string> values, string name, int max, out string text)
-    {
-        text = values.GetValueOrDefault(name) ?? string.Empty;
-        if (text.Length > max)
-            text = text.Substring(0, max);
-
-        return values.ContainsKey(name);
     }
 }

@@ -353,6 +353,19 @@ public sealed class FeedbackMomentTest : InteractionTest
             more.Steps = "1. Fly.";
             await Send(more);
             Assert.That(await Stored(), Is.Not.EqualTo(first), "What the player added was thrown away.");
+
+            // The same words about another area, or worse than the player first said.
+            foreach (var known in new[] { true, false })
+            {
+                if (!known)
+                    key = Guid.NewGuid();
+                await Send(Again());
+                Assert.That(await Stored(), Is.EqualTo(first));
+                var other = Again();
+                (other.Severity, other.Category) = known ? (FeedbackSeverity.Blocking, other.Category) : (other.Severity, "medical");
+                await Send(other);
+                Assert.That(await Stored(), Is.Not.EqualTo(first), "A change of the area or the severity was thrown away.");
+            }
         }
         finally
         {
@@ -370,6 +383,110 @@ public sealed class FeedbackMomentTest : InteractionTest
         {
             return new FeedbackSubmitEvent { Title = _title, Description = Description, Key = key };
         }
+    }
+
+    /// <summary>A form opened again before the server answered the last report waits for that, and keeps what is written meanwhile.</summary>
+    [Test]
+    public async Task AnotherReportWaitsForTheAnswer()
+    {
+        var system = CEntMan.System<FeedbackSystem>();
+        await Server.WaitPost(() => Server.CfgMan.SetCVar(FeedbackCVars.Cooldown, 0));
+        _answers.Clear();
+        system.Answered += _answers.Add;
+        try
+        {
+            var window = await OpenForm();
+            await Client.WaitPost(() =>
+            {
+                Fill(window);
+                window.Submit();
+                window.Close();
+                UiMan.GetUIController<FeedbackUIController>().ToggleWindow();
+            });
+
+            // Only the client goes on, so there is no answer yet.
+            FeedbackWindow? again = null;
+            for (var i = 0; i < 100 && again == null; i++)
+            {
+                await Client.WaitRunTicks(1);
+                await Client.WaitPost(() => again = UiMan.WindowRoot.Children.OfType<FeedbackWindow>().FirstOrDefault());
+            }
+
+            Assert.That(again, Is.Not.Null, "The form did not open.");
+            var changed = $"{_title}, twice";
+            await Client.WaitAssertion(() =>
+            {
+                Assert.That(_answers, Is.Empty, "Precondition: the server has not answered.");
+                Assert.That(again!.FindControl<Button>("SubmitButton").Disabled, Is.True);
+                again.FindControl<LineEdit>("TitleEdit").Text = changed;
+                again.Submit();
+            });
+            var first = await Stored();
+            await Pair.RunTicksSync(20);
+            Assert.That(_answers, Is.Empty, "The second one was sent before the first was answered.");
+
+            await Client.WaitPost(() =>
+            {
+                Assert.That(again!.Read().Title, Is.EqualTo(changed), "The answer to the first took the second away.");
+                Assert.That(again.FindControl<Button>("SubmitButton").Disabled, Is.False);
+                again.Close();
+            });
+            window = await OpenForm();
+            await Client.WaitPost(() =>
+            {
+                Assert.That(window.Read().Title, Is.EqualTo(changed), "The draft of the second is gone.");
+                window.Submit();
+            });
+            Assert.That(await Stored(), Is.Not.EqualTo(first));
+            await Client.WaitPost(() => window.Close());
+        }
+        finally
+        {
+            system.Answered -= _answers.Add;
+        }
+    }
+
+    /// <summary>A draft that couldn't be written is written later, though nothing was typed since.</summary>
+    [Test]
+    public async Task ADraftThatCouldNotBeKeptIsTriedAgain()
+    {
+        var disk = Client.ResolveDependency<IResourceManager>().UserData;
+        var folder = new ResPath("/Feedback");
+        var window = await OpenForm();
+        await Client.WaitPost(() =>
+        {
+            Fill(window);
+            window.Close();
+        });
+        var kept = folder / disk.DirectoryEntries(folder).Single();
+        var blocked = kept.WithName($"{kept.FilenameWithoutExtension}-new.{kept.Extension}");
+
+        window = await OpenForm();
+        var changed = $"{_title}, later";
+        await Client.WaitPost(() =>
+        {
+            // Nothing can be written where there is a folder.
+            disk.CreateDir(blocked);
+            window.FindControl<LineEdit>("TitleEdit").Text = changed;
+        });
+        var watch = Stopwatch.StartNew();
+        await WaitFor(() => watch.Elapsed > TimeSpan.FromSeconds(4), "Time stood still.");
+        await Client.WaitPost(() =>
+        {
+            Assert.That(disk.IsDir(blocked), Is.True, "Precondition: the draft could not be written.");
+            disk.Delete(blocked);
+            window.Close();
+        });
+
+        window = await OpenForm();
+        await Client.WaitPost(() =>
+        {
+            Assert.That(window.Read().Title, Is.EqualTo(changed), "What was typed while the disk refused is gone.");
+            window.FindControl<LineEdit>("TitleEdit").Text = string.Empty;
+            window.FindControl<TextEdit>("DescriptionEdit").TextRope = Rope.Leaf.Empty;
+            window.Close();
+        });
+        Assert.That(disk.DirectoryEntries(folder), Is.Empty);
     }
 
     private async Task<FeedbackWindow> OpenForm()

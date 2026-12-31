@@ -32,9 +32,9 @@ public sealed class FeedbackLogBuffer : ILogHandler
         _store.Add(level, sawmillName, text, message.Timestamp.UtcDateTime);
     }
 
-    /// <summary>What was logged in the window of a report. See <see cref="FeedbackLogStore.Read"/>.</summary>
-    public FeedbackLogSlice Read(DateTime moment, FeedbackWhen when, int minutes, DateTime now)
+    /// <summary>What was logged in the window of a report that ends now. See <see cref="FeedbackLogStore.Read"/>.</summary>
+    public FeedbackLogSlice Read(DateTime? moment, FeedbackWhen when, int minutes)
     {
-        return _store.Read(moment, when, minutes, now);
+        return _store.Read(moment, when, minutes, () => DateTime.UtcNow);
     }
 }

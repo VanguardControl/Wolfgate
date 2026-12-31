@@ -16,6 +16,9 @@ public sealed partial class FeedbackUIController
     /// <summary>How long a draft that is due waits for a pause in the typing.</summary>
     private static readonly TimeSpan DraftPatience = TimeSpan.FromSeconds(10);
 
+    /// <summary>How long after a draft couldn't be written it is tried again.</summary>
+    private static readonly TimeSpan DraftRetry = TimeSpan.FromSeconds(20);
+
     [Dependency] private IResourceManager _resources = default!;
 
     private Guid _key;
@@ -24,6 +27,8 @@ public sealed partial class FeedbackUIController
     private ResPath? _draftPath;
     // What is on the disk.
     private FeedbackDraft? _draft;
+    // The last try to write or delete it went wrong, and may have left part of it there.
+    private bool _draftFailed;
     private TimeSpan _nextDraft;
     // The form as it was sent, until the server answers.
     private FeedbackForm? _sent;
@@ -32,6 +37,7 @@ public sealed partial class FeedbackUIController
     private void BeginForm()
     {
         _draftPath = DraftPath();
+        _draftFailed = false;
         _draft = ReadDraft();
         _key = _draft?.Key ?? Guid.NewGuid();
         // A draft is about the moment it was begun in.
@@ -95,16 +101,15 @@ public sealed partial class FeedbackUIController
         var form = _window.Read();
         if (!form.HasText)
         {
-            if (_draft != null)
+            if (_draft != null || _draftFailed)
                 DeleteDraft();
             return;
         }
 
         var draft = new FeedbackDraft(form, _moment, _opened, _key);
-        if (draft == _draft)
+        if (draft == _draft && !_draftFailed)
             return;
 
-        _draft = draft;
         try
         {
             // Written beside the old one first, so that a crash in between leaves one of them whole.
@@ -118,9 +123,13 @@ public sealed partial class FeedbackUIController
             if (_resources.UserData.Exists(path))
                 _resources.UserData.Delete(path);
             _resources.UserData.Rename(fresh, path);
+            _draft = draft;
+            _draftFailed = false;
         }
         catch (Exception e)
         {
+            _draftFailed = true;
+            _nextDraft = _timing.RealTime + DraftRetry;
             WarnDraft("keep", e);
         }
     }
@@ -171,9 +180,13 @@ public sealed partial class FeedbackUIController
                 if (_resources.UserData.Exists(file))
                     _resources.UserData.Delete(file);
             }
+
+            _draftFailed = false;
         }
         catch (Exception e)
         {
+            _draftFailed = true;
+            _nextDraft = _timing.RealTime + DraftRetry;
             WarnDraft("delete", e);
         }
     }
