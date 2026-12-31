@@ -8,6 +8,7 @@ using Content.Client._WG.BodyRig.UI;
 using Content.Client._WG.CharacterStudio;
 using Content.Client._WG.CharacterStudio.UI;
 using Content.Client._WG.CustomMarkings.UI;
+using Content.Client._WG.Humanoid;
 using Content.Client._WG.UserInterface.Controls;
 using Content.Client.Inventory;
 using Content.IntegrationTests.Tests._WG.Genitals;
@@ -41,7 +42,7 @@ namespace Content.IntegrationTests.Tests._WG.CharacterStudio;
 
 /// <summary>The character studio as a player uses it, through its own controls.</summary>
 [TestOf(typeof(CharacterStudioWindow))]
-public sealed class CharacterStudioTest : InteractionTest
+public sealed partial class CharacterStudioTest : InteractionTest
 {
     private HumanoidCharacterProfile _profile = default!;
     private CharacterStudioWindow _window = default!;
@@ -829,7 +830,8 @@ public sealed class CharacterStudioTest : InteractionTest
                 Assert.That(canvas.Size.X, Is.GreaterThanOrEqualTo(small ? 240 : 256), $"The canvas has room to draw in {where}: {host.Size}.");
                 var dolls = (StudioDollView[]) Value("_views")!;
                 Assert.That(dolls.Select(v => v.Size), Has.All.EqualTo(new Vector2(64, 64)), "The dolls are shown whole.");
-                var hint = ((RichTextLabel[]) Value("_hints")!)[small ? 1 : 0];
+                // In Animate the frames have the place of the hint, which is in the panel there.
+                var hint = Control<Control>("_strip").Visible ? Control<RichTextLabel>("_panelHint") : ((RichTextLabel[]) Value("_hints")!)[small ? 1 : 0];
                 Assert.That(hint.VisibleInTree, Is.True);
                 Assert.That(hint.Height, Is.LessThanOrEqualTo(hint.Parent!.Height + 0.5f), $"The hint has to be scrolled {where}.");
                 if (!small)
@@ -837,7 +839,13 @@ public sealed class CharacterStudioTest : InteractionTest
 
                 foreach (var label in Descendants(_window).OfType<Label>().Where(l => l.VisibleInTree && l.ClipText && !Above(l).Any(above => above is StudioLibraryWindow)))
                 {
-                    if (label is StudioText text)
+                    if (Above(label).OfType<WolfgateTileCaption>().FirstOrDefault() is { } caption)
+                    {
+                        // A setting of a view in two lines, between words and to its end.
+                        var setting = Above(caption).OfType<StudioFourViews>().Single();
+                        Assert.That(Enumerable.Range(0, 4).Select(setting.Setting), Does.Contain($"{caption.Lines.First} {caption.Lines.Second}".Trim()), $"A setting is cut short {where}.");
+                    }
+                    else if (label is StudioText text)
                         Assert.That(text.Shown == text.Text || text.Shown.EndsWith('…') && text.Shown.Length > 1, Is.True, $"\"{text.Text}\" shows as \"{text.Shown}\" {where}.");
                     else
                         Assert.That(label.Text, Is.EqualTo(_window.Title), $"It is cut in the middle of a word {where}.");
@@ -855,6 +863,10 @@ public sealed class CharacterStudioTest : InteractionTest
                     var bounds = scroll == null
                         ? UIBox2.FromDimensions(_window.GlobalPosition, _window.Size)
                         : UIBox2.FromDimensions(scroll.GlobalPosition, scroll.Size);
+                    // Frames are scrolled to the side, and the one picked is in sight.
+                    if (Above(control).Prepend(control).OfType<WGFrameStrip>().Any())
+                        continue;
+
                     var end = control.GlobalPosition + control.Size;
                     var what = $"{control} \"{(control as Button)?.Text ?? (control as Label)?.Text}\" {control.ToolTip} {where}";
                     Assert.That(end.X, Is.LessThanOrEqualTo(bounds.Right + 0.5f), $"{what} is cut off.");
@@ -2302,7 +2314,7 @@ public sealed class CharacterStudioTest : InteractionTest
         }
     }
 
-    /// <summary>#2860: the item picked is drawn over the other samples, which a toggle in Anchors mode fades.</summary>
+    /// <summary>#2860: the item picked is drawn in full over the other samples, which are faint unless a toggle shows them too.</summary>
     [Test]
     public async Task PickedItemIsOnTop()
     {
@@ -2312,7 +2324,7 @@ public sealed class CharacterStudioTest : InteractionTest
         Assert.That(Control<CheckBox>("_fadeItems").Visible, Is.False);
         await Client.WaitPost(() => _window.SetMode(StudioMode.Anchors));
         Assert.That(Control<CheckBox>("_fadeItems").Visible, Is.True);
-        Assert.That(Control<CheckBox>("_fadeItems").Pressed, Is.False, "Nothing fades until asked to.");
+        Assert.That(Control<CheckBox>("_fadeItems").Pressed, Is.True, "All of them at full strength hide the body and each other.");
 
         var slots = new[] { BodyRigAnchorSlot.Eyes, BodyRigAnchorSlot.Mask, BodyRigAnchorSlot.Back };
         foreach (var slot in slots)
@@ -2321,13 +2333,14 @@ public sealed class CharacterStudioTest : InteractionTest
             var shown = Shown();
             Assert.That(shown[^1].Anchor, Is.EqualTo((slot, -1)), "The item picked is drawn last.");
             Assert.That(shown.Select(item => item.Anchor), Is.Unique.And.SupersetOf(slots.Select(s => (s, -1))));
-            Assert.That(shown.Select(item => item.Alpha).Distinct().Count(), Is.EqualTo(1));
+            Assert.That(shown[^1].Alpha, Is.EqualTo(1));
+            Assert.That(shown.SkipLast(1).Select(item => item.Alpha), Is.All.EqualTo(0.25f));
         }
 
         await Click("_fadeItems");
-        var faded = Shown();
-        Assert.That(faded[^1].Alpha, Is.EqualTo(0.85f));
-        Assert.That(faded.SkipLast(1).Select(item => item.Alpha), Is.All.EqualTo(0.25f));
+        var all = Shown();
+        Assert.That(all[^1].Alpha, Is.EqualTo(1));
+        Assert.That(all.SkipLast(1).Select(item => item.Alpha), Is.All.EqualTo(0.85f));
 
         List<((BodyRigAnchorSlot Slot, int Part) Anchor, float Alpha)> Shown() =>
             (List<((BodyRigAnchorSlot, int), float)>) Invoke("ShownItems")!;
@@ -2602,18 +2615,35 @@ public sealed class CharacterStudioTest : InteractionTest
                 Assert.That(Doc.Body!.Frames(BodyRigTrigger.Loop)!, Has.Count.EqualTo(before + 1), "There is room for one more.");
             }
 
+            await Client.WaitPost(() => _window.SetSize = new Vector2(1240, 690));
+            await RunTicks(3);
+            var strip = Control<StudioFrameStrip>("_poseRow");
+            var row = Above(strip).OfType<ScrollContainer>().First();
+            // Those that don't fit are scrolled to once they are picked, from either end.
+            foreach (var pose in new[] { BodyRigCaps.Raised.Frames - 1, 0, BodyRigCaps.Raised.Frames / 2, -1 })
+            {
+                await Client.WaitPost(() => _window.PickPose(pose));
+                await RunTicks(3);
+                await Client.WaitAssertion(() =>
+                {
+                    var button = strip.Buttons[pose + 1];
+                    Assert.That(button.Pressed, Is.True);
+                    Assert.That(button.GlobalPosition.X, Is.GreaterThanOrEqualTo(row.GlobalPosition.X - 1), $"Frame {pose} is out of sight.");
+                    Assert.That(button.GlobalPosition.X + button.Width, Is.LessThanOrEqualTo(row.GlobalPosition.X + row.Width + 1), $"Frame {pose} is out of sight.");
+                    var bar = row.Children.OfType<HScrollBar>().Single();
+                    Assert.That(bar.Visible, Is.True);
+                    var number = Descendants(button).OfType<Label>().Single(label => !string.IsNullOrEmpty(label.Text));
+                    Assert.That(number.GlobalPosition.Y + number.Height, Is.LessThanOrEqualTo(bar.GlobalPosition.Y + 1), "The scroll bar lies over its number.");
+                });
+            }
+
             await Client.WaitAssertion(() =>
             {
-                _window.SetSize = new Vector2(1240, 690);
-                _window.Measure(new Vector2(1240, 690));
-                _window.Arrange(UIBox2.FromDimensions(Vector2.Zero, new Vector2(1240, 690)));
-                var panel = Control<Control>("_posePanel");
-                var buttons = (List<Button>) Value("_poseButtons")!;
+                var buttons = Control<StudioFrameStrip>("_poseRow").Buttons;
                 Assert.That(buttons, Has.Count.EqualTo(BodyRigCaps.Raised.Frames + 1), "One for each, and one for the standing body.");
                 foreach (var button in buttons)
                 {
-                    Assert.That(button.Width, Is.GreaterThan(0), $"{button.Text} is there.");
-                    Assert.That(button.GlobalPosition.X + button.Width, Is.LessThanOrEqualTo(panel.GlobalPosition.X + panel.Width + 1), $"{button.Text} isn't cut off.");
+                    Assert.That(button.Width, Is.GreaterThan(0), $"{button.Name} is there.");
                 }
 
                 Assert.That(Control<RichTextLabel>("_summary").GetMessage(), Does.Contain($"{BodyRigCaps.Raised.Frames} of {BodyRigCaps.Raised.Redrawn} "), "It is told by the raised limit.");
@@ -3296,6 +3326,41 @@ public sealed class CharacterStudioTest : InteractionTest
         });
     }
 
+    /// <summary>A screen with the room for it has the view in a column of its own, beside the panel.</summary>
+    [Test]
+    public async Task MovementIsBesideOnAWideScreen()
+    {
+        await Client.WaitAssertion(() =>
+        {
+            var before = _window;
+            var screen = new Vector2(2000, 1000);
+            UiMan.RootControl.Measure(screen);
+            UiMan.RootControl.Arrange(UIBox2.FromDimensions(Vector2.Zero, screen));
+            _window = Open();
+            CloseStudio(before);
+            Assert.That(Value("_movementBeside"), Is.True);
+        });
+        await RunTicks(10);
+        await Click("_customButton");
+        await RunTicks(10);
+        await OpenRoom(StudioRoom.Animate);
+        await Client.WaitAssertion(() =>
+        {
+            Invoke("ShowMovement", true);
+            var size = _window.SetSize;
+            _window.Measure(size);
+            _window.Arrange(UIBox2.FromDimensions(Vector2.Zero, size));
+            var panel = Control<Control>("_movementPanel");
+            var inspector = Control<Control>("_inspector");
+            Assert.That(inspector.VisibleInTree && panel.VisibleInTree, Is.True);
+            Assert.That(panel.GlobalPosition.X, Is.GreaterThanOrEqualTo(inspector.GlobalPosition.X + inspector.Width));
+            Assert.That(panel.GlobalPosition.X + panel.Width, Is.LessThanOrEqualTo(_window.GlobalPosition.X + size.X));
+            Assert.That(Movement.Size.X, Is.GreaterThanOrEqualTo(192));
+            Assert.That(Movement.Size.Y, Is.GreaterThanOrEqualTo(192));
+            Assert.That(Control<Control>("_canvas").Width, Is.GreaterThanOrEqualTo(256));
+        });
+    }
+
     /// <summary>A player gives a kept pose a walk of its own, which starts from the pose.</summary>
     [Test]
     public async Task MakesTheWalkOfAPose()
@@ -3830,7 +3895,7 @@ public sealed class CharacterStudioTest : InteractionTest
             await RunTicks(4);
             await Client.WaitAssertion(() =>
             {
-                foreach (var scroll in Descendants(_window).OfType<ScrollContainer>().Where(s => s.VisibleInTree))
+                foreach (var scroll in Descendants(_window).OfType<ScrollContainer>().Where(s => s.VisibleInTree && !s.Children.Any(child => child is WGFrameStrip)))
                 {
                     foreach (var control in Descendants(scroll).Where(c => c.VisibleInTree && c is Button or OptionButton or RichTextLabel or StudioText))
                     {
