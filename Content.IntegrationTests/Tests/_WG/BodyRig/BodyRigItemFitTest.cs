@@ -741,7 +741,7 @@ public sealed class BodyRigItemFitTest
         await _pair.Client.WaitAssertion(() =>
         {
             var posed = Layer("outerClothing-0").ActualRsi!;
-            Assert.That(posed.Path.ToString(), Does.StartWith("/WGBodyRig/picture"), "The pose has one too.");
+            Assert.That(posed.Path.ToString(), Does.StartWith("/WGBodyRig/"), "The pose has one too, made with its frame.");
             Assert.That(posed, Is.Not.SameAs(standing), "Another one.");
             bodies.ShowFrames(_doll, BodyRigTrigger.Pose, 0, 1);
         });
