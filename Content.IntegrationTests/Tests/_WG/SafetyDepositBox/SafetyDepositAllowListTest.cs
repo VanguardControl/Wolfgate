@@ -53,6 +53,8 @@ public sealed class SafetyDepositAllowListTest
     [TestCase("WeaponLaserCarbine", true, TestName = "AnEnergyGunGoesIn")]
     [TestCase("WeaponRifleLecter", true, TestName = "ATier1FactionGunGoesIn")]
     [TestCase("WeaponRifleAnnie", true, TestName = "ATier2FactionGunGoesIn")]
+    [TestCase("WeaponDEWBasilisk", true, TestName = "ALoadedBasiliskGoesIn")]
+    [TestCase("WeaponDEWCalico", true, TestName = "ALoadedCalicoGoesIn")]
     [TestCase("EnergySword", true, TestName = "AFactionMeleeWeaponGoesIn")]
     [TestCase("WeaponHFKatana", true, TestName = "AHighFrequencyBladeGoesIn")]
     [TestCase("ClothingShoesBootsMagNfsd", true, TestName = "Tier1FactionGearGoesIn")]
