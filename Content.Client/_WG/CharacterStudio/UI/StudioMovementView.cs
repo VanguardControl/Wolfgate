@@ -120,8 +120,8 @@ public sealed class StudioMovementView : Control
     private double _rounds;
     private double _round;
 
-    /// <summary>The scale of the doll's sprite.</summary>
-    private float _scale = 1;
+    /// <summary>The scale of the doll's sprite, across and up.</summary>
+    private Vector2 _scale = Vector2.One;
 
     /// <summary>The marks its feet have left, the newest last.</summary>
     public IReadOnlyList<StudioFootMark> Marks => _marks;
@@ -212,7 +212,7 @@ public sealed class StudioMovementView : Control
     {
         get
         {
-            var apart = Math.Max(_apart.X, _apart.Y) * _scale + Reach;
+            var apart = Math.Max(_apart.X * _scale.X, _apart.Y * _scale.Y) + Reach;
             return Math.Clamp(Tiles / 2f - apart, TightestCircle, WidestCircle);
         }
     }
@@ -224,9 +224,9 @@ public sealed class StudioMovementView : Control
         var origin = Origin(body);
         var circle = _choices.Path == StudioPath.Circle ? Radius * TileSize : 0;
         var middle = _middle * _scale * TileSize;
-        return (Math.Max(floor, circle + middle.Y + origin.Y * _scale),
-            Math.Max(floor, circle - middle.Y + (body.Canvas - origin.Y) * _scale),
-            Math.Max(floor, circle + Math.Abs(middle.X) + Math.Max(origin.X, body.Canvas - origin.X) * _scale));
+        return (Math.Max(floor, circle + middle.Y + origin.Y * _scale.Y),
+            Math.Max(floor, circle - middle.Y + (body.Canvas - origin.Y) * _scale.Y),
+            Math.Max(floor, circle + Math.Abs(middle.X) + Math.Max(origin.X, body.Canvas - origin.X) * _scale.X));
     }
 
     /// <summary>Where the doll is after so many tiles, from the middle of the floor, and which way it goes, right and down.</summary>
@@ -286,11 +286,7 @@ public sealed class StudioMovementView : Control
         if (_doll is not { } doll || !_entMan.TryGetComponent<SpriteComponent>(doll, out var sprite))
             return;
 
-        if (_scale != Math.Max(0.1f, sprite.Scale.X))
-        {
-            _scale = Math.Max(0.1f, sprite.Scale.X);
-            Fit();
-        }
+        _scale = Vector2.Max(sprite.Scale, new Vector2(0.1f));
 
         // What it was told before is done now, and only that is drawn.
         if (_bodies.WalkOf(doll) is { } walk)
@@ -343,7 +339,7 @@ public sealed class StudioMovementView : Control
 
         var since = Math.Max(0, walk.Round - (double) began / animation.Length);
         var back = animation.Stride > 0
-            ? since * animation.Stride * _scale / TileSize
+            ? since * animation.Stride * _scale.X / TileSize
             : since * animation.Length / 1000 / BodyRigSystem.PaceAt(_choices.Speed) * _choices.Speed;
         var gone = Gone - back;
         var (place, towards) = At(gone);
