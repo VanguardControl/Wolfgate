@@ -35,6 +35,7 @@ cmd-wgdial-show = { $name }: { $value }
     Default: { $default }. A change counts: { $effect }.
 cmd-wgdial-change = { $id } | { $at } | { $by } | { $dial }: { $old } -> { $new }
 cmd-wgdial-same = It is that already.
+cmd-wgdial-again = It was set to that already, but something else had changed it. It is that again.
 cmd-wgdial-no-change = There is no change { $id } on this server.
 cmd-wgdial-failed = That didn't work: { $error }
 cmd-wgdial-hint-sub = <list|show|set|reset|history|undo>

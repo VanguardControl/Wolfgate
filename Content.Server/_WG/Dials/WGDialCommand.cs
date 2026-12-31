@@ -113,7 +113,9 @@ public sealed partial class WGDialCommand : LocalizedEntityCommands
         if (!result.Ok)
             return;
 
-        if (result.Changes.Count == 0)
+        if (result.Again > 0)
+            shell.WriteLine(Loc.GetString("cmd-wgdial-again"));
+        else if (result.Changes.Count == 0)
             shell.WriteLine(Loc.GetString("cmd-wgdial-same"));
         History(shell, result.Changes);
     }

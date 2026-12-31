@@ -40,6 +40,9 @@ public sealed class DialTest
   weight: 2
 - type: wgDialTest
   id: WGDialTestTwo
+- type: wgDialTest
+  id: WGDialTestWild
+  weight: 50
 ";
 
     private const string Weight = "wgDialTest/WGDialTestOne/weight";
@@ -112,7 +115,7 @@ public sealed class DialTest
             });
         });
         Assert.That(dials.Dials, Contains.Key(WGSideServerCVars.WalletStart.Name));
-        Assert.That(dials.Dials.Keys.Where(id => id.StartsWith("wgDialTest/")), Has.Exactly(4).Items);
+        Assert.That(dials.Dials.Keys.Where(id => id.StartsWith("wgDialTest/")), Has.Exactly(6).Items);
         await pair.CleanReturnAsync();
     }
 
@@ -179,6 +182,79 @@ public sealed class DialTest
         Assert.That(server.CfgMan.GetCVar(wallet), Is.EqualTo(standard));
     }
 
+    /// <summary>A dial goes back to what it came with, though staff could not ask for that.</summary>
+    [Test]
+    public async Task ADefaultOutsideOfTheRangeComesBack()
+    {
+        var (pair, dials) = await Start();
+        const string wild = "wgDialTest/WGDialTestWild/weight";
+        var prototype = pair.Server.ProtoMan.Index<WGDialTestPrototype>("WGDialTestWild");
+        await Change(pair, dials, (wild, "3"));
+        Assert.That(prototype.Weight, Is.EqualTo(3f));
+        await Change(pair, dials, (wild, null));
+        Assert.That(prototype.Weight, Is.EqualTo(50f));
+        await Return(pair, dials);
+    }
+
+    /// <summary>What something else has changed since is put back when staff ask for the same once more.</summary>
+    [Test]
+    public async Task TheSameAgainPutsItBack()
+    {
+        var (pair, dials) = await Start();
+        var cfg = pair.Server.CfgMan;
+        var wallet = WGSideServerCVars.WalletStart;
+        var standard = cfg.GetCVar(wallet);
+        await Change(pair, dials, (wallet.Name, "1200"));
+        await pair.Server.WaitPost(() => cfg.SetCVar(wallet, 1400));
+        var result = await Change(pair, dials, (wallet.Name, "1200"));
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Again, Is.EqualTo(1));
+            Assert.That(result.Changes, Is.Empty);
+            Assert.That(cfg.GetCVar(wallet), Is.EqualTo(1200));
+        });
+        await Return(pair, dials);
+        Assert.That(cfg.GetCVar(wallet), Is.EqualTo(standard));
+    }
+
+    /// <summary>A setting that an update no longer allows is not in force, but staff can see it and take it away.</summary>
+    [Test]
+    public async Task ASettingNoLongerAllowedCanBeReset()
+    {
+        var (pair, dials) = await Start();
+        var one = pair.Server.ProtoMan.Index<WGDialTestPrototype>("WGDialTestOne");
+        var db = pair.Server.ResolveDependency<IServerDbManager>();
+        var server = (await pair.Server.ResolveDependency<ServerDbEntryManager>().ServerEntity).Id;
+        await Run(pair, async () =>
+        {
+            await db.SetDialsAsync(new[] { new WolfgateDialChange { ServerId = server, Dial = Weight, NewValue = "99", ChangedBy = By, ChangedAt = DateTime.UtcNow } });
+            await dials.Load();
+            return true;
+        });
+        Assert.That(one.Weight, Is.EqualTo(2f));
+        Assert.That(dials.Dials[Weight].Setting?.Value, Is.EqualTo("99"));
+
+        var result = await Change(pair, dials, (Weight, null));
+        Assert.That(result.Changes.Select(change => (change.OldValue, change.NewValue)), Is.EqualTo(new[] { ("99", (string?) null) }));
+        var kept = await Run(pair, () => db.GetDialsAsync(server));
+        Assert.That(kept, Is.Empty);
+        Assert.That(one.Weight, Is.EqualTo(2f));
+        await Return(pair, dials);
+    }
+
+    /// <summary>A dial given twice is refused, whichever way round and whatever it is set to.</summary>
+    [TestCase(null, "5")]
+    [TestCase("5", null)]
+    [TestCase("5", "5")]
+    public async Task ADialGivenTwiceIsRefused(string? first, string? second)
+    {
+        var (pair, dials) = await Start();
+        var result = await Change(pair, dials, (Weight, first), (Weight, second));
+        Assert.That(result.Refusals.Keys, Is.EquivalentTo(new[] { Weight }));
+        Assert.That(dials.Dials[Weight].Setting, Is.Null);
+        await Return(pair, dials);
+    }
+
     /// <summary>One value that can't be stops the whole request, so a set of them never goes in halfway.</summary>
     [TestCase(Weight, "11")]
     [TestCase(Weight, "-1")]
@@ -207,7 +283,7 @@ public sealed class DialTest
     {
         var (pair, dials) = await Start();
         var server = pair.Server;
-        await Change(pair, dials, (Tone, "Strange"));
+        await Change(pair, dials, (Tone, "Strange"), (Weight, "4.5"));
         await server.WaitPost(() =>
         {
             var changed = new Dictionary<Type, HashSet<string>>();
@@ -221,6 +297,10 @@ public sealed class DialTest
             Assert.That(two.Tone, Is.EqualTo("strange"));
             Assert.That(dials.Dials[Tone].Default, Is.EqualTo("calm"));
             Assert.That(dials.Dials["wgDialTest/WGDialTestTwo/weight"].Default, Is.EqualTo("5"));
+
+            // The other one was not reloaded, so what staff set is not its default now.
+            Assert.That(dials.Dials[Weight].Default, Is.EqualTo("2"));
+            Assert.That(dials.Dials[Weight].Setting?.Value, Is.EqualTo("4.5"));
         });
         await server.WaitPost(() =>
         {

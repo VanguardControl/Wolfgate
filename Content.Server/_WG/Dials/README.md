@@ -19,7 +19,8 @@ from when on a change counts. A feature with an effect of its own adds the strin
 `wg-dial-group-(group)`.
 
 - Read the value when you need it, not once in `Initialize`: what staff changed is read from the database a moment after the
-  server starts. `WGDialTurnedEvent` says when a dial was turned.
+  server starts. `WGDialTurnedEvent` says when a dial was turned. What staff have set is read from the
+  database, so for a moment after the start a setting is at its default. `WGDialsLoadedEvent` says when that is over.
 - Never mark a field of a prototype that clients know. They would keep their own copy and not hear of the change.
 
 ## What is kept

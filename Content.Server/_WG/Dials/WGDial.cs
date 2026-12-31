@@ -27,10 +27,13 @@ public abstract class WGDial(string id, string key, Type type, WGDialAttribute a
     /// <summary>What its Fluent strings go by.</summary>
     public readonly string Key = key;
 
-    /// <summary>What it is when staff have changed nothing.</summary>
-    public string Default { get; protected init; } = "";
+    /// <summary>What it was when it was found, which staff have not changed yet.</summary>
+    protected object Standard { get; init; } = "";
 
-    /// <summary>What staff set it to, or null.</summary>
+    /// <summary>What it is when staff have changed nothing.</summary>
+    public string Default => Text(Standard);
+
+    /// <summary>What staff set it to, or null. An older setting that this build no longer allows is kept here and not in force.</summary>
     public WGDialSetting? Setting { get; internal set; }
 
     /// <summary>The entry of a list it belongs to, by id and by name. Null for a setting that stands by itself.</summary>
@@ -71,6 +74,9 @@ public abstract class WGDial(string id, string key, Type type, WGDialAttribute a
 
         Write(value);
     }
+
+    /// <summary>Goes back to the default. That is what the server came with, so it is not held to what staff may ask for.</summary>
+    internal void Reset() => Write(Standard);
 
     /// <summary>Reads a value out of a text, or says why the dial can't be that.</summary>
     public bool TryParse(string text, [NotNullWhen(true)] out object? value, [NotNullWhen(false)] out string? refusal)
@@ -142,7 +148,7 @@ public sealed class WGCVarDial : WGDial
         : base(def.Name, def.Name.Replace('.', '-').Replace('_', '-'), cfg.GetCVarType(def.Name), about)
     {
         _cfg = cfg;
-        Default = Text(Read());
+        Standard = Read();
     }
 
     protected override object Read() => _cfg.GetCVar(Id);
@@ -162,8 +168,11 @@ public sealed class WGPrototypeDial : WGDial
         _loc = loc;
         _prototype = prototype;
         _member = member;
-        Default = Text(Read());
+        Standard = Read();
     }
+
+    /// <summary>Whether it turns this very prototype, and not the one that stood in its place before a reload.</summary>
+    public bool IsOf(IPrototype prototype) => ReferenceEquals(_prototype, prototype);
 
     public override (string Id, string Name)? Row => (_prototype.ID, RowName());
 

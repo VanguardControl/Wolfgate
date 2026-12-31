@@ -16,8 +16,13 @@ namespace Content.Server._WG.Dials;
 [ByRefEvent]
 public readonly record struct WGDialTurnedEvent(WGDial Dial);
 
+/// <summary>Raised once, when the changes kept in the database are in force after the server has started.</summary>
+[ByRefEvent]
+public readonly record struct WGDialsLoadedEvent;
+
 /// <summary>What became of a request to turn dials: nothing if there are refusals, by dial.</summary>
-public sealed record WGDialResult(IReadOnlyDictionary<string, string> Refusals, IReadOnlyList<WolfgateDialChange> Changes)
+/// <param name="Again">How many were set to that already, but had been changed by something else since.</param>
+public sealed record WGDialResult(IReadOnlyDictionary<string, string> Refusals, IReadOnlyList<WolfgateDialChange> Changes, int Again = 0)
 {
     public bool Ok => Refusals.Count == 0;
 }
@@ -46,6 +51,7 @@ public sealed partial class WGDialSystem : EntitySystem
 
     private readonly CancellationTokenSource _stopped = new();
     private int _server;
+    private bool _announced;
 
     /// <summary>Whether the changes kept in the database are in force. Until then none can be made.</summary>
     public bool Loaded { get; private set; }
@@ -68,6 +74,18 @@ public sealed partial class WGDialSystem : EntitySystem
         _stopped.Cancel();
     }
 
+    public override void Update(float frameTime)
+    {
+        base.Update(frameTime);
+        if (_announced || !Loaded)
+            return;
+
+        // Not from the load itself: it can be over before the other systems are there to hear of it.
+        _announced = true;
+        var ev = new WGDialsLoadedEvent();
+        RaiseLocalEvent(ref ev);
+    }
+
     private void FindCVars()
     {
         foreach (var type in _reflection.FindTypesWithAttribute<CVarDefsAttribute>())
@@ -85,7 +103,8 @@ public sealed partial class WGDialSystem : EntitySystem
         }
     }
 
-    private void FindPrototypes()
+    /// <param name="known">Dials from before a reload. Those of prototypes that stayed as they were go on being used.</param>
+    private void FindPrototypes(IReadOnlyDictionary<string, WGPrototypeDial>? known = null)
     {
         foreach (var type in _proto.EnumeratePrototypeKinds())
         {
@@ -107,7 +126,8 @@ public sealed partial class WGDialSystem : EntitySystem
 
                 foreach (var prototype in _proto.EnumeratePrototypes(type))
                 {
-                    Add(new WGPrototypeDial(Loc, kind, prototype, member, holds, about!));
+                    var dial = new WGPrototypeDial(Loc, kind, prototype, member, holds, about!);
+                    Add(known != null && known.TryGetValue(dial.Id, out var before) && before.IsOf(prototype) ? before : dial);
                 }
             }
         }
@@ -115,21 +135,20 @@ public sealed partial class WGDialSystem : EntitySystem
 
     private void Add(WGDial dial) => _dials[dial.Id] = dial;
 
-    /// <summary>A reload makes the prototypes anew, so their dials start over from what the files say now.</summary>
+    /// <summary>A reload makes some prototypes anew, so their dials start over from what the files say now.</summary>
     private void OnPrototypesReloaded(PrototypesReloadedEventArgs args)
     {
-        var settings = _dials.Values.OfType<WGPrototypeDial>()
-            .Where(dial => dial.Setting != null)
-            .ToDictionary(dial => dial.Id, dial => dial.Setting!);
-        foreach (var id in _dials.Values.OfType<WGPrototypeDial>().Select(dial => dial.Id).ToList())
+        var known = _dials.Values.OfType<WGPrototypeDial>().ToDictionary(dial => dial.Id);
+        foreach (var id in known.Keys)
         {
             _dials.Remove(id);
         }
 
-        FindPrototypes();
-        foreach (var (id, setting) in settings)
+        FindPrototypes(known);
+        foreach (var (id, before) in known)
         {
-            PutBack(id, setting);
+            if (before.Setting is { } setting && _dials.GetValueOrDefault(id) != before)
+                PutBack(id, setting);
         }
     }
 
@@ -170,7 +189,7 @@ public sealed partial class WGDialSystem : EntitySystem
 
     /// <summary>
     /// A change to something this build no longer has, or no longer allows, stays in the database and does nothing: an
-    /// older build may be put back.
+    /// older build may be put back. Staff can still see and reset the second kind.
     /// </summary>
     private void PutBack(string id, WGDialSetting setting)
     {
@@ -182,6 +201,7 @@ public sealed partial class WGDialSystem : EntitySystem
 
         if (!dial.TryParse(setting.Value, out _, out var refusal))
         {
+            dial.Setting = setting;
             Log.Warning($"{id} stays at its default: {setting.By} had set it to \"{setting.Value}\". {refusal}");
             return;
         }
@@ -194,7 +214,11 @@ public sealed partial class WGDialSystem : EntitySystem
         dial.Setting = setting;
         try
         {
-            dial.Turn(setting?.Value ?? dial.Default);
+            if (setting == null)
+                dial.Reset();
+            else
+                dial.Turn(setting.Value);
+
             var ev = new WGDialTurnedEvent(dial);
             RaiseLocalEvent(ref ev);
         }
@@ -207,7 +231,7 @@ public sealed partial class WGDialSystem : EntitySystem
 
     /// <summary>
     /// Turns dials for somebody, all of them or, if one can't be what was asked, none. A value of null means back to the
-    /// default. A dial that is that already is left out. Call it on the main thread.
+    /// default. A dial that is set to that already is left out of the history. Call it on the main thread.
     /// </summary>
     public async Task<WGDialResult> Change(IReadOnlyList<(string Dial, string? Value)> wanted, string by, string note = "")
     {
@@ -216,34 +240,45 @@ public sealed partial class WGDialSystem : EntitySystem
         {
             var refusals = new Dictionary<string, string>();
             var changes = new List<WolfgateDialChange>();
+            var again = new List<WGDial>();
+            var asked = new HashSet<string>();
             foreach (var (id, value) in wanted)
             {
-                if (!Loaded)
+                if (!asked.Add(id))
+                    refusals[id] = Loc.GetString("wg-dial-refused-twice");
+                else if (!Loaded)
                     refusals[id] = Loc.GetString("wg-dial-refused-loading");
                 else if (!_dials.TryGetValue(id, out var dial))
                     refusals[id] = Loc.GetString("wg-dial-refused-unknown", ("dial", id));
                 else if (value != null && !dial.TryParse(value, out _, out var refusal))
                     refusals[id] = refusal;
-                else if (changes.Any(change => change.Dial == id))
-                    refusals[id] = Loc.GetString("wg-dial-refused-twice");
-                else if (Clean(dial, value) is var clean && clean != dial.Setting?.Value)
+                else if (Clean(dial, value) != dial.Setting?.Value)
                     changes.Add(new WolfgateDialChange
                     {
                         ServerId = _server,
                         Dial = id,
                         OldValue = dial.Setting?.Value,
-                        NewValue = clean,
+                        NewValue = Clean(dial, value),
                         ChangedBy = Cut(by, 128),
                         ChangedAt = DateTime.UtcNow,
                         Note = Cut(note, 300),
                     });
+                // Set to that already, but something else, such as the cvar command, has changed it since.
+                else if (dial.Value != (Clean(dial, value) ?? dial.Default))
+                    again.Add(dial);
             }
 
             if (refusals.Count > 0)
                 return new WGDialResult(refusals, Array.Empty<WolfgateDialChange>());
 
+            foreach (var dial in again)
+            {
+                Turn(dial, dial.Setting);
+                _adminLog.Add(LogType.AdminCommands, LogImpact.High, $"{by} put the dial {dial.Id} back to {dial.Value}, which something else had changed");
+            }
+
             if (changes.Count == 0)
-                return new WGDialResult(refusals, changes);
+                return new WGDialResult(refusals, changes, again.Count);
 
             // Kept first and turned after, so nothing is in force that the next start wouldn't know of.
             await _db.SetDialsAsync(changes, _stopped.Token);
@@ -257,7 +292,7 @@ public sealed partial class WGDialSystem : EntitySystem
                     $"{by} set the dial {change.Dial} to {change.NewValue ?? "its default"} (was {change.OldValue ?? "its default"})");
             }
 
-            return new WGDialResult(refusals, changes);
+            return new WGDialResult(refusals, changes, again.Count);
         }
         finally
         {
