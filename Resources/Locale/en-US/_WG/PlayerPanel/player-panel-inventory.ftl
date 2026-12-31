@@ -45,6 +45,7 @@ wg-player-panel-inventory-search = Search all they carry
 wg-player-panel-inventory-open = Open
 wg-player-panel-inventory-close = Close
 wg-player-panel-inventory-floor = On the Floor
+wg-player-panel-inventory-floor-note = Within two metres of them
 wg-player-panel-inventory-count = { $count } inside
 wg-player-panel-inventory-detail = { $place }, { $count } inside
 wg-player-panel-inventory-nothing = Nothing.

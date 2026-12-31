@@ -132,7 +132,7 @@ public sealed class WGCarriedTile : ContainerButton, IWGCarriedTarget
         _lock.Visible = item?.Held != null;
         ToolTip = item == null
             ? spot.Name
-            : string.Concat(spot.Name, "\n", looks.Title(item), item.Held == null ? string.Empty : "\n", item.Held ?? string.Empty);
+            : string.Concat(spot.Name, "\n", looks.Title(item), item.Held == null ? string.Empty : string.Concat("\n", item.Held));
     }
 
     public void SetPicked(bool picked) => WGPanelStyle.Toggle(this, WGPanelStyle.TilePicked, picked);

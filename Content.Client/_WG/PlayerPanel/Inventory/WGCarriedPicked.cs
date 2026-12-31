@@ -78,7 +78,8 @@ public sealed class WGCarriedPicked : PanelContainer
 
     /// <summary>Shows a thing, an empty place, or how to pick one.</summary>
     /// <param name="where">The slot or place; empty for a thing in the list.</param>
-    public void Display(WGCarriedItem? item, string where, string? held)
+    /// <param name="without">What to say of a place with nothing picked in it.</param>
+    public void Display(WGCarriedItem? item, string where, string without)
     {
         var any = item != null || where.Length > 0;
         _hint.Visible = !any;
@@ -88,9 +89,10 @@ public sealed class WGCarriedPicked : PanelContainer
             _picture.Textures = _looks.PictureOf(item.Prototype);
 
         _name.Text = item != null ? _looks.Title(item) : where;
-        _where.Text = item == null ? Loc.GetString("wg-player-panel-inventory-empty")
+        _where.Text = item == null ? without
             : where.Length > 0 ? where
             : item.Prototype;
+        var held = item?.Held;
         _held.Visible = held != null;
         if (HeldText == held)
             return;

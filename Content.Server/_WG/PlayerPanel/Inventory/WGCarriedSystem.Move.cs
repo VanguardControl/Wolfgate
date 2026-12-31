@@ -65,7 +65,7 @@ public sealed partial class WGCarriedSystem
 
         if (other is not { } swapped)
         {
-            return Done(body, Rehang(body, hung), Loc.GetString("wg-player-panel-inventory-moved", ("item", name), ("place", Words(body, to))), where);
+            return Done(Rehang(body, hung), Loc.GetString("wg-player-panel-inventory-moved", ("item", name), ("place", Words(body, to))), where);
         }
 
         // What was there goes where the other came from, if it fits.
@@ -73,7 +73,7 @@ public sealed partial class WGCarriedSystem
         if (!back)
             Drop(body, swapped);
 
-        return Done(body, Rehang(body, hung),
+        return Done(Rehang(body, hung),
             Loc.GetString(back ? "wg-player-panel-inventory-swapped" : "wg-player-panel-inventory-replaced", ("item", name), ("other", Name(swapped))),
             $"{where}, in place of {Named(swapped)}, which went to {(back ? Words(body, from.Place) : "the floor")}");
     }
@@ -101,7 +101,7 @@ public sealed partial class WGCarriedSystem
             Drop(body, item);
         }
 
-        return Done(body, Rehang(body, hung), Loc.GetString("wg-player-panel-inventory-forced", ("item", name)), log);
+        return Done(Rehang(body, hung), Loc.GetString("wg-player-panel-inventory-forced", ("item", name)), log);
     }
 
     /// <summary>Hands something to the viewer: into a free hand, or beside their ghost.</summary>
@@ -124,7 +124,7 @@ public sealed partial class WGCarriedSystem
         if (!hand)
             _transform.DropNextTo(item, taker);
 
-        return Done(body, Rehang(body, hung), Loc.GetString(hand ? "wg-player-panel-inventory-taken" : "wg-player-panel-inventory-taken-beside", ("item", name)), log);
+        return Done(Rehang(body, hung), Loc.GetString(hand ? "wg-player-panel-inventory-taken" : "wg-player-panel-inventory-taken-beside", ("item", name)), log);
     }
 
     /// <summary>Makes a new thing and puts it in a place. What is worn or held there goes to the floor.</summary>
@@ -177,7 +177,7 @@ public sealed partial class WGCarriedSystem
         var text = other is { } replaced
             ? Loc.GetString("wg-player-panel-inventory-replaced", ("item", name), ("other", Name(replaced)))
             : Loc.GetString("wg-player-panel-inventory-given", ("item", name), ("place", Words(body, to)));
-        return Done(body, Rehang(body, hung), text, log);
+        return Done(Rehang(body, hung), text, log);
     }
 
     /// <summary>Deletes something with everything in it, unless a player is in there.</summary>
@@ -199,7 +199,7 @@ public sealed partial class WGCarriedSystem
         // Taken off first, so what hangs on it isn't left in slots that need it.
         var hung = Detach(body, item, from);
         Del(item);
-        return Done(body, Rehang(body, hung), Loc.GetString("wg-player-panel-inventory-deleted", ("item", name)), log);
+        return Done(Rehang(body, hung), Loc.GetString("wg-player-panel-inventory-deleted", ("item", name)), log);
     }
 
     /// <summary>Fills a cyborg's power cell.</summary>
@@ -459,7 +459,7 @@ public sealed partial class WGCarriedSystem
     }
 
     /// <param name="fell">How many things hung on what was moved and are on the floor now.</param>
-    private WGPlayerPanelResult Done(EntityUid body, int fell, string text, string log)
+    private WGPlayerPanelResult Done(int fell, string text, string log)
     {
         return fell == 0
             ? WGPlayerPanelResult.Ok(text, log)

@@ -491,10 +491,11 @@ public sealed partial class WGInventoryControl : WGPlayerPanelSectionControl
     {
         var item = _thing is { } thing ? ItemOf(thing) : null;
         var spot = _place is { } place ? SpotOf(place) : null;
-        var where = _place is { Kind: WGCarriedKind.Floor }
+        var floor = _place is { Kind: WGCarriedKind.Floor };
+        var where = floor
             ? Loc.GetString("wg-player-panel-inventory-floor")
             : spot?.Name ?? (_place is { Kind: WGCarriedKind.Module } ? Loc.GetString("wg-player-panel-inventory-free-module") : string.Empty);
-        _picked.Display(item, where, item?.Held);
+        _picked.Display(item, where, Loc.GetString(floor ? "wg-player-panel-inventory-floor-note" : "wg-player-panel-inventory-empty"));
 
         var free = item is { Held: null };
         _picked.Offer(WGCarriedButton.ToFloor, free && !OnFloor(item));
