@@ -10,7 +10,9 @@
   lastsHours: 12
   heldBackFrom: NoWild
   gates: &gates
-    table: WGGatesWild
+    table: WGGatesDeep
+    marked: null
+    toPeople: false
   source: !type:WGShardPlanetSource
     planet: WGAsclepiuSurface
 

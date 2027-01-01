@@ -24,6 +24,29 @@ public sealed class DenLandingTest
 {
     private const string Merak = "WGDenLandingMerak";
 
+    /// <summary>Where somebody lands and what lies around it has no gate to the hub. The way there is long, but there is one.</summary>
+    [Test]
+    public async Task TheHubIsFarFromALanding()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        await pair.Server.WaitAssertion(() =>
+        {
+            var proto = pair.Server.ProtoMan;
+            var deep = proto.Index<WGGateTablePrototype>("WGGatesDeep").Choices;
+            bool LeadsToHub(WGShardKindPrototype kind) => kind.Gates?.Marked != null;
+            foreach (var landing in proto.EnumeratePrototypes<WGDenLandingPrototype>())
+            {
+                var kind = proto.Index(landing.Kind);
+                Assert.That((LeadsToHub(kind), kind.Gates!.ToPeople, kind.Gates.Table.Id), Is.EqualTo((false, false, "WGGatesDeep")), landing.ID);
+            }
+
+            var near = deep.Where(choice => LeadsToHub(proto.Index(choice.Kind))).Sum(choice => choice.Weight) / deep.Sum(choice => choice.Weight);
+            Assert.That(near, Is.InRange(0.05f, 0.25f), "four to twenty gates on average");
+            Assert.That(deep.Select(choice => proto.Index(choice.Kind)).Where(kind => !LeadsToHub(kind)).All(kind => kind.Gates!.Table.Id == "WGGatesDeep"), Is.True);
+        });
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task EverybodyLandsInTheSamePlace()
     {
@@ -94,7 +117,7 @@ public sealed class DenLandingTest
                 ways += xform.MapUid == zone.Map ? 1 : 0;
             }
 
-            Assert.That(ways, Is.EqualTo(4), "three ways into the wild and one to the hub");
+            Assert.That(ways, Is.EqualTo(3), "three ways on, and none to the hub");
             Assert.That(landings.Ready("WGDenLandingAsclepiu")?.Id, Is.Not.Null.And.Not.EqualTo(place), "each planet has its own");
         });
         await Until(() => shards.Shards.All(shard => !shard.Busy), "nothing is being made");

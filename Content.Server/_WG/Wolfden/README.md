@@ -30,6 +30,8 @@ The colony server's game mode: a hub everybody wakes up in, and homes behind its
 - **Landing zones** (`Landings`, `landings.yml`): one wild zone for each planet, where those will come out who walk to Wolfden from that planet on Wolfgate. Everybody
   who comes that way is in the same one (`WGDenLandingSystem.Send`). After a restart there is another, and the last one goes like any wild zone. Staff go to one with `wgden land`. Nothing
   else leads there yet.
+- **The deep wilderness** (`deep.yml`) lies around the landing zones. It has no iron gate, and one in seven arches leads out of it into the ordinary wild, so it takes about
+  seven zones to come to one with a way to the hub. Thinking of people leads nowhere from here; a twin charm does.
 - **The server** (`Server`, `server.yml`): set `config.presets = "_WG/Wolfden/wolfden"` in its config and nothing else has to be changed. The preset `WGWolfden` lets players in once
   there is a hub. New ones wake up by the stone, those who have a home in a bed or on a bench in town. Rounds don't end by themselves: plan a restart a day.
 - **Pages for staff** (`Boards`): the hub with a preview of the next one, the shops, people and homes, and events to begin or plan. They are boards
