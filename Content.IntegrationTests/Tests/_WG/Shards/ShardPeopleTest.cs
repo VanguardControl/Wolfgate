@@ -157,7 +157,7 @@ public sealed class ShardPeopleTest
         var profile = HumanoidCharacterProfile.RandomWithSpecies(species).WithName($"One of the {species}").WithAge(41);
         profile = profile.WithCharacterAppearance(profile.Appearance.WithWidth(width).WithHeight(height));
         server.System<SharedHumanoidAppearanceSystem>().LoadProfile(body, profile);
-        server.System<MetaDataSystem>().SetEntityName(body, profile.Name);
+        server.System<MetaDataSystem>().SetEntityName(body, $"{profile.Name}, {width} by {height}");
 
         foreach (var (slot, item) in Clothes)
         {
