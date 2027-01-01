@@ -22,10 +22,18 @@ public sealed partial class TraderBuyerComponent : Component
     [ViewVariables]
     public int? Offered;
 
+    /// <summary>What that is for. Only this changes hands.</summary>
+    [ViewVariables]
+    public List<TraderOffer> Goods = new();
+
     /// <summary>When he last used some up.</summary>
     [ViewVariables]
     public TimeSpan UsedAt;
 }
+
+/// <summary>So many of one thing on the counter that somebody would take, and for what in all.</summary>
+/// <param name="Value">What the thing was worth when the offer was made.</param>
+public readonly record struct TraderOffer(EntityUid Item, TraderWant Want, int Count, int Money, double Value);
 
 /// <summary>A sort of goods somebody buys.</summary>
 [DataDefinition]

@@ -3,9 +3,11 @@ using Content.Server.Administration.Logs;
 using Content.Server.Cargo.Systems;
 using Content.Shared._NF.Bank;
 using Content.Shared._WG.Traders;
+using Content.Shared.Chemistry.Components;
 using Content.Shared.Database;
 using Content.Shared.Stacks;
 using Content.Shared.Whitelist;
+using Robust.Shared.Containers;
 using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Traders;
@@ -17,11 +19,9 @@ public sealed partial class TraderBuyerSystem : EntitySystem
     [Dependency] private IAdminLogManager _adminLog = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private PricingSystem _pricing = default!;
+    [Dependency] private SharedContainerSystem _containers = default!;
     [Dependency] private SharedStackSystem _stack = default!;
     [Dependency] private TraderSystem _trader = default!;
-
-    /// <summary>So many of one thing on the counter that somebody would take, and for what in all.</summary>
-    public readonly record struct Offer(EntityUid Item, TraderWant Want, int Count, int Money);
 
     public override void Initialize()
     {
@@ -31,15 +31,18 @@ public sealed partial class TraderBuyerSystem : EntitySystem
         SubscribeLocalEvent<TraderBuyerComponent, TraderConversationEndedEvent>(OnEnded);
     }
 
-    private void OnEnded(Entity<TraderBuyerComponent> ent, ref TraderConversationEndedEvent args)
+    private void OnEnded(Entity<TraderBuyerComponent> ent, ref TraderConversationEndedEvent args) => Forget(ent);
+
+    private static void Forget(Entity<TraderBuyerComponent> ent)
     {
         ent.Comp.Offered = null;
+        ent.Comp.Goods.Clear();
     }
 
     private void OnAction(Entity<TraderBuyerComponent> ent, ref TraderActionEvent args)
     {
         // Any other service taking over means an older offer is dead.
-        ent.Comp.Offered = null;
+        Forget(ent);
         if (args.Action != TraderAction.SellGoods || args.Handled || !TryComp<TraderComponent>(ent, out var trader))
             return;
 
@@ -56,6 +59,7 @@ public sealed partial class TraderBuyerSystem : EntitySystem
 
         var money = offers.Sum(offer => offer.Money);
         ent.Comp.Offered = money;
+        ent.Comp.Goods.AddRange(offers);
         _trader.AskConfirmation((ent, trader), Loc.GetString("trader-buyer-offer", ("count", offers.Sum(offer => offer.Count)), ("money", BankSystemExtensions.ToSpesoString(money))));
     }
 
@@ -64,19 +68,20 @@ public sealed partial class TraderBuyerSystem : EntitySystem
         if (ent.Comp.Offered is not { } offered)
             return;
 
-        ent.Comp.Offered = null;
+        var goods = ent.Comp.Goods.ToList();
+        Forget(ent);
         if (!args.Accepted || !TryComp<TraderComponent>(ent, out var trader))
             return;
 
-        // Something may have been taken off the counter, or put there, while they were thinking.
-        var offers = Offers(ent, (ent, trader));
-        if (offers.Sum(offer => offer.Money) != offered)
+        // An offer stands while they think it over, for what it was made for and as long as all of that is there.
+        var counter = _trader.GetZoneItems((ent, trader));
+        if (!goods.TrueForAll(offer => counter.Contains(offer.Item) && IsAsOffered(offer)))
         {
             _trader.SayAndShow((ent, trader), Loc.GetString("trader-buyer-changed"));
             return;
         }
 
-        foreach (var (item, want, count, _) in offers)
+        foreach (var (item, want, count, _, _) in goods)
         {
             want.Has += count;
             _adminLog.Add(LogType.Action, LogImpact.Low, $"{ToPrettyString(args.Customer):actor} sold {count} of {ToPrettyString(item)} to {ToPrettyString(ent)}");
@@ -90,22 +95,43 @@ public sealed partial class TraderBuyerSystem : EntitySystem
         _trader.SayAndShow((ent, trader), Loc.GetString("trader-buyer-thanks"));
     }
 
+    private bool IsAsOffered(TraderOffer offer)
+    {
+        return !EntityManager.IsQueuedForDeletion(offer.Item) && !HoldsSomething(offer.Item) && (CompOrNull<StackComponent>(offer.Item)?.Count ?? 1) >= offer.Count
+               && _pricing.GetPrice(offer.Item, includeContents: false) >= offer.Value;
+    }
+
+    /// <summary>Whether there is anything in it that would be gone with it. What it is made of itself doesn't count.</summary>
+    private bool HoldsSomething(EntityUid uid)
+    {
+        if (!TryComp<ContainerManagerComponent>(uid, out var manager))
+            return false;
+
+        foreach (var container in _containers.GetAllContainers(uid, manager))
+        {
+            if (container.ContainedEntities.Any(thing => !HasComp<SolutionComponent>(thing)))
+                return true;
+        }
+
+        return false;
+    }
+
     /// <summary>What a trader would give for the goods on his counter, each one a little less than the one before.</summary>
-    public List<Offer> Offers(Entity<TraderBuyerComponent> ent, Entity<TraderComponent> trader)
+    public List<TraderOffer> Offers(Entity<TraderBuyerComponent> ent, Entity<TraderComponent> trader)
     {
         UseUp(ent);
         var has = ent.Comp.Wants.ToDictionary(want => want, want => want.Has);
-        var offers = new List<Offer>();
+        var offers = new List<TraderOffer>();
         foreach (var item in _trader.GetZoneItems(trader))
         {
             if (EntityManager.IsQueuedForDeletion(item) || ent.Comp.Wants.Find(want => _whitelist.IsWhitelistPass(want.Whitelist, item)) is not { } want)
                 continue;
 
-            // What is inside of it would be gone with it.
-            var value = _pricing.GetPrice(item, includeContents: false);
-            if (_pricing.GetPrice(item) > value)
+            // What is inside of it would be gone with it, worth something or not.
+            if (HoldsSomething(item))
                 continue;
 
+            var value = _pricing.GetPrice(item, includeContents: false);
             var there = CompOrNull<StackComponent>(item)?.Count ?? 1;
             var count = Math.Min(there, (int) (want.Most - has[want]));
             var money = 0d;
@@ -118,7 +144,7 @@ public sealed partial class TraderBuyerSystem : EntitySystem
                 continue;
 
             has[want] += count;
-            offers.Add(new Offer(item, want, count, (int) money));
+            offers.Add(new TraderOffer(item, want, count, (int) money, value));
         }
 
         return offers;
