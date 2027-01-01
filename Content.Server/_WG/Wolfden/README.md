@@ -51,6 +51,7 @@ Both `wg.shards.enabled` and `wg.den.enabled` have to be on. `wg.den.hub_form`, 
 - [`Content.Shared/_WG/Wolfden/WGDenRespectComponent.cs`](../../../Content.Shared/_WG/Wolfden/WGDenRespectComponent.cs)
 - [`Content.Shared/_WG/Wolfden/WGDenRespectSystem.cs`](../../../Content.Shared/_WG/Wolfden/WGDenRespectSystem.cs)
 - [`Content.Shared/_WG/Wolfden/WGDenStone.cs`](../../../Content.Shared/_WG/Wolfden/WGDenStone.cs)
+- [`Content.Shared/_WG/Wolfden/WGDenVisitorComponent.cs`](../../../Content.Shared/_WG/Wolfden/WGDenVisitorComponent.cs)
 
 ### Integration tests
 
