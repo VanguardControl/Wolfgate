@@ -15,7 +15,7 @@ namespace Content.Server.Database.Migrations.Postgres
                 table: "wolfgate_shard",
                 type: "text",
                 nullable: false,
-                defaultValue: "");
+                defaultValue: "{}");
         }
 
         /// <inheritdoc />

@@ -3,6 +3,7 @@ using System.Reflection;
 using Content.Server._WG.Wolfmed.Damage;
 using Content.Server.Speech.EntitySystems;
 using Content.Shared._Onyx.Wounds;
+using Content.Shared.Actions;
 using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
 using Robust.Shared.Serialization.Manager.Attributes;
@@ -15,6 +16,7 @@ namespace Content.Server._WG.Shards;
 /// </summary>
 public sealed partial class WGShardSystem
 {
+    [Dependency] private SharedActionsSystem _actions = default!;
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private VocalSystem _voices = default!;
     [Dependency] private WolfmedDegradationVisualsSystem _degradation = default!;
@@ -23,20 +25,24 @@ public sealed partial class WGShardSystem
 
     private const BindingFlags AnyField = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
 
-    /// <summary>For each type of component, its fields that point at something and aren't saved.</summary>
-    private readonly Dictionary<Type, FieldInfo[]> _pointers = new();
+    /// <summary>For each type of component, its fields that point at something.</summary>
+    private readonly Dictionary<Type, Pointer[]> _pointers = new();
 
-    private FieldInfo[] Pointers(Type type)
+    /// <param name="Saved">Whether the file has it. Some are written over while the body is loaded all the same.</param>
+    private readonly record struct Pointer(FieldInfo Field, bool Saved);
+
+    private Pointer[] Pointers(Type type)
     {
         if (_pointers.TryGetValue(type, out var known))
             return known;
 
         // The engine sees to its own components.
-        var found = new List<FieldInfo>();
+        var found = new List<Pointer>();
         for (var at = type; at != null && at != typeof(Component) && at.Namespace?.StartsWith("Robust.") != true; at = at.BaseType)
         {
             found.AddRange(at.GetFields(AnyField)
-                .Where(field => (field.FieldType == typeof(EntityUid) || field.FieldType == typeof(EntityUid?)) && !field.IsInitOnly && !IsSaved(at, field)));
+                .Where(field => (field.FieldType == typeof(EntityUid) || field.FieldType == typeof(EntityUid?)) && !field.IsInitOnly)
+                .Select(field => new Pointer(field, IsSaved(at, field))));
         }
 
         return _pointers[type] = found.ToArray();
@@ -63,9 +69,9 @@ public sealed partial class WGShardSystem
             foreach (var component in AllComps(uid))
             {
                 var type = component.GetType();
-                foreach (var field in Pointers(type))
+                foreach (var (field, saved) in Pointers(type))
                 {
-                    if (field.GetValue(component) is EntityUid to && parts.Contains(to))
+                    if (field.GetValue(component) is EntityUid to && parts.Contains(to) && (!saved || IsButton(to)))
                         links[Key(type, field)] = to;
                 }
             }
@@ -106,50 +112,62 @@ public sealed partial class WGShardSystem
         }
     }
 
-    /// <summary>Puts back what was written down on a body and everything in it.</summary>
-    private void Recall(EntityUid body)
-    {
-        var parts = new HashSet<EntityUid>();
-        Gather(body, parts);
-        foreach (var uid in parts)
-        {
-            if (!TryComp<WGShardNotesComponent>(uid, out var notes))
-                continue;
+    /// <summary>Whether something is the button of an ability.</summary>
+    private bool IsButton(EntityUid uid) => _actions.TryGetActionData(uid, out _, logError: false);
 
-            foreach (var component in AllComps(uid).ToList())
+    /// <summary>Puts back what was written down on one thing.</summary>
+    private void Recall(Entity<WGShardNotesComponent> ent)
+    {
+        var (uid, notes) = ent;
+        foreach (var component in AllComps(uid).ToList())
+        {
+            var type = component.GetType();
+            var changed = false;
+            foreach (var (field, _) in Pointers(type))
             {
-                var type = component.GetType();
-                var changed = false;
-                foreach (var field in Pointers(type))
+                if (!notes.Links.TryGetValue(Key(type, field), out var to) || TerminatingOrDeleted(to))
+                    continue;
+
+                var now = field.GetValue(component) is EntityUid { Valid: true } found ? found : (EntityUid?) null;
+                if (now == to)
+                    continue;
+
+                // Some abilities make their button when they start, whether there is one or not.
+                if (now is { } second && !TerminatingOrDeleted(second))
                 {
-                    // Some have been found again by then.
-                    if (!notes.Links.TryGetValue(Key(type, field), out var to)
-                        || TerminatingOrDeleted(to)
-                        || field.GetValue(component) is EntityUid { Valid: true })
+                    if (!IsButton(second) || Prototype(second)?.ID != Prototype(to)?.ID)
                         continue;
 
-                    field.SetValue(component, to);
-                    changed = true;
+                    _actions.RemoveAction(second);
+                    Del(second);
                 }
 
-                if (changed && component.NetSyncEnabled)
-                    Dirty(uid, component);
+                field.SetValue(component, to);
+                changed = true;
             }
 
-            if (TryComp<HandsComponent>(uid, out var hands))
-            {
-                foreach (var hand in notes.Hands)
-                {
-                    _hands.AddHand(uid, hand.Name, hand.Location, hands);
-                }
-
-                if (notes.ActiveHand is { } active)
-                    _hands.TrySetActiveHand(uid, active, hands);
-            }
-
-            RemComp(uid, notes);
+            if (changed && component.NetSyncEnabled)
+                Dirty(uid, component);
         }
 
+        if (TryComp<HandsComponent>(uid, out var hands))
+        {
+            foreach (var hand in notes.Hands)
+            {
+                _hands.AddHand(uid, hand.Name, hand.Location, hands);
+            }
+
+            _hands.WGSetOrder((uid, hands), notes.Hands.ConvertAll(hand => hand.Name));
+            if (notes.ActiveHand is { } active)
+                _hands.TrySetActiveHand(uid, active, hands);
+        }
+
+        RemComp(uid, notes);
+    }
+
+    /// <summary>Has a body look and sound the way it is.</summary>
+    private void Refresh(EntityUid body)
+    {
         _voices.WGLoadSounds(body);
         if (HasComp<WoundHostComponent>(body))
             _wounds.RefreshBodyDamage(body);

@@ -63,6 +63,7 @@ public sealed partial class WGShardSystem
                 await TakeOver(await _db.GetShardsAsync(_server));
                 Listed = true;
                 NoteRound();
+                LetIn();
                 return;
             }
             catch (Exception e)
@@ -133,11 +134,8 @@ public sealed partial class WGShardSystem
     /// <summary>What the list says of a zone that has these files, of which the last one counts.</summary>
     private WolfgateShard Row(WGShard shard, List<string> files, DateTime? deleted = null)
     {
-        foreach (var name in shard.People.Keys.Where(name => !files.Contains(name) && !shard.Rounds.Contains(name)).ToList())
-        {
-            shard.People.Remove(name);
-        }
-
+        // Only what is written is left out here. Should the row not change, the zone goes by the files it has.
+        var people = shard.People.Where(pair => files.Contains(pair.Key) || shard.Rounds.Contains(pair.Key)).ToDictionary();
         return new WolfgateShard
         {
             Id = shard.Id,
@@ -147,7 +145,7 @@ public sealed partial class WGShardSystem
             File = files[^1],
             Files = JsonSerializer.Serialize(files),
             Rounds = JsonSerializer.Serialize(shard.Rounds),
-            People = JsonSerializer.Serialize(shard.People),
+            People = JsonSerializer.Serialize(people),
             Things = shard.Things,
             ChangedAt = DateTime.UtcNow,
             DeletedAt = deleted,
@@ -256,6 +254,11 @@ public sealed partial class WGShardSystem
         {
             shard.Files.Clear();
             shard.Files.AddRange(files);
+            foreach (var name in shard.People.Keys.Where(name => !files.Contains(name) && !shard.Rounds.Contains(name)).ToList())
+            {
+                shard.People.Remove(name);
+            }
+
             if (_shards.ContainsKey(shard.Id))
                 ListSleepers(shard, isNew);
             foreach (var name in spare)
@@ -488,6 +491,7 @@ public sealed partial class WGShardSystem
         _shards.Clear();
         _sleepers.Clear();
         _returning.Clear();
+        _early.Clear();
         _unlisting.Clear();
         _reading = null;
         Listed = false;

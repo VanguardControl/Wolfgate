@@ -143,6 +143,7 @@ the cost of every trip is written to `shard-trips.txt` beside the test binaries.
 ### Shared
 
 - [`Content.Shared/_WG/Shards/HumanoidAppearanceComponent.Shards.cs`](../../../Content.Shared/_WG/Shards/HumanoidAppearanceComponent.Shards.cs)
+- [`Content.Shared/_WG/Shards/SharedHandsSystem.Shards.cs`](../../../Content.Shared/_WG/Shards/SharedHandsSystem.Shards.cs)
 - [`Content.Shared/_WG/Shards/WGShardCVars.cs`](../../../Content.Shared/_WG/Shards/WGShardCVars.cs)
 
 ### Integration tests
@@ -168,6 +169,7 @@ the cost of every trip is written to `shard-trips.txt` beside the test binaries.
   - a server reads all of its own zones when it starts
 - [`Content.Server/_CE/ZLevels/Core/CEZLevelsSystem.View.cs`](../../_CE/ZLevels/Core/CEZLevelsSystem.View.cs): or every return to a body leaves one more in it
 - [`Content.Server/_Impstation/Thaven/ThavenMoodSystem.cs`](../../_Impstation/Thaven/ThavenMoodSystem.cs): one that comes back from disk has it already
+- [`Content.Server/_Mono/GridPacifiedSystem.cs`](../../_Mono/GridPacifiedSystem.cs): a body saved with its player in it has it already
 - [`Content.Server/Body/Components/RespiratorComponent.cs`](../../Body/Components/RespiratorComponent.cs): or a body breathes in again after every trip to disk
 - [`Content.Server/Entry/EntryPoint.cs`](../../Entry/EntryPoint.cs): saves the zones that are awake while they and the database are still there
 - [`Content.Shared/_HL/Silicons/Synths/Battery/SynthBatteryComponent.cs`](../../../Content.Shared/_HL/Silicons/Synths/Battery/SynthBatteryComponent.cs): or one that comes back from disk gets another battery

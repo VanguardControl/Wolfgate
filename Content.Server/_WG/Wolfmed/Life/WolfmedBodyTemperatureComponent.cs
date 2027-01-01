@@ -16,11 +16,11 @@ public sealed partial class WolfmedBodyTemperatureComponent : Component
     public float Surface = float.NaN;
 
     /// <summary>The fire grace has been given this cooling cycle.</summary>
-    [ViewVariables]
+    [DataField]
     public bool GraceGranted;
 
     /// <summary>Seconds of grace left after the fire that granted it first went out; null while it still burns.</summary>
-    [ViewVariables]
+    [DataField]
     public float? GraceLeft;
 
     /// <summary>The body is in a heat cause it entered with no grace holding it off. A grace never clears it.</summary>
