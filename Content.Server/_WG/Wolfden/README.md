@@ -7,7 +7,7 @@ The colony server's game mode. So far it is the hub, the place everybody wakes u
 - **Another hub** while the server runs: `wgden renew`. The one there is stays until the new one is done. Then players find themselves on its road, with what they wear, carry and sit in. Anything
   left lying about is gone. `wgden renew` takes a random number; `wgden renew any any 1234` builds the hub of that one.
 - **The stone** (`WGDenScion`) stands in the exact middle. It can be hurt and never breaks, it heals slowly (`wg.den.stone_heals`), and what was done to it stays for the season, across restarts
-  (`data/wolfden/stone.json`). Who strikes it is in the admin log, each at most once in 20 seconds, so that is no list of every blow. Nobody can start a structure within seven tiles of it, by hand or with an RCD.
+  (`data/wolfden/stone.json`). The admin log has an entry of its own for blows to the stone, with what it has taken by then. Whoever or whatever deals them, such as a turret, gets at most one in 20 seconds for each stone, so that is no list of every blow. What weapons log by themselves comes on top. Nobody can start a structure within seven tiles of it, by hand or with an RCD.
 - **Its mood** is the sum of its causes, each with a name, a strength and an end: asleep, restless from 1, awake from 2. `wgden stir` and `wgden calm` set them; other systems call
   `WGDenSystem.Stir` and `Calm`.
 
