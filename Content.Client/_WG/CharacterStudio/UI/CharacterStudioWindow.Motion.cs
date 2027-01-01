@@ -295,6 +295,7 @@ public sealed partial class CharacterStudioWindow
             ("max", CustomMarkingFrameStrip.Seconds(BodyRigRules.MaxFrameTime)));
         _poseTime.Value = (picked?.Time ?? BodyRigFrame.DefaultTime) / 1000f;
         FillCarry();
+        ShowMovementStride();
         Allow(_resetPose, Loc.GetString("wg-character-studio-motion-reset-tooltip"),
             PickedPart == null ? Loc.GetString("wg-character-studio-reason-pick-part") : null);
     }

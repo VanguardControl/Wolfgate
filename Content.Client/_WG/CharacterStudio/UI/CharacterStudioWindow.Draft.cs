@@ -86,8 +86,13 @@ public sealed partial class CharacterStudioWindow
     /// </summary>
     private string DraftName()
     {
+        return DraftName(_net, _slot);
+    }
+
+    public static string DraftName(IClientNetManager net, int? slot)
+    {
         var name = new StringBuilder("draft-");
-        if (_net.ServerChannel is { } channel)
+        if (net.ServerChannel is { } channel)
         {
             foreach (var letter in $"{channel.RemoteEndPoint}-{channel.UserId.UserId}")
             {
@@ -96,7 +101,7 @@ public sealed partial class CharacterStudioWindow
         }
 
         name.Append('-');
-        name.Append(_slot?.ToString() ?? "new");
+        name.Append(slot?.ToString() ?? "new");
         return name.ToString();
     }
 

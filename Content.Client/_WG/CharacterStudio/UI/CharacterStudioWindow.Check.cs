@@ -91,16 +91,23 @@ public sealed partial class CharacterStudioWindow
     /// <summary>Lists what of the markings would keep them from being saved or worn, and what the game would leave out.</summary>
     private void CheckMarkings()
     {
-        if (!CustomMarkingRules.Fits(_doc.Markings.Select(m => m.Placement), MaxWorn))
+        // One that nothing was drawn in yet is left out by itself.
+        var kept = _doc.Markings.Where(m => !IsEmpty(m)).ToList();
+        if (!CustomMarkingRules.Fits(kept.Select(m => m.Placement), MaxWorn))
         {
-            var last = _doc.Markings.Last();
+            var last = kept.Last();
             _taskList.Add(new StudioTask("wg-character-studio-error-worn", true, Text: Loc.GetString("wg-character-studio-error-worn", ("max", MaxWorn)), Marking: last.Key));
         }
 
-        // A drawing that was erased again; one that never had anything in it is left out by itself.
-        foreach (var marking in _doc.Markings)
+        foreach (var marking in kept)
         {
-            if (marking.Unsaved && !IsEmpty(marking) && SendsArt(marking) && marking.Art is { } art && art.IsBlank() && !art.HasErase())
+            if (!marking.Unsaved || !SendsArt(marking))
+                continue;
+
+            // Not here yet, or not to be had, while saving has to send it; or erased again.
+            if (marking.Art is not { } art)
+                _taskList.Add(new StudioTask("wg-character-studio-error-art", true, Text: Loc.GetString("wg-character-studio-error-art", ("name", MarkingName(marking))), Marking: marking.Key));
+            else if (art.IsBlank() && !art.HasErase())
                 _taskList.Add(new StudioTask("wg-character-studio-error-blank", true, Text: Loc.GetString("wg-character-studio-error-blank", ("name", MarkingName(marking))), Marking: marking.Key));
         }
 
@@ -197,13 +204,19 @@ public sealed partial class CharacterStudioWindow
 
     private void WriteNotes(string key, bool character)
     {
-        var kept = _cfg.GetCVar(CharacterStudioCVars.OnPurpose);
-        var changed = StudioNotes.Write(kept, key, _doc.WriteNotes(character));
+        WriteNotes(_cfg, key, _doc.WriteNotes(character));
+    }
+
+    /// <summary>Keeps notes under a key on this computer, or clears it for none.</summary>
+    public static void WriteNotes(IConfigurationManager cfg, string key, List<string> notes)
+    {
+        var kept = cfg.GetCVar(CharacterStudioCVars.OnPurpose);
+        var changed = StudioNotes.Write(kept, key, notes);
         if (changed == kept)
             return;
 
-        _cfg.SetCVar(CharacterStudioCVars.OnPurpose, changed);
-        _cfg.SaveToFile();
+        cfg.SetCVar(CharacterStudioCVars.OnPurpose, changed);
+        cfg.SaveToFile();
     }
 
     /// <summary>Reads what is on purpose for what was opened.</summary>

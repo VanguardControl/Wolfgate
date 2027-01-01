@@ -230,6 +230,6 @@ or marking at a time with the pauses the server asks for, and what was drawn on 
 
 ## Non-modular edits
 
-None.
+- [`Content.Client/Lobby/LobbyUIController.cs`](../../Lobby/LobbyUIController.cs): the next one in the slot starts anew
 
 <!-- WOLFGATE-GENERATED END -->

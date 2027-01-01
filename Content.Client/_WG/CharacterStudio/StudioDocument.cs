@@ -80,6 +80,9 @@ public sealed class StudioDocument
     /// <summary>The guesses answered with On Purpose. No step: undoing an edit doesn't ask again.</summary>
     private readonly HashSet<StudioNote> _notes = new();
 
+    /// <summary>Kept notes on markings that aren't open, as they were read.</summary>
+    private readonly HashSet<string> _strayNotes = new();
+
     /// <summary>The run of edits that the last step is made of, or null when it is a single one.</summary>
     private int? _run;
 
@@ -225,9 +228,11 @@ public sealed class StudioDocument
             return;
 
         var copy = Copy(Body);
+        // An edit moves and drops these, but never swaps one for another.
+        var before = copy.Parts.ToArray();
         edit(copy);
         StudioBody.PruneLoops(copy);
-        var parts = FollowParts(Body, copy);
+        var parts = FollowParts(before, copy);
         Push(run);
         _state = _state with { Body = copy, Parts = parts };
     }
@@ -251,13 +256,16 @@ public sealed class StudioDocument
     private StudioNote NoteOn(StudioTask task)
     {
         var owner = task.OfCharacter ? Character : task.Part >= 0 && task.Part < _state.Parts.Count ? _state.Parts[task.Part] : OfBody;
-        return new StudioNote(task.Loc, owner, task.Facing, task.Anchor);
+        return new StudioNote(task.Loc, owner, task.Facing, task.Anchor, task.Marking ?? 0);
     }
 
     /// <summary>The owner of notes on the body as a whole.</summary>
     private int OfBody => -1 - BodyKey;
 
-    /// <summary>The notes on the body open, with its parts by their place in the list, or those on the character.</summary>
+    /// <summary>
+    /// The notes on the body open, with its parts by their place in the list, or those on the character, with its markings by
+    /// what they are saved under. One on a marking that isn't saved as it is waits until it is.
+    /// </summary>
     public List<string> WriteNotes(bool character)
     {
         var written = new List<string>();
@@ -270,9 +278,21 @@ public sealed class StudioDocument
                     part = i;
             }
 
+            var about = part.ToString();
+            if (note.Marking != 0)
+            {
+                if (Marking(note.Marking)?.Hash is not { } hash)
+                    continue;
+
+                about = $"{OfMarking}{StudioNotes.KeyOf(hash)}";
+            }
+
             if (character ? note.Owner == Character : part >= 0 || note.Owner == OfBody)
-                written.Add($"{note.About}|{part}|{note.Facing}|{(note.Anchor is { } anchor ? (int) anchor : -1)}");
+                written.Add($"{note.About}|{about}|{note.Facing}|{(note.Anchor is { } anchor ? (int) anchor : -1)}");
         }
+
+        if (character)
+            written.AddRange(_strayNotes);
 
         written.Sort(StringComparer.Ordinal);
         return written;
@@ -284,12 +304,44 @@ public sealed class StudioDocument
         foreach (var note in notes)
         {
             var fields = note.Split('|');
+            if (character && fields.Length == 4 && fields[1].StartsWith(OfMarking, StringComparison.Ordinal))
+            {
+                _strayNotes.Add(note);
+                continue;
+            }
+
             if (fields.Length != 4 || !int.TryParse(fields[1], out var part) || !int.TryParse(fields[2], out var facing) || !int.TryParse(fields[3], out var anchor)
                 || part >= _state.Parts.Count)
                 continue;
 
             var owner = character ? Character : part < 0 ? OfBody : _state.Parts[part];
             _notes.Add(new StudioNote(fields[0], owner, facing, anchor < 0 ? null : (BodyRigAnchorSlot) anchor));
+        }
+
+        foreach (var marking in _state.Markings)
+        {
+            TakeNotes(marking);
+        }
+    }
+
+    /// <summary>What the marking of a note starts with where a part has its place.</summary>
+    private const string OfMarking = "m";
+
+    /// <summary>Takes the kept notes on a marking, now that it is open.</summary>
+    private void TakeNotes(StudioMarking marking)
+    {
+        if (marking.Hash is not { } hash)
+            return;
+
+        var key = $"{OfMarking}{StudioNotes.KeyOf(hash)}";
+        foreach (var note in _strayNotes.ToArray())
+        {
+            var fields = note.Split('|');
+            if (fields[1] != key || !int.TryParse(fields[2], out var facing) || !int.TryParse(fields[3], out var anchor))
+                continue;
+
+            _notes.Add(new StudioNote(fields[0], Character, facing, anchor < 0 ? null : (BodyRigAnchorSlot) anchor, marking.Key));
+            _strayNotes.Remove(note);
         }
     }
 
@@ -304,47 +356,15 @@ public sealed class StudioDocument
         return parts;
     }
 
-    /// <summary>
-    /// The numbers of a body's parts after an edit. New parts come last. Where some were taken away, the rest are known by
-    /// their art, which a copy shares unless it was drawn on: the fewest that differ is how they are told apart.
-    /// </summary>
-    private IReadOnlyList<int> FollowParts(BodyRigData before, BodyRigData after)
+    /// <summary>The numbers of a body's parts after an edit: those it had go with them wherever they are now, and new ones get new numbers.</summary>
+    /// <param name="before">The parts of the copy that was edited, as they were in the list before.</param>
+    private IReadOnlyList<int> FollowParts(BodyRigPart[] before, BodyRigData after)
     {
-        var (old, now) = (before.Parts, after.Parts);
-        if (now.Count >= old.Count)
+        var parts = new int[after.Parts.Count];
+        for (var i = 0; i < parts.Length; i++)
         {
-            var kept = _state.Parts.ToList();
-            while (kept.Count < now.Count)
-            {
-                kept.Add(++_lastPart);
-            }
-
-            return kept;
-        }
-
-        // How many differ at least when the first of the one are matched to the first of the other.
-        var gone = old.Count - now.Count;
-        var differ = new int[now.Count + 1, gone + 1];
-        for (var i = 1; i <= now.Count; i++)
-        {
-            for (var skipped = 0; skipped <= gone; skipped++)
-            {
-                differ[i, skipped] = differ[i - 1, skipped] + (ReferenceEquals(now[i - 1].Pixels, old[i - 1 + skipped].Pixels) ? 0 : 1);
-                if (skipped > 0)
-                    differ[i, skipped] = Math.Min(differ[i, skipped], differ[i, skipped - 1]);
-            }
-        }
-
-        var parts = new int[now.Count];
-        var left = gone;
-        for (var i = now.Count; i > 0; i--)
-        {
-            while (left > 0 && differ[i, left] == differ[i, left - 1])
-            {
-                left--;
-            }
-
-            parts[i - 1] = _state.Parts[i - 1 + left];
+            var was = Array.FindIndex(before, part => ReferenceEquals(part, after.Parts[i]));
+            parts[i] = was >= 0 && was < _state.Parts.Count ? _state.Parts[was] : ++_lastPart;
         }
 
         return parts;
@@ -368,6 +388,7 @@ public sealed class StudioDocument
             EachStep(Add);
 
         _state = Add(_state);
+        TakeNotes(added);
         return added.Key;
 
         State Add(State state)

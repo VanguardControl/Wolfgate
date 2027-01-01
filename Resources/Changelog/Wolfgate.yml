@@ -19366,3 +19366,211 @@ Entries:
   id: 110217
   time: '2026-12-31T05:52:01.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1575
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        Custom bodies can fit items by kind, by their grip, into a box, and over
+        or under a part.
+    - type: Add
+      message: Cloaks can be draped over a custom body and split at its tail.
+    - type: Add
+      message: Limbs of custom bodies can wear another side of a garment.
+    - type: Add
+      message: Poses that are kept while moving can have a walk of their own.
+    - type: Add
+      message: >-
+        Poses of custom bodies lead into each other and back out, whichever
+        button you press and whenever you press it.
+    - type: Add
+      message: >-
+        Walks of custom bodies can keep pace with the ground, and a body can
+        have a run as well.
+    - type: Add
+      message: >-
+        The character studio can show a custom body walk and run over floor
+        tiles, straight or in a circle.
+    - type: Fix
+      message: Animations of custom bodies no longer stutter when they are first shown.
+    - type: Add
+      message: >-
+        Looping parts of custom bodies can wait a random time between plays, or
+        play along with another one.
+    - type: Tweak
+      message: >-
+        Weapons held by custom bodies no longer have a gap where a human's hand
+        would be.
+    - type: Fix
+      message: Wounds stay on custom bodies in poses that draw a part again.
+    - type: Fix
+      message: >-
+        Looping parts of custom bodies, such as tails, are no longer drawn
+        beside the body when a walk or pose moves them off the canvas.
+  id: 110218
+  time: '2026-12-31T15:53:05.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1563
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        Bug reports ask when it happened, and show staff the game as it was when
+        you opened the form.
+    - type: Add
+      message: >-
+        A bug report or suggestion you haven't sent comes back when you open the
+        form again, also after a crash or a lost connection.
+    - type: Fix
+      message: Sending the same report twice no longer stores it twice.
+  id: 110219
+  time: '2026-12-31T15:53:15.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1582
+- author: jdeuce22
+  changes:
+    - type: Add
+      message: >-
+        the TSFMC Longma dropship, a planetary craft for the marines and their
+        tanks!
+  id: 110220
+  time: '2026-12-31T17:25:33.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1139
+- author: ImogenOC
+  changes:
+    - type: Tweak
+      message: >-
+        The character studio is sorted into five rooms: Paint, Build, Dress,
+        Animate and Check. Each shows only its own tools, with rarely used
+        settings under More.
+    - type: Add
+      message: >-
+        Find a Tool in the character studio finds any tool by its new name, its
+        old name or what it does.
+    - type: Tweak
+      message: >-
+        One Wear It button in the character studio saves and wears a body. Save
+        to Library and Save a Copy are in its menu.
+    - type: Tweak
+      message: The character studio's organs are in Build, under Abilities.
+    - type: Tweak
+      message: The character studio fits smaller screens.
+  id: 110221
+  time: '2026-12-31T19:24:42.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1587
+- author: AvText
+  changes:
+    - type: Tweak
+      message: >-
+        SKR-WS QBU-430 Bandit damage mod 1.5x -> 1.6x = 44 Pierce (Makes
+        shielded targets a bit more tolerable while keeping unshielded target
+        TTK low due to its high AP offsetting its very slow RoF)
+    - type: Tweak
+      message: >-
+        MI Lee Enfield MK98 Damage mod 2x -> 1.3x = 47 Pierce (more in line with
+        the weapon tier of the SVS)
+    - type: Tweak
+      message: >-
+        NCI SVS-42 RoF 1.9 -> 2.2 (brought closer to the Lee Enfield in QoL
+        feel)
+    - type: Tweak
+      message: >-
+        MMC V/79P "Izumo" Damage mod 3x -> 2.4x = 55 Pierce (No longer arterial
+        bleeds every shot against T2 armour)
+    - type: Tweak
+      message: MMC V/79P "Izumo" RoF 3 -> 3.2 (Keeps TTK intact)
+    - type: Tweak
+      message: >-
+        NCI AK-410 Damage mod 2x -> 1.6x = 72 damage (Still does big damage
+        without outshining AMRs due to RoF)
+  id: 110222
+  time: '2026-12-31T19:42:26.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1570
+- author: antanananat
+  changes:
+    - type: Add
+      message: EG-1 Taro to the VG tech tree and lathes
+    - type: Remove
+      message: removed Taro from the Ancient Temple on Merak
+    - type: Tweak
+      message: >-
+        EG-1 Taro's damage values have been increased given the low ammo
+        capacity and ROF
+    - type: Fix
+      message: EG-1 Taro now uses the correct amount of charge, so either 4/8 shots
+  id: 110223
+  time: '2026-12-31T19:43:11.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1580
+- author: mnemosynium
+  changes:
+    - type: Fix
+      message: >-
+        Thaven now have the extra neck, balaclava, armband, helmet cover and
+        helmet attachment slots other species have.
+  id: 110224
+  time: '2026-12-31T19:43:43.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1579
+- author: mnemosynium
+  changes:
+    - type: Fix
+      message: Body cameras now work in any neck slot.
+  id: 110225
+  time: '2026-12-31T19:44:31.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1581
+- author: mnemosynium
+  changes:
+    - type: Add
+      message: >-
+        Added the bomb collar to the Vagrant neck loadout, with a remote
+        signaller.
+  id: 110226
+  time: '2026-12-31T19:45:05.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1586
+- author: antanananat
+  changes:
+    - type: Remove
+      message: No more turning reinforced walls into plastitanium at the Anvil
+    - type: Fix
+      message: Deposit boxes now correctly refuse plastitanium and fissile uranium
+  id: 110227
+  time: '2026-12-31T19:45:34.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1589
+- author: ImogenOC
+  changes:
+    - type: Tweak
+      message: >-
+        The server spends less time on things that are paused, such as those on
+        planets nobody is on.
+  id: 110228
+  time: '2026-12-31T19:47:05.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1594
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        Staff have Bluespace and Subspace Technician outfits, with their gear,
+        tools and a Return action.
+    - type: Add
+      message: >-
+        The admin observer's kit comes sorted into pouches, and the guidebook
+        has a page on the observer.
+    - type: Fix
+      message: >-
+        Taking off one of two worn items that give the same effect no longer
+        removes the effect.
+  id: 110229
+  time: '2026-12-31T19:48:08.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1553
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: A wide swing always hits each target once.
+  id: 110230
+  time: '2026-12-31T21:20:09.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1596
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        The game starts again on the engine version the launcher now installs
+        (299.2.5).
+  id: 110231
+  time: '2027-01-01T00:47:22.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1600

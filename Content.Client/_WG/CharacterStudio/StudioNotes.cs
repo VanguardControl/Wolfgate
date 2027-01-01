@@ -6,7 +6,8 @@ namespace Content.Client._WG.CharacterStudio;
 /// <summary>A guess of the checklist that the player answered with On Purpose.</summary>
 /// <param name="About">What it says, as <see cref="StudioTask.Loc"/> has it.</param>
 /// <param name="Owner">The part it is about, by the number that <see cref="StudioDocument"/> gives it, or the body or the character.</param>
-public readonly record struct StudioNote(string About, int Owner, int Facing, BodyRigAnchorSlot? Anchor);
+/// <param name="Marking">The key of the marking of the character it is about, or 0.</param>
+public readonly record struct StudioNote(string About, int Owner, int Facing, BodyRigAnchorSlot? Anchor, int Marking = 0);
 
 /// <summary>
 /// What was done on purpose, by body, as it is kept on this computer: a body goes by the start of its hash, and a character's

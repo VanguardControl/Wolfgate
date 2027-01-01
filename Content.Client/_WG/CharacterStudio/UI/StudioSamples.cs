@@ -53,7 +53,7 @@ public sealed partial class StudioSamples
     private readonly IClickMapManager _clickMap = IoCManager.Resolve<IClickMapManager>();
     private readonly IPrototypeManager _proto = IoCManager.Resolve<IPrototypeManager>();
     /// <summary>What a held weapon shows on a custom body in place of its art, whose gaps are closed there.</summary>
-    public Func<RSI.State, RSI.State?>? Whole;
+    public Func<RSI, RSI.State, (RSI Rsi, RSI.State State)?>? Whole;
 
     private readonly Dictionary<(RSI.State, int), Vector2?> _middles = new();
     private readonly Dictionary<(RSI.State, int), BodyRigItemArt> _arts = new();
@@ -69,32 +69,32 @@ public sealed partial class StudioSamples
     {
         var centre = new Vector2(BodyRigRules.FrameSize, BodyRigRules.FrameSize) / 2;
         var textures = new List<(Texture, Color)>();
-        if (StateOf(slot, part, kind) is not { } state)
+        if (StateOf(slot, part, kind) is not var (rsi, state))
             return (textures, centre);
 
         textures.Add((state.GetFrame(DirectionOf(state, facing), 0), Color.White));
-        return (textures, Middle(state, facing) ?? centre);
+        return (textures, Middle(rsi, state, facing) ?? centre);
     }
 
     /// <summary>What shows of the item from a side.</summary>
     /// <param name="human">The human held items are drawn for, to tell where one is gripped.</param>
     public BodyRigItemArt Art(BodyRigAnchorSlot slot, BodyRigPart? part, int facing, BodyRigItemKind kind = BodyRigItemKind.Any, BodyRigHuman? human = null)
     {
-        if (StateOf(slot, part, kind) is not { } state)
+        if (StateOf(slot, part, kind) is not var (rsi, state))
             return new BodyRigItemArt(Vector2.Zero, Vector2.Zero, new List<Vector2>());
 
         if (_arts.TryGetValue((state, facing), out var known))
             return known;
 
-        var half = (Vector2) state.RSI.Size / 2;
+        var half = (Vector2) rsi.Size / 2;
         var points = new List<Vector2>();
         var min = new Vector2(float.MaxValue);
         var max = new Vector2(float.MinValue);
-        for (var y = 0; y < state.RSI.Size.Y; y++)
+        for (var y = 0; y < rsi.Size.Y; y++)
         {
-            for (var x = 0; x < state.RSI.Size.X; x++)
+            for (var x = 0; x < rsi.Size.X; x++)
             {
-                if (!_clickMap.IsOpaque(state.RSI, state.StateId, DirectionOf(state, facing), 0, new Vector2i(x, y)))
+                if (!_clickMap.IsOpaque(rsi, state.StateId, DirectionOf(state, facing), 0, new Vector2i(x, y)))
                     continue;
 
                 points.Add(new Vector2(x + 0.5f, y + 0.5f) - half);
@@ -114,16 +114,16 @@ public sealed partial class StudioSamples
     /// <summary>Tells whether an item's sprite shows anything at a point of it, or null for one with no sample, such as anatomy.</summary>
     public Func<Vector2, bool>? OpaqueIn(BodyRigAnchorSlot slot, BodyRigPart? part, int facing, BodyRigItemKind kind)
     {
-        if (BodyRigRules.IsAnatomy(slot) || StateOf(slot, part, kind) is not { } state)
+        if (BodyRigRules.IsAnatomy(slot) || StateOf(slot, part, kind) is not var (rsi, state))
             return null;
 
         var direction = DirectionOf(state, facing);
-        var size = state.RSI.Size;
+        var size = rsi.Size;
         return at => at.X >= 0 && at.Y >= 0 && at.X < size.X && at.Y < size.Y
-                     && _clickMap.IsOpaque(state.RSI, state.StateId, direction, 0, new Vector2i((int) at.X, (int) at.Y));
+                     && _clickMap.IsOpaque(rsi, state.StateId, direction, 0, new Vector2i((int) at.X, (int) at.Y));
     }
 
-    private RSI.State? StateOf(BodyRigAnchorSlot slot, BodyRigPart? part, BodyRigItemKind kind)
+    private (RSI Rsi, RSI.State State)? StateOf(BodyRigAnchorSlot slot, BodyRigPart? part, BodyRigItemKind kind)
     {
         string path, name;
         switch (slot)
@@ -152,7 +152,7 @@ public sealed partial class StudioSamples
         }
 
         var found = Find(new ResPath($"/Textures/{path}"), name);
-        return found != null && slot == BodyRigAnchorSlot.Hand ? Whole?.Invoke(found) ?? found : found;
+        return found is var (rsi, state) && slot == BodyRigAnchorSlot.Hand ? Whole?.Invoke(rsi, state) ?? found : found;
     }
 
     private static RsiDirection DirectionOf(RSI.State state, int facing)
@@ -160,16 +160,18 @@ public sealed partial class StudioSamples
         return state.RsiDirections == RsiDirectionType.Dir1 ? RsiDirection.South : (RsiDirection) facing;
     }
 
-    private RSI.State? Find(ResPath path, string name)
+    private (RSI Rsi, RSI.State State)? Find(ResPath path, string name)
     {
-        return _res.TryGetResource<RSIResource>(path, out var resource) && resource.RSI.TryGetState(name, out var state) ? state : null;
+        return _res.TryGetResource<RSIResource>(path, out var resource) && resource.RSI.TryGetState(name, out var state)
+            ? (resource.RSI, state)
+            : null;
     }
 
     /// <summary>The middle of a sprite's art in a facing; null when it draws nothing.</summary>
-    private Vector2? Middle(RSI.State state, int facing)
+    private Vector2? Middle(RSI rsi, RSI.State state, int facing)
     {
         if (!_middles.TryGetValue((state, facing), out var middle))
-            _middles[(state, facing)] = middle = Measure(state.RSI, state.StateId, DirectionOf(state, facing));
+            _middles[(state, facing)] = middle = Measure(rsi, state.StateId, DirectionOf(state, facing));
 
         return middle;
     }

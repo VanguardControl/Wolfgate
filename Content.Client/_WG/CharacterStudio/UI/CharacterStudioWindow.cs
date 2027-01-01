@@ -489,6 +489,8 @@ public sealed partial class CharacterStudioWindow : CustomMarkingWindow
         // A library entry may have gone since the step that comes back.
         MatchEntries();
         AfterEdit();
+        // Answers are no steps, so those given to the body as it was changed are on the saved one now.
+        KeepNotes(false);
     }
 
     #region Building blocks
