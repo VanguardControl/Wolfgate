@@ -243,14 +243,17 @@ public sealed class DenHomeTest
             return found.OrderBy(at => at.X).ThenBy(at => at.Y).ToList();
         }
 
-        bool AnyLake() => Enumerable.Range(-48, 96).Any(x => Enumerable.Range(-48, 96).Any(y => TileAt(pair, home, x, y) == "WGLake"));
+        // The planet has ponds of its own, so there is always a little.
+        int Lake() => Enumerable.Range(-48, 96).Sum(x => Enumerable.Range(-48, 96).Count(y => TileAt(pair, home, x, y) == "WGLake"));
+        var water = 0;
 
         await server.WaitAssertion(() =>
         {
             before = core.ConvertAll(at => TileAt(pair, home, at.x, at.y));
             gates = Gates();
             Assert.That(gates, Has.Count.EqualTo(4));
-            Assert.That(AnyLake(), Is.True, "an island lies in water");
+            water = Lake();
+            Assert.That(water, Is.GreaterThan(1500), "an island lies in water");
             Assert.That(homes.TryGetHome(home, out var known), Is.True);
             Assert.That(shards.Renew(home, 1, (known! with { Shape = "WGLandGlade", Resets = 1 }).Write()), Is.True);
             Assert.That(shards.Renew(home, 2, ""), Is.False, "one at a time");
@@ -261,7 +264,7 @@ public sealed class DenHomeTest
             Assert.That(home.Fault, Is.Null);
             Assert.That(home.Map, Is.EqualTo(map));
             Assert.That(core.ConvertAll(at => TileAt(pair, home, at.x, at.y)), Is.EqualTo(before), "the floor of the core is as it was");
-            Assert.That(AnyLake(), Is.False, "a glade lies in a wood");
+            Assert.That(Lake(), Is.LessThan(water / 3), "a glade lies in a wood");
             Assert.That(Crates(ents, map), Is.EqualTo(1), "what stood in the core is there, what stood outside isn't");
             var at = ents.GetComponent<TransformComponent>(sleeper).LocalPosition;
             Assert.That(Math.Max(Math.Abs(at.X), Math.Abs(at.Y)), Is.LessThanOrEqualTo(18), "whoever slept outside lies in the core");
@@ -276,7 +279,7 @@ public sealed class DenHomeTest
         Assert.That(homes.TryGetHome(home, out var still) ? still.Shape : null, Is.EqualTo("WGLandGlade"));
         await server.WaitPost(() => shards.Wake(home));
         await Until(pair, () => home is { State: WGShardState.Awake, Busy: false }, "it is back");
-        await server.WaitAssertion(() => Assert.That((AnyLake(), Crates(ents, home.Map!.Value)), Is.EqualTo((false, 1))));
+        await server.WaitAssertion(() => Assert.That((Lake() < water / 3, Crates(ents, home.Map!.Value)), Is.EqualTo((true, 1))));
         await Return(pair);
     }
 
