@@ -92,9 +92,9 @@ public sealed partial class WGShardSystem
         }
 
         var sleepers = AllEntityQuery<WGShardSleeperComponent, TransformComponent>();
-        while (sleepers.MoveNext(out var uid, out _, out var xform))
+        while (sleepers.MoveNext(out var uid, out var sleeper, out var xform))
         {
-            if (xform.MapUid == map)
+            if (xform.MapUid == map && sleeper.User != Guid.Empty)
                 people.Add(Carrier(uid, map));
         }
 

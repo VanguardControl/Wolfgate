@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Linq;
 using Content.Server._WG.Shipyard;
 using Content.Server.GameTicking;
 using Content.Server.Maps;
@@ -289,7 +290,7 @@ public sealed partial class WGShardSystem : EntitySystem
         return shard is { State: WGShardState.Stored, Busy: false, Goal: WGShardGoal.Stored, File: { } file }
                && _proto.TryIndex(shard.Kind, out var kind)
                && kind.LastsHours is { } hours
-               && !(shard.People.TryGetValue(file, out var people) && people.Count > 0)
+               && PeopleOnDisk(shard).Values.All(user => user == Guid.Empty)
                && WGShardStore.Age(file, DateTime.UtcNow) >= TimeSpan.FromHours(hours);
     }
 

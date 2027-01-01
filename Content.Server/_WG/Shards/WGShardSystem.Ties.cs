@@ -6,7 +6,7 @@ using Content.Shared.Mind.Components;
 namespace Content.Server._WG.Shards;
 
 /// <summary>A file of a zone that is written and doesn't count yet.</summary>
-internal sealed record WGNewFile(WGShard Shard, string Name, WGShardWriter Writer, HashSet<Guid> People, int Things);
+internal sealed record WGNewFile(WGShard Shard, string Name, WGShardWriter Writer, Dictionary<Guid, Guid> People, int Things);
 
 /// <summary>A save of some zones of which all count or none does.</summary>
 internal sealed class WGJointSave

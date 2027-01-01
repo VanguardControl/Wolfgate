@@ -598,7 +598,7 @@ public sealed class ShardPeopleTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>A zone goes back to an older file, so that somebody's newest body is in another zone now.</summary>
+    /// <summary>A zone goes back to an older file with somebody in it who has gone to another zone since.</summary>
     [Test]
     public async Task AnOlderFileGivesABodyUp()
     {
@@ -620,14 +620,12 @@ public sealed class ShardPeopleTest
         var old = one.File!;
         await server.WaitPost(() => Go(other));
         await Blink(pair, other);
-        await server.WaitPost(() => Go(one));
-        await Blink(pair, one);
         await server.WaitPost(() => minds.WipeMind(minds.GetMind(user)));
         await Store(pair, one);
         await server.WaitAssertion(() =>
         {
             Assert.That(shards.TryGetSleeper(user, out var at), Is.True);
-            Assert.That(at, Is.EqualTo(one));
+            Assert.That(at, Is.EqualTo(other));
             Assert.That(shards.Rewind(one, old), Is.True);
         });
         await Until(pair, one, WGShardState.Stored);
@@ -635,7 +633,13 @@ public sealed class ShardPeopleTest
         await server.WaitAssertion(() =>
         {
             Assert.That(shards.TryGetSleeper(user, out var at), Is.True);
-            Assert.That(at, Is.EqualTo(other), "the other zone's file is the newer one now");
+            Assert.That(at, Is.EqualTo(other), "the other zone's file is still the newer one");
+        });
+        await Wake(pair, one);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Bodies(pair, one), Is.Empty, "the older file still had them");
+            Assert.That(Bodies(pair, other), Has.Count.EqualTo(1));
         });
         await Return(pair);
     }
