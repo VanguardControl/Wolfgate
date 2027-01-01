@@ -11,6 +11,7 @@ using Content.Shared.Database;
 using Content.Shared.FixedPoint;
 using Robust.Server.GameObjects;
 using Robust.Shared.ContentPack;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 
 namespace Content.Server._WG.Wolfden;
@@ -44,6 +45,9 @@ public sealed partial class WGDenSystem
     private static readonly TimeSpan NoteEvery = TimeSpan.FromSeconds(20);
 
     private static readonly TimeSpan HealEvery = TimeSpan.FromMinutes(1);
+
+    /// <summary>What the harm of earlier runs is put back as.</summary>
+    private static readonly ProtoId<DamageTypePrototype> Harm = "Blunt";
 
     private readonly Dictionary<string, WGDenCause> _causes = new();
     private WGDenStoneMemory _memory = new();
@@ -88,7 +92,7 @@ public sealed partial class WGDenSystem
         if (_memory.Season != season)
             _memory = new WGDenStoneMemory { Season = season };
         if (_memory.Wear > 0)
-            _damage.TryChangeDamage(ent, new DamageSpecifier(_proto.Index<DamageTypePrototype>("Blunt"), _memory.Wear), ignoreResistances: true, interruptsDoAfters: false);
+            _damage.TryChangeDamage(ent, new DamageSpecifier(_proto.Index(Harm), _memory.Wear), ignoreResistances: true, interruptsDoAfters: false);
         ShowWear(ent);
         SetMood(ent);
     }
