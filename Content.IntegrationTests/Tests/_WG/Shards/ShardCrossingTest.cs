@@ -267,7 +267,7 @@ public sealed class ShardCrossingTest
             server.System<SharedTransformSystem>().SetCoordinates(rider, new EntityCoordinates(body, Vector2.Zero));
             Assert.That((shards.CountPeople(home), shards.PeopleIn(home.Map!.Value).Count), Is.EqualTo((2, 1)), "two people, of whom one carries the other");
 
-            server.CfgMan.SetCVar(WGShardCVars.BlinkMinutes, 10f);
+            server.CfgMan.SetCVar(WGShardCVars.BlinkMinutes, 600f);
             shards.SoonestSave = TimeSpan.FromSeconds(2);
         });
         await pair.RunTicksSync(30);
@@ -278,7 +278,12 @@ public sealed class ShardCrossingTest
         });
         await pair.RunTicksSync(240);
         Assert.That(home.State, Is.EqualTo(WGShardState.Awake), "it waits");
-        await server.WaitPost(() => server.System<WGShardLoadSystem>().Ask(WGShardLoadStep.StoreSoon));
+        await server.WaitPost(() =>
+        {
+            // A setting that is changed meanwhile counts from now on.
+            server.CfgMan.SetCVar(WGShardCVars.BlinkMinutes, 10f);
+            server.System<WGShardLoadSystem>().Ask(WGShardLoadStep.StoreSoon);
+        });
         await Until(pair, home, WGShardState.Stored);
         Assert.That(stop.File, Is.Not.Null, "who left it is saved with it");
         await server.WaitPost(() =>
