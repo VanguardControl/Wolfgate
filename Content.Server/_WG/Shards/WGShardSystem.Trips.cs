@@ -111,11 +111,19 @@ public sealed partial class WGShardSystem
     /// <summary>How long a zone to be deleted waits after it could not be saved with those it is tied to.</summary>
     private static readonly TimeSpan PartEvery = TimeSpan.FromSeconds(5);
 
+    /// <summary>
+    /// Whether somebody may have gone elsewhere since a zone's last save, whom only its own file has. It can't be deleted
+    /// before it is saved with where they went.
+    /// </summary>
+    private static bool HasToPart(WGShard shard) => shard is { Tied.Count: > 0, File: not null, Parted: false, Emptying: false, Map: not null };
+
     private IEnumerable<NextTick> Remove(WGShard shard)
     {
-        // Whoever has gone elsewhere since its last save is in no other file yet. Should this fail, it stays for another try.
-        if (shard is { Tied.Count: > 0, File: not null, Parted: false, Map: { } map })
+        // Should this fail, it stays for another try. Whoever leaves while the rows are changed makes a new tie, and that needs
+        // another save.
+        while (HasToPart(shard))
         {
+            var map = shard.Map!.Value;
             shard.PartAgain = _timing.CurTime + PartEvery;
             _maps.SetPaused(map, true);
             SetState(shard, WGShardState.Leaving);
@@ -123,10 +131,9 @@ public sealed partial class WGShardSystem
             {
                 yield return wait;
             }
-
-            shard.Parted = true;
         }
 
+        shard.Parted = true;
         SetState(shard, WGShardState.Leaving);
         foreach (var wait in Empty(shard, shard.Map!.Value))
         {

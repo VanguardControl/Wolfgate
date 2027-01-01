@@ -196,6 +196,15 @@ public sealed class ShardGateTest
             Assert.That(hands.TryPickupAnyHand(other, given), Is.True);
             Assert.That(Leads(), Is.EqualTo(away));
 
+            // They wear it, and hold a half of another pair.
+            ents.EventBus.RaiseLocalEvent(given, new UseInHandEvent(other));
+            Assert.That(hands.EnumerateHeld(other), Is.Empty);
+            var second = ents.SpawnAtPosition("WGDenTwin", new EntityCoordinates(away.Map!.Value, default(Vector2)));
+            Assert.That(hands.TryPickupAnyHand(other, second), Is.True);
+            ents.EventBus.RaiseLocalEvent(second, new UseInHandEvent(other));
+            Assert.That(hands.EnumerateHeld(other).Count(), Is.EqualTo(2));
+            Assert.That(Leads(), Is.EqualTo(away), "it counts on them whatever else they have");
+
             var recipe = server.ProtoMan.Index<ConstructionPrototype>("WGDenTwinRecipe");
             Assert.That(recipe.Name, Does.Contain("twin"));
             Assert.That(server.System<EntityWhitelistSystem>().IsWhitelistFail(recipe.EntityWhitelist, body), Is.True, "only in Wolfden");

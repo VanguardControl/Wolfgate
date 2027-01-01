@@ -356,10 +356,15 @@ public sealed partial class WGShardSystem
     {
         DropJobs();
 
-        // One that was being deleted is deleted, though its map is still there in part.
+        // One that was being deleted is deleted, though its map is still there in part. If somebody left it since it was saved,
+        // they have to be in another file first.
+        var parting = new List<WGShard>();
         foreach (var shard in _shards.Values.Where(shard => shard.Goal == WGShardGoal.Gone).ToList())
         {
-            Forget(shard);
+            if (HasToPart(shard))
+                parting.Add(shard);
+            else
+                Forget(shard);
         }
 
         var watch = Stopwatch.StartNew();
@@ -368,7 +373,8 @@ public sealed partial class WGShardSystem
         {
             // One that was being taken apart has its file already. One that was still being built has nobody in it.
             if (shard.State is WGShardState.Awake or WGShardState.Blinking or WGShardState.Leaving
-                && shard is { Goal: not WGShardGoal.Gone, Emptying: false, Map: { } map }
+                && shard is { Emptying: false, Map: { } map }
+                && (shard.Goal != WGShardGoal.Gone || parting.Contains(shard))
                 && !TerminatingOrDeleted(map))
                 waiting.Enqueue(shard);
         }
@@ -416,6 +422,18 @@ public sealed partial class WGShardSystem
         _hurry = false;
         if (count > 0)
             Log.Info($"Saved {count} zones at the end in {watch.Elapsed.TotalSeconds:0.0} s.");
+
+        foreach (var shard in parting)
+        {
+            if (had.TryGetValue(shard, out var file) && shard.File != file)
+            {
+                Forget(shard);
+                continue;
+            }
+
+            Log.Error($"{shard} was to be deleted, but whoever left it is in no other file. It stays as it was last saved.");
+            shard.Goal = WGShardGoal.Stored;
+        }
 
         Task.WhenAll(_unlisting.Values.Select(gone => gone.Shard.Listing)).ContinueWith(_ => { }).Wait(UnlistWait);
         foreach (var (shard, _) in _unlisting.Values.Where(gone => !gone.Shard.Listing.IsCompletedSuccessfully))
