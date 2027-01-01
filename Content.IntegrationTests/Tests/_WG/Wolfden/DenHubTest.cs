@@ -289,6 +289,7 @@ public sealed class DenHubTest
             // Whatever the number would give: nobody lives where it is deserted, and elsewhere those who are wanted.
             Assert.That(den.Describe(99, "WGHubEmptyCity", WGHubFolk.Residents).Folk, Is.EqualTo(WGHubFolk.PlayersOnly));
             Assert.That(den.Describe(99, "WGHubDenseCity"), Is.EqualTo(den.Describe(99, "WGHubDenseCity", folk)));
+            Assert.That(den.Describe(99, "WGHubDenseCity", WGHubFolk.Few).Folk, Is.EqualTo(WGHubFolk.Few), "and not those of the settings");
         });
         await Until(pair, () => den.HubMap != null, "the city stands");
         var shard = server.System<WGShardSystem>().Shards.Single();

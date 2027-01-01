@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Numerics;
+using Content.Shared._WG.MappingTools;
 using Robust.Shared.Map;
 using Robust.Shared.Serialization.Markdown.Mapping;
 using Robust.Shared.Serialization.Markdown.Sequence;
@@ -9,7 +10,18 @@ using Robust.Shared.Utility;
 namespace Content.Server._WG.PlanetCities.Plots;
 
 /// <summary>A tile of a plot: its definition by name, and how it is laid.</summary>
-public readonly record struct WGCityPlotTile(Vector2i At, string Id, byte Flags, byte Variant, byte RotationMirroring);
+public readonly record struct WGCityPlotTile(Vector2i At, string Id, byte Flags, byte Variant, byte RotationMirroring)
+{
+    /// <summary>Whether its picture has a direction, such as the edge of a pavement, so that it turns with the building.</summary>
+    public bool Turns { get; init; }
+
+    /// <summary>The same tile somewhere else, after so many quarter turns to the left.</summary>
+    public WGCityPlotTile Turned(Vector2i at, int quarters)
+    {
+        // The helper counts turns to the right.
+        return this with { At = at, RotationMirroring = Turns ? MappingToolsMath.RotateTileState(RotationMirroring, -quarters) : RotationMirroring };
+    }
+}
 
 /// <summary>Something that stands in a plot, by its prototype.</summary>
 public readonly record struct WGCityPlotThing(string Id, Vector2 At, Angle Turn);
@@ -63,7 +75,7 @@ public sealed class WGCityPlot
             District = District,
             Size = quarters % 2 == 0 ? Size : new Vector2i(Size.Y, Size.X),
             Turns = (Turns + quarters) % 4,
-            Floor = Floor.ConvertAll(tile => tile with { At = Turn(tile.At, quarters) }),
+            Floor = Floor.ConvertAll(tile => tile.Turned(Turn(tile.At, quarters), quarters)),
             Roofed = Roofed.Select(tile => Turn(tile, quarters)).ToHashSet(),
             Things = Things.ConvertAll(thing => thing with { At = Turn(thing.At, quarters), Turn = (thing.Turn + turn).Reduced() }),
             // A decal is placed by the corner of its tile.

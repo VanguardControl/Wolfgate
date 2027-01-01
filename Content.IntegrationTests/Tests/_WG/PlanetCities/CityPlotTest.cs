@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Content.Server._WG.PlanetCities;
 using Content.Server._WG.PlanetCities.Plots;
+using Content.Shared._WG.MappingTools;
 using Robust.Shared.ContentPack;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.GameObjects;
@@ -69,6 +70,7 @@ public sealed class CityPlotTest
     {
         await using var pair = await PoolManager.GetServerClient();
         var plots = await pair.Server.System<WGCityPlotSystem>().Ground();
+        Assert.That(plots.Any(plot => plot.Floor.Any(tile => tile.Turns)), Is.True, "some paving has a direction");
         Assert.Multiple(() =>
         {
             foreach (var plot in plots)
@@ -83,6 +85,13 @@ public sealed class CityPlotTest
 
                     // The door stays on the edge, and the next step is off the plot.
                     Assert.That(turned.FrontDoors, Is.Not.Empty.And.All.Matches<Vector2i>(door => Inside(door) && !Inside(door + turned.Front)), plot.Name);
+                }
+
+                // A tile whose picture has a direction looks the other way after half a turn, and others stay as they are.
+                foreach (var (tile, other) in plot.Floor.Zip(plot.Turned(2).Floor))
+                {
+                    Assert.That(other.RotationMirroring, Is.EqualTo(tile.Turns ? MappingToolsMath.RotateTileState(tile.RotationMirroring, 2) : tile.RotationMirroring), plot.Name);
+                    Assert.That(other.RotationMirroring != tile.RotationMirroring, Is.EqualTo(tile.Turns), plot.Name);
                 }
 
                 var back = plot.Turned(1).Turned(3);
