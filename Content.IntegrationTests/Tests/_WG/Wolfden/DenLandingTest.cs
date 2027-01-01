@@ -74,6 +74,7 @@ public sealed class DenLandingTest
             Assert.That(MapOf(second), Is.EqualTo(MapOf(first)), "both are in one place");
             Assert.That(shards.TryGetShard(MapOf(first)!.Value, out var zone), Is.True);
             Assert.That(zone!.Kind.Id, Is.EqualTo("WGShardLandingMerak"));
+            Assert.That(server.ProtoMan.Index(zone.Kind).Meet, Is.False, "no arch in Wolfden leads here");
             place = zone.Id;
             var at = ents.GetComponent<WGDenLandingComponent>(zone.Map!.Value).Arrival;
             Assert.That(server.System<TurfSystem>().IsTileBlocked(zone.Map!.Value, at, CollisionGroup.MobMask), Is.False, "nobody comes out in a rock");
