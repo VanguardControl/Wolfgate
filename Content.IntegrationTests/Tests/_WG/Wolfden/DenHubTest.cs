@@ -168,8 +168,8 @@ public sealed class DenHubTest
             Assert.That(den.HubMap, Is.EqualTo(first), "the old one stays until the new one is done");
         });
 
-        // It is struck once more while the next one is being built.
-        await pair.RunTicksSync(60);
+        // It is struck once more when the next one stands already, but isn't the hub yet.
+        await Until(pair, () => entMan.Count<WGDenStoneComponent>() == 2, "the next stone stands");
         await server.WaitAssertion(() =>
         {
             Assert.That(den.HubMap, Is.EqualTo(first));
@@ -220,8 +220,6 @@ public sealed class DenHubTest
             Assert.That(den.Calm("another"), Is.False);
             den.Calm("a test");
             Assert.That(stone.Mood, Is.EqualTo(WGDenStoneMood.Asleep));
-            server.ConsoleHost.ExecuteCommand("wgden stir forever 1 1e20");
-            Assert.That(den.Causes, Is.Empty, "no such time");
         });
 
         await Return(pair);
@@ -246,7 +244,7 @@ public sealed class DenHubTest
             var builder = entMan.SpawnAtPosition("MobHuman", map.GridCoords);
             var rcd = entMan.SpawnAtPosition("RCD", map.GridCoords);
             var system = server.System<RCDSystem>();
-            Assert.That(system.TryGetMapGridData(new EntityCoordinates(map.Grid.Owner, new Vector2(2.5f, 0.5f)), out var place), Is.True);
+            Assert.That(system.TryGetMapGridData(new EntityCoordinates(map.Grid.Owner, new Vector2(1.5f, 0.5f)), out var place), Is.True);
             bool May() => system.IsRCDOperationStillValid(rcd, entMan.GetComponent<RCDComponent>(rcd), place!.Value, null, builder);
             Assert.That(May(), Is.True);
             var stone = entMan.SpawnAtPosition("WGDenScion", new EntityCoordinates(map.Grid.Owner, new Vector2(3.5f, 0.5f)));

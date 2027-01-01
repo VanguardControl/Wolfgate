@@ -37,7 +37,6 @@ Both `wg.shards.enabled` and `wg.den.enabled` have to be on. `wg.den.hub_form`, 
 - [`Content.Server/_WG/Wolfden/WGDenHubComponent.cs`](WGDenHubComponent.cs)
 - [`Content.Server/_WG/Wolfden/WGDenHubSource.cs`](WGDenHubSource.cs)
 - [`Content.Server/_WG/Wolfden/WGDenPrototypes.cs`](WGDenPrototypes.cs)
-- [`Content.Server/_WG/Wolfden/WGDenRespectComponent.cs`](WGDenRespectComponent.cs)
 - [`Content.Server/_WG/Wolfden/WGDenStoneComponent.cs`](WGDenStoneComponent.cs)
 - [`Content.Server/_WG/Wolfden/WGDenSystem.cs`](WGDenSystem.cs)
 - [`Content.Server/_WG/Wolfden/WGDenSystem.Stone.cs`](WGDenSystem.Stone.cs)
@@ -45,6 +44,8 @@ Both `wg.shards.enabled` and `wg.den.enabled` have to be on. `wg.den.hub_form`, 
 ### Shared
 
 - [`Content.Shared/_WG/Wolfden/WGDenCVars.cs`](../../../Content.Shared/_WG/Wolfden/WGDenCVars.cs)
+- [`Content.Shared/_WG/Wolfden/WGDenRespectComponent.cs`](../../../Content.Shared/_WG/Wolfden/WGDenRespectComponent.cs)
+- [`Content.Shared/_WG/Wolfden/WGDenRespectSystem.cs`](../../../Content.Shared/_WG/Wolfden/WGDenRespectSystem.cs)
 - [`Content.Shared/_WG/Wolfden/WGDenStone.cs`](../../../Content.Shared/_WG/Wolfden/WGDenStone.cs)
 
 ### Integration tests
@@ -65,5 +66,6 @@ Both `wg.shards.enabled` and `wg.den.enabled` have to be on. `wg.den.hub_form`, 
 
 - [`Content.Client/Entry/EntryPoint.cs`](../../../Content.Client/Entry/EntryPoint.cs): only the server builds hubs
 - [`Content.Server/Construction/ConstructionSystem.Initial.cs`](../../Construction/ConstructionSystem.Initial.cs): some ground is not for building on
+- [`Content.Shared/RCD/Systems/RCDSystem.cs`](../../../Content.Shared/RCD/Systems/RCDSystem.cs): some ground is not for building on
 
 <!-- WOLFGATE-GENERATED END -->
