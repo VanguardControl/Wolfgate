@@ -42,6 +42,7 @@ public sealed partial class WGShardSystem
     private Task? _reading;
     private TimeSpan _nextClock;
     private TimeSpan _nextUnlist;
+    private TimeSpan _nextNotes;
     private int _server;
 
     /// <summary>Set while everything is saved in one go, with nobody left to notice.</summary>
@@ -217,13 +218,21 @@ public sealed partial class WGShardSystem
 
     /// <summary>
     /// Puts new notes on the list. Not while a zone is being saved: its row would go back to the old file. It gets the note
-    /// with the new one, or the next time this is looked at.
+    /// with the new one, or the next time this is looked at. What the database didn't take is tried again after a while.
     /// </summary>
     private void WriteNotes(IEnumerable<WGShard> shards)
     {
-        var changed = shards.Where(shard => shard is { Joint: null, Busy: false, File: { } file } && _shards.ContainsKey(shard.Id) && shard.Notes.GetValueOrDefault(file, "") != shard.Note).ToList();
-        if (changed.Count == 0 || !Listed)
+        if (!Listed)
             return;
+
+        var again = _timing.CurTime >= _nextNotes;
+        var changed = shards.Where(shard => shard is { Joint: null, Busy: false, File: { } file } && _shards.ContainsKey(shard.Id)
+                                            && (shard.Notes.GetValueOrDefault(file, "") != shard.Note || again && shard.Listing.IsFaulted)).ToList();
+        if (changed.Count == 0)
+            return;
+
+        if (again)
+            _nextNotes = _timing.CurTime + AskAgain;
 
         foreach (var shard in changed)
         {
@@ -363,8 +372,20 @@ public sealed partial class WGShardSystem
         if (shard.State != WGShardState.Stored || shard.Busy || !_store.Files(shard.Id).Contains(file))
             return false;
 
-        Start(shard, MakeCount(new[] { (shard, file) }));
+        Start(shard, GoBack(shard, file));
         return true;
+    }
+
+    private IEnumerable<NextTick> GoBack(WGShard shard, string file)
+    {
+        foreach (var wait in MakeCount(new[] { (shard, file) }))
+        {
+            yield return wait;
+        }
+
+        // What was noted since belongs to the newer files.
+        if (shard.Notes.TryGetValue(file, out var note))
+            shard.Note = note;
     }
 
     /// <summary>The files a zone could go back to, oldest first.</summary>
