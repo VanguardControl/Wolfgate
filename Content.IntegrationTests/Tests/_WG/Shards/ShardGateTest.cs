@@ -262,7 +262,8 @@ public sealed class ShardGateTest
         await server.WaitAssertion(() =>
         {
             var working = Gates(pair, wild).Select(gate => ents.GetComponent<TransformComponent>(gate).LocalPosition.Floored()).ToList();
-            var far = WGGatePlanner.Beside(first.Comp.Spot.Opposite(), working, 32)!.Value.Tile(32);
+            var spot = first.Comp.Spot;
+            var far = WGGatePlanner.Beside(spot.Opposite(), working, 32)!.Value.Tile(32);
             var at = ents.GetComponent<TransformComponent>(body).LocalPosition;
             Assert.That((at - far).Length(), Is.LessThan(12), "they come out on the far side");
             Assert.That(working.Min(gate => (gate - at.Floored()).Length), Is.GreaterThan(2), "and not right by a gate that leads on");
