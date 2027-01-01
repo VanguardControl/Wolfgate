@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using Content.Server._WG.RoundSetup;
 using Content.Server.Database;
 using Content.Server.GameTicking;
 using Content.Shared.GameTicking;
@@ -27,6 +28,7 @@ public sealed partial class WGShardSystem
     [Dependency] private IPlayerManager _players = default!;
     [Dependency] private SharedMindSystem _minds = default!;
     [Dependency] private UserDbDataManager _userDb = default!;
+    [Dependency] private WGRoundSetupSystem _setup = default!;
 
     private static readonly Dictionary<Guid, Guid> NoPeople = new();
 
@@ -72,10 +74,13 @@ public sealed partial class WGShardSystem
         }
     }
 
-    /// <summary>Nobody gets a second body while their own sleeps in a zone.</summary>
+    /// <summary>
+    /// Nobody gets a second body while their own sleeps in a zone, but for the crew of a scenario. They were chosen and have
+    /// paid for it.
+    /// </summary>
     private void OnBeforeSpawn(PlayerBeforeSpawnEvent args)
     {
-        if (!args.Handled && Return(args.Player))
+        if (!args.Handled && !_setup.IsSpawning(args.Player) && Return(args.Player))
             args.Handled = true;
     }
 

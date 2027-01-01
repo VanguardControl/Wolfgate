@@ -61,6 +61,9 @@ Everything with a mob state, a vehicle or a mech goes along, although their prot
 - **In two files at once:** somebody can go from one zone to another and the server die before both are saved. The newer file counts.
   The older copy is taken out when its zone is loaded, with all it carries. It is known by its number (`WGShardSleeperComponent.Body`),
   which a body keeps for good. One whose player lives on in quite another is no copy and is left alone.
+- **The crew of a scenario** is the exception: Crew Setup puts them in place there and then, in a new body, whether the list is read or
+  not. The old body stays in its zone with all it has. If the zone is loaded or saved while they live in the new one, the old one is
+  nobody's from then on.
 - **What no file carries** is noted before a save and put back after a load (`WGShardSystem.Notes.cs`): a body's hands, and which button or
   organ each of its abilities belongs to. That covers any component field that points at something in the same body, so a new ability
   needs nothing of its own.
@@ -149,6 +152,7 @@ the cost of every trip is written to `shard-trips.txt` beside the test binaries.
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/Shards/ChanceTrial.cs`](../../../Content.IntegrationTests/Tests/_WG/Shards/ChanceTrial.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shards/ShardColony.cs`](../../../Content.IntegrationTests/Tests/_WG/Shards/ShardColony.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shards/ShardPeopleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shards/ShardPeopleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shards/ShardRegisterTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shards/ShardRegisterTest.cs)
