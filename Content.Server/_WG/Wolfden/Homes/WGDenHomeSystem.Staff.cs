@@ -1,5 +1,7 @@
 using System.Linq;
 using Content.Server._WG.Shards;
+using Content.Server._WG.Wolfden.Events;
+using Content.Shared._WG.Wolfden.Homes;
 using Robust.Shared.Map;
 using Robust.Shared.Network;
 
@@ -11,12 +13,58 @@ public sealed partial class WGDenHomeSystem
     /// <summary>What staff call a zone: a home by its name or its owner, and any other by its kind.</summary>
     public string NameOf(WGShard shard)
     {
-        if (shard.Map is { } map && map == _den.HubMap)
+        if (shard == _den.HubZone)
             return Loc.GetString("wg-den-board-hub");
+        if (shard.Kind == WGDenSystem.HubKind)
+            return Loc.GetString(shard == _den.NextHubZone ? "wg-den-zone-next-hub" : "wg-den-zone-old-hub");
         if (TryGetHome(shard, out var home))
             return home.Shared ? home.Name : Loc.GetString("wg-den-homes-of", ("owner", home.OwnerName));
 
-        return Loc.GetString("wg-den-board-zone", ("kind", shard.Kind.Id), ("id", $"{shard.Id}"[..8]));
+        return Loc.GetString("wg-den-board-zone", ("kind", KindOf(shard)), ("id", $"{shard.Id}"[..8]));
+    }
+
+    /// <summary>What a kind of zone is called, or its ID if it has no name.</summary>
+    public string KindOf(WGShard shard)
+    {
+        return Loc.TryGetString($"wg-den-kind-{shard.Kind.Id.ToLowerInvariant()}", out var name) ? name : shard.Kind.Id;
+    }
+
+    /// <summary>Where something that is planned will happen.</summary>
+    public string PlaceOf(WGDenPlannedEvent planned)
+    {
+        return planned.InHub ? Loc.GetString("wg-den-board-hub") : planned.Shard is { } shard ? NameOf(shard) : Loc.GetString("wg-den-board-everywhere");
+    }
+
+    /// <summary>Changes something about a home the way its owner could. False if that can't be done.</summary>
+    public bool ChangeForOwner(WGShard shard, WGDenHomesMessage wish)
+    {
+        if (!_shards.Listed || !TryGetHome(shard, out var home) || Change(home, new NetUserId(home.Owner), wish) is not { } changed)
+            return false;
+
+        Note(shard, changed);
+        return true;
+    }
+
+    /// <summary>
+    /// Takes everybody out of a zone to the hub, those who sleep there as well. Gives how many went and how many could not, which is
+    /// everybody while one of the two zones is being saved.
+    /// </summary>
+    public (int Out, int Left) BringAllToHub(WGShard shard)
+    {
+        if (shard.Map is not { } map || shard == _den.HubZone)
+            return default;
+
+        var (gone, left) = (0, 0);
+        foreach (var who in _shards.PeopleIn(map))
+        {
+            // Somebody who was pulled along is out already.
+            if (Transform(who).MapUid != map || BringToHub(who))
+                gone++;
+            else
+                left++;
+        }
+
+        return (gone, left);
     }
 
     /// <summary>Takes somebody to the home they have in mind. False if it isn't there yet; it is woken then.</summary>
