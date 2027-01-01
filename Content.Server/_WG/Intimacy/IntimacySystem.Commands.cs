@@ -1,7 +1,9 @@
+using System.Linq;
 using Content.Shared._WG.CCVar;
 using Content.Shared._WG.Genitals;
 using Content.Shared._WG.Intimacy;
 using Content.Shared.Database;
+using Content.Shared.IdentityManagement;
 using Robust.Shared.Player;
 
 namespace Content.Server._WG.Intimacy;
@@ -59,6 +61,12 @@ public sealed partial class IntimacySystem
             return;
         }
 
+        if (ev.Command == IntimacyCommand.Unblock)
+        {
+            Unblock(s, who, ev.Block);
+            return;
+        }
+
         // A timeout can return the session to idle with a pose or sharing still enabled.
         if (Expired(s) && (s.Phase == IntimacyPhase.Closed || ev.Command is not
             (IntimacyCommand.Stop or IntimacyCommand.ReleaseHold or IntimacyCommand.ReleaseStance or IntimacyCommand.UnshareNearby
@@ -101,8 +109,8 @@ public sealed partial class IntimacySystem
                 Arrange(s, ev);
                 break;
             case IntimacyCommand.Tune
-                when s.Phase == IntimacyPhase.Active && s.Action is { Tunable: true }:
-                Tune(s, ev);
+                when s.Phase == IntimacyPhase.Active && s.Action is { Tunable: true } && MayTune(s, who):
+                Tune(s, who, ev);
                 break;
             case IntimacyCommand.SetRepeat when s.Phase == IntimacyPhase.Active && s.Action is { Sustained: true } && s.Once != ev.Once:
                 s.Once = ev.Once;
@@ -215,7 +223,7 @@ public sealed partial class IntimacySystem
             var pair = (other.UserId, who.Player.UserId);
             if (block)
             {
-                _blocked.Add(pair);
+                _blocked[pair] = new RoundBlock(++_lastBlock, Identity.Name(s.Other(who).Body, EntityManager, who.Body), other);
                 _adminLog.Add(LogType.WGAnatomy, LogImpact.Low,
                     $"{who.Player:actor} blocked private interactions with {other:target} for this round");
             }
@@ -223,6 +231,34 @@ public sealed partial class IntimacySystem
                 _contactAfter[pair] = _time.CurTime + TimeSpan.FromMinutes(2);
         }
         End(s, who);
+    }
+
+    /// <summary>A round block, with the blocked player's name as the one who set it saw it then.</summary>
+    private readonly record struct RoundBlock(int Id, string Name, ICommonSession Player);
+
+    /// <summary>Lifts a round block that this player set.</summary>
+    private void Unblock(Session s, Participant who, int id)
+    {
+        foreach (var (pair, block) in _blocked)
+        {
+            if (block.Id != id || pair.To != who.Player.UserId)
+                continue;
+
+            _blocked.Remove(pair);
+            _adminLog.Add(LogType.WGAnatomy, LogImpact.Low,
+                $"{who.Player:actor} unblocked private interactions with {block.Player:target}");
+            Refresh(s);
+            return;
+        }
+    }
+
+    /// <summary>The round blocks this player set, oldest first.</summary>
+    private BlockedPlayer[] BlockedBy(ICommonSession player)
+    {
+        return _blocked.Where(entry => entry.Key.To == player.UserId)
+            .Select(entry => new BlockedPlayer(entry.Value.Id, entry.Value.Name))
+            .OrderBy(block => block.Id)
+            .ToArray();
     }
 
     /// <summary>Withdrawals still work when the partner has just changed the panel revision.</summary>

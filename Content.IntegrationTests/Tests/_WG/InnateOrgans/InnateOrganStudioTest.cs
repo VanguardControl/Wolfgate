@@ -24,13 +24,14 @@ using Content.Shared.Preferences;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 using Robust.Shared.Maths;
 using ClientBodyRigSystem = Content.Client._WG.BodyRig.BodyRigSystem;
 using ServerBodyRigSystem = Content.Server._WG.BodyRig.BodyRigSystem;
 
 namespace Content.IntegrationTests.Tests._WG.InnateOrgans;
 
-/// <summary>The studio's Organs mode on the species' own body and on a custom one, and organs in a custom body's tail and wings.</summary>
+/// <summary>The studio's organs on the species' own body and on a custom one, and organs in a custom body's tail and wings.</summary>
 [TestOf(typeof(CharacterStudioWindow))]
 public sealed class InnateOrganStudioTest : InteractionTest
 {
@@ -168,6 +169,39 @@ public sealed class InnateOrganStudioTest : InteractionTest
         });
     }
 
+    /// <summary>The organs of an open group are set in from its header, and picked ones are not.</summary>
+    [Test]
+    public async Task GroupedOrgansAreIndentedTest()
+    {
+        await Client.WaitPost(() =>
+        {
+            _window.AddOrgan("WGVenomGland", WGAugmentSlot.Chest);
+            _window.OpenOrganGroups(true);
+        });
+        await RunTicks(5);
+        await Client.WaitAssertion(() =>
+        {
+            float Left(string name) => Under(_window).Single(control => control.Name == name).GlobalPosition.X;
+            var header = Left("OrganGroupSenses");
+            Assert.That(Left("MoreWGNightEyes") - header, Is.EqualTo(24).Within(0.5f), "As far as the group's name.");
+            Assert.That(Left("MoreWGVenomGland") - header, Is.LessThan(24), "Picked organs are under no group.");
+        });
+    }
+
+    /// <summary>A closed organ is marked when it has a limit, and hovering over it tells that limit.</summary>
+    [Test]
+    public async Task LimitShowsOnHoverTest()
+    {
+        await Client.WaitAssertion(() =>
+        {
+            _window.OpenOrganGroups(true);
+            var line = Under(_window).Single(control => control.Name == "MoreWGNightEyes");
+            Assert.That(line.ToolTip, Does.StartWith($"{Loc.GetString("wg-organ-night-eyes")}\n{Loc.GetString("wg-organ-night-eyes-desc")}"));
+            Assert.That(line.ToolTip, Does.EndWith(Loc.GetString("wg-organ-night-eyes-limit")));
+            Assert.That(Under(line).Count(control => control.Name == "LimitWGNightEyes"), Is.EqualTo(1));
+        });
+    }
+
     /// <summary>Adult organs are only listed for a player who turned private interactions on.</summary>
     [Test]
     public async Task AdultOrgansNeedConsentTest()
@@ -188,14 +222,14 @@ public sealed class InnateOrganStudioTest : InteractionTest
                 _window.OpenOrganGroups(true);
                 Assert.That(Listed(), Is.True);
                 _window.AddOrgan("WGPrehensileTail", WGAugmentSlot.Chest);
-                Assert.That((List<string>) Call("OrganProblems")!, Has.Count.EqualTo(1), "A human has no tail.");
+                Assert.That((List<(string Id, string Text)>) Call("OrganProblems")!, Has.Count.EqualTo(1), "A human has no tail.");
             });
             await Server.WaitPost(() => Server.CfgMan.SetCVar(WolfgateCVars.IntimacyEnabled, false));
             await RunTicks(10);
             await Client.WaitAssertion(() =>
             {
                 Assert.That(Listed(), Is.False, "An open studio drops them as the server turns them off.");
-                Assert.That((List<string>) Call("OrganProblems")!, Is.Empty);
+                Assert.That((List<(string Id, string Text)>) Call("OrganProblems")!, Is.Empty);
             });
         }
         finally
@@ -212,7 +246,7 @@ public sealed class InnateOrganStudioTest : InteractionTest
     {
         await Client.WaitAssertion(() =>
         {
-            var problems = () => (List<string>) Call("OrganProblems")!;
+            var problems = () => (List<(string Id, string Text)>) Call("OrganProblems")!;
             Assert.That(problems(), Is.Empty);
             _window.AddOrgan("WGFlightMuscles", WGAugmentSlot.Chest);
             Assert.That(problems(), Has.Count.EqualTo(1), "It needs wings.");
@@ -220,7 +254,7 @@ public sealed class InnateOrganStudioTest : InteractionTest
             Assert.That(problems(), Has.Count.EqualTo(3), "A human has no tail, and it is too much.");
 
             var stats = (BodyRigStatsPanel) typeof(CharacterStudioWindow).GetField("_stats", Private)!.GetValue(_window)!;
-            Call("ShowStats", true);
+            _window.SetRoom(StudioRoom.Check);
             Assert.That(stats.Stats.Count(stat => stat.Group == BodyRigStatGroup.Organs), Is.EqualTo(3), "The gas and two organs.");
         });
     }

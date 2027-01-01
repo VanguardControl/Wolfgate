@@ -161,6 +161,8 @@ public sealed partial class WGContractSystem : EntitySystem
         _sectorFinished.Clear();
         _shortHandedHelped.Clear();
         _mapContext = null;
+        _pushes.Clear();
+        _pushing.Clear();
         _nextOffer.Clear();
         _offerRetry.Clear();
         _offerQueue.Clear();
@@ -199,6 +201,8 @@ public sealed partial class WGContractSystem : EntitySystem
             UpdateMarkers();
             PushAll();
         }
+
+        StepPushes();
     }
 
     /// <summary>Every contract this round, offered, live or ended.</summary>
@@ -320,6 +324,9 @@ public sealed partial class WGContractSystem : EntitySystem
     /// <summary>Accepts an offer for the character a mob plays, at a board. Returns why not, or null once accepted.</summary>
     public string? TryAccept(EntityUid mob, int id, EntityUid board)
     {
+        if (SideRefusal() is { } refusal)
+            return refusal;
+
         if (HolderOf(mob) is not { } holder)
             return Loc.GetString("wg-contract-locked-no-character");
 

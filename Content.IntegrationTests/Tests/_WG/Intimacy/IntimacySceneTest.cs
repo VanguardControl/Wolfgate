@@ -35,6 +35,9 @@ internal sealed record SceneSetup
     public bool Physiology { get; init; }
     public bool Equipment { get; init; }
 
+    /// <summary>Turns admin logs on. No round runs, so they stay in the queue.</summary>
+    public bool AdminLogs { get; init; }
+
     /// <summary>Makes both bodies fertile, which replaces their knotting settings.</summary>
     public bool Reproduction { get; init; }
 
@@ -78,7 +81,10 @@ public abstract class IntimacySceneTest
     /// <summary>Open the session, run the scene, then restore every switch.</summary>
     private protected async Task Run(SceneSetup setup, Func<Task> scene)
     {
-        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings
+        {
+            Connected = true, Dirty = true, AdminLogsEnabled = setup.AdminLogs,
+        });
         Pair = pair;
         Player = await GenitalConsentTestHelpers.AttachToNewBody(pair);
         Partner = await pair.Server.AddDummySession();
@@ -157,6 +163,19 @@ public abstract class IntimacySceneTest
 
     protected Task WaitFor(Func<bool> condition, string what) =>
         GenitalConsentTestHelpers.WaitFor(Pair, condition, what);
+
+    /// <summary>The same for what the real client shows, read on its own thread.</summary>
+    protected async Task ClientWaitFor(Func<bool> condition, string what)
+    {
+        var met = false;
+        for (var tick = 0; tick < 300 && !met; tick++)
+        {
+            await Pair.RunTicksSync(1);
+            await Pair.Client.WaitPost(() => met = condition());
+        }
+
+        Assert.That(met, Is.True, what);
+    }
 
     protected T Find<T>(string name) where T : Control => IntimacyTest.Find<T>(Ui, name);
 

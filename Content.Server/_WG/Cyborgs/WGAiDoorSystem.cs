@@ -6,11 +6,9 @@ using Content.Shared._Rat.Overwatch;
 using Content.Shared.Database;
 using Content.Shared.Doors.Components;
 using Content.Shared.Doors.Systems;
-using Content.Shared.Inventory;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Popups;
 using Content.Shared.Silicons.StationAi;
-using Content.Shared.SurveillanceCamera.Components;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Player;
@@ -30,12 +28,8 @@ public sealed partial class WGAiDoorSystem : EntitySystem
     private static readonly TimeSpan BeepInterval = TimeSpan.FromSeconds(1);
     private static readonly SoundSpecifier Beep = new SoundPathSpecifier("/Audio/Machines/Nuke/general_beep.ogg");
 
-    /// <summary>The slot a body camera is worn in, as the overwatch console reads it.</summary>
-    private const string CameraSlot = "neck";
-
     [Dependency] private IAdminLogManager _adminLog = default!;
     [Dependency] private IGameTiming _timing = default!;
-    [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private OverwatchSystem _overwatch = default!;
     [Dependency] private PowerReceiverSystem _power = default!;
@@ -53,9 +47,8 @@ public sealed partial class WGAiDoorSystem : EntitySystem
         return watching.Console is { } console
             && _overwatch.WGOffers(console, person)
             && !_mobState.IsDead(person)
-            && _inventory.TryGetSlotEntity(person, CameraSlot, out var worn)
-            && TryComp<SurveillanceCameraComponent>(worn, out var camera)
-            && camera.Active;
+            && _overwatch.WGTryGetWornCamera(person, out var camera)
+            && camera.Comp.Active;
     }
 
     /// <summary>Starts forcing a door's emergency access. False, with a word to the AI, when it can't.</summary>
@@ -82,7 +75,7 @@ public sealed partial class WGAiDoorSystem : EntitySystem
         // At the cursor: the AI is looking through a camera far from its core.
         _popup.PopupCursor(Loc.GetString("wg-ai-door-started", ("seconds", (int) OverrideTime.TotalSeconds)), ai);
         _popup.PopupEntity(Loc.GetString("wg-ai-door-warning"), door, PopupType.LargeCaution);
-        _adminLog.Add(LogType.Action, LogImpact.Medium,
+        _adminLog.Add(LogType.WGShipAi, LogImpact.Medium,
             $"{ToPrettyString(ai):player} started forcing emergency access on {ToPrettyString(door):door}, watching {ToPrettyString(watched):watched}");
         return true;
     }
@@ -134,7 +127,7 @@ public sealed partial class WGAiDoorSystem : EntitySystem
 
             RemCompDeferred(door, comp);
             _airlocks.SetEmergencyAccess((door, Comp<AirlockComponent>(door)), true, comp.Ai);
-            _adminLog.Add(LogType.Action, LogImpact.High,
+            _adminLog.Add(LogType.WGShipAi, LogImpact.High,
                 $"{ToPrettyString(comp.Ai):player} forced emergency access on {ToPrettyString(door):door}, watching {ToPrettyString(watched):watched}");
         }
     }

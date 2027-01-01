@@ -306,6 +306,7 @@ namespace Content.Shared.Preferences
                 other.ScreamVoice, other.LaughVoice)
                 // WOLFGATE END
         {
+            Purse = other.Purse; // WOLFGATE(SideServer): the balance stays one of the same purse
             HeadshotUrl = other.HeadshotUrl; // WOLFGATE(Headshot)
             MismatchedParts = other.MismatchedParts; // WOLFGATE(Species)
             CustomMarkings = new(other.CustomMarkings); // WOLFGATE(CustomMarkings)
@@ -320,6 +321,7 @@ namespace Content.Shared.Preferences
             Biotype = other.Biotype; // WOLFGATE(Biotype)
             Augments = new(other.Augments); // WOLFGATE(Augments)
             AugmentImplants = new(other.AugmentImplants); // WOLFGATE(Augments)
+            AugmentTraitStyles = new(other.AugmentTraitStyles); // WOLFGATE(Augments)
             InnateOrgans = new(other.InnateOrgans); // WOLFGATE(InnateOrgans)
             AugmentUnlocks = new(other.AugmentUnlocks); // WOLFGATE(Augments)
             AugmentFound = new(other.AugmentFound); // WOLFGATE(Augments)
@@ -367,6 +369,7 @@ namespace Content.Shared.Preferences
                 other.LaughVoice)
                 // WOLFGATE END
         {
+            Purse = other.Purse; // WOLFGATE(SideServer): the balance stays one of the same purse
             HeadshotUrl = other.HeadshotUrl; // WOLFGATE(Headshot)
             MismatchedParts = other.MismatchedParts; // WOLFGATE(Species)
             CustomMarkings = new(other.CustomMarkings); // WOLFGATE(CustomMarkings)
@@ -381,6 +384,7 @@ namespace Content.Shared.Preferences
             Biotype = other.Biotype; // WOLFGATE(Biotype)
             Augments = new(other.Augments); // WOLFGATE(Augments)
             AugmentImplants = new(other.AugmentImplants); // WOLFGATE(Augments)
+            AugmentTraitStyles = new(other.AugmentTraitStyles); // WOLFGATE(Augments)
             InnateOrgans = new(other.InnateOrgans); // WOLFGATE(InnateOrgans)
             AugmentUnlocks = new(other.AugmentUnlocks); // WOLFGATE(Augments)
             AugmentFound = new(other.AugmentFound); // WOLFGATE(Augments)

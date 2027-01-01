@@ -408,6 +408,48 @@ internal sealed partial class IntimacyWindow
             };
             _body.AddChild(allowed);
         }
+
+        var tune = new CheckBox
+        {
+            Name = "PartnerTune",
+            Text = Loc.GetString("wg-intimacy-partner-tune"),
+            ToolTip = Loc.GetString("wg-intimacy-partner-tune-desc"),
+            Pressed = _config.GetCVar(InteractionPreferences.PartnerTune),
+            MinHeight = 34,
+        };
+        tune.OnToggled += args =>
+        {
+            _config.SetCVar(InteractionPreferences.PartnerTune, args.Pressed);
+            _config.SaveToFile();
+        };
+        _body.AddChild(tune);
+
+        if (view.RoundBlocks.Length == 0)
+            return;
+
+        _body.AddChild(new Label { Text = Loc.GetString("wg-intimacy-blocked-heading"), StyleClasses = { "LabelKeyText" } });
+        foreach (var block in view.RoundBlocks)
+        {
+            var row = Row(6);
+            row.AddChild(new Label
+            {
+                Text = block.Name, ClipText = true, HorizontalExpand = true, VerticalAlignment = VAlignment.Center,
+            });
+            var unblock = new Button
+            {
+                Name = $"Unblock{block.Id}",
+                Text = Loc.GetString("wg-intimacy-unblock"),
+                ToolTip = Loc.GetString("wg-intimacy-unblock-hint"),
+                MinHeight = 34,
+            };
+            unblock.OnPressed += _ =>
+            {
+                unblock.Disabled = true;
+                _send(new IntimacyRequest(Revision, IntimacyCommand.Unblock, block: block.Id));
+            };
+            row.AddChild(unblock);
+            _body.AddChild(row);
+        }
     }
 
     private void Care(IntimacyView view)

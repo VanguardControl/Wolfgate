@@ -98,10 +98,10 @@ public sealed class StudioLayerTree : BoxContainer
     public void AddNote(int indent, string text, string style)
     {
         var margin = new Thickness(6 + indent * StudioLayerRow.Indent, 1, 0, 1);
-        if (_listed < ChildCount && GetChild(_listed) is Label before && before.Margin == margin && before.HasStyleClass(style))
+        if (_listed < ChildCount && GetChild(_listed) is StudioText before && before.Margin == margin && before.HasStyleClass(style))
             before.Text = text;
         else
-            Put(new Label { Text = text, ClipText = true, Margin = margin, StyleClasses = { style } });
+            Put(new StudioText(true) { Text = text, Margin = margin, StyleClasses = { style } });
 
         _listed++;
     }
@@ -157,15 +157,15 @@ public sealed class StudioLayerTree : BoxContainer
     }
 }
 
-/// <summary>A row's name and the notes after it, which get only the width the name leaves.</summary>
+/// <summary>A row's name and the notes after it, which are left out where the name leaves them no room.</summary>
 public sealed class StudioRowText : Control
 {
     private const float Gap = 4;
 
-    private readonly Control _name;
+    private readonly StudioText _name;
     private readonly Control _notes;
 
-    public StudioRowText(Control name, Control notes)
+    public StudioRowText(StudioText name, Control notes)
     {
         _name = name;
         _notes = notes;
@@ -184,8 +184,11 @@ public sealed class StudioRowText : Control
 
     protected override Vector2 ArrangeOverride(Vector2 finalSize)
     {
-        var name = MathF.Min(_name.DesiredSize.X, finalSize.X);
-        var notes = MathF.Max(0, finalSize.X - name - Gap);
+        var name = MathF.Min(MathF.Ceiling(_name.WholeWidth), finalSize.X);
+        var notes = finalSize.X - name - Gap;
+        if (notes < _notes.DesiredSize.X)
+            notes = 0;
+
         _name.Arrange(UIBox2.FromDimensions(Vector2.Zero, new Vector2(name, finalSize.Y)));
         _notes.Arrange(UIBox2.FromDimensions(new Vector2(finalSize.X - notes, 0), new Vector2(notes, finalSize.Y)));
         return finalSize;
@@ -205,7 +208,7 @@ public sealed class StudioLayerRow : ContainerButton
     private readonly StudioLayerTree _tree;
     private readonly int _indent;
     private readonly CheckBox? _shown;
-    private readonly Label _name;
+    private readonly StudioText _name;
     private readonly Label _chips;
     private bool _picked;
     private Vector2? _pressedAt;
@@ -241,10 +244,10 @@ public sealed class StudioLayerRow : ContainerButton
             row.AddChild(_shown);
         }
 
-        _name = new Label { VerticalAlignment = VAlignment.Center };
+        _name = new StudioText { VerticalAlignment = VAlignment.Center };
         _chips = new Label
         {
-            ClipText = true,
+            RectClipContent = true,
             Align = Label.AlignMode.Right,
             VerticalAlignment = VAlignment.Center,
             StyleClasses = { StyleWolfgate.StyleClassCreatorFieldLabel },

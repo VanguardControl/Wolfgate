@@ -14,6 +14,10 @@ Client controls other Wolfgate UI is built from.
   `MinSize`, which is what keeps all of it on the screen.
 - `WolfgateNestedScrollContainer`: a vertical scroll box for use inside a scrolling page. It hands the wheel back to
   the page when it is at its top or bottom, so the page never gets stuck behind it (the marking pickers use it).
+- `WGStableScrollContainer`: a scroll box for long lists, used by the changelog. Use it when a long list in a tab lags.
+  The engine's `ScrollContainer` can get stuck wrapping all of its text again every frame at UI scales such as 90%,
+  because the width it is first offered and the width it ends up with differ by a fraction of a pixel. This one waits
+  for the final width and wraps the text once.
 - Window pop-out: `WindowPopoutUIController` puts a button next to the close button of every in-game window, and
   `WolfgatePopoutButton` moves the window into a `WolfgatePopoutWindow`, its own OS window, so players can put it on
   another monitor. No window has to opt in; `wg.ui_window_popout` switches it off. A window with a title bar of its own can put
@@ -38,7 +42,8 @@ Client controls other Wolfgate UI is built from.
 - Alerts: `WGAlertsWrapUIController` wraps the status alert column into more columns before it reaches the targeting
   doll. On the default screen, `DefaultGameScreen.WgPlaceAlerts` keeps the column under the chat while the doll and
   every alert fit there no wider than the chat, and otherwise moves it to the chat's left, top-aligned with it, so an
-  expanded chat never pushes alerts off screen.
+  expanded chat never pushes alerts off screen. On the separated-chat screen the column sits at the top right, over
+  the view, so the action bar wraps before it, however wide it has grown (`SeparatedChatGameScreen`).
 - Votes: on the default screen the vote popups sit to the right of the action buttons rather than above them, so a
   tall vote can't push a ghost's buttons off screen (`DefaultGameScreen.xaml`). The action bar takes the width of all
   its wrapped columns there (its upstream 64 px cap is lifted in the code-behind), so votes start past the last column
@@ -54,6 +59,7 @@ Client controls other Wolfgate UI is built from.
 
 - [`Content.Client/_WG/UserInterface/Alerts/DefaultGameScreen.Alerts.cs`](Alerts/DefaultGameScreen.Alerts.cs)
 - [`Content.Client/_WG/UserInterface/Alerts/WGAlertsWrapUIController.cs`](Alerts/WGAlertsWrapUIController.cs)
+- [`Content.Client/_WG/UserInterface/Controls/WGStableScrollContainer.cs`](Controls/WGStableScrollContainer.cs)
 - [`Content.Client/_WG/UserInterface/Controls/WGWarnButton.cs`](Controls/WGWarnButton.cs)
 - [`Content.Client/_WG/UserInterface/Controls/WolfgateColorPicker.cs`](Controls/WolfgateColorPicker.cs)
 - [`Content.Client/_WG/UserInterface/Controls/WolfgateColorPopup.cs`](Controls/WolfgateColorPopup.cs)
@@ -72,6 +78,8 @@ Client controls other Wolfgate UI is built from.
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/UserInterface/WGResizeEdgeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/UserInterface/WGResizeEdgeTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/UserInterface/WGSeparatedActionBarTest.cs`](../../../Content.IntegrationTests/Tests/_WG/UserInterface/WGSeparatedActionBarTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/UserInterface/WGStableScrollContainerTest.cs`](../../../Content.IntegrationTests/Tests/_WG/UserInterface/WGStableScrollContainerTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/UserInterface/WGWheelPlacementTest.cs`](../../../Content.IntegrationTests/Tests/_WG/UserInterface/WGWheelPlacementTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/UserInterface/WGWindowHeaderButtonsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/UserInterface/WGWindowHeaderButtonsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/UserInterface/WolfgateColorPopupTest.cs`](../../../Content.IntegrationTests/Tests/_WG/UserInterface/WolfgateColorPopupTest.cs)
@@ -92,6 +100,7 @@ Client controls other Wolfgate UI is built from.
 
 ## Non-modular edits
 
+- [`Content.Client/Changelog/ChangelogTab.xaml`](../../Changelog/ChangelogTab.xaml): a scroll box that doesn't rewrap the changelog every frame at a fractional UI scale (xmlns:wg above)
 - [`Content.Client/Humanoid/EyeColorPicker.cs`](../../Humanoid/EyeColorPicker.cs): swatches + sliders
 - [`Content.Client/Humanoid/MarkingPicker.xaml.cs`](../../Humanoid/MarkingPicker.xaml.cs): swatches + sliders
 - [`Content.Client/Humanoid/SingleMarkingPicker.xaml.cs`](../../Humanoid/SingleMarkingPicker.xaml.cs): swatches + sliders
@@ -100,7 +109,10 @@ Client controls other Wolfgate UI is built from.
 - [`Content.Client/UserInterface/Screens/DefaultGameScreen.xaml.cs`](../../UserInterface/Screens/DefaultGameScreen.xaml.cs)
   - wrapped action columns take their width, so votes beside them start past the last one
   - move the alerts beside a chat that leaves no room under it.
-- [`Content.Client/UserInterface/Screens/SeparatedChatGameScreen.xaml.cs`](../../UserInterface/Screens/SeparatedChatGameScreen.xaml.cs): let the menu buttons shrink to their icons so the chat panel can be narrower.
+- [`Content.Client/UserInterface/Screens/SeparatedChatGameScreen.xaml.cs`](../../UserInterface/Screens/SeparatedChatGameScreen.xaml.cs)
+  - let the menu buttons shrink to their icons so the chat panel can be narrower.
+  - the alerts column widens as it wraps
+  - wrap before the alerts column, which draws over the view's right edge
 - [`Content.Client/UserInterface/Systems/Actions/ActionUIController.cs`](../../UserInterface/Systems/Actions/ActionUIController.cs)
   - a wheel opened by hotkey opens at the mouse
   - a wheel opened from its button opens in the middle
