@@ -162,6 +162,7 @@ public sealed partial class WGShardCommand : LocalizedEntityCommands
     {
         var (most, lasts) = _load.Strain(ms, TimeSpan.FromMinutes(minutes));
         _adminLogger.Add(LogType.AdminCommands, LogImpact.High, $"{shell.Player?.Name ?? "Server"} makes every tick take {most} ms longer for {lasts.TotalMinutes:0.###} minutes");
+        shell.WriteLine(Loc.GetString("cmd-wgshard-strained", ("ms", $"{most:0.#}"), ("minutes", $"{lasts.TotalMinutes:0.###}")));
         ShowLoad(shell);
     }
 
