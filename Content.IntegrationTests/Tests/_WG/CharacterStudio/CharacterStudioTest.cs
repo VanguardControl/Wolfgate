@@ -3616,12 +3616,15 @@ public sealed partial class CharacterStudioTest : InteractionTest
             CloseStudio(before);
             Assert.That(Value("_movementBeside"), Is.True);
         });
+        // A test's own screen is narrower, and is back by the next frame.
         await RunTicks(10);
         await Click("_customButton");
         await RunTicks(10);
         await OpenRoom(StudioRoom.Animate);
         await Client.WaitAssertion(() =>
         {
+            UiMan.RootControl.Arrange(UIBox2.FromDimensions(Vector2.Zero, new Vector2(2000, 1000)));
+            UiMan.WindowRoot.Arrange(UIBox2.FromDimensions(Vector2.Zero, new Vector2(2000, 1000)));
             Invoke("ShowMovement", true);
             var size = _window.SetSize;
             _window.Measure(size);
