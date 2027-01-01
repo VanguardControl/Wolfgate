@@ -1,0 +1,94 @@
+using System.Linq;
+using Content.Shared.Ghost;
+using Content.Shared.Mind.Components;
+using Content.Shared.Movement.Pulling.Components;
+using Content.Shared.Movement.Pulling.Systems;
+using Robust.Shared.Map;
+
+namespace Content.Server._WG.Shards;
+
+/// <summary>Going from one zone to another, and who is in one.</summary>
+public sealed partial class WGShardSystem
+{
+    [Dependency] private PullingSystem _pulling = default!;
+
+    /// <summary>
+    /// Takes somebody to another zone, with what they sit in and what they pull. False if one of the two zones is being
+    /// saved or isn't awake; then they can try again in a moment.
+    /// </summary>
+    public bool Cross(EntityUid who, WGShard to, EntityCoordinates where)
+    {
+        if (!IsOpen(to) || Transform(who).MapUid is not { } map || map == to.Map)
+            return false;
+
+        var known = TryGetShard(map, out var from);
+        if (known && !IsOpen(from!))
+            return false;
+
+        var root = Carrier(who, map);
+        var pulled = CompOrNull<PullerComponent>(root)?.Pulling;
+        if (pulled is { } thing && TryComp<PullableComponent>(thing, out var pullable))
+            _pulling.TryStopPull(thing, pullable);
+
+        _transform.SetCoordinates(root, where);
+        if (pulled is { } load && !TerminatingOrDeleted(load))
+        {
+            _transform.SetCoordinates(load, where);
+            _pulling.TryStartPull(root, load);
+        }
+
+        if (known)
+            Tie(from!, to);
+
+        var ev = new WGShardCrossedEvent(who, known ? from : null, to);
+        RaiseLocalEvent(who, ref ev, true);
+        return true;
+    }
+
+    /// <summary>What has to be moved so that somebody moves: the vehicle they are in, whoever carries them, or themselves.</summary>
+    public EntityUid Carrier(EntityUid who, EntityUid map)
+    {
+        var carrier = who;
+        for (var at = Transform(who).ParentUid; at.IsValid() && at != map; at = Transform(at).ParentUid)
+        {
+            if (GoesAlong(at))
+                carrier = at;
+        }
+
+        return carrier;
+    }
+
+    /// <summary>
+    /// Everybody a zone is home to for the moment: bodies with somebody in them, and those whose players have left. In a
+    /// vehicle or on somebody's shoulders it is the one that carries them.
+    /// </summary>
+    public HashSet<EntityUid> PeopleIn(EntityUid map)
+    {
+        var people = new HashSet<EntityUid>();
+        var minds = AllEntityQuery<MindContainerComponent, TransformComponent>();
+        while (minds.MoveNext(out var uid, out var mind, out var xform))
+        {
+            if (xform.MapUid == map && mind.HasMind && !HasComp<GhostComponent>(uid))
+                people.Add(Carrier(uid, map));
+        }
+
+        var sleepers = AllEntityQuery<WGShardSleeperComponent, TransformComponent>();
+        while (sleepers.MoveNext(out var uid, out _, out var xform))
+        {
+            if (xform.MapUid == map)
+                people.Add(Carrier(uid, map));
+        }
+
+        // Somebody on the shoulders of one who is there already.
+        people.RemoveWhere(uid => Up(uid, map).Any(people.Contains));
+        return people;
+    }
+
+    private IEnumerable<EntityUid> Up(EntityUid uid, EntityUid map)
+    {
+        for (var at = Transform(uid).ParentUid; at.IsValid() && at != map; at = Transform(at).ParentUid)
+        {
+            yield return at;
+        }
+    }
+}

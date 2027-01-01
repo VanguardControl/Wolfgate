@@ -20,6 +20,7 @@ public sealed partial class WGShardSystem
 {
     [Dependency] private BodyRigSystem _rigs = default!;
     [Dependency] private SharedAppearanceSystem _appearance = default!;
+    [Dependency] private SharedScaleVisualsSystem _scales = default!;
 
     /// <summary>Ticks to wait for the database to hand over a custom body.</summary>
     private const int RigTicks = 300;
@@ -72,8 +73,9 @@ public sealed partial class WGShardSystem
 
             // Many things set the scale without telling the component, and only the component is saved.
             if (TryComp<ScaleVisualsComponent>(uid, out var scale)
-                && _appearance.TryGetData<System.Numerics.Vector2>(uid, ScaleVisuals.Scale, out var shown))
-                scale.Scale = shown;
+                && _appearance.TryGetData<System.Numerics.Vector2>(uid, ScaleVisuals.Scale, out var shown)
+                && shown != scale.Scale)
+                _scales.SetSpriteScale(uid, shown);
         }
     }
 
@@ -135,7 +137,7 @@ public sealed partial class WGShardSystem
         if (TerminatingOrDeleted(uid))
             yield break;
 
-        if (!reading.IsCompletedSuccessfully || reading.Result is not { } rig)
+        if (!reading.IsCompletedSuccessfully || reading.GetAwaiter().GetResult() is not { } rig)
         {
             Log.Error($"Could not get the custom body of {ToPrettyString(uid)}, so it has its species' limbs for now.");
             yield break;

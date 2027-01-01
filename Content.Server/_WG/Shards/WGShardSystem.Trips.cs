@@ -101,6 +101,18 @@ public sealed partial class WGShardSystem
 
     private IEnumerable<NextTick> Remove(WGShard shard)
     {
+        // Whoever has gone elsewhere since its last save is in no other file yet. Should this fail, it isn't tried again.
+        if (shard is { Tied.Count: > 0, File: not null, Parted: false, Map: { } map })
+        {
+            shard.Parted = true;
+            _maps.SetPaused(map, true);
+            SetState(shard, WGShardState.Leaving);
+            foreach (var wait in Save(shard, map))
+            {
+                yield return wait;
+            }
+        }
+
         SetState(shard, WGShardState.Leaving);
         foreach (var wait in Empty(shard, shard.Map!.Value))
         {
@@ -108,27 +120,30 @@ public sealed partial class WGShardSystem
         }
     }
 
-    /// <summary>
-    /// Writes a zone to a new file. The zone stands still already. When this is over, that file is the one that counts.
-    /// Whoever calls decides whether the zone goes on.
-    /// </summary>
-    private IEnumerable<NextTick> Save(WGShard shard, EntityUid map)
+    /// <summary>Writes one of the zones of a joint save to a file that doesn't count yet. The zone stands still already.</summary>
+    /// <param name="leader">The zone whose job does it.</param>
+    private IEnumerable<NextTick> Write(WGShard leader, WGShard shard, EntityUid map, WGJointSave joint)
     {
         yield return default;
-        var cost = Count(shard, WGShardPhase.Save);
+        leader.Current = Count(shard, WGShardPhase.Save);
+
+        // Of a place that is made anew the next time, only the people.
+        var whole = Keeps(shard) == WGShardKeep.Everything;
+        var ground = whole ? Grids(map) : new List<EntityUid>();
 
         // Notes of a save that failed would put the same gas in twice.
-        foreach (var grid in Grids(map))
+        foreach (var grid in ground)
         {
             _reinit.ForgetPipeGas(grid);
             _reinit.StorePipeGas(grid);
         }
 
-        var roots = new HashSet<EntityUid> { map };
-        RaiseLocalEvent(new BeforeSerializationEvent(roots, new HashSet<MapId> { Transform(map).MapID }, FileCategory.Map));
+        var roots = whole ? new HashSet<EntityUid> { map } : PeopleIn(map);
+        if (whole)
+            RaiseLocalEvent(new BeforeSerializationEvent(roots, new HashSet<MapId> { Transform(map).MapID }, FileCategory.Map));
         yield return default;
 
-        var serializer = new EntitySerializer(_dependencies, SaveOptions);
+        var serializer = new EntitySerializer(_dependencies, whole ? SaveOptions : SaveOptions with { Category = FileCategory.Unknown });
         var things = new HashSet<EntityUid>();
         var lifted = new HashSet<EntityPrototype>();
         foreach (var root in roots)
@@ -143,7 +158,9 @@ public sealed partial class WGShardSystem
         Lift(lifted, false);
         yield return default;
 
-        using var file = _store.Write(shard.Id, out var name);
+        var file = _store.Write(shard.Id, out var name);
+        var made = new WGNewFile(shard, name, file, sleepers, things.Count - (whole ? 1 : 0));
+        joint.Files.Add(made);
         var slice = new Dictionary<string, SequenceDataNode>();
         foreach (var uid in things)
         {
@@ -165,7 +182,7 @@ public sealed partial class WGShardSystem
         if (serializer.ErroringEntities.Contains(map))
             throw new InvalidOperationException("Its ground could not be written.");
 
-        foreach (var grid in Grids(map))
+        foreach (var grid in ground)
         {
             _reinit.ForgetPipeGas(grid);
         }
@@ -185,21 +202,6 @@ public sealed partial class WGShardSystem
             { "kind", new ValueDataNode(shard.Kind) },
             { "seed", new ValueDataNode($"{shard.Seed}") },
         });
-        while (!file.Written.IsCompleted)
-        {
-            yield return default;
-        }
-
-        var size = file.Written.GetAwaiter().GetResult();
-        _store.Commit(shard.Id, name);
-        shard.Things = serializer.EntityData.Count - 1;
-        shard.People[name] = sleepers;
-        foreach (var wait in MakeCount(shard, name))
-        {
-            yield return wait;
-        }
-
-        Log.Debug($"Saved {shard}, {shard.Things} things, {size / 1024} KB: {cost}");
         yield return default;
     }
 
@@ -391,15 +393,25 @@ public sealed partial class WGShardSystem
         if (load.State != StagedLoadState.Done || load.Result is not { } result)
             throw new InvalidOperationException("The engine refused its file.");
 
-        if (result.Maps.Count != 1)
+        var whole = Keeps(shard) == WGShardKeep.Everything;
+        if (result.Maps.Count != (whole ? 1 : 0))
         {
             _loader.Delete(result);
             throw new InvalidOperationException($"Its file holds {result.Maps.Count} maps.");
         }
 
-        var map = result.Maps.Single().Owner;
+        var map = whole ? result.Maps.Single().Owner : _maps.CreateMap();
         shard.Map = map;
-        shard.Things = load.Entities - 1;
+        shard.Things = load.Entities - (whole ? 1 : 0);
+        if (!whole)
+        {
+            _maps.SetPaused(map, true);
+            foreach (var person in result.Orphans.Concat(result.NullspaceEntities).ToList())
+            {
+                _transform.SetCoordinates(person, new EntityCoordinates(map, default));
+            }
+        }
+
         EnsureComp<WGShardComponent>(map).Id = shard.Id;
         yield return default;
 
@@ -411,7 +423,7 @@ public sealed partial class WGShardSystem
             yield return wait;
         }
 
-        var grids = Grids(map);
+        var grids = whole ? Grids(map) : new List<EntityUid>();
         foreach (var grid in grids)
         {
             _reinit.ReinitLoadedShip(grid);

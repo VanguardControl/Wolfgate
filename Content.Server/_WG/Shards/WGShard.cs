@@ -78,6 +78,18 @@ public sealed class WGShard(Guid id, ProtoId<WGShardKindPrototype> kind, int see
     /// <summary>Set while its map is being taken apart. From then on only the file is whole.</summary>
     internal bool Emptying;
 
+    /// <summary>Zones that somebody went to or came from since both were saved. Any two of them have each other.</summary>
+    internal readonly HashSet<WGShard> Tied = new();
+
+    /// <summary>The save it is part of now.</summary>
+    internal WGJointSave? Joint;
+
+    /// <summary>Set while its own job has it stand still and wait to be saved. Another zone's save may take it along then.</summary>
+    internal bool Waiting;
+
+    /// <summary>Set once it was tried to save it with those it is tied to before it is deleted.</summary>
+    internal bool Parted;
+
     /// <summary>The work being measured now.</summary>
     internal WGShardWork? Current;
 

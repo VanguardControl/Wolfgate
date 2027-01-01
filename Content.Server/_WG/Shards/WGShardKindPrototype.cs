@@ -14,12 +14,13 @@ public sealed partial class WGShardKindPrototype : IPrototype
     [DataField(required: true)]
     public WGShardSource Source = default!;
 
-    /// <summary>
-    /// Whether zones of this kind are saved. One that isn't stays awake with nobody in it, and is gone when the round or
-    /// the server ends.
-    /// </summary>
+    /// <summary>What of it is saved.</summary>
     [DataField]
-    public bool Kept = true;
+    public WGShardKeep Keeps = WGShardKeep.Everything;
+
+    /// <summary>Minutes between two saves while it is awake, where that differs from <c>wg.shards.blink_minutes</c>.</summary>
+    [DataField]
+    public float? BlinkMinutes;
 
     /// <summary>Tiles from the middle to the edge, where that differs from <c>wg.shards.half_size</c>.</summary>
     [DataField]
@@ -42,4 +43,16 @@ public abstract partial class WGShardSource
     public virtual void Dress(IEntityManager entMan, EntityUid map)
     {
     }
+}
+
+/// <summary>What of a zone goes to disk.</summary>
+public enum WGShardKeep : byte
+{
+    Everything,
+
+    /// <summary>
+    /// The people in it, with what they wear and carry. It stays awake with nobody in it, and comes back from disk as a
+    /// bare map with them on it, for somebody to take them from.
+    /// </summary>
+    People,
 }

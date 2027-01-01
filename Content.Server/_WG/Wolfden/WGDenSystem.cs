@@ -69,6 +69,7 @@ public sealed partial class WGDenSystem : EntitySystem
         base.Initialize();
         Subs.CVar(_cfg, WGDenCVars.Enabled, value => _enabled = value, true);
         SubscribeLocalEvent<WGShardStateChangedEvent>(OnShard);
+        SubscribeLocalEvent<WGShardReturnAttemptEvent>(OnReturnAttempt);
         SubscribeLocalEvent<WGBuildHereAttemptEvent>(OnBuildHere);
         InitializeStone();
     }
@@ -89,6 +90,27 @@ public sealed partial class WGDenSystem : EntitySystem
         UpdateStones();
         if (_hub == null && _next == null && _timing.CurTime >= _notBefore)
             Renew(number: _cfg.GetCVar(WGDenCVars.HubNumber));
+        if (HubMap != null)
+            WakeOldHubs();
+    }
+
+    /// <summary>Hubs of a server that is no more: bare maps with the people on them who were there at the end.</summary>
+    private void WakeOldHubs()
+    {
+        foreach (var old in _shards.Shards.Where(IsOldHub).ToList())
+        {
+            if (old is { State: WGShardState.Stored, Fault: null })
+                _shards.Wake(old);
+        }
+    }
+
+    private bool IsOldHub(WGShard shard) => shard.Kind == HubKind && shard != _hub && shard != _next;
+
+    /// <summary>Whoever was in the last hub is put into this one, so there has to be one first.</summary>
+    private void OnReturnAttempt(ref WGShardReturnAttemptEvent args)
+    {
+        if (_enabled && IsOldHub(args.Shard))
+            args.NotYet = true;
     }
 
     /// <summary>
@@ -203,42 +225,44 @@ public sealed partial class WGDenSystem : EntitySystem
                 var ev = new WGDenHubReadyEvent(args.Shard.Map!.Value, _nextIs);
                 RaiseLocalEvent(ref ev);
                 break;
+            case WGShardState.Awake when _enabled && IsOldHub(args.Shard) && HubMap != null:
+                BringOver(args.Shard);
+                _shards.Delete(args.Shard);
+                break;
             case WGShardState.Gone when args.Shard == _next:
-                Log.Error($"A hub could not be built. The next is tried in {TryAgain.TotalSeconds:0} seconds: {args.Shard.Fault}");
-                _notBefore = _timing.CurTime + TryAgain;
+                if (args.Shard.Fault is { } fault)
+                {
+                    Log.Error($"A hub could not be built. The next is tried in {TryAgain.TotalSeconds:0} seconds: {fault}");
+                    _notBefore = _timing.CurTime + TryAgain;
+                }
+
                 _next = null;
                 break;
-            case WGShardState.Gone when args.Shard == _hub:
+
+            // A new round begins, or somebody deleted its map.
+            case WGShardState.Gone or WGShardState.Stored when args.Shard == _hub:
                 _hub = null;
                 break;
         }
     }
 
-    /// <summary>Takes every player out of an old hub, along with what they sit in.</summary>
+    /// <summary>Takes everybody out of an old hub, also those who sleep there, along with what they sit in.</summary>
     private void BringOver(WGShard old)
     {
         if (old.Map is not { } map)
             return;
 
-        var moving = new HashSet<EntityUid>();
-        var query = EntityQueryEnumerator<ActorComponent, TransformComponent>();
-        while (query.MoveNext(out var uid, out _, out var xform))
-        {
-            if (xform.MapUid != map || uid == map)
-                continue;
-
-            var top = uid;
-            while (Transform(top).ParentUid is var parent && parent != map && parent.IsValid())
-            {
-                top = parent;
-            }
-
-            moving.Add(top);
-        }
-
-        foreach (var uid in moving)
+        foreach (var uid in _shards.PeopleIn(map))
         {
             Arrive(uid);
+        }
+
+        // Ghosts are nobody's body, but they want to see what comes next.
+        var ghosts = EntityQueryEnumerator<ActorComponent, TransformComponent>();
+        while (ghosts.MoveNext(out var uid, out _, out var xform))
+        {
+            if (xform.MapUid == map)
+                Arrive(uid);
         }
     }
 }
