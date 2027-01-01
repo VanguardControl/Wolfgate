@@ -5,6 +5,7 @@ using System.Linq;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.Shards;
 using Content.Server.Body.Systems;
+using Content.Server.GameTicking;
 using Content.Shared._WG.Shards;
 using Content.Shared._WG.Synthetics;
 using Content.Shared.Alert;
@@ -14,7 +15,7 @@ using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Prototypes;
-using Content.Shared.GameTicking;
+using Content.Shared.CCVar;
 using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid;
@@ -491,6 +492,7 @@ public sealed class ShardPeopleTest
         var minds = server.System<SharedMindSystem>();
         var player = server.ResolveDependency<IPlayerManager>().Sessions.Single();
         var shard = await Zone(pair, 36);
+        var spawned = false;
         await server.WaitPost(() => minds.TransferTo(minds.GetOrCreateMind(player.UserId), Person(pair, shard, "Human", 2, 2, 1f, 1f), ghostCheckOverride: true, createGhost: false));
         await Blink(pair, shard);
         await server.WaitPost(() => minds.WipeMind(minds.GetMind(player.UserId)));
@@ -499,13 +501,48 @@ public sealed class ShardPeopleTest
         {
             shards.Killed();
             Assert.That(shards.Listed, Is.False);
-            var spawn = new PlayerBeforeSpawnEvent(player, HumanoidCharacterProfile.RandomWithSpecies("Human"), null, true, EntityUid.Invalid);
-            server.EntMan.EventBus.RaiseEvent(EventSource.Local, spawn);
-            Assert.That(spawn.Handled, Is.True, "nobody is spawned before it is known whether they have a body");
+            Assert.That(shards.HoldSpawn(player, () => spawned = true), Is.True, "nobody is spawned before it is known whether they have a body");
         });
         await Until(pair, () => player.AttachedEntity is { } at && shards.Shards.SingleOrDefault()?.Map is { } map && server.EntMan.GetComponent<TransformComponent>(at).MapUid == map, "the player is in their own body");
         Assert.That(Bodies(pair, shards.Shards.Single()), Has.Count.EqualTo(1));
+        Assert.That(spawned, Is.False);
         await Return(pair);
+    }
+
+    /// <summary>A round starts before the list is read. Whoever has no body in a zone is spawned as at any round start.</summary>
+    [Test]
+    public async Task ARoundStartWaitsForTheList()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, DummyTicker = false, Dirty = true });
+        var server = pair.Server;
+        var ticker = server.System<GameTicker>();
+        var shards = server.System<WGShardSystem>();
+        var user = pair.Player!.UserId;
+        await server.WaitPost(() =>
+        {
+            server.CfgMan.SetCVar(CVars.GameAutoPauseEmpty, false);
+            server.CfgMan.SetCVar(WGShardCVars.PracticeTrips, 0);
+            server.CfgMan.SetCVar(WGShardCVars.Enabled, true);
+            server.CfgMan.SetCVar(CCVars.GameDisallowLateJoins, true);
+        });
+        await Until(pair, () => shards.Listed, "the list is read");
+
+        await server.WaitAssertion(() =>
+        {
+            shards.Killed();
+            ticker.ToggleReadyAll(true);
+            ticker.StartRound();
+            Assert.That(shards.Listed, Is.False);
+            Assert.That(ticker.UserHasJoinedGame(user), Is.False, "the spawn waits");
+        });
+        await Until(pair, () => ticker.UserHasJoinedGame(user), "the player has joined");
+        await server.WaitAssertion(() => Assert.That(server.EntMan.HasComponent<HumanoidAppearanceComponent>(pair.Player!.AttachedEntity), Is.True, "in a body and not as an observer, though late joining is off"));
+        await server.WaitPost(() =>
+        {
+            server.CfgMan.SetCVar(WGShardCVars.Enabled, false);
+            server.CfgMan.SetCVar(CCVars.GameDisallowLateJoins, false);
+        });
+        await pair.CleanReturnAsync();
     }
 
     /// <summary>A zone goes back to an older file, so that somebody's newest body is in another zone now.</summary>
