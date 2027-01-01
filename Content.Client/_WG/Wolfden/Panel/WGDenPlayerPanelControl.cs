@@ -1,6 +1,7 @@
 using Content.Client._WG.PlayerPanel;
 using Content.Shared._WG.PlayerPanel;
 using Content.Shared._WG.Wolfden.Panel;
+using Robust.Client.UserInterface.Controls;
 
 namespace Content.Client._WG.Wolfden.Panel;
 
@@ -10,6 +11,8 @@ public sealed class WGDenPlayerPanelControl : WGPlayerPanelSectionControl
     private readonly WGPanelLines _where = Lines();
     private readonly WGPanelLines _own = Lines();
     private readonly WGPanelLines _shared = Lines();
+    private readonly List<(Button Button, string Action, Func<WGDenPlayerPanelData, string?> WhyNot, string? ToolTip)> _gated = new();
+    private WGDenPlayerPanelData? _data;
     private string _shown = string.Empty;
 
     public override string Id => WGDenPlayerPanelIds.Section;
@@ -20,26 +23,56 @@ public sealed class WGDenPlayerPanelControl : WGPlayerPanelSectionControl
     protected override void Build()
     {
         var where = Block(Loc.GetString("wg-den-panel-person-where"),
-            ActionButton(WGDenPlayerPanelIds.OpenZone, "eye"),
+            Gated(WGDenPlayerPanelIds.OpenZone, "eye", data => data.Zone == null && data.AsleepIn == null ? "wg-den-panel-nowhere" : null),
             ActionButton(WGDenPlayerPanelIds.ToHub, "gem", toolTip: Loc.GetString("wg-den-board-to-hub-help")),
             ActionButton(WGDenPlayerPanelIds.ToHome, "house", toolTip: Loc.GetString("wg-den-board-to-home-help")));
         where.AddChild(_where);
         var own = Block(Loc.GetString("wg-den-panel-own-home"),
-            ActionButton(WGDenPlayerPanelIds.OpenHome, "eye"),
-            ActionButton(WGDenPlayerPanelIds.MakeHome, "plus", toolTip: Loc.GetString("wg-den-panel-make-home-help")),
-            ActionButton(WGDenPlayerPanelIds.NewLand, "seedling", toolTip: Loc.GetString("wg-den-board-anew-help")));
+            Gated(WGDenPlayerPanelIds.OpenHome, "eye", data => data.Home == null ? "wg-den-panel-no-home" : null),
+            Gated(WGDenPlayerPanelIds.MakeHome, "plus", data => data.Home != null ? "wg-den-panel-has-home" : View.Connected ? null : "wg-den-panel-player-gone", "wg-den-panel-make-home-help"),
+            Gated(WGDenPlayerPanelIds.NewLand, "seedling", data => data.Home == null ? "wg-den-panel-no-home" : data.HomeDetail?.Due == null ? "wg-den-panel-new-land-refused" : null, "wg-den-board-anew-help"));
         own.AddChild(_own);
-        var shared = Block(Loc.GetString("wg-den-panel-shared-home"), ActionButton(WGDenPlayerPanelIds.OpenShared, "eye"));
+        var shared = Block(Loc.GetString("wg-den-panel-shared-home"), Gated(WGDenPlayerPanelIds.OpenShared, "eye", data => data.Shared == null ? "wg-den-panel-nowhere" : null));
         shared.AddChild(_shared);
         AddChild(where);
         AddChild(own);
         AddChild(shared);
     }
 
+    /// <summary>A button that is also grey, and says why, while there is nothing for it to work on.</summary>
+    private Button Gated(string action, string icon, Func<WGDenPlayerPanelData, string?> whyNot, string? toolTip = null)
+    {
+        var button = ActionButton(action, icon, toolTip: toolTip == null ? null : Loc.GetString(toolTip));
+        _gated.Add((button, action, whyNot, toolTip));
+        return button;
+    }
+
+    /// <summary>The frame greys by permission, which comes first.</summary>
+    private void Gate()
+    {
+        if (_data == null)
+            return;
+
+        foreach (var (button, action, whyNot, toolTip) in _gated)
+        {
+            if (!Allowed(action))
+                continue;
+
+            var reason = whyNot(_data) ?? toolTip;
+            WGPlayerPanelParts.SetOff(button, whyNot(_data) != null);
+            button.ToolTip = reason == null ? null : Loc.GetString(reason);
+        }
+    }
+
+    protected override void ViewChanged() => Gate();
+
     protected override void Show(WGPlayerPanelData data)
     {
         if (data is not WGDenPlayerPanelData den)
             return;
+
+        _data = den;
+        Gate();
 
         var where = new List<(string Name, string Value)>();
         if (den.AsleepIn is { } asleep)
