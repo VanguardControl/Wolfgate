@@ -1603,8 +1603,13 @@ public sealed class CharacterStudioTest : InteractionTest
             var heading = Loc.GetString("wg-character-studio-markings", ("count", max), ("max", max));
             Assert.That(Descendants(Control<StudioLayerTree>("_tree")).OfType<Label>().Select(label => label.Text), Does.Contain(heading));
 
-            // Moved to the skin, the last one is one too many.
+            // Moved to the skin, the last one is one too many once something is drawn in it. Until then it isn't saved.
             Doc.EditMarking(Doc.Markings[^1].Key, m => m with { Placement = CustomMarkingPlacement.Skin });
+            Invoke("AfterEdit");
+            Assert.That(Control<StudioText>("_errorText").Text, Is.Empty);
+            var art = new CustomMarkingArt();
+            art.SetPixel(0, 0, 10, 10, new SixLabors.ImageSharp.PixelFormats.Rgba32(255, 0, 0, 255));
+            Doc.EditMarking(Doc.Markings[^1].Key, m => m with { Art = art });
             Invoke("AfterEdit");
             Assert.That(Control<StudioText>("_errorText").Text,
                 Is.EqualTo(Loc.GetString("wg-character-studio-error-worn", ("max", max))));
