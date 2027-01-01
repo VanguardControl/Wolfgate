@@ -155,6 +155,7 @@ ticket table, the feedback table, the census tables, the guidebook tables, the m
 - [`Content.Server/Symphony/SymphonyStatusSystem.cs`](SymphonyStatusSystem.cs)
 - [`Content.Server/Symphony/SymphonyTestMerges.cs`](SymphonyTestMerges.cs)
 - [`Content.Server/Symphony/SymphonyUploads.cs`](SymphonyUploads.cs)
+- [`Content.Server/Symphony/SymphonyZonesSystem.cs`](SymphonyZonesSystem.cs)
 
 ### Shared
 
