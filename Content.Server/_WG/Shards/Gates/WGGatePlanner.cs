@@ -37,8 +37,8 @@ public static class WGGatePlanner
 
     private const float Corner = 0.15f;
 
-    /// <summary>The place on the same edge nearest to one that is clear of all that is taken, or that one if there is none.</summary>
-    public static WGGateSpot Beside(WGGateSpot spot, IReadOnlyCollection<Vector2i> taken, int half)
+    /// <summary>The place on the same edge nearest to one that is clear of all that is taken, or null if there is none.</summary>
+    public static WGGateSpot? Beside(WGGateSpot spot, IReadOnlyCollection<Vector2i> taken, int half)
     {
         for (var steps = 0; steps <= half; steps++)
         {
@@ -54,7 +54,7 @@ public static class WGGatePlanner
             }
         }
 
-        return spot;
+        return null;
     }
 
     public static List<WGGateSpot> Places(int seed, int number, int count)
