@@ -35,8 +35,8 @@ public sealed partial class WGShardSystem
     /// <summary>Players who are back and wait for their zone, and whether it has been asked for.</summary>
     private readonly Dictionary<NetUserId, bool> _returning = new();
 
-    /// <summary>Players who were to get a body before the list of zones was read, and the spawn they were to get.</summary>
-    private readonly Dictionary<NetUserId, PlayerBeforeSpawnEvent> _early = new();
+    /// <summary>Spawns that wait until the list of zones is read.</summary>
+    private readonly Dictionary<NetUserId, Action> _early = new();
 
     private void InitializeSleepers()
     {
@@ -74,21 +74,21 @@ public sealed partial class WGShardSystem
     /// <summary>Nobody gets a second body while their own sleeps in a zone.</summary>
     private void OnBeforeSpawn(PlayerBeforeSpawnEvent args)
     {
-        if (args.Handled)
-            return;
-
-        if (Return(args.Player))
-        {
+        if (!args.Handled && Return(args.Player))
             args.Handled = true;
-            return;
-        }
+    }
 
-        // Nobody knows yet whether they have one.
+    /// <summary>
+    /// Puts a spawn off until the list of zones is read, as nobody knows before whether the player has a body in one. It is
+    /// done as it is then, unless they have. False if there is nothing to wait for.
+    /// </summary>
+    public bool HoldSpawn(ICommonSession player, Action spawn)
+    {
         if (!_enabled || Listed)
-            return;
+            return false;
 
-        args.Handled = true;
-        _early[args.Player.UserId] = args;
+        _early[player.UserId] = spawn;
+        return true;
     }
 
     /// <summary>Once the list is read: back into their bodies with those who have one, and a new one for the others.</summary>
@@ -100,12 +100,12 @@ public sealed partial class WGShardSystem
                 Return(player);
         }
 
-        var early = _early.Values.ToList();
+        var early = _early.ToList();
         _early.Clear();
-        foreach (var spawn in early)
+        foreach (var (user, spawn) in early)
         {
-            if (!_returning.ContainsKey(spawn.Player.UserId) && !HasBody(spawn.Player.UserId))
-                _ticker.MakeJoinGame(spawn.Player, spawn.Station, spawn.JobId);
+            if (!_returning.ContainsKey(user) && !HasBody(user))
+                spawn();
         }
     }
 
