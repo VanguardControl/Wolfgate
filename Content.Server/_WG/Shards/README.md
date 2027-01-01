@@ -143,8 +143,8 @@ computer. The worse of the two decides what is held back. Each step keeps those 
 |---|---|---|---|
 | `NoHomes` | New homes | 20 ms | 12 GB |
 | `NoWild` | New wild zones: a gate nobody has been through stays dark | 24 ms | 8 GB |
-| `StoreSoon` | Empty zones go to disk after 10 seconds | 28 ms | 5 GB |
-| `Quiet` | No more wild animals come near people, and no events begin | 31 ms | 3 GB |
+| `StoreSoon` | Empty zones go to disk after 10 seconds. One that somebody left for the hub waits for the hub's next save, which comes up to once a minute then | 28 ms | 5 GB |
+| `Quiet` | No more wild animals come near people. Station events go on. What a game mode adds can look at the step | 31 ms | 3 GB |
 
 Nobody is sent away, and a zone that exists can always be entered. A step begins at once. It ends when things have been a tenth better
 than its limit for `wg.shards.load_calm_seconds`, one step at a time. All the numbers are first guesses and dials of the group

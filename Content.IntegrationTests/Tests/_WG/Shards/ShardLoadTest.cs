@@ -72,6 +72,7 @@ public sealed class ShardLoadTest
         await server.WaitAssertion(() =>
         {
             Assert.That(load.MayMake("WGShardWild"), Is.True);
+            Assert.That(load.Strain(500, TimeSpan.FromHours(2)), Is.EqualTo((WGShardLoadSystem.MostStrainMs, WGShardLoadSystem.LongestStrain)));
             load.Strain(45, TimeSpan.FromMinutes(5));
         });
         await Until(pair, () => load.Step == WGShardLoadStep.NoWild, "wild zones are held back");
@@ -101,6 +102,11 @@ public sealed class ShardLoadTest
         });
         await pair.RunTicksSync(2);
         Assert.That(load.Step, Is.EqualTo(WGShardLoadStep.None), "zones are off");
+        await server.WaitAssertion(() =>
+        {
+            load.Ask(WGShardLoadStep.Quiet);
+            Assert.That((load.Step, load.Asked), Is.EqualTo((WGShardLoadStep.None, WGShardLoadStep.None)), "and asking changes nothing");
+        });
         await pair.CleanReturnAsync();
     }
 
