@@ -23,6 +23,9 @@ Both `wg.shards.enabled` and `wg.den.enabled` have to be on. `wg.den.hub_form`, 
 - **Homes** (`Homes`, `homes.yml`): a zone for each player, made the first time they walk up to the edge of the hub. Whoever walks over the edge comes home. The
   land has the outline of a `wgLandShape`; a `wgDenOutside` says what lies around it. Whose it is stands in the zone's note. Rollback: a home goes back
   with its zone.
+- **The reset**: after `wg.den.reset_hours` the land around the core of a home (36 by 36 tiles) is made anew, when somebody comes home and nobody is there.
+  They choose its shape. The core stays where it is; whoever sleeps outside of it is laid at its edge, and everything else there goes. The home is saved
+  before and after (`WGShardSystem.Renew`).
 - **City shops** (`shops.yml`): where people live, each shop building, tent or truck marked as a shop gets one of the `keepers` of the hub, behind a counter.
   They are traders with shelves and wants (module `Traders`). Nothing costs less than twice what it appraises for, and nobody pays more than
   half of that.

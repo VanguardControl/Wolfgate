@@ -221,7 +221,7 @@ public sealed partial class WGShardSystem
     /// </summary>
     private void WriteNotes(IEnumerable<WGShard> shards)
     {
-        var changed = shards.Where(shard => shard is { Joint: null, File: { } file } && _shards.ContainsKey(shard.Id) && shard.Notes.GetValueOrDefault(file, "") != shard.Note).ToList();
+        var changed = shards.Where(shard => shard is { Joint: null, Busy: false, File: { } file } && _shards.ContainsKey(shard.Id) && shard.Notes.GetValueOrDefault(file, "") != shard.Note).ToList();
         if (changed.Count == 0 || !Listed)
             return;
 
