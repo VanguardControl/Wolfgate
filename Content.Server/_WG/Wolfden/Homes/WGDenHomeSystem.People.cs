@@ -132,12 +132,17 @@ public sealed partial class WGDenHomeSystem
             return false;
 
         var done = Do(player, wish);
+        ShowAnew();
+        return done;
+    }
+
+    /// <summary>Has every open window show the homes as they are now.</summary>
+    private void ShowAnew()
+    {
         foreach (var eui in _open)
         {
             eui.StateDirty();
         }
-
-        return done;
     }
 
     private bool Do(ICommonSession player, WGDenHomesMessage wish)

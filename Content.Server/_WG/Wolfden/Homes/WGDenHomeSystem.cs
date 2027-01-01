@@ -114,6 +114,7 @@ public sealed partial class WGDenHomeSystem : EntitySystem
         var made = new WGDenHome { Owner = user.UserId, OwnerName = name, Shared = shared != null, Name = shared ?? "", Shape = shape?.Id ?? _random.Pick(Shapes()).ID, Due = NextDue(), Visited = DateTime.UtcNow };
         var shard = _shards.Create(HomeKind, _random.Next(1, int.MaxValue), made.Write());
         Log.Info($"A new home for {user}: {shard}, {made.Shape}.");
+        ShowAnew();
         return shard;
     }
 
