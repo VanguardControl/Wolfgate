@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Content.Server._WG.Dormancy;
 using Content.Shared._WG.Shards;
 using Robust.Shared.Configuration;
@@ -152,7 +151,7 @@ public sealed partial class WGShardLoadSystem : EntitySystem
 
     private static void Waste(float ms)
     {
-        var watch = Stopwatch.StartNew();
+        var watch = System.Diagnostics.Stopwatch.StartNew();
         while (watch.Elapsed.TotalMilliseconds < ms)
         {
         }
