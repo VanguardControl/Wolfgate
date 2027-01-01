@@ -51,13 +51,12 @@ public sealed partial class WGBoardSystem : EntitySystem
         }
 
         var answer = await act(new WGBoardWish(actor, action, wanted.OnRow ? row : "", given));
-        if (answer.Ok && !wanted.Looks)
-        {
-            var said = string.Join(", ", given.Select(one => $"{one.Key} {one.Value}"));
-            _adminLog.Add(LogType.AdminCommands, LogImpact.High, $"{actor} did {board} {action} {row} from the panel. {said} {answer.Says}");
-        }
+        if (!answer.Ok || wanted.Looks)
+            return answer;
 
-        return answer;
+        var said = string.Join(", ", given.Select(one => $"{one.Key} {one.Value}"));
+        _adminLog.Add(LogType.AdminCommands, LogImpact.High, $"{actor} did {board} {action} {row} from the panel. {said} {answer.Says}");
+        return answer with { Changed = true };
     }
 
     private static bool Fits(WGBoardField field, string value)

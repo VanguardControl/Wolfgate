@@ -80,6 +80,12 @@ public sealed record WGBoardWish(string Actor, string Action, string Row, IReadO
 public sealed record WGBoardAnswer([property: JsonPropertyName("ok")] bool Ok, [property: JsonPropertyName("says")] string Says)
 {
     [JsonPropertyName("map")] public WGBoardMap? Map { get; init; }
+
+    /// <summary>What the fields were filled in with where staff left it to the game, so that the next action can use it.</summary>
+    [JsonPropertyName("values")] public Dictionary<string, string>? Values { get; init; }
+
+    /// <summary>Whether anything was changed. Set by <see cref="WGBoardSystem"/>.</summary>
+    [JsonPropertyName("changed")] public bool Changed { get; init; }
 }
 
 /// <summary>A picture in squares, such as a plan of a town.</summary>

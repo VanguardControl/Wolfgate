@@ -134,7 +134,11 @@ public sealed partial class WGDenHubBoardSystem : EntitySystem
         var cells = await Task.Run(() => Paint(WGHubPlanner.Plan(WGHubPlanner.PlanCentre(hub.Season, half, new WGHubCentreSettings { Respect = respect }), form, hub.Folk, hub.Number), respect));
         var legend = Squares.Select((square, at) => new WGBoardColour($"{(char) ('a' + at)}", Loc.GetString($"wg-den-board-square-{square.Name}"), square.Colour))
             .Where(one => cells.Contains(one.Letter, StringComparison.Ordinal)).ToList();
-        return new WGBoardAnswer(true, Loc.GetString("wg-den-board-previewed", ("hub", Name(hub)))) { Map = new WGBoardMap(half * 2, cells, legend) };
+        return new WGBoardAnswer(true, Loc.GetString("wg-den-board-previewed", ("hub", Name(hub)))) 
+        {
+            Map = new WGBoardMap(half * 2, cells, legend),
+            Values = new Dictionary<string, string> { ["form"] = hub.Form.Id, ["folk"] = $"{hub.Folk}", ["number"] = $"{hub.Number}" },
+        };
     }
 
     /// <summary>A letter for each tile of a plan, from the top left.</summary>

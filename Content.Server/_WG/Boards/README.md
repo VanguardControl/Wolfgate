@@ -23,6 +23,6 @@ Contract version 32, behind the admin API token (`SymphonyBoardsSystem`).
 | Path | Method | Does |
 |---|---|---|
 | `/symphony/boards` | GET | `boards`: each with `id`, `name`, `help`, `facts` (`name`, `value`), `tables` (`id`, `name`, `columns`, `rows` with `id`, `cells` and `actions`) and `actions` (`id`, `name`, `help`, `on_row`, `warning`, `looks`, and `fields` with `id`, `name`, `kind` of `text`, `whole`, `number` or `choice`, `choices`, `optional`, `min`, `max`, `default`). |
-| `/symphony/boards/act` | POST | `{"actor", "board", "action", "row", "values"}`, values as text. Answers `ok` and `says`, and for a preview `map`: `width`, `cells` with a letter for each square from the top left, and `legend`. |
+| `/symphony/boards/act` | POST | `{"actor", "board", "action", "row", "values"}`, values as text. Answers `ok` and `says`, and for a preview `map`: `width`, `cells` with a letter for each square from the top left, and `legend`. `values` is what fields left empty were filled in with, `changed` whether anything was changed. |
 
 Rollback: nothing is kept here.

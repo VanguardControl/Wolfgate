@@ -114,8 +114,9 @@ public sealed class DenBoardTest
         Assert.That(first.Map.Cells, Is.EqualTo(again.Map!.Cells));
         Assert.That(first.Map.Cells.Distinct().Select(letter => $"{letter}"), Is.EquivalentTo(first.Map.Legend.Select(one => one.Letter)), "each colour is named");
         Assert.That(den.Building, Is.Null);
+        Assert.That((first.Changed, first.Values!["number"], first.Values["form"]), Is.EqualTo((false, "99", "WGHubDenseCity")));
 
-        Assert.That((await Act("den-1-hub", "stir", "", ("cause", "a test"), ("strength", "2"))).Ok, Is.True);
+        Assert.That((await Act("den-1-hub", "stir", "", ("cause", "a test"), ("strength", "2"))).Changed, Is.True);
         Assert.That(den.Mood, Is.EqualTo(WGDenStoneMood.Awake));
         Assert.That((await Act("den-1-hub", "calm", "a test")).Ok, Is.True);
         Assert.That(den.Mood, Is.EqualTo(WGDenStoneMood.Asleep));
