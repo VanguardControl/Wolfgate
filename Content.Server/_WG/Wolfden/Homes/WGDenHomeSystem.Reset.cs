@@ -52,8 +52,8 @@ public sealed partial class WGDenHomeSystem
 
         if (_chosen.TryGetValue(shard, out var shape))
         {
-            var next = home with { Shape = shape, Resets = home.Resets + 1, Due = NextDue() };
-            if (_shards.Renew(shard, next.Resets, next.Write()))
+            var (number, due) = (home.Resets + 1, NextDue());
+            if (_shards.Renew(shard, number, note => ((WGDenHome.Read(note) ?? home) with { Shape = shape, Resets = number, Due = due }).Write()))
                 _chosen.Remove(shard);
             return true;
         }
