@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Linq;
 using Content.Server._WG.Shipyard;
 using Content.Server.GameTicking;
 using Content.Server.Maps;
@@ -78,6 +79,7 @@ public sealed partial class WGShardSystem : EntitySystem
         SubscribeLocalEvent<GameRunLevelChangedEvent>(OnRunLevel);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
         WriteRow = row => _db.SetShardAsync(row);
+        InitializeSleepers();
         if (_enabled)
             ReadClock();
         _running = true;
@@ -112,6 +114,7 @@ public sealed partial class WGShardSystem : EntitySystem
     {
         base.Shutdown();
         DropJobs();
+        _players.PlayerStatusChanged -= OnPlayerStatus;
     }
 
     public override void Update(float frameTime)
@@ -125,6 +128,8 @@ public sealed partial class WGShardSystem : EntitySystem
 
         UnlistAgain();
         RunJobs();
+        RefitLate();
+        LetReturn();
         if (_timing.CurTime >= _nextClock)
             WriteClock();
 
@@ -157,7 +162,7 @@ public sealed partial class WGShardSystem : EntitySystem
     /// <summary>Sends a zone to disk. False if somebody is in it.</summary>
     public bool Store(WGShard shard)
     {
-        if (shard.Goal == WGShardGoal.Gone || shard.Map is { } map && IsInhabited(map))
+        if (!IsKept(shard) || shard.Goal == WGShardGoal.Gone || shard.Map is { } map && IsInhabited(map))
             return false;
 
         shard.Goal = WGShardGoal.Stored;
@@ -165,10 +170,13 @@ public sealed partial class WGShardSystem : EntitySystem
         return true;
     }
 
+    /// <summary>Whether a zone goes to disk at all.</summary>
+    public bool IsKept(WGShard shard) => _proto.Index(shard.Kind).Kept;
+
     /// <summary>Saves a zone that stays where it is. False if it isn't awake or is being worked on already.</summary>
     public bool Blink(WGShard shard)
     {
-        if (shard.State != WGShardState.Awake || shard.Busy)
+        if (!IsKept(shard) || shard.State != WGShardState.Awake || shard.Busy)
             return false;
 
         Start(shard, BlinkOnce(shard));
@@ -195,7 +203,8 @@ public sealed partial class WGShardSystem : EntitySystem
     }
 
     /// <summary>
-    /// Whether anybody is on a map: somebody at the keys, or a body its owner will come back to. Ghosts don't count.
+    /// Whether anybody is on a map: somebody at the keys, or the body of a player who is on the server. Ghosts don't
+    /// count, nor do bodies whose players have left: those go to disk with their zone.
     /// </summary>
     public bool IsInhabited(EntityUid map)
     {
@@ -209,7 +218,7 @@ public sealed partial class WGShardSystem : EntitySystem
         var minds = AllEntityQuery<MindContainerComponent, TransformComponent>();
         while (minds.MoveNext(out var uid, out var mind, out var xform))
         {
-            if (mind.HasMind && xform.MapUid is { } map && !HasComp<GhostComponent>(uid))
+            if (xform.MapUid is { } map && IsConnected(mind.Mind, out _) && !HasComp<GhostComponent>(uid))
                 _inhabited.Add(map);
         }
 
@@ -238,6 +247,9 @@ public sealed partial class WGShardSystem : EntitySystem
                 FallBack(shard);
                 continue;
             }
+
+            if (!IsKept(shard))
+                continue;
 
             if (_inhabited.Contains(map))
                 shard.EmptySince = null;
@@ -315,7 +327,9 @@ public sealed partial class WGShardSystem : EntitySystem
         if (_shards.ContainsKey(shard.Id))
             Unlist(shard);
 
+        var before = PeopleOnDisk(shard).Keys.ToList();
         shard.Files.Clear();
+        ListSleepers(shard, false, before);
         SetState(shard, WGShardState.Gone);
         _shards.Remove(shard.Id);
     }
@@ -352,6 +366,8 @@ public sealed partial class WGShardSystem : EntitySystem
     {
         DropJobs();
         _nextLook = TimeSpan.Zero;
+        _returning.Clear();
+        _early.Clear();
         _looked.Clear();
         _looked.AddRange(_shards.Values);
         foreach (var shard in _looked)
@@ -360,5 +376,12 @@ public sealed partial class WGShardSystem : EntitySystem
         }
 
         NoteRound();
+
+        // Those who stay for the next round didn't connect again.
+        foreach (var player in _players.Sessions)
+        {
+            if (_enabled && _sleepers.ContainsKey(player.UserId))
+                _returning.TryAdd(player.UserId, false);
+        }
     }
 }
