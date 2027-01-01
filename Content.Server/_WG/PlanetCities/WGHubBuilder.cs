@@ -85,6 +85,34 @@ public static class WGHubBuilder
             front.Y == 0 ? spare.Y / 2 : front.Y > 0 ? spare.Y : 0);
     }
 
+    /// <summary>The tiles of a paved way from each front door straight to the street, where there is one within reach.</summary>
+    public static HashSet<Vector2i> Paths(WGHubPlan plan, IReadOnlyCollection<WGHubBuilding> buildings, int reach = 8)
+    {
+        var built = buildings.SelectMany(one => one.Plot.Floor.Select(tile => one.Origin + tile.At)).ToHashSet();
+        var paths = new HashSet<Vector2i>();
+        foreach (var building in buildings)
+        foreach (var door in building.Plot.FrontDoors)
+        {
+            var way = new List<Vector2i>();
+            for (var steps = 1; steps <= reach; steps++)
+            {
+                var tile = building.Origin + door + building.Plot.Front * steps;
+                if (!plan.Contains(tile.X, tile.Y) || built.Contains(tile) || plan[tile.X, tile.Y] == WGHubTile.Water)
+                    break;
+
+                if (plan[tile.X, tile.Y] == WGHubTile.Street)
+                {
+                    paths.UnionWith(way);
+                    break;
+                }
+
+                way.Add(tile);
+            }
+        }
+
+        return paths;
+    }
+
     /// <summary>
     /// Where street lamps stand: at the edge of streets that are wide enough, so many tiles apart, and not before a door.
     /// </summary>

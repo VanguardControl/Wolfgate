@@ -56,7 +56,7 @@ public sealed partial class WGDenLookPrototype : IPrototype
     [DataField(required: true)]
     public ProtoId<ContentTileDefinition> Road;
 
-    /// <summary>Road beside a building or a shop plot.</summary>
+    /// <summary>The way from a front door to the street.</summary>
     [DataField(required: true)]
     public ProtoId<ContentTileDefinition> Pavement;
 

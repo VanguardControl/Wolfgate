@@ -120,6 +120,10 @@ public sealed class CityPlotTest
                 }
 
                 Assert.That(lamps, Has.Count.GreaterThan(20), $"number {seed}");
+                var paths = WGHubBuilder.Paths(plan, buildings);
+                Assert.That(paths, Is.Not.Empty, $"number {seed}");
+                Assert.That(paths.Any(path => buildings.Exists(one => one.Area.Contains(path) && one.Plot.Floor.Exists(tile => one.Origin + tile.At == path))), Is.False, $"number {seed}: a path runs through a building");
+                Assert.That(paths.Any(path => plan[path.X, path.Y] == WGHubTile.Street), Is.False, $"number {seed}: a path runs on along the street");
                 Assert.That(lamps, Has.All.Matches<Vector2i>(lamp => plan[lamp.X, lamp.Y] == WGHubTile.Street));
             }
         });

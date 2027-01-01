@@ -69,19 +69,19 @@ public sealed partial class WGDenHubSource : WGShardSource
             var centre = WGHubPlanner.PlanCentre(hub.Season, half, new WGHubCentreSettings { Respect = anchor.Respect });
             var whole = WGHubPlanner.Plan(centre, form, hub.Folk, seed);
             var made = plots == null ? new List<WGHubBuilding>() : WGHubBuilder.Build(whole, await plots, seed);
-            return (whole, made, look?.Lamp == null ? new List<Vector2i>() : WGHubBuilder.Lamps(whole, made, look.LampsApart));
+            return (whole, made, WGHubBuilder.Paths(whole, made), look?.Lamp == null ? new List<Vector2i>() : WGHubBuilder.Lamps(whole, made, look.LampsApart));
         });
         while (!planning.IsCompleted)
         {
             yield return map;
         }
 
-        var (plan, buildings, lamps) = planning.GetAwaiter().GetResult();
+        var (plan, buildings, paths, lamps) = planning.GetAwaiter().GetResult();
         var comp = entMan.EnsureComponent<WGDenHubComponent>(map);
         comp.Hub = hub;
         comp.Arrivals = Arrivals(plan, anchor.Respect);
         var random = new Random(seed);
-        foreach (var made in LayGround(entMan, ground, plan, anchor.Respect, look, random))
+        foreach (var made in LayGround(entMan, ground, plan, paths, anchor.Respect, look, random))
         {
             yield return made;
         }
@@ -134,7 +134,8 @@ public sealed partial class WGDenHubSource : WGShardSource
     /// Lays what is planned before the planet grows, and keeps the planet off it: a tile that is pinned gets neither its
     /// floor nor its plants.
     /// </summary>
-    private IEnumerable<EntityUid> LayGround(IEntityManager entMan, Entity<BiomeComponent, MapGridComponent> ground, WGHubPlan plan, int respect, WGDenLookPrototype? look, Random random)
+    private IEnumerable<EntityUid> LayGround(IEntityManager entMan, Entity<BiomeComponent, MapGridComponent> ground, WGHubPlan plan, HashSet<Vector2i> paths, int respect,
+        WGDenLookPrototype? look, Random random)
     {
         var biomes = entMan.System<BiomeSystem>();
         var maps = entMan.System<SharedMapSystem>();
@@ -149,11 +150,16 @@ public sealed partial class WGDenHubSource : WGShardSource
             for (var x = -plan.Half; x < plan.Half; x++)
             {
                 var at = new Vector2i(x, y);
+                if (paths.Contains(at))
+                {
+                    tiles.Add((at, new Tile(pavement.TileId, variant: (byte) random.Next(pavement.Variants))));
+                    continue;
+                }
+
                 switch (plan[x, y])
                 {
                     case WGHubTile.Street:
-                        var road = WGHubPlanner.Around(new Box2i(at, at + Vector2i.One)).Any(beside => plan.Contains(beside.X, beside.Y) && plan[beside.X, beside.Y] == WGHubTile.Taken) ? pavement : path;
-                        tiles.Add((at, new Tile(road.TileId, variant: (byte) random.Next(road.Variants))));
+                        tiles.Add((at, new Tile(path.TileId, variant: (byte) random.Next(path.Variants))));
                         continue;
                     case WGHubTile.Wild when new Vector2(x, y).Length() > respect + 1:
                     case WGHubTile.Open when random.NextSingle() < growth:
