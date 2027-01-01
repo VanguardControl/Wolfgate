@@ -137,6 +137,7 @@ ticket table, the feedback table, the census tables, the guidebook tables, the m
 - [`Content.Server/Connection/ConnectionManager.Symphony.cs`](../Connection/ConnectionManager.Symphony.cs)
 - [`Content.Server/GameTicking/GameTicker.Symphony.cs`](../GameTicking/GameTicker.Symphony.cs)
 - [`Content.Server/Symphony/SymphonyApi.cs`](SymphonyApi.cs)
+- [`Content.Server/Symphony/SymphonyBoardsSystem.cs`](SymphonyBoardsSystem.cs)
 - [`Content.Server/Symphony/SymphonyCensusSystem.cs`](SymphonyCensusSystem.cs)
 - [`Content.Server/Symphony/SymphonyCommandsSystem.cs`](SymphonyCommandsSystem.cs)
 - [`Content.Server/Symphony/SymphonyCompaniesSystem.cs`](SymphonyCompaniesSystem.cs)

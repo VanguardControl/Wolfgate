@@ -54,8 +54,13 @@ Both `wg.shards.enabled` and `wg.den.enabled` have to be on. `wg.den.hub_form`, 
 
 ### Server
 
+- [`Content.Server/_WG/Wolfden/Boards/WGDenEventsBoardSystem.cs`](Boards/WGDenEventsBoardSystem.cs)
+- [`Content.Server/_WG/Wolfden/Boards/WGDenHubBoardSystem.cs`](Boards/WGDenHubBoardSystem.cs)
+- [`Content.Server/_WG/Wolfden/Boards/WGDenPeopleBoardSystem.cs`](Boards/WGDenPeopleBoardSystem.cs)
+- [`Content.Server/_WG/Wolfden/Boards/WGDenTradeBoardSystem.cs`](Boards/WGDenTradeBoardSystem.cs)
 - [`Content.Server/_WG/Wolfden/Events/WGDenEventPrototype.cs`](Events/WGDenEventPrototype.cs)
 - [`Content.Server/_WG/Wolfden/Events/WGDenEventSystem.cs`](Events/WGDenEventSystem.cs)
+- [`Content.Server/_WG/Wolfden/Events/WGDenEventSystem.Planned.cs`](Events/WGDenEventSystem.Planned.cs)
 - [`Content.Server/_WG/Wolfden/Events/WGDenEventThingComponent.cs`](Events/WGDenEventThingComponent.cs)
 - [`Content.Server/_WG/Wolfden/Homes/WGDenHome.cs`](Homes/WGDenHome.cs)
 - [`Content.Server/_WG/Wolfden/Homes/WGDenHomeRules.cs`](Homes/WGDenHomeRules.cs)
@@ -64,7 +69,10 @@ Both `wg.shards.enabled` and `wg.den.enabled` have to be on. `wg.den.hub_form`, 
 - [`Content.Server/_WG/Wolfden/Homes/WGDenHomeSystem.cs`](Homes/WGDenHomeSystem.cs)
 - [`Content.Server/_WG/Wolfden/Homes/WGDenHomeSystem.People.cs`](Homes/WGDenHomeSystem.People.cs)
 - [`Content.Server/_WG/Wolfden/Homes/WGDenHomeSystem.Reset.cs`](Homes/WGDenHomeSystem.Reset.cs)
+- [`Content.Server/_WG/Wolfden/Homes/WGDenHomeSystem.Staff.cs`](Homes/WGDenHomeSystem.Staff.cs)
 - [`Content.Server/_WG/Wolfden/Homes/WGDenLandEui.cs`](Homes/WGDenLandEui.cs)
+- [`Content.Server/_WG/Wolfden/Server/WGDenRuleComponent.cs`](Server/WGDenRuleComponent.cs)
+- [`Content.Server/_WG/Wolfden/Server/WGDenRuleSystem.cs`](Server/WGDenRuleSystem.cs)
 - [`Content.Server/_WG/Wolfden/WGDenCommand.cs`](WGDenCommand.cs)
 - [`Content.Server/_WG/Wolfden/WGDenHubComponent.cs`](WGDenHubComponent.cs)
 - [`Content.Server/_WG/Wolfden/WGDenHubSource.City.cs`](WGDenHubSource.City.cs)
@@ -94,10 +102,12 @@ Both `wg.shards.enabled` and `wg.den.enabled` have to be on. `wg.den.hub_form`, 
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/Wolfden/DenBoardTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfden/DenBoardTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfden/DenEventTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfden/DenEventTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfden/DenHomeRulesTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfden/DenHomeRulesTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfden/DenHomeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfden/DenHomeTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfden/DenHubTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfden/DenHubTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Wolfden/DenServerTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfden/DenServerTest.cs)
 
 ### Prototypes
 
@@ -106,15 +116,18 @@ Both `wg.shards.enabled` and `wg.den.enabled` have to be on. `wg.den.hub_form`, 
 - [`Resources/Prototypes/_WG/Wolfden/events.yml`](../../../Resources/Prototypes/_WG/Wolfden/events.yml)
 - [`Resources/Prototypes/_WG/Wolfden/homes.yml`](../../../Resources/Prototypes/_WG/Wolfden/homes.yml)
 - [`Resources/Prototypes/_WG/Wolfden/hub.yml`](../../../Resources/Prototypes/_WG/Wolfden/hub.yml)
+- [`Resources/Prototypes/_WG/Wolfden/server.yml`](../../../Resources/Prototypes/_WG/Wolfden/server.yml)
 - [`Resources/Prototypes/_WG/Wolfden/shops.yml`](../../../Resources/Prototypes/_WG/Wolfden/shops.yml)
 - [`Resources/Prototypes/_WG/Wolfden/twin.yml`](../../../Resources/Prototypes/_WG/Wolfden/twin.yml)
 
 ### Localization
 
+- [`Resources/Locale/en-US/_WG/Wolfden/boards.ftl`](../../../Resources/Locale/en-US/_WG/Wolfden/boards.ftl)
 - [`Resources/Locale/en-US/_WG/Wolfden/commands.ftl`](../../../Resources/Locale/en-US/_WG/Wolfden/commands.ftl)
 - [`Resources/Locale/en-US/_WG/Wolfden/events.ftl`](../../../Resources/Locale/en-US/_WG/Wolfden/events.ftl)
 - [`Resources/Locale/en-US/_WG/Wolfden/homes.ftl`](../../../Resources/Locale/en-US/_WG/Wolfden/homes.ftl)
 - [`Resources/Locale/en-US/_WG/Wolfden/hub.ftl`](../../../Resources/Locale/en-US/_WG/Wolfden/hub.ftl)
+- [`Resources/Locale/en-US/_WG/Wolfden/server.ftl`](../../../Resources/Locale/en-US/_WG/Wolfden/server.ftl)
 - [`Resources/Locale/en-US/_WG/Wolfden/shops.ftl`](../../../Resources/Locale/en-US/_WG/Wolfden/shops.ftl)
 - [`Resources/Locale/en-US/_WG/Wolfden/twin.ftl`](../../../Resources/Locale/en-US/_WG/Wolfden/twin.ftl)
 
