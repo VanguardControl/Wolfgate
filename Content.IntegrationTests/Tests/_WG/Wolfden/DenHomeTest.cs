@@ -18,6 +18,7 @@ using Content.Shared.Humanoid;
 using Content.Shared.Mind;
 using Robust.Shared;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Log;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
@@ -166,6 +167,43 @@ public sealed class DenHomeTest
         var again = homes.HomeOf(player.UserId);
         Assert.That(again?.Id, Is.EqualTo(home.Id));
         Assert.That(homes.TryGetHome(again!, out var still) ? still.Shape : null, Is.EqualTo(shape));
+        await Return(pair);
+    }
+
+    /// <summary>Somebody carries somebody else over the edge. They come to one home, and not by way of it to the other's.</summary>
+    [Test]
+    public async Task TwoWhoWalkAsOneComeToOneHome()
+    {
+        var pair = await Pair();
+        var server = pair.Server;
+        var ents = server.EntMan;
+        var den = server.System<WGDenSystem>();
+        var homes = server.System<WGDenHomeSystem>();
+        var shards = server.System<WGShardSystem>();
+        var transform = server.System<SharedTransformSystem>();
+        var minds = server.System<SharedMindSystem>();
+        var player = server.PlayerMan.Sessions.Single();
+        var friend = await server.AddDummySession();
+        await Until(pair, () => den.HubMap != null, "the hub stands");
+        WGShard one = default!, other = default!;
+        await server.WaitPost(() => (one, other) = (homes.Settle(player.UserId)!, homes.Settle(friend.UserId)!));
+        await Until(pair, () => shards.IsOpen(one) && shards.IsOpen(other) && !one.Busy && !other.Busy, "both homes are there");
+        EntityUid carrier = default, carried = default;
+        await server.WaitPost(() =>
+        {
+            var at = new EntityCoordinates(den.HubMap!.Value, new Vector2(20.5f, 0.5f));
+            carrier = ents.SpawnAtPosition("MobHuman", at);
+            carried = ents.SpawnAtPosition("MobHuman", at);
+            minds.TransferTo(minds.GetOrCreateMind(player.UserId), carrier, ghostCheckOverride: true, createGhost: false);
+            minds.TransferTo(minds.GetOrCreateMind(friend.UserId), carried, ghostCheckOverride: true, createGhost: false);
+            transform.SetCoordinates(carried, new EntityCoordinates(carrier, Vector2.Zero));
+            transform.SetCoordinates(carrier, new EntityCoordinates(den.HubMap!.Value, new Vector2(102.5f, 0.5f)));
+        });
+        EntityUid? MapOf(EntityUid who) => ents.GetComponent<TransformComponent>(who).MapUid;
+        await Until(pair, () => MapOf(carrier) != den.HubMap, "they have gone over the edge");
+        Assert.That(MapOf(carried), Is.EqualTo(MapOf(carrier)));
+        Assert.That(MapOf(carrier), Is.EqualTo(one.Map).Or.EqualTo(other.Map));
+        Assert.That(one.Tied, Does.Not.Contain(other), "they were in one of them only");
         await Return(pair);
     }
 
@@ -437,8 +475,38 @@ public sealed class DenHomeTest
         await write(new[] { last });
         await server.WaitPost(shards.Killed);
         await Until(pair, () => shards.Listed && shards.Shards.Any(shard => shard.Id == zone.Id), "the list is read");
-        Assert.That(shards.Shards.Single(shard => shard.Id == zone.Id).Note, Is.EqualTo("first"));
         shards.WriteRows = write;
+        zone = shards.Shards.Single(shard => shard.Id == zone.Id);
+        Assert.That(zone.Note, Is.EqualTo("first"));
+
+        // The same by hand, there and back.
+        var newer = shards.FilesOf(zone).Last();
+        foreach (var (file, note) in new[] { (newer, "second"), (older, "first") })
+        {
+            await server.WaitAssertion(() => Assert.That(shards.Rewind(zone, file), Is.True));
+            await Until(pair, () => !zone.Busy, "the other file counts");
+            await pair.RunTicksSync(60);
+            Assert.That((zone.File, zone.Note), Is.EqualTo((file, note)));
+        }
+
+        // What the database doesn't take is written once it does.
+        var failure = pair.ServerLogHandler.FailureLevel;
+        await server.WaitPost(() =>
+        {
+            pair.ServerLogHandler.FailureLevel = LogLevel.Fatal;
+            shards.WriteRows = _ => Task.FromException(new InvalidOperationException("For testing"));
+            shards.SetNote(zone, "third");
+        });
+        await pair.RunTicksSync(60);
+        await server.WaitPost(() =>
+        {
+            shards.WriteRows = write;
+            pair.ServerLogHandler.FailureLevel = failure;
+        });
+        await Until(pair, () => zone.Listing.IsCompletedSuccessfully, "it is written after all");
+        await server.WaitPost(shards.Killed);
+        await Until(pair, () => shards.Listed && shards.Shards.Any(shard => shard.Id == zone.Id), "the list is read");
+        Assert.That(shards.Shards.Single(shard => shard.Id == zone.Id).Note, Is.EqualTo("third"));
         await Return(pair);
     }
 }

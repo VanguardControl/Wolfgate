@@ -154,7 +154,9 @@ public sealed partial class WGDenHomeSystem : EntitySystem
 
         foreach (var (who, player, left) in walkers)
         {
-            LeadHome(who, player, left <= Over);
+            // Somebody who is carried may have gone home with the one who carries them just now.
+            if (!TerminatingOrDeleted(who) && Transform(who).MapUid == hub)
+                LeadHome(who, player, left <= Over);
         }
     }
 
