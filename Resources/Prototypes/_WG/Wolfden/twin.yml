@@ -32,11 +32,15 @@
 
 - type: construction
   id: WGDenTwinRecipe
+  name: twin charm
+  description: Two pieces of wood tied into one, for somebody you want to find again.
   graph: WGDenTwinGraph
   startNode: start
   targetNode: twin
   category: construction-category-misc
   objectType: Item
+  entityWhitelist: # only in Wolfden
+    components: [ WGDenVisitor ]
   icon:
     sprite: _WG/MeridianClothing/Neck/talisman.rsi
     state: icon

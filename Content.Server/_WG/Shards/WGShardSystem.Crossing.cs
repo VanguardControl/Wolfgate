@@ -60,7 +60,11 @@ public sealed partial class WGShardSystem
                 continue;
 
             _holds.RemoveAt(i);
-            if (!TerminatingOrDeleted(who) && !TerminatingOrDeleted(load) && Transform(who).MapUid == Transform(load).MapUid)
+            if (TerminatingOrDeleted(who) || TerminatingOrDeleted(load) || Transform(who).MapUid != Transform(load).MapUid)
+                continue;
+
+            // One of them may have found something else to do meanwhile.
+            if (CompOrNull<PullerComponent>(who)?.Pulling == null && CompOrNull<PullableComponent>(load)?.Puller == null)
                 _pulling.TryStartPull(who, load);
         }
     }

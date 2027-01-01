@@ -8,11 +8,13 @@ using Content.Shared._WG.Shards;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid;
 using Content.Shared.Mind;
+using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.Stacks;
 using Robust.Server.Player;
 using Robust.Shared;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Log;
 using Robust.Shared.Map;
 
 namespace Content.IntegrationTests.Tests._WG.Shards;
@@ -241,6 +243,130 @@ public sealed class ShardCrossingTest
         Assert.That(zones, Has.Length.EqualTo(2));
         Assert.That(Count(pair, zones), Is.EqualTo((1, 1, 0, 10)), "what lay on its ground is gone");
         Assert.That(Count(pair, zones.Single(zone => zone.Id == stop.Id)), Is.EqualTo((1, 1, 0, 10)));
+        await Return(pair);
+    }
+
+    /// <summary>Somebody left by way of a place that is no zone, and where they came from went to disk before they arrived.</summary>
+    [Test]
+    public async Task AZoneOnDiskHoldsNobodyUp()
+    {
+        await using var pair = await Pair();
+        var server = pair.Server;
+        var shards = server.System<WGShardSystem>();
+        var home = await Zone(pair, 47);
+        var wild = await Zone(pair, 48);
+        var map = await pair.CreateTestMap();
+        EntityUid body = default;
+        await server.WaitPost(() => body = Person(pair, home));
+        await Blink(pair, home);
+        await server.WaitPost(() => server.System<SharedTransformSystem>().SetCoordinates(body, map.GridCoords));
+        await server.WaitAssertion(() => Assert.That(shards.Store(home), Is.True));
+        await Until(pair, home, WGShardState.Stored);
+        await server.WaitPost(() => server.System<SharedTransformSystem>().SetCoordinates(body, At(wild, 0, 0)));
+        Assert.That(wild.Tied, Is.Empty);
+        await Blink(pair, wild);
+
+        var zones = await KillAndWake(pair);
+        Assert.That(Count(pair, zones).People, Is.EqualTo(1));
+        Assert.That(Count(pair, zones.Single(zone => zone.Id == wild.Id)).People, Is.EqualTo(1));
+        await Return(pair);
+    }
+
+    /// <summary>Two zones are being saved, each by itself, when somebody gets from one to the other. Neither file may count.</summary>
+    [Test]
+    public async Task TwoSavesAtOnceBothStartOver()
+    {
+        await using var pair = await Pair();
+        var server = pair.Server;
+        var shards = server.System<WGShardSystem>();
+        var home = await Zone(pair, 49);
+        var wild = await Zone(pair, 50);
+        EntityUid body = default;
+        await server.WaitPost(() => body = Person(pair, home));
+        await Blink(pair, home);
+        await Blink(pair, wild);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(shards.Blink(home), Is.True);
+            Assert.That(shards.Blink(wild), Is.True);
+        });
+        await Until(pair, () => home.Joint != null && wild.Joint != null, "both are being saved");
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(home.Joint, Is.Not.SameAs(wild.Joint));
+            server.System<SharedTransformSystem>().SetCoordinates(body, At(wild, 0, 0));
+            Assert.That(home.Joint!.Late, Has.Count.EqualTo(1));
+            Assert.That(wild.Joint!.Late, Has.Count.EqualTo(1));
+        });
+        await Until(pair, () => home is { State: WGShardState.Awake, Joint: null, Busy: false } && wild is { State: WGShardState.Awake, Joint: null, Busy: false }, "both are saved");
+
+        var zones = await KillAndWake(pair);
+        Assert.That(Count(pair, zones).People, Is.EqualTo(1));
+        Assert.That(Count(pair, zones.Single(zone => zone.Id == wild.Id)).People, Is.EqualTo(1));
+        await Return(pair);
+    }
+
+    /// <summary>A zone that somebody has just left is to be deleted while the database is away. It waits, or they would be in no file.</summary>
+    [Test]
+    public async Task AZoneIsNotDeletedBeforeWhoLeftItIsSaved()
+    {
+        await using var pair = await Pair();
+        var server = pair.Server;
+        var shards = server.System<WGShardSystem>();
+        var home = await Zone(pair, 51);
+        var wild = await Zone(pair, 52);
+        EntityUid body = default;
+        await server.WaitPost(() => body = Person(pair, home));
+        await Blink(pair, home);
+        await Blink(pair, wild);
+        var write = shards.WriteRows;
+        var failure = pair.ServerLogHandler.FailureLevel;
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(shards.Cross(body, wild, At(wild, 0, 0)), Is.True);
+            pair.ServerLogHandler.FailureLevel = LogLevel.Fatal;
+            shards.WriteRows = _ => Task.FromException(new InvalidOperationException("For testing"));
+            shards.Delete(home);
+        });
+        await Until(pair, () => home.Fault != null && !home.Busy, "it could not be saved");
+        await pair.RunTicksSync(60);
+        Assert.That(shards.Shards, Does.Contain(home));
+        Assert.That(home.Map, Is.Not.Null, "it is still there");
+        await server.WaitPost(() =>
+        {
+            shards.WriteRows = write;
+            pair.ServerLogHandler.FailureLevel = failure;
+        });
+        await Until(pair, () => !shards.Shards.Contains(home), "it is deleted after all");
+
+        var zones = await KillAndWake(pair);
+        Assert.That(zones, Has.Length.EqualTo(1));
+        Assert.That(Count(pair, zones).People, Is.EqualTo(1));
+        await Return(pair);
+    }
+
+    [Test]
+    public async Task SomethingElseInHandIsNotLetGoOf()
+    {
+        await using var pair = await Pair();
+        var server = pair.Server;
+        var shards = server.System<WGShardSystem>();
+        var pulling = server.System<PullingSystem>();
+        var home = await Zone(pair, 53);
+        var wild = await Zone(pair, 54);
+        EntityUid body = default, other = default;
+        await server.WaitAssertion(() =>
+        {
+            body = Person(pair, home);
+            server.System<SharedHandsSystem>().TryDrop(body);
+            var crate = server.EntMan.SpawnAttachedTo("CrateGenericSteel", At(home, 3, 2));
+            other = server.EntMan.SpawnAttachedTo("CrateGenericSteel", At(wild, 1, 0));
+            Assert.That(pulling.TryStartPull(body, crate), Is.True);
+            Assert.That(shards.Cross(body, wild, At(wild, 0, 0)), Is.True);
+            Assert.That(pulling.TryStartPull(body, other), Is.True);
+        });
+        await pair.RunTicksSync(30);
+        await server.WaitAssertion(() => Assert.That(server.EntMan.GetComponent<PullerComponent>(body).Pulling, Is.EqualTo(other)));
         await Return(pair);
     }
 

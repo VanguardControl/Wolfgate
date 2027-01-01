@@ -6,10 +6,13 @@ using Content.IntegrationTests.Pair;
 using Content.Server._WG.Shards;
 using Content.Server._WG.Shards.Gates;
 using Content.Shared._WG.Shards;
+using Content.Shared._WG.Wolfden;
+using Content.Shared.Construction.Prototypes;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Mind;
+using Content.Shared.Whitelist;
 using Robust.Server.Player;
 using Robust.Shared;
 using Robust.Shared.GameObjects;
@@ -120,6 +123,22 @@ public sealed class ShardGateTest
         }
     }
 
+    /// <summary>Whoever comes out of a gate doesn't stand in front of another.</summary>
+    [Test]
+    public void TheWayOutIsApartFromGates()
+    {
+        for (var seed = 0; seed < 500; seed++)
+        {
+            var taken = WGGatePlanner.Places(seed, 0, 4).Select(place => place.Tile(72)).ToList();
+            foreach (var from in WGGatePlanner.Places(seed + 1, 0, 4))
+            {
+                var spot = WGGatePlanner.Beside(from.Opposite(), taken, 72);
+                Assert.That(spot.Inward, Is.EqualTo(from.Opposite().Inward));
+                Assert.That(taken.Min(tile => (tile - spot.Tile(72)).Length), Is.GreaterThanOrEqualTo(WGGatePlanner.Apart), $"seed {seed}");
+            }
+        }
+    }
+
     /// <summary>A twin charm comes apart, and whoever has one half comes out where somebody has the other.</summary>
     [Test]
     public async Task ATwinLeadsToTheOther()
@@ -160,7 +179,22 @@ public sealed class ShardGateTest
 
             Assert.That(hands.TryDrop(body, given, checkActionBlocker: false), Is.True);
             server.System<SharedTransformSystem>().SetCoordinates(given, new EntityCoordinates(away.Map!.Value, default(Vector2)));
+            WGShard? Leads()
+            {
+                var ev = new WGGateLeadsEvent(body, home, false);
+                ents.EventBus.RaiseEvent(EventSource.Local, ref ev);
+                return ev.To;
+            }
+
+            Assert.That(Leads(), Is.Null, "it lies on the ground, and nobody has it");
             Assert.That(hands.TryPickupAnyHand(other, given), Is.True);
+            Assert.That(Leads(), Is.EqualTo(away));
+
+            var recipe = server.ProtoMan.Index<ConstructionPrototype>("WGDenTwinRecipe");
+            Assert.That(recipe.Name, Does.Contain("twin"));
+            Assert.That(server.System<EntityWhitelistSystem>().IsWhitelistFail(recipe.EntityWhitelist, body), Is.True, "only in Wolfden");
+            ents.EnsureComponent<WGDenVisitorComponent>(body);
+            Assert.That(server.System<EntityWhitelistSystem>().IsWhitelistFail(recipe.EntityWhitelist, body), Is.False);
         });
 
         var gate = Gates(pair, home).First(gate => !gate.Comp.Marked);

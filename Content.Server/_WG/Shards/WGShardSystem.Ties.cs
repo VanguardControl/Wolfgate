@@ -46,14 +46,22 @@ public sealed partial class WGShardSystem
     /// <summary>Ties two zones, for whoever moves things between them without anybody going along.</summary>
     public void Tie(WGShard one, WGShard other)
     {
-        if (one == other || !_shards.ContainsKey(one.Id) || !_shards.ContainsKey(other.Id))
+        if (one == other || !_shards.ContainsKey(one.Id) || !_shards.ContainsKey(other.Id) || !HasGround(one) || !HasGround(other))
             return;
 
         one.Tied.Add(other);
         other.Tied.Add(one);
-        if ((one.Joint ?? other.Joint) is { } joint)
+        foreach (var joint in new[] { one.Joint, other.Joint }.OfType<WGJointSave>().Distinct())
+        {
             joint.Late.Add((one, other));
+        }
     }
+
+    /// <summary>
+    /// Whether a zone is more than its files. One that isn't was saved when the last one had left it, so there is nothing
+    /// to save it together with others for.
+    /// </summary>
+    private static bool HasGround(WGShard shard) => shard is { Map: not null, Emptying: false };
 
     /// <summary>However somebody gets to another zone, it has to be known.</summary>
     private void OnPersonMoved(Entity<MindContainerComponent> ent, ref MapUidChangedEvent args)

@@ -246,6 +246,12 @@ public sealed partial class WGShardSystem : EntitySystem
         _looked.AddRange(_shards.Values);
         foreach (var shard in _looked)
         {
+            if (shard.Goal == WGShardGoal.Gone)
+            {
+                Steer(shard);
+                continue;
+            }
+
             if (IsOver(shard))
             {
                 Log.Info($"Nobody has been in {shard} for {_proto.Index(shard.Kind).LastsHours:0.#} hours. Deleted.");
@@ -313,7 +319,8 @@ public sealed partial class WGShardSystem : EntitySystem
                 Start(shard, Leave(shard));
                 break;
             case WGShardGoal.Gone when shard.Map != null:
-                Start(shard, Remove(shard));
+                if (_timing.CurTime >= shard.PartAgain)
+                    Start(shard, Remove(shard));
                 break;
             case WGShardGoal.Gone:
                 Forget(shard);
@@ -378,6 +385,7 @@ public sealed partial class WGShardSystem : EntitySystem
 
         Untie(shard);
         shard.Goal = WGShardGoal.Stored;
+        Untie(shard);
         SetState(shard, WGShardState.Stored);
     }
 
