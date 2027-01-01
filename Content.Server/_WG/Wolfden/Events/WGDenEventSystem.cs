@@ -235,6 +235,16 @@ public sealed partial class WGDenEventSystem : EntitySystem
 
     private bool Begins(Question asked) => _shards.IsOpen(asked.Shard) && Players(asked.Shard).Count > 0 && Start(asked.Shard, asked.Event);
 
+    /// <summary>Ends all events there are. What came with them goes once nobody is near.</summary>
+    internal void EndAll()
+    {
+        var query = EntityQueryEnumerator<WGDenEventThingComponent>();
+        while (query.MoveNext(out _, out var thing))
+        {
+            thing.Until = TimeSpan.Zero;
+        }
+    }
+
     /// <summary>Takes away what came with events that are over, where nobody sees it.</summary>
     private void TakeBack()
     {
