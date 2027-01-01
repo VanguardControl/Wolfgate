@@ -72,7 +72,7 @@ public static class WGDenHomeRules
     public static WGDenHome? Accept(WGDenHome home, Guid user, Guid who)
     {
         return Keeps(home, user) && home.Shared && !IsFull(home) && home.Asked.TryGetValue(who, out var name)
-            ? home with { Asked = Without(home.Asked, who), Members = With(home.Members, who, new WGDenMember(name, WGDenRank.Member)) }
+            ? home with { Asked = Without(home.Asked, who), Invited = Without(home.Invited, who), Members = With(home.Members, who, new WGDenMember(name, WGDenRank.Member)) }
             : null;
     }
 
@@ -102,14 +102,19 @@ public static class WGDenHomeRules
             : null;
     }
 
+    /// <summary>Whether somebody typed the code of a home.</summary>
+    public static bool Opens(WGDenHome home, string? code)
+    {
+        return home.Door == WGDenDoor.Code && home.Code.Length > 0 && string.Equals(code?.Trim(), home.Code, StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>With the code, or after an invitation.</summary>
     public static WGDenHome? Join(WGDenHome home, Guid user, string name, string? code)
     {
         if (!home.Shared || LivesIn(home, user) || IsFull(home))
             return null;
 
-        var hasCode = home.Door == WGDenDoor.Code && home.Code.Length > 0 && string.Equals(code?.Trim(), home.Code, StringComparison.OrdinalIgnoreCase);
-        if (!hasCode && !(home.Door != WGDenDoor.Closed && home.Invited.ContainsKey(user)))
+        if (!Opens(home, code) && !(home.Door != WGDenDoor.Closed && home.Invited.ContainsKey(user)))
             return null;
 
         return home with
