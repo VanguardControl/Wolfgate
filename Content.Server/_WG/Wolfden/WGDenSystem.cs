@@ -240,7 +240,7 @@ public sealed partial class WGDenSystem : EntitySystem
     }
 
     /// <summary>A place on the road around the stone.</summary>
-    private EntityCoordinates? ArrivalIn(EntityUid map)
+    internal EntityCoordinates? ArrivalIn(EntityUid map)
     {
         if (!TryComp<WGDenHubComponent>(map, out var hub))
             return null;

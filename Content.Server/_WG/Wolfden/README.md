@@ -28,6 +28,8 @@ Both `wg.shards.enabled` and `wg.den.enabled` have to be on. `wg.den.hub_form`, 
 - **The reset**: after `wg.den.reset_hours` the land around the core of a home (36 by 36 tiles) is made anew, when somebody comes home and nobody is there.
   They choose its shape. The core stays where it is; whoever sleeps outside of it is laid at its edge, and everything else there goes. The home is saved
   before and after (`WGShardSystem.Renew`).
+- **The server** (`Server`, `server.yml`): set `config.presets = "_WG/Wolfden/wolfden"` in its config and nothing else has to be changed. The preset `WGWolfden` lets players in once
+  there is a hub. New ones wake up by the stone, those who have a home in a bed or on a bench in town. Rounds don't end by themselves: plan a restart a day.
 - **Events** (`Events`, `events.yml`): about every `wg.den.event_minutes` something calm or strange happens in a zone with people in it. A `wgDenEvent` lists what
   it does: things or animals that come, weather, a sound. What came with it goes again once nobody is near. Staff begin one with `wgden event`. A dangerous
   one never comes by itself: everybody there is asked first, and whoever doesn't say yes is led to the hub.
