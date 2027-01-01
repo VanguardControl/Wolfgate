@@ -154,11 +154,12 @@ public sealed class ShardGateTest
             var halves = hands.EnumerateHeld(body).ToList();
             Assert.That(halves, Has.Count.EqualTo(2), "it has come apart");
             ents.EventBus.RaiseLocalEvent(twin, new UseInHandEvent(body));
-            Assert.That(hands.EnumerateHeld(body).Count(), Is.EqualTo(2), "a half stays one");
+            var given = halves.Single(half => half != twin);
+            Assert.That(hands.EnumerateHeld(body).ToList(), Is.EqualTo(new[] { given }), "a half is put on");
 
-            Assert.That(hands.TryDrop(body, halves[1], checkActionBlocker: false), Is.True);
-            server.System<SharedTransformSystem>().SetCoordinates(halves[1], new EntityCoordinates(away.Map!.Value, default(Vector2)));
-            Assert.That(hands.TryPickupAnyHand(other, halves[1]), Is.True);
+            Assert.That(hands.TryDrop(body, given, checkActionBlocker: false), Is.True);
+            server.System<SharedTransformSystem>().SetCoordinates(given, new EntityCoordinates(away.Map!.Value, default(Vector2)));
+            Assert.That(hands.TryPickupAnyHand(other, given), Is.True);
         });
 
         var gate = Gates(pair, home).First(gate => !gate.Comp.Marked);
