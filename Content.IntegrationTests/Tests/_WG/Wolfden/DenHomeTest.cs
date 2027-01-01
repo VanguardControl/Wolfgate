@@ -196,7 +196,7 @@ public sealed class DenHomeTest
         var server = pair.Server;
         var ents = server.EntMan;
         var homes = server.System<WGDenHomeSystem>();
-        await Until(pair, () => server.System<WGShardSystem>().Listed, "the list is read");
+        await Until(pair, () => server.System<WGShardSystem>() is { Listed: true, Ready: true }, "zones can be made");
         WGShard home = default!;
         EntityUid sleeper = default;
         await server.WaitPost(() => home = homes.Settle(new NetUserId(Guid.NewGuid()), "WGLandIsland")!);
@@ -368,7 +368,7 @@ public sealed class DenHomeTest
         var homes = server.System<WGDenHomeSystem>();
         var load = server.System<WGShardLoadSystem>();
         var (first, second) = (new NetUserId(Guid.NewGuid()), new NetUserId(Guid.NewGuid()));
-        await Until(pair, () => server.System<WGShardSystem>().Listed, "the list is read");
+        await Until(pair, () => server.System<WGShardSystem>() is { Listed: true, Ready: true }, "zones can be made");
         WGShard? home = null;
         await server.WaitAssertion(() =>
         {
@@ -396,7 +396,7 @@ public sealed class DenHomeTest
         var pair = await Pair();
         var server = pair.Server;
         var shards = server.System<WGShardSystem>();
-        await Until(pair, () => shards.Listed, "the list is read");
+        await Until(pair, () => shards is { Listed: true, Ready: true }, "zones can be made");
         WGShard zone = default!;
         await server.WaitPost(() => zone = shards.Create("WGShardWild", 5, "first"));
         await Until(pair, () => zone is { State: WGShardState.Awake, Busy: false }, "the zone is there");
