@@ -10,6 +10,7 @@ using Content.Shared._WG.Shards;
 using Content.Shared._WG.Wolfden;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
+using Content.Shared.Humanoid;
 using Robust.Shared;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -27,7 +28,7 @@ public sealed class DenHubTest
 
     private static async Task<TestPair> Pair()
     {
-        var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true, DummyTicker = true });
+        var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true, Connected = true, DummyTicker = true });
         await pair.Server.WaitPost(() =>
         {
             var cfg = pair.Server.CfgMan;
@@ -56,6 +57,19 @@ public sealed class DenHubTest
             }
         });
         await Until(pair, () => shards.Shards.Count == 0, "the zones are deleted");
+
+        // The next test clears the server thing by thing, and a body doesn't take that well.
+        await pair.Server.WaitPost(() =>
+        {
+            var bodies = new List<EntityUid>();
+            var query = pair.Server.EntMan.AllEntityQueryEnumerator<HumanoidAppearanceComponent>();
+            while (query.MoveNext(out var body, out _))
+            {
+                bodies.Add(body);
+            }
+
+            bodies.ForEach(body => pair.Server.EntMan.DeleteEntity(body));
+        });
         await pair.CleanReturnAsync();
     }
 
