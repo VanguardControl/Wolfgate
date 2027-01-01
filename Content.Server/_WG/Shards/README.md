@@ -26,7 +26,8 @@ while nobody is on it would never save the zone the last player left.
 | `Stored` | On disk only. Time stands still in it |
 
 An empty zone goes to disk after `wg.shards.empty_seconds` (60). One with people in it blinks every
-`wg.shards.blink_minutes` (20). A ghost doesn't keep a zone awake, a body whose player has left does.
+`wg.shards.blink_minutes` (20). Only somebody who is on the server keeps a zone awake. Ghosts don't,
+and neither do bodies whose players have left: those go to disk with their zone.
 
 ## How a trip works
 
@@ -49,6 +50,23 @@ Things to know before changing it:
 - **Migrations, but no holidays.** Renamed prototypes are renamed from `migration.yml`. The engine's own way would also swap in
   what a holiday puts in place of ordinary things, and a zone saved that day would keep it.
 - **What the game no longer has** is left out and logged. What it held is set down where it stood. A missing floor becomes plating.
+
+## People and animals
+
+Everything with a mob state, a vehicle or a mech goes along, although their prototypes say that maps leave them out.
+
+- **Somebody who leaves the server** sleeps where they are. The row of a zone says whose bodies are in each of its files
+  (`people`). When the player is back, the zone wakes and they are in their body again, after a restart as well. Until then they get
+  no second body (`PlayerBeforeSpawnEvent`). `WGShardSystem.Return` does the same for somebody who is on the server already.
+- **In two files at once:** somebody can go from one zone to another and the server die before both are saved. The newer file counts.
+  The older copy is taken out when its zone is loaded, with all it carries.
+- **What no file carries** is noted before a save and put back after a load (`WGShardSystem.Notes.cs`): a body's hands, and which button or
+  organ each of its abilities belongs to. That covers any component field that points at something in the same body, so a new ability
+  needs nothing of its own.
+- **Any other value** that a body has to keep needs a `[DataField]`, or is worked out again on `WGShardBodyLoadedEvent`. What is set on map init
+  and nowhere else is lost: a zone's things have been through that already.
+- **A thing that can't be written** is left out with an error in the log. A player's body never is: the save fails, and the zone stays awake
+  with them in it.
 
 ## Files
 
@@ -83,12 +101,12 @@ earlier wait.
 
 ## Not here yet
 
-- People and animals are not saved. A zone with a player's body in it stays awake; animals are lost with their zone.
 - Nothing stops people at a zone's edge.
+- Things can still be in two files at once when somebody carries them to another zone and the server dies before both are saved.
 
 ## Tests
 
-`ShardTest`, and `ShardRegisterTest` for the list. For a long run set `WG_SHARD_TRIPS` to a number of trips, and `WG_SHARD_BIG` to 1 for a colony of 11,000 things:
+`ShardTest`, `ShardRegisterTest` for the list and `ShardPeopleTest` for who is in a zone. For a long run set `WG_SHARD_TRIPS` to a number of trips, and `WG_SHARD_BIG` to 1 for a colony of 11,000 things:
 the cost of every trip is written to `shard-trips.txt` beside the test binaries.
 
 <!-- WOLFGATE-GENERATED START -->
