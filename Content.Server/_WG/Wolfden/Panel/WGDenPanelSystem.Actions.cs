@@ -254,7 +254,7 @@ public sealed partial class WGDenPanelSystem
     /// <summary>What was picked for a hub. Nothing at all leaves it to the number. False if that can't be.</summary>
     private static bool TryForm(WGDenPanelWish wish, out ProtoId<WGHubFormPrototype>? form, out WGHubFolk? folk)
     {
-        form = string.IsNullOrEmpty(wish.Choice) ? null : new ProtoId<WGHubFormPrototype>(wish.Choice);
+        form = string.IsNullOrEmpty(wish.Choice) ? null : wish.Choice;
         folk = null;
         if (wish.Number < 0)
             return false;
@@ -332,7 +332,7 @@ public sealed partial class WGDenPanelSystem
                 var heard = text.Length == 0 ? 0 : _events.Zones(shard).Sum(there => _events.Say(there, text));
                 return heard > 0 ? Ok($"had {heard} players there hear: {text}", "wg-den-board-said", ("count", heard)) : Fail("wg-den-board-nowhere-to");
             default:
-                ProtoId<WolfWeatherPrototype>? weather = string.IsNullOrEmpty(wish.Choice) ? null : new ProtoId<WolfWeatherPrototype>(wish.Choice);
+                ProtoId<WolfWeatherPrototype>? weather = string.IsNullOrEmpty(wish.Choice) ? null : wish.Choice;
                 if (weather is { } id && !_proto.HasIndex(id) || wish.Minutes is < 1 or > WGDenLimits.LongestEvent)
                     return Fail("wg-den-panel-bad-value");
 

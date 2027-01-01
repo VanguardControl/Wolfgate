@@ -157,10 +157,10 @@ public sealed partial class WGDenPeoplePage : BoxContainer
             _ => ("user", string.Empty),
         };
         return new WGDenListEntry(row.User.UserId, icon, WGPanelStyle.Muted, row.Character.Length > 0 ? row.Character : row.Username, state, WGPanelStyle.Muted,
-            Loc.GetString("wg-den-panel-row-person", ("player", row.Username), ("zone", Name(row.Zone, "wg-den-board-nowhere"))), false, row.Username);
+            Loc.GetString("wg-den-panel-row-person", ("player", row.Username), ("zone", NameOf(row.Zone, "wg-den-board-nowhere"))), false, row.Username);
     }
 
-    private static string Name(WGDenZoneLink? zone, string none) => zone?.Name ?? Loc.GetString(none);
+    private static string NameOf(WGDenZoneLink? zone, string none) => zone?.Name ?? Loc.GetString(none);
 
     private void ShowPerson()
     {
@@ -178,10 +178,10 @@ public sealed partial class WGDenPeoplePage : BoxContainer
         WGPlayerPanelParts.SetOff(_shared, person.Shared == null);
         var lines = new List<(string, string)>
         {
-            (Loc.GetString("wg-den-board-where"), Name(person.Zone, "wg-den-board-nowhere")),
-            (Loc.GetString("wg-den-panel-own-home"), Name(person.Home, "wg-den-panel-none")),
-            (Loc.GetString("wg-den-panel-shared-home"), Name(person.Shared, "wg-den-panel-none")),
-            (Loc.GetString("wg-den-board-heads"), Name(person.Head, "wg-den-board-no-home")),
+            (Loc.GetString("wg-den-board-where"), NameOf(person.Zone, "wg-den-board-nowhere")),
+            (Loc.GetString("wg-den-panel-own-home"), NameOf(person.Home, "wg-den-panel-none")),
+            (Loc.GetString("wg-den-panel-shared-home"), NameOf(person.Shared, "wg-den-panel-none")),
+            (Loc.GetString("wg-den-board-heads"), NameOf(person.Head, "wg-den-board-no-home")),
             (Loc.GetString("wg-den-board-thinks"), person.Thinks.Length > 0 ? person.Thinks : Loc.GetString("wg-den-panel-none")),
         };
         _desk.Fill(_lines, lines);

@@ -45,8 +45,8 @@ public sealed class WGDenPlayerPanelControl : WGPlayerPanelSectionControl
         if (den.AsleepIn is { } asleep)
             where.Add((Loc.GetString("wg-den-panel-asleep-in"), asleep.Name));
         else
-            where.Add((Loc.GetString("wg-den-board-where"), Name(den.Zone, "wg-den-board-nowhere")));
-        where.Add((Loc.GetString("wg-den-board-heads"), Name(den.Head, "wg-den-board-no-home")));
+            where.Add((Loc.GetString("wg-den-board-where"), NameOf(den.Zone, "wg-den-board-nowhere")));
+        where.Add((Loc.GetString("wg-den-board-heads"), NameOf(den.Head, "wg-den-board-no-home")));
         where.Add((Loc.GetString("wg-den-board-thinks"), den.Thinks.Length > 0 ? den.Thinks : Loc.GetString("wg-den-panel-none")));
 
         var own = new List<(string Name, string Value)>();
@@ -94,5 +94,5 @@ public sealed class WGDenPlayerPanelControl : WGPlayerPanelSectionControl
         }
     }
 
-    private static string Name(WGDenZoneLink? zone, string none) => zone?.Name ?? Loc.GetString(none);
+    private static string NameOf(WGDenZoneLink? zone, string none) => zone?.Name ?? Loc.GetString(none);
 }
