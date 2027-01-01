@@ -286,6 +286,12 @@ public sealed class DenHubTest
         var entMan = server.EntMan;
         var den = server.System<WGDenSystem>();
         Assert.That(den.Buildable().Select(one => one.ID), Does.Contain(form));
+        await server.WaitAssertion(() =>
+        {
+            // Whatever the number would give: nobody lives where it is deserted, and elsewhere those who are wanted.
+            Assert.That(den.Describe(99, "WGHubEmptyCity", WGHubFolk.Residents).Folk, Is.EqualTo(WGHubFolk.PlayersOnly));
+            Assert.That(den.Describe(99, "WGHubDenseCity"), Is.EqualTo(den.Describe(99, "WGHubDenseCity", folk)));
+        });
         await Until(pair, () => den.HubMap != null, "the city stands");
         var shard = server.System<WGShardSystem>().Shards.Single();
         await TestContext.Out.WriteLineAsync($"Hub: {den.Hub}. {shard.Things} things. {string.Join("; ", shard.Work.Select(work => $"{work.Key}: {work.Value}"))}");
