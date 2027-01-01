@@ -152,7 +152,6 @@ the cost of every trip is written to `shard-trips.txt` beside the test binaries.
 
 ### Integration tests
 
-- [`Content.IntegrationTests/Tests/_WG/Shards/ChanceTrial.cs`](../../../Content.IntegrationTests/Tests/_WG/Shards/ChanceTrial.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shards/ShardColony.cs`](../../../Content.IntegrationTests/Tests/_WG/Shards/ShardColony.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shards/ShardPeopleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shards/ShardPeopleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shards/ShardRegisterTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shards/ShardRegisterTest.cs)
