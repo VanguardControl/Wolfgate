@@ -30,7 +30,7 @@ public sealed class WGDenPanelSetupMessage : EuiMessageBase
     public List<WGDenChoice> Weathers = new();
 }
 
-/// <summary>Server to window: come to the front on this page, and on this zone if one is named.</summary>
+/// <summary>Server to window: come to the front on this page.</summary>
 [Serializable, NetSerializable]
 public sealed class WGDenPanelShowMessage(WGDenPanelPage page) : EuiMessageBase
 {

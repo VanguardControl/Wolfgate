@@ -38,8 +38,8 @@ public sealed class WGDenPanelWindow : DefaultWindow
     public WGDenPanelWindow()
     {
         Title = Loc.GetString("wg-den-panel-title");
-        MinSize = new Vector2(960, 560);
-        SetSize = new Vector2(1140, 740);
+        MinSize = new Vector2(940, 540);
+        SetSize = new Vector2(1120, 720);
         _desk = new WGDenPanelDesk(this);
         _desk.OnMessage += message => OnMessage?.Invoke(message);
         _desk.OnZone += zone =>
