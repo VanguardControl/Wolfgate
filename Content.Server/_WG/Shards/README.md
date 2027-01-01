@@ -103,6 +103,29 @@ The first loads on a fresh server run code that isn't compiled yet and stop ever
 sends a zone nobody sees, with a body of each species in it, to disk and back `wg.shards.practice_trips` (12) times before it does anything else. Zones asked for
 earlier wait.
 
+## When the server has too much to do
+
+`WGShardLoadSystem` looks at how long a tick takes, averaged over `wg.shards.load_seconds`, and at how much memory is left on the
+computer. The worse of the two decides what is held back. Each step keeps those before it:
+
+| Step | Held back | Tick from | Free memory up to |
+|---|---|---|---|
+| `NoHomes` | New homes | 20 ms | 12 GB |
+| `NoWild` | New wild zones: a gate nobody has been through stays dark | 24 ms | 8 GB |
+| `StoreSoon` | Empty zones go to disk after 10 seconds | 28 ms | 5 GB |
+| `Quiet` | No more wild animals come near people, and no events begin | 31 ms | 3 GB |
+
+Nobody is sent away, and a zone that exists can always be entered. A step begins at once. It ends when things have been a tenth better
+than its limit for `wg.shards.load_calm_seconds`, one step at a time. All the numbers are first guesses and dials of the group
+Load Control; 0 turns a limit off, which a server for development with little memory needs.
+
+- A kind of zone says with `heldBackFrom` from which step on no more of it are made. Ask `WGShardLoadSystem.MayMake` before
+  `WGShardSystem.Create`; staff with `wgshard make` are not held back.
+- Anything else that can wait subscribes to `WGShardLoadChangedEvent` or reads `Step`.
+- `WGShardLoadSystem.Ask` is for the panel, which also sees the other server on the same computer. It can hold back more than this
+  server would by itself and never less. What it asked for counts for 60 seconds.
+- `wgshard load` shows all of it. `wgshard strain 15 5` makes every tick take 15 ms longer for five minutes, to see it work.
+
 ## Not here yet
 
 - Nothing stops people at a zone's edge.

@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using Content.Server._WG.Shards.Load;
 using Content.Server._WG.Shipyard;
 using Content.Server.GameTicking;
 using Content.Server.Maps;
@@ -37,6 +38,7 @@ public sealed partial class WGShardSystem : EntitySystem
     [Dependency] private SharedMapSystem _maps = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private UsedShipReinitSystem _reinit = default!;
+    [Dependency] private WGShardLoadSystem _load = default!;
 
     private static readonly TimeSpan LookEvery = TimeSpan.FromSeconds(1);
 
@@ -238,6 +240,7 @@ public sealed partial class WGShardSystem : EntitySystem
     /// <summary>Sends zones to disk that have been empty long enough, and saves those that are due.</summary>
     private void Look()
     {
+        var emptySeconds = _load.Step >= WGShardLoadStep.StoreSoon ? MathF.Min(_emptySeconds, _cfg.GetCVar(WGShardCVars.EmptySecondsSoon)) : _emptySeconds;
         FindInhabited();
         _looked.Clear();
         _looked.AddRange(_shards.Values);
@@ -265,7 +268,7 @@ public sealed partial class WGShardSystem : EntitySystem
             else
                 shard.EmptySince ??= _timing.CurTime;
 
-            if (shard.EmptySince is { } since && _timing.CurTime - since >= TimeSpan.FromSeconds(_emptySeconds))
+            if (shard.EmptySince is { } since && _timing.CurTime - since >= TimeSpan.FromSeconds(emptySeconds))
             {
                 if (WaitsItsTurn(shard))
                     continue;

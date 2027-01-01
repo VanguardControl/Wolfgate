@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Pair;
+using Content.IntegrationTests.Tests._WG.Shards;
 using Content.Server._WG.PlanetCities;
 using Content.Server._WG.Shards;
 using Content.Server._WG.Wolfden;
@@ -41,6 +42,7 @@ public sealed class DenHubTest
             cfg.SetCVar(CVars.GameAutoPauseEmpty, false);
             cfg.SetCVar(WGShardCVars.PracticeTrips, 0);
             cfg.SetCVar(WGShardCVars.SliceMs, 50f);
+            ShardLoadTest.NoLimits(cfg);
             cfg.SetCVar(WGShardCVars.Enabled, true);
             cfg.SetCVar(WGDenCVars.Season, 7);
             cfg.SetCVar(WGDenCVars.HubNumber, 4711);
