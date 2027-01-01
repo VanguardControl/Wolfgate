@@ -1,0 +1,202 @@
+#nullable enable
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using Content.IntegrationTests.Pair;
+using Content.Server._WG.PlanetCities;
+using Content.Server._WG.Shards;
+using Content.Server._WG.Wolfden;
+using Content.Shared._WG.Shards;
+using Content.Shared._WG.Wolfden;
+using Content.Shared.Damage;
+using Content.Shared.Damage.Prototypes;
+using Robust.Shared;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+using Robust.Shared.Map.Components;
+using Robust.Shared.Prototypes;
+
+namespace Content.IntegrationTests.Tests._WG.Wolfden;
+
+/// <summary>The hub: a new place every time around a middle that stays for the season.</summary>
+[TestFixture]
+public sealed class DenHubTest
+{
+    private const string Camp = "WGHubTentCamp";
+
+    private static async Task<TestPair> Pair()
+    {
+        var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true, DummyTicker = true });
+        await pair.Server.WaitPost(() =>
+        {
+            var cfg = pair.Server.CfgMan;
+            cfg.SetCVar(CVars.GameAutoPauseEmpty, false);
+            cfg.SetCVar(WGShardCVars.PracticeTrips, 0);
+            cfg.SetCVar(WGShardCVars.SliceMs, 50f);
+            cfg.SetCVar(WGShardCVars.Enabled, true);
+            cfg.SetCVar(WGDenCVars.Season, 7);
+            cfg.SetCVar(WGDenCVars.HubNumber, 4711);
+            cfg.SetCVar(WGDenCVars.HubForm, Camp);
+            cfg.SetCVar(WGDenCVars.HubFolk, nameof(WGHubFolk.PlayersOnly));
+            cfg.SetCVar(WGDenCVars.Enabled, true);
+        });
+        return pair;
+    }
+
+    private static async Task Return(TestPair pair)
+    {
+        var shards = pair.Server.System<WGShardSystem>();
+        await pair.Server.WaitPost(() =>
+        {
+            pair.Server.CfgMan.SetCVar(WGDenCVars.Enabled, false);
+            foreach (var shard in shards.Shards.ToList())
+            {
+                shards.Delete(shard);
+            }
+        });
+        await Until(pair, () => shards.Shards.Count == 0, "the zones are deleted");
+        await pair.CleanReturnAsync();
+    }
+
+    private static async Task Until(TestPair pair, Func<bool> done, string what)
+    {
+        for (var i = 0; i < 6000; i++)
+        {
+            if (done())
+                return;
+
+            await pair.RunTicksSync(3);
+        }
+
+        Assert.Fail($"Waited too long until {what}.");
+    }
+
+    /// <summary>Everything with a place on the map, by prototype and tile, within so many tiles of the middle.</summary>
+    private static HashSet<(string, Vector2i)> Around(IEntityManager entMan, EntityUid map, float least, float most)
+    {
+        var found = new HashSet<(string, Vector2i)>();
+        var query = entMan.AllEntityQueryEnumerator<TransformComponent, MetaDataComponent>();
+        while (query.MoveNext(out _, out var xform, out var meta))
+        {
+            var reach = xform.LocalPosition.Length();
+            if (xform.ParentUid == map && reach >= least && reach < most && meta.EntityPrototype is { } proto)
+                found.Add((proto.ID, xform.LocalPosition.Floored()));
+        }
+
+        return found;
+    }
+
+    [Test]
+    public async Task AHubStandsAndTheNextKeepsItsMiddle()
+    {
+        var pair = await Pair();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var den = server.System<WGDenSystem>();
+        var shards = server.System<WGShardSystem>();
+        var damage = server.System<DamageableSystem>();
+
+        await Until(pair, () => den.HubMap != null, "the hub stands");
+        var first = den.HubMap!.Value;
+        var shard = shards.Shards.Single();
+        await TestContext.Out.WriteLineAsync($"Hub: {den.Hub}. {shard.Things} things. {string.Join("; ", shard.Work.Select(work => $"{work.Key}: {work.Value}"))}");
+
+        HashSet<(string, Vector2i)> middle = new(), camp = new();
+        EntityUid visitor = default, seat = default;
+        await server.WaitAssertion(() =>
+        {
+            var stones = Stones(entMan, first);
+            Assert.That(stones, Has.Count.EqualTo(1), "one stone stands in the hub");
+            Assert.That(entMan.GetComponent<TransformComponent>(stones[0]).LocalPosition.Floored(), Is.EqualTo(Vector2i.Zero), "it stands in the exact middle");
+            Assert.That(entMan.GetComponent<MapComponent>(first).MapPaused, Is.False);
+
+            middle = Around(entMan, first, 0, 7.5f);
+            camp = Around(entMan, first, 12, 200);
+            Assert.That(camp.Count(thing => thing.Item1.StartsWith("AU14PropTent")), Is.GreaterThan(10), "a camp has tents");
+            Assert.That(entMan.GetComponent<WGDenHubComponent>(first).Arrivals, Is.Not.Empty, "there is a road around the clearing to arrive on");
+
+            var near = new WGBuildHereAttemptEvent(first, new EntityCoordinates(first, new Vector2(4.5f, 0.5f)));
+            entMan.EventBus.RaiseEvent(EventSource.Local, ref near);
+            Assert.That(near.Refused, Is.Not.Null, "nobody builds right by the stone");
+            var far = new WGBuildHereAttemptEvent(first, new EntityCoordinates(first, new Vector2(30.5f, 0.5f)));
+            entMan.EventBus.RaiseEvent(EventSource.Local, ref far);
+            Assert.That(far.Refused, Is.Null, "farther off anybody may");
+
+            Assert.That(shards.Store(shard), Is.False, "a hub never goes to disk");
+            Assert.That(shards.Blink(shard), Is.False, "a hub is never saved");
+
+            var blow = new DamageSpecifier(server.ProtoMan.Index<DamageTypePrototype>("Blunt"), 100);
+            damage.TryChangeDamage(stones[0], blow, ignoreResistances: true);
+        });
+
+        await pair.RunTicksSync(5);
+        await server.WaitAssertion(() =>
+        {
+            // Somebody in a chair, which has to come along.
+            visitor = entMan.SpawnEntity("MobHuman", new EntityCoordinates(first, new Vector2(20.5f, 20.5f)));
+            server.PlayerMan.SetAttachedEntity(server.PlayerMan.Sessions.Single(), visitor);
+            seat = entMan.SpawnEntity("CrateWood", new EntityCoordinates(first, new Vector2(21.5f, 20.5f)));
+            Assert.That(den.Renew(number: 1234), Is.True);
+            Assert.That(den.Renew(number: 1235), Is.False, "one at a time");
+            Assert.That(den.HubMap, Is.EqualTo(first), "the old one stays until the new one is done");
+        });
+
+        await Until(pair, () => den.Hub?.Number == 1234 && shards.Shards.Count == 1, "the second hub stands and the first is gone");
+        await server.WaitAssertion(() =>
+        {
+            var second = den.HubMap!.Value;
+            Assert.That(entMan.EntityExists(first), Is.False);
+            Assert.That(entMan.EntityExists(seat), Is.False, "things stay behind");
+            Assert.That(entMan.GetComponent<TransformComponent>(visitor).MapUid, Is.EqualTo(second), "people come over");
+
+            var stone = Stones(entMan, second).Single();
+            Assert.That(entMan.GetComponent<DamageableComponent>(stone).TotalDamage.Float(), Is.EqualTo(100).Within(5), "the stone is still hurt");
+            Assert.That(Around(entMan, second, 0, 7.5f), Is.SupersetOf(middle.Where(thing => thing.Item1.StartsWith("Coyote") || thing.Item1.StartsWith("CitadelRP"))),
+                "the same things grow in the middle");
+            Assert.That(Around(entMan, second, 12, 200).Intersect(camp).Count(), Is.LessThan(camp.Count / 2), "the rest is another place");
+        });
+
+        await Return(pair);
+    }
+
+    [Test]
+    public async Task TheStoneStirsWhileItHasAReason()
+    {
+        var pair = await Pair();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var den = server.System<WGDenSystem>();
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var stone = entMan.GetComponent<WGDenStoneComponent>(entMan.SpawnEntity("WGDenScion", map.GridCoords));
+            Assert.That(stone.Mood, Is.EqualTo(WGDenStoneMood.Asleep));
+            den.Stir("a test", 1);
+            Assert.That(stone.Mood, Is.EqualTo(WGDenStoneMood.Restless));
+            den.Stir("another", 1);
+            Assert.That(stone.Mood, Is.EqualTo(WGDenStoneMood.Awake), "reasons add up");
+            den.Stir("a test", 0.1f);
+            Assert.That(stone.Mood, Is.EqualTo(WGDenStoneMood.Restless), "the same reason again takes the place of the last");
+            Assert.That(den.Calm("another"), Is.True);
+            Assert.That(den.Calm("another"), Is.False);
+            den.Calm("a test");
+            Assert.That(stone.Mood, Is.EqualTo(WGDenStoneMood.Asleep));
+        });
+
+        await Return(pair);
+    }
+
+    private static List<EntityUid> Stones(IEntityManager entMan, EntityUid map)
+    {
+        var found = new List<EntityUid>();
+        var query = entMan.AllEntityQueryEnumerator<WGDenStoneComponent, TransformComponent>();
+        while (query.MoveNext(out var uid, out _, out var xform))
+        {
+            if (xform.MapUid == map)
+                found.Add(uid);
+        }
+
+        return found;
+    }
+}
