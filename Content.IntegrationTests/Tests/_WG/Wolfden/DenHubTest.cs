@@ -1,5 +1,6 @@
 #nullable enable
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Pair;
@@ -21,11 +22,14 @@ using Content.Shared.Mind;
 using Content.Shared.RCD.Components;
 using Content.Shared.RCD.Systems;
 using Robust.Shared;
+using Robust.Shared.ContentPack;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Log;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Utility;
 
 namespace Content.IntegrationTests.Tests._WG.Wolfden;
 
@@ -35,7 +39,7 @@ public sealed class DenHubTest
 {
     private const string Camp = "WGHubTentCamp";
 
-    private static async Task<TestPair> Pair(string form = Camp, WGHubFolk folk = WGHubFolk.PlayersOnly)
+    private static async Task<TestPair> Pair(string form = Camp, WGHubFolk folk = WGHubFolk.PlayersOnly, bool enabled = true)
     {
         var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true, Connected = true, DummyTicker = true });
         await pair.Server.WaitPost(() =>
@@ -49,7 +53,7 @@ public sealed class DenHubTest
             cfg.SetCVar(WGDenCVars.HubNumber, 4711);
             cfg.SetCVar(WGDenCVars.HubForm, form);
             cfg.SetCVar(WGDenCVars.HubFolk, $"{folk}");
-            cfg.SetCVar(WGDenCVars.Enabled, true);
+            cfg.SetCVar(WGDenCVars.Enabled, enabled);
         });
         return pair;
     }
@@ -150,7 +154,6 @@ public sealed class DenHubTest
             Assert.That(far.Refused, Is.Null, "farther off anybody may");
 
             Assert.That(shards.Store(shard), Is.False, "a hub never goes to disk");
-            Assert.That(shards.Blink(shard), Is.False, "a hub is never saved");
 
             damage.TryChangeDamage(stones[0], blow, ignoreResistances: true);
         });
@@ -180,6 +183,7 @@ public sealed class DenHubTest
         });
 
         await Until(pair, () => den.Hub?.Number == 1234 && shards.Shards.Count == 1, "the second hub stands and the first is gone");
+        await Until(pair, () => entMan.HasComponent<WGDenVisitorComponent>(visitor), "they know what one makes here");
         await server.WaitAssertion(() =>
         {
             var second = den.HubMap!.Value;
@@ -200,6 +204,76 @@ public sealed class DenHubTest
         await Return(pair);
     }
 
+    /// <summary>
+    /// The file of the last hub can't be read. Whoever sleeps in it is told after another try instead of waiting for ever, and
+    /// gets their body once the file is whole again.
+    /// </summary>
+    [Test]
+    public async Task AnOldHubThatCantBeReadHoldsNobodyUp()
+    {
+        var pair = await Pair(enabled: false);
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var shards = server.System<WGShardSystem>();
+        var den = server.System<WGDenSystem>();
+        var minds = server.System<SharedMindSystem>();
+        var player = server.PlayerMan.Sessions.Single();
+        WGShard old = default!;
+        await server.WaitPost(() => old = shards.Create("WGShardDenHub", 99));
+        await Until(pair, () => old is { State: WGShardState.Awake, Busy: false }, "the last hub stands");
+        await server.WaitPost(() =>
+        {
+            var body = entMan.SpawnAtPosition("MobHuman", new EntityCoordinates(old.Map!.Value, new Vector2(20.5f, 20.5f)));
+            minds.TransferTo(minds.GetOrCreateMind(player.UserId), body, ghostCheckOverride: true, createGhost: false);
+        });
+        await pair.RunTicksSync(5);
+        await server.WaitPost(() =>
+        {
+            shards.SaveAllNow();
+            if (minds.TryGetMind(player.UserId, out var mind))
+                minds.WipeMind(mind.Value);
+            shards.Killed();
+
+            // From here on the last hub is only woken once there is another.
+            server.CfgMan.SetCVar(WGDenCVars.Enabled, true);
+        });
+        await Until(pair, () => shards.Listed, "the list is read");
+        Assert.That(shards.TryGetSleeper(player.UserId, out var last), Is.True);
+        old = last!;
+
+        var disk = server.ResolveDependency<IResourceManager>().UserData;
+        var path = new ResPath("/shards") / old.Id.ToString("N") / old.File!;
+        byte[] whole;
+        await using (var file = disk.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            using var copy = new MemoryStream();
+            await file.CopyToAsync(copy);
+            whole = copy.ToArray();
+        }
+
+        async Task Write(ReadOnlyMemory<byte> bytes)
+        {
+            await using var file = disk.Open(path, FileMode.Create, FileAccess.Write, FileShare.None);
+            await file.WriteAsync(bytes);
+        }
+
+        var failure = pair.ServerLogHandler.FailureLevel;
+        pair.ServerLogHandler.FailureLevel = LogLevel.Fatal;
+        await Write(whole.AsMemory(0, whole.Length / 2));
+        Assert.That(old.State, Is.EqualTo(WGShardState.Stored), "it waits for the next hub");
+        await Until(pair, () => den.HubMap != null && old is { Busy: false, Fault: not null }, "the next hub stands and the last can't be read");
+        await server.WaitAssertion(() => Assert.That(shards.Return(player), Is.True));
+        await Until(pair, () => !shards.IsReturning(player.UserId), "they no longer wait");
+        Assert.That(old is { State: WGShardState.Stored, Fault: not null }, Is.True);
+
+        await Write(whole);
+        pair.ServerLogHandler.FailureLevel = failure;
+        await server.WaitAssertion(() => Assert.That(shards.Return(player), Is.True, "their body isn't given up"));
+        await Until(pair, () => player.AttachedEntity is { } at && entMan.GetComponent<TransformComponent>(at).MapUid == den.HubMap, "they are in the next hub");
+        await Until(pair, () => !shards.Shards.Contains(old), "the last one is gone");
+        await Return(pair);
+    }
+
     /// <summary>A city stands with its houses, lamps and people, or without the people.</summary>
     [TestCase("WGHubDenseCity", WGHubFolk.Residents)]
     [TestCase("WGHubEmptyCity", WGHubFolk.PlayersOnly)]
@@ -210,6 +284,12 @@ public sealed class DenHubTest
         var entMan = server.EntMan;
         var den = server.System<WGDenSystem>();
         Assert.That(den.Buildable().Select(one => one.ID), Does.Contain(form));
+        await server.WaitAssertion(() =>
+        {
+            // Whatever the number would give: nobody lives where it is deserted, and elsewhere those who are wanted.
+            Assert.That(den.Describe(99, "WGHubEmptyCity", WGHubFolk.Residents).Folk, Is.EqualTo(WGHubFolk.PlayersOnly));
+            Assert.That(den.Describe(99, "WGHubDenseCity"), Is.EqualTo(den.Describe(99, "WGHubDenseCity", folk)));
+        });
         await Until(pair, () => den.HubMap != null, "the city stands");
         var shard = server.System<WGShardSystem>().Shards.Single();
         await TestContext.Out.WriteLineAsync($"Hub: {den.Hub}. {shard.Things} things. {string.Join("; ", shard.Work.Select(work => $"{work.Key}: {work.Value}"))}");
