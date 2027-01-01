@@ -141,12 +141,7 @@ public sealed class DenEventTest
         // What nobody is near goes again once its time is over, and what somebody is near stays.
         await server.WaitPost(() =>
         {
-            var query = server.EntMan.AllEntityQueryEnumerator<WGDenEventThingComponent>();
-            while (query.MoveNext(out _, out var thing))
-            {
-                thing.Until = TimeSpan.Zero;
-            }
-
+            events.EndAll();
             server.System<WGDenSystem>().LeadToHub(body);
         });
         await Until(pair, () => Things(pair) == 0, "it is all gone");
