@@ -2,7 +2,7 @@ using Content.Shared.Clothing.Components;
 using Content.Shared.Inventory;
 using Content.Shared.Inventory.VirtualItem;
 using Content.Shared.Item;
-using Content.Shared.PowerCell.Components;
+using Content.Shared.PowerCell;
 using Content.Shared.Silicons.Borgs.Components;
 using Robust.Shared.Prototypes;
 

@@ -1,11 +1,11 @@
 using System.Linq;
-using Content.Server.Power.Components;
 using Content.Shared._WG.PlayerPanel.Inventory;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Hands.Components;
 using Content.Shared.Inventory;
 using Content.Shared.Inventory.VirtualItem;
 using Content.Shared.Item;
+using Content.Shared.Power.Components;
 using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.Storage;
 using Robust.Shared.Containers;
