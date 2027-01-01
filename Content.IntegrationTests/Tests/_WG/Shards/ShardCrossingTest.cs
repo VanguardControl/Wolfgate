@@ -247,7 +247,11 @@ public sealed class ShardCrossingTest
             Assert.That(server.System<PullingSystem>().TryStartPull(body, crate), Is.True);
             Assert.That(shards.Cross(body, wild, At(wild, 0, 0)), Is.True);
             Assert.That(server.EntMan.GetComponent<TransformComponent>(crate).MapUid, Is.EqualTo(wild.Map), "what they pull comes along");
-            Assert.That(server.System<PullingSystem>().IsPulling(body), Is.True);
+        });
+        await pair.RunTicksSync(30);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(server.System<PullingSystem>().IsPulling(body), Is.True, "and they still have hold of it");
             Assert.That(shards.Blink(home), Is.True);
         });
         await Until(pair, () => wild.Joint != null, "both are being saved");

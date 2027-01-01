@@ -12,6 +12,11 @@ public sealed partial class WGShardSystem
 {
     [Dependency] private PullingSystem _pulling = default!;
 
+    /// <summary>How long after a crossing somebody takes hold again of what they pulled. Before that, clients may not have both.</summary>
+    private static readonly TimeSpan HoldAgain = TimeSpan.FromSeconds(0.3);
+
+    private readonly List<(EntityUid Who, EntityUid Load, TimeSpan When)> _holds = new();
+
     /// <summary>
     /// Takes somebody to another zone, with what they sit in and what they pull. False if one of the two zones is being
     /// saved or isn't awake; then they can try again in a moment.
@@ -34,7 +39,7 @@ public sealed partial class WGShardSystem
         if (pulled is { } load && !TerminatingOrDeleted(load))
         {
             _transform.SetCoordinates(load, where);
-            _pulling.TryStartPull(root, load);
+            _holds.Add((root, load, _timing.CurTime + HoldAgain));
         }
 
         if (known)
@@ -43,6 +48,20 @@ public sealed partial class WGShardSystem
         var ev = new WGShardCrossedEvent(who, known ? from : null, to);
         RaiseLocalEvent(who, ref ev, true);
         return true;
+    }
+
+    private void TakeHold()
+    {
+        for (var i = _holds.Count - 1; i >= 0; i--)
+        {
+            var (who, load, when) = _holds[i];
+            if (_timing.CurTime < when)
+                continue;
+
+            _holds.RemoveAt(i);
+            if (!TerminatingOrDeleted(who) && !TerminatingOrDeleted(load) && Transform(who).MapUid == Transform(load).MapUid)
+                _pulling.TryStartPull(who, load);
+        }
     }
 
     /// <summary>What has to be moved so that somebody moves: the vehicle they are in, whoever carries them, or themselves.</summary>

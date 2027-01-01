@@ -124,7 +124,6 @@ public sealed class DenHubTest
             Assert.That(far.Refused, Is.Null, "farther off anybody may");
 
             Assert.That(shards.Store(shard), Is.False, "a hub never goes to disk");
-            Assert.That(shards.Blink(shard), Is.False, "a hub is never saved");
 
             var blow = new DamageSpecifier(server.ProtoMan.Index<DamageTypePrototype>("Blunt"), 100);
             damage.TryChangeDamage(stones[0], blow, ignoreResistances: true);

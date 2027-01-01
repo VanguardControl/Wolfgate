@@ -58,7 +58,7 @@ public sealed partial class WGShardSystem
     /// <summary>However somebody gets to another zone, it has to be known.</summary>
     private void OnPersonMoved(Entity<MindContainerComponent> ent, ref MapUidChangedEvent args)
     {
-        if (!_enabled || HasComp<GhostComponent>(ent) || !ent.Comp.HasMind && !HasComp<WGShardSleeperComponent>(ent))
+        if (!_enabled || args.NewMap == null && args.OldMap == null || TerminatingOrDeleted(ent) || HasComp<GhostComponent>(ent) || !ent.Comp.HasMind && !HasComp<WGShardSleeperComponent>(ent))
             return;
 
         var traveller = EnsureComp<WGShardTravellerComponent>(ent);

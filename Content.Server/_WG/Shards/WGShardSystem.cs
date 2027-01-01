@@ -129,6 +129,7 @@ public sealed partial class WGShardSystem : EntitySystem
         UnlistAgain();
         RunJobs();
         LetReturn();
+        TakeHold();
         if (_timing.CurTime >= _nextClock)
             WriteClock();
 
