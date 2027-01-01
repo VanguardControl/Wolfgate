@@ -17,6 +17,7 @@ using Content.Shared._WG.Wolfden;
 using Content.Shared._WG.Wolfden.Homes;
 using Content.Shared.Humanoid;
 using Content.Shared.Mind;
+using Content.Shared.Parallax.Biomes;
 using Robust.Shared;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Log;
@@ -345,6 +346,7 @@ public sealed class DenHomeTest
         await Until(pair, () => home.State == WGShardState.Building, "the land is being taken away");
         await pair.RunTicksSync(30);
         Assert.That(home.State, Is.EqualTo(WGShardState.Building));
+        Assert.That(ents.GetComponent<BiomeComponent>(home.Map!.Value).Enabled, Is.False, "nothing grows by itself meanwhile");
         await server.WaitPost(() =>
         {
             shards.Killed();
@@ -366,6 +368,41 @@ public sealed class DenHomeTest
             }
 
             Assert.That(sleepers, Is.EqualTo(1));
+        });
+        await Return(pair);
+    }
+
+    /// <summary>Something goes wrong while the land is in pieces. Whoever sleeps there is in the home that is loaded again.</summary>
+    [Test]
+    public async Task AResetThatFailsKeepsWhoSleepsThere()
+    {
+        var pair = await Pair();
+        var server = pair.Server;
+        var ents = server.EntMan;
+        var shards = server.System<WGShardSystem>();
+        var (home, _) = await Furnished(pair);
+        var failure = pair.ServerLogHandler.FailureLevel;
+        await server.WaitAssertion(() =>
+        {
+            pair.ServerLogHandler.FailureLevel = LogLevel.Fatal;
+            Assert.That(shards.Renew(home, 1, _ => throw new InvalidOperationException("For testing")), Is.True);
+        });
+        await Until(pair, () => home is { State: WGShardState.Stored, Busy: false }, "it is given up");
+        pair.ServerLogHandler.FailureLevel = failure;
+        Assert.That(home.Fault, Is.Not.Null);
+        await server.WaitPost(() => shards.Wake(home));
+        await Until(pair, () => home is { State: WGShardState.Awake, Busy: false }, "it is back");
+        await server.WaitAssertion(() =>
+        {
+            var bodies = new List<EntityUid?>();
+            var query = ents.AllEntityQueryEnumerator<HumanoidAppearanceComponent, TransformComponent>();
+            while (query.MoveNext(out _, out _, out var xform))
+            {
+                bodies.Add(xform.MapUid);
+            }
+
+            Assert.That(bodies, Is.EqualTo(new[] { home.Map }), "one body, and it is at home");
+            Assert.That(Crates(ents, home.Map!.Value), Is.EqualTo(2));
         });
         await Return(pair);
     }
@@ -403,6 +440,16 @@ public sealed class DenHomeTest
         await Until(pair, () => ents.GetComponent<TransformComponent>(body).MapUid == home.Map, "they are at home");
         Assert.That(homes.TryGetHome(home, out var now) ? (now.Shape, now.Resets) : default, Is.EqualTo(("WGLandGlade", 1)));
         Assert.That(now!.Due, Is.GreaterThan(DateTime.UtcNow.AddHours(11)));
+
+        // A home from a time without resets gets a time of its own once there are some.
+        await server.WaitPost(() =>
+        {
+            server.System<WGShardSystem>().SetNote(home, (now with { Due = DateTime.MaxValue }).Write());
+            server.System<SharedTransformSystem>().SetCoordinates(body, new EntityCoordinates(den.HubMap!.Value, new Vector2(102.5f, 0.5f)));
+        });
+        await Until(pair, () => ents.GetComponent<TransformComponent>(body).MapUid == home.Map, "they are at home again");
+        Assert.That(homes.TryGetHome(home, out now), Is.True);
+        Assert.That(now!.Due, Is.InRange(DateTime.UtcNow.AddHours(11), DateTime.UtcNow.AddDays(30)));
         await Return(pair);
     }
 
