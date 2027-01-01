@@ -1,5 +1,7 @@
 # Liquids
 
+Water and other liquids deep enough to wade, swim and dive in, and Neris, the freshwater world built around them.
+
 Neris is a freshwater world between Aerumna and Thrascias, southwest of Kyphrus. Fly there with planet networks enabled,
 or run `wgplanet spawn WGSurfaceNeris` on a development server. Land on the central island.
 Walk north to the standard comms outpost. Repair its wrecked mass transceiver with five steel sheets,
@@ -264,10 +266,19 @@ a quarter of the occupied samples have less than a metre of water beneath them. 
 hits the hull, the system checks the full footprint. Impacts and final descent always use the
 shallowest tile centre. Water cuts vertical impact speed by 3.75% per metre, up to 30%.
 
+Water at least a metre deep has no grip on a hull (`CEZLevelsSystem.WaterGrip`), so a floating ship moves and turns
+under its own thrusters. Shallows, reefs and lakes still hold it. A ship docked to a port on the planet's own ground
+keeps the old water grip, since that ground has no physics body to weld it to.
+
 A sinking ship carries its occupants and cargo to the same position on the seabed and
-becomes permanently anchored. Docks, multi-level ships, nearby divers, overlapping grids
+is anchored there. Docks, multi-level ships, nearby divers, overlapping grids
 or an obstructed bottom delay the descent. A blocked hull retries every three seconds.
-Pumping a sunken ship dry leaves it on the bottom.
+
+A hull sunk this way (`WGSunkHullComponent`) rises again after three seconds with every sealed
+compartment dry, if the sea can reach less than 40% of its deck. Compartments open to the sea
+are not counted. A dock, a grid or structure overhead, a living player in the way, or anything
+but deep water above holds it down, and it retries. Fish and bodies don't. The crew are told
+each reason once. Mapped wrecks and bases never rise.
 
 Print the bilge pump board on a circuit imprinter and assemble it in a machine frame.
 The pump needs 1 kW of grid power and removes up to 500 units of floodwater per second.
@@ -435,6 +446,7 @@ The schools reuse the Fishing module's sea bass and sunfish from Paragon Moon an
 
 - [`Content.Server/_WG/Liquids/BiomeSystem.Liquids.cs`](BiomeSystem.Liquids.cs)
 - [`Content.Server/_WG/Liquids/CEZLevelsSystem.Sinking.cs`](CEZLevelsSystem.Sinking.cs)
+- [`Content.Server/_WG/Liquids/CEZLevelsSystem.WaterGrip.cs`](CEZLevelsSystem.WaterGrip.cs)
 - [`Content.Server/_WG/Liquids/RespiratorSystem.Swimming.cs`](RespiratorSystem.Swimming.cs)
 - [`Content.Server/_WG/Liquids/WGAquaticSystem.cs`](WGAquaticSystem.cs)
 - [`Content.Server/_WG/Liquids/WGBasinSystem.Climate.cs`](WGBasinSystem.Climate.cs)
@@ -468,6 +480,7 @@ The schools reuse the Fishing module's sea bass and sunfish from Paragon Moon an
 - [`Content.Server/_WG/Liquids/WGSeaSpillSystem.Temperature.cs`](WGSeaSpillSystem.Temperature.cs)
 - [`Content.Server/_WG/Liquids/WGSplashSystem.cs`](WGSplashSystem.cs)
 - [`Content.Server/_WG/Liquids/WGSplashSystem.Walls.cs`](WGSplashSystem.Walls.cs)
+- [`Content.Server/_WG/Liquids/WGSunkHullComponent.cs`](WGSunkHullComponent.cs)
 - [`Content.Server/_WG/Liquids/WGSwimThermalSystem.cs`](WGSwimThermalSystem.cs)
 
 ### Shared
@@ -515,6 +528,7 @@ The schools reuse the Fishing module's sea bass and sunfish from Paragon Moon an
 - [`Content.IntegrationTests/Tests/_WG/Liquids/RainSoakTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Liquids/RainSoakTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Liquids/SplashTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Liquids/SplashTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Liquids/WaterTemperatureTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Liquids/WaterTemperatureTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Liquids/WGSeaHandlingTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Liquids/WGSeaHandlingTest.cs)
 
 ### Unit tests
 
@@ -610,6 +624,7 @@ The schools reuse the Fishing module's sea bass and sunfish from Paragon Moon an
   - coat the stored icon directly
   - coat only this item during its draw
   - use the normal sprite draw without a pooled post-shader target
+- [`Content.Server/_CE/ZLevels/Core/CEZLevelsSystem.GroundFriction.cs`](../../_CE/ZLevels/Core/CEZLevelsSystem.GroundFriction.cs): none on water a hull floats in
 - [`Content.Server/_ES/TileFires/ESTileFireSystem.cs`](../../_ES/TileFires/ESTileFireSystem.cs)
   - a fire lit in standing water goes straight out
   - fire doesn't spread over floodwater

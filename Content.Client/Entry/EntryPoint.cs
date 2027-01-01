@@ -113,6 +113,10 @@ namespace Content.Client.Entry
             _prototypeManager.RegisterIgnore("holiday");
             _prototypeManager.RegisterIgnore("htnCompound");
             _prototypeManager.RegisterIgnore("htnPrimitive");
+            // WOLFGATE(Shards): zones, and where their gates lead, are server-only
+            _prototypeManager.RegisterIgnore("wgShardKind");
+            _prototypeManager.RegisterIgnore("wgGateTable");
+            _prototypeManager.RegisterIgnore("wgThought");
             // WOLFGATE(Numob) START: numob prototypes are server-only
             _prototypeManager.RegisterIgnore("mobFamily");
             _prototypeManager.RegisterIgnore("mobConvertRoots");
@@ -125,12 +129,17 @@ namespace Content.Client.Entry
             // WOLFGATE END
             _prototypeManager.RegisterIgnore("gameMap");
             _prototypeManager.RegisterIgnore("gameMapPool");
+            _prototypeManager.RegisterIgnore("wgHubForm"); // WOLFGATE(PlanetCities): only the server plans hubs
+            // WOLFGATE(Wolfden): only the server builds hubs
+            _prototypeManager.RegisterIgnore("wgDenAnchor");
+            _prototypeManager.RegisterIgnore("wgDenSite");
             _prototypeManager.RegisterIgnore("lobbyBackground");
             _prototypeManager.RegisterIgnore("gamePreset");
             _prototypeManager.RegisterIgnore("noiseChannel");
             _prototypeManager.RegisterIgnore("playerConnectionWhitelist");
             _prototypeManager.RegisterIgnore("spaceBiome");
             _prototypeManager.RegisterIgnore("worldgenConfig");
+            _prototypeManager.RegisterIgnore("wgLandShape"); // WOLFGATE(Shapes): only the server lays land
             _prototypeManager.RegisterIgnore("gcQueue");
             _prototypeManager.RegisterIgnore("gameRule");
             _prototypeManager.RegisterIgnore("worldSpell");

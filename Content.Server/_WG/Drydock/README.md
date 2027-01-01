@@ -4,7 +4,7 @@ Anvilhold Drydock, whose docks take visiting ships though it can't be piloted (`
 (`WGDrydock`, `Resources/Maps/_WG/Drydock/drydock.yml`) that repairs and refits
 ships parked in its five berths: North, South, Small North, Small South and the EVA dock's. A pilot either pulls up to a berth console or hails the
 dockmaster from their helm (Hailing module) and books a berth. A ship sold with a mobile drydock console also works as one, paying in
-materials instead of credits. A `WGDrydockRepairVoucher` on the payer, in hand, a worn slot or a cyborg's put-away gripper module, pays for one whole
+materials instead of credits. A `WGDrydockRepairVoucher` on the payer, in hand, a worn slot, a wallet held or worn, or a cyborg's put-away gripper module, pays for one whole
 repair at a console that takes credits; it is used up when the work starts and handed back if the job aborts
 (`WGDrydockSystem.Vouchers.cs`). `IssueShipVouchers` (used by Reaver bounties) binds one to each helping ship, which it
 alone can repair, and skips a ship that still holds an unused one. A helper's ship is the deeded ship their player
@@ -17,7 +17,7 @@ console deck).
 
 A repair credit card (`WGDrydockRepairCredit`, `WGRepairCreditComponent`, `WGDrydockSystem.Credit.cs`) holds thalers of
 repairs to one ship, which a finished ship combat contract gives in place of its cash (Contracts module). A whole-repair
-voucher is used before it. A repair takes what it costs off every card the payer carries for that ship and the rest from
+voucher is used before it. A repair takes what it costs off every card the payer carries for that ship, wallets included, and the rest from
 their bank, and what is left stays on the card. Work skipped or cut short gives back each share where it came from: the
 cash to the bank, the credit to a card. It isn't a voucher, so a card without a value and a ship is worth nothing; a copy
 saved apart from its ship has no ship. Deposit boxes refuse it. Booking a repair counts the vouchers and credit the caller
@@ -122,9 +122,12 @@ three times the power, so a fully converted ship hovers on the power it already 
 parts, so it stacks with the thruster line. A single-tier line can name its tier with `mark` (the keys' "to Mk II")
 and `lamp` (the lamp's numeral).
 
-Three lines are `WGHullPlatingRefit` (`WGHullPlatingRefitSystem`), each one tier that replaces walls in place: Reinforced
-walls (solid to reinforced, 1,000 cr a wall, so its plasteel can't be had cheaper than from cargo), Plastitanium walls (reinforced to plastitanium, 900) and Durasteel plating.
-A plating line can be bought for the whole ship or for its front, back, left or right as seen from the helm
+Fixed and mobile drydocks offer two single-tier plating upgrades (`WGHullPlatingRefit`, `WGHullPlatingRefitSystem`).
+Reinforced walls replace solid walls at 1,000 cr per wall to keep recovered plasteel from undercutting cargo.
+Durasteel plating requires existing plastitanium walls. The reinforced-to-plastitanium refit (`WGRefitPlastitanium`)
+is still defined in `refits.yml` but disabled in `consoles.yml`.
+
+Either upgrade can be bought for the whole ship or for its front, back, left or right as seen from the helm
 (`WGRefitSideOrder`, `WGDrydockSystem.Sides.cs`): the hull is cut corner to corner, so each wall is on one side, and a
 side costs what its walls cost. The order travels as a refit id, `<line>@<side>`. A ship doesn't own a plating line
 (`WGShipRefitEffect.Owned`): the line reads the walls as they stand, so sides can be bought one after another and
@@ -456,6 +459,7 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 - [`Content.IntegrationTests/Tests/_WG/Drydock/RecordFitTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/RecordFitTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/RepairCreditTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/RepairCreditTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/ShipbreakerWarrantTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/ShipbreakerWarrantTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Drydock/WalletVoucherTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/WalletVoucherTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/WGDrydockConsoleWindowTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/WGDrydockConsoleWindowTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/WGDrydockTerminalTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/WGDrydockTerminalTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/WGSalvagedFlatpackPriceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/WGSalvagedFlatpackPriceTest.cs)
@@ -522,6 +526,9 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 - [`Resources/Prototypes/_Mono/Entities/Objects/Devices/ship_vouchers.yml`](../../../Resources/Prototypes/_Mono/Entities/Objects/Devices/ship_vouchers.yml): single use, so a drydock repair undercuts printing another card
 - [`Resources/Prototypes/_Mono/Entities/Structures/Power/apc.yml`](../../../Resources/Prototypes/_Mono/Entities/Structures/Power/apc.yml): a drydock or repair tool rebuilds a destroyed LAPC like any APC
 - [`Resources/Prototypes/_Mono/Entities/Structures/Power/Generators/generators.yml`](../../../Resources/Prototypes/_Mono/Entities/Structures/Power/Generators/generators.yml): build cost the drydock prices the reactor's rebuild and salvage from
+- [`Resources/Prototypes/_NF/Entities/Clothing/Wallet/base_wallet.yml`](../../../Resources/Prototypes/_NF/Entities/Clothing/Wallet/base_wallet.yml)
+  - repair vouchers and repair credit go in wallets
+  - repair vouchers show as paper, as ship vouchers do
 - [`Resources/Prototypes/_NF/Events/nf_bluespace_salvage_events.yml`](../../../Resources/Prototypes/_NF/Events/nf_bluespace_salvage_events.yml): scrap derelicts are salvage, so drydocks may break them up
 - [`Resources/Prototypes/Catalog/Cargo/cargo_engines.yml`](../../../Resources/Prototypes/Catalog/Cargo/cargo_engines.yml): above the ~10k a drydock break pays for the controller, mostly its fissile; was 6000
 - [`Resources/Prototypes/Entities/Structures/Power/apc.yml`](../../../Resources/Prototypes/Entities/Structures/Power/apc.yml): an APC built by hand or RCD is recorded and rebuilt like the basic APC

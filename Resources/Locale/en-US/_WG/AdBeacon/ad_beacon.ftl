@@ -9,8 +9,8 @@ wg-ad-beacon-length = {$length} / {$limit}
 wg-ad-beacon-ship-range = Max Range (m)
 wg-ad-beacon-show-ship = Show Ship Name and Coordinates
 
-wg-ad-beacon-price-ship = Price per Ship: {$price} thalers
-wg-ad-beacon-cash = Cash: {$cash} / {$limit} thalers
+wg-ad-beacon-price-ship = Price per Ship: Þ{$price}
+wg-ad-beacon-cash = Cash: Þ{$cash} / Þ{$limit}
 wg-ad-beacon-withdraw = Withdraw
 wg-ad-beacon-save = Save
 wg-ad-beacon-switch-on = Switch On

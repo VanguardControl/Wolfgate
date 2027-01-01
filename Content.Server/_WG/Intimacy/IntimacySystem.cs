@@ -61,7 +61,10 @@ public sealed partial class IntimacySystem : EntitySystem
     private readonly Dictionary<EntityUid, Session> _sessions = new();
     private readonly Dictionary<NetUserId, TimeSpan> _openAfter = new();
     private readonly Dictionary<(NetUserId From, NetUserId To), TimeSpan> _contactAfter = new();
-    private readonly HashSet<(NetUserId From, NetUserId To)> _blocked = new();
+
+    /// <summary>Round blocks. The player in To set them, and only they can lift them.</summary>
+    private readonly Dictionary<(NetUserId From, NetUserId To), RoundBlock> _blocked = new();
+    private int _lastBlock;
     private readonly Dictionary<EntityUid, TimeSpan> _recoverUntil = new();
     private int _revision;
     private TimeSpan _nextCheck;
@@ -175,12 +178,29 @@ public sealed partial class IntimacySystem : EntitySystem
     private bool MayContact(ICommonSession from, ICommonSession to)
     {
         var pair = (from.UserId, to.UserId);
-        return !_blocked.Contains(pair) && !_blocked.Contains((to.UserId, from.UserId))
+        return !_blocked.ContainsKey(pair) && !_blocked.ContainsKey((to.UserId, from.UserId))
             && _time.CurTime >= _contactAfter.GetValueOrDefault(pair);
     }
 
     private int Boundaries(ICommonSession player) => player.Channel is { } channel
         ? _netConfig.GetClientCVar(channel, InteractionPreferences.BlockedGroups) : 0;
+
+    /// <summary>Whether this player lets a partner change the pace and strength of what they start.</summary>
+    private bool PartnerMayTune(ICommonSession player) => player.Channel is not { } channel
+        || _netConfig.GetClientCVar(channel, InteractionPreferences.PartnerTune);
+
+    /// <summary>Whether this participant may change the running action's pace and strength.</summary>
+    private bool MayTune(Session s, Participant who) => s.Solo || who == s.Initiator || PartnerMayTune(s.Initiator.Player);
+
+    /// <summary>Greys or frees the partner's buttons at once when the one leading changes their setting.</summary>
+    private void SyncPartnerTune(Session s)
+    {
+        if (s.Phase != IntimacyPhase.Active || s.Solo || PartnerMayTune(s.Initiator.Player) == s.PartnerTunes)
+            return;
+
+        s.PartnerTunes = !s.PartnerTunes;
+        Refresh(s);
+    }
 
     private void Open(EntityUid user, EntityUid target)
     {
@@ -251,6 +271,7 @@ public sealed partial class IntimacySystem : EntitySystem
                 continue;
             }
 
+            SyncPartnerTune(s);
             CheckSide(s);
             CheckDenied(s);
             if (!ValidateHold(s))

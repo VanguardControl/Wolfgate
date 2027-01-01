@@ -4,10 +4,12 @@ using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.Cyborgs;
+using Content.Server._WG.AiCockpit;
 using Content.Server._WG.AiCoreCell;
 using Content.Server._WG.AiSight;
 using Content.Server._WG.Cyborgs;
 using Content.Server.Power.EntitySystems;
+using Content.Shared._WG.AiCockpit;
 using Content.Shared._WG.AiCoreCell;
 using Content.Shared._WG.AiSight;
 using Content.Shared.Emp;
@@ -139,6 +141,48 @@ public sealed class WGAiSightTest
         await Finish(pair);
     }
 
+    /// <summary>A click on another ship is only answered where the AI's own cameras look, so it finds nothing it can't see.</summary>
+    [Test]
+    public async Task AnotherShipIsOnlyNamedInSightTest()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var brain = await WakeAi(pair, map);
+
+        EntityUid seen = default, hidden = default;
+        await server.WaitPost(() =>
+        {
+            seen = OnAnotherShip(new Vector2(3f, 3f));
+            hidden = OnAnotherShip(new Vector2(3f, 60f));
+        });
+        var answers = entMan.System<WGAiAnswerSystem>();
+        var named = false;
+        for (var tick = 0; tick < 600 && !named; tick++)
+        {
+            await pair.RunTicksSync(1);
+            await server.WaitPost(() => named = answers.WhyNot(brain, seen) == WGAiRefusal.OtherShip);
+        }
+
+        Assert.That(named, "The console a camera shows is never named as another ship's.");
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(answers.WhyNot(brain, hidden), Is.Null, "The answer gives away a console no camera shows.");
+        });
+        await Finish(pair);
+        return;
+
+        EntityUid OnAnotherShip(Vector2 place)
+        {
+            var maps = entMan.System<SharedMapSystem>();
+            var other = maps.CreateGridEntity(map.MapId);
+            entMan.System<SharedTransformSystem>().SetCoordinates(other, new EntityCoordinates(map.MapUid, place));
+            maps.SetTile(other.Owner, other.Comp, Vector2i.Zero, map.Tile.Tile);
+            return entMan.SpawnAttachedTo(Console, new EntityCoordinates(other.Owner, new Vector2(0.5f, 0.5f)));
+        }
+    }
+
     /// <summary>A cloak holds against machines.</summary>
     [Test]
     public async Task CloakLeavesNoShapeTest()
@@ -244,6 +288,44 @@ public sealed class WGAiSightTest
             Assert.That(reach.InRangeAndAccessible(brain, console), Is.False, "A machine without power reports.");
         });
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// Wall buttons, switches and levers aren't anchored to a tile. They report to their AI all the same, and show it nobody
+    /// (report 3086).
+    /// </summary>
+    [TestCase("SignalButton")]
+    [TestCase("SignalSwitch")]
+    [TestCase("TwoWayLever")]
+    public async Task ButtonsReportTest(string prototype)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        await StartPvs(pair);
+
+        EntityUid button = default, person = default;
+        await server.WaitPost(() =>
+        {
+            Floor(entMan, map, 40);
+            button = entMan.SpawnAttachedTo(prototype, At(map, 30.5f));
+        });
+        var brain = await WakeAi(pair, map);
+        await server.WaitPost(() => person = entMan.SpawnAttachedTo("MobHuman", At(map, 31.5f)));
+        await pair.RunTicksSync(90);
+
+        await server.WaitAssertion(() =>
+        {
+            var sight = entMan.System<WGAiSightSystem>();
+            Assert.That(entMan.GetComponent<TransformComponent>(button).Anchored, Is.False, "Precondition: the button isn't anchored.");
+            Assert.That(entMan.System<SharedInteractionSystem>().InRangeAndAccessible(brain, button), Is.True, "A button no camera shows doesn't report to its AI.");
+            Assert.That(sight.Reporting(map.Grid.Owner).Select(entry => entry.Machine), Does.Contain(button), "The button isn't on the ship's plans.");
+            Assert.That(sight.IsUnseen(person), Is.True, "Precondition: no camera shows who stands beside the button.");
+        });
+        await pair.Client.WaitAssertion(() => Assert.That(pair.Client.System<ClientSight>().Shapes, Is.Empty, "A button shows its AI who stands beside it."));
+
+        await Finish(pair);
     }
 
     /// <summary>
