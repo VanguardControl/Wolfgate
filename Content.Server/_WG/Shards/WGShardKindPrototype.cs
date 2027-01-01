@@ -1,3 +1,4 @@
+using Content.Server._WG.Shards.Gates;
 using JetBrains.Annotations;
 using Robust.Shared.Prototypes;
 
@@ -13,6 +14,30 @@ public sealed partial class WGShardKindPrototype : IPrototype
     /// <summary>What a new zone of this kind is made of.</summary>
     [DataField(required: true)]
     public WGShardSource Source = default!;
+
+    /// <summary>The gates on its edges, if it has any.</summary>
+    [DataField]
+    public WGGateLayout? Gates;
+
+    /// <summary>Whether somebody who thinks of people can be led here while others are in it.</summary>
+    [DataField]
+    public bool Meet;
+
+    /// <summary>Hours after which one that nobody has been in is deleted. Left empty, it stays.</summary>
+    [DataField]
+    public float? LastsHours;
+
+    /// <summary>What of it is saved.</summary>
+    [DataField]
+    public WGShardKeep Keeps = WGShardKeep.Everything;
+
+    /// <summary>Minutes between two saves while it is awake, where that differs from <c>wg.shards.blink_minutes</c>.</summary>
+    [DataField]
+    public float? BlinkMinutes;
+
+    /// <summary>Tiles from the middle to the edge, where that differs from <c>wg.shards.half_size</c>.</summary>
+    [DataField]
+    public int? HalfSize;
 }
 
 /// <summary>Makes the ground of a new zone.</summary>
@@ -31,4 +56,16 @@ public abstract partial class WGShardSource
     public virtual void Dress(IEntityManager entMan, EntityUid map)
     {
     }
+}
+
+/// <summary>What of a zone goes to disk.</summary>
+public enum WGShardKeep : byte
+{
+    Everything,
+
+    /// <summary>
+    /// The people in it, with what they wear and carry. It stays awake with nobody in it, and comes back from disk as a
+    /// bare map with them on it, for somebody to take them from.
+    /// </summary>
+    People,
 }
