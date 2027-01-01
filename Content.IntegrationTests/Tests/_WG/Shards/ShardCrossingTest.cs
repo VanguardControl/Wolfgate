@@ -267,8 +267,8 @@ public sealed class ShardCrossingTest
             server.System<SharedTransformSystem>().SetCoordinates(rider, new EntityCoordinates(body, Vector2.Zero));
             Assert.That((shards.CountPeople(home), shards.PeopleIn(home.Map!.Value).Count), Is.EqualTo((2, 1)), "two people, of whom one carries the other");
 
-            // A little over a minute, so that a busy server begins after a second or two.
-            server.CfgMan.SetCVar(WGShardCVars.BlinkMinutes, 1.04f);
+            server.CfgMan.SetCVar(WGShardCVars.BlinkMinutes, 10f);
+            shards.SoonestSave = TimeSpan.FromSeconds(2);
         });
         await pair.RunTicksSync(30);
         await server.WaitAssertion(() =>
@@ -279,10 +279,13 @@ public sealed class ShardCrossingTest
         await pair.RunTicksSync(240);
         Assert.That(home.State, Is.EqualTo(WGShardState.Awake), "it waits");
         await server.WaitPost(() => server.System<WGShardLoadSystem>().Ask(WGShardLoadStep.StoreSoon));
-        await pair.RunTicksSync(300);
-        Assert.That((home.State, home.Busy), Is.EqualTo((WGShardState.Stored, false)));
+        await Until(pair, home, WGShardState.Stored);
         Assert.That(stop.File, Is.Not.Null, "who left it is saved with it");
-        await server.WaitPost(() => server.CfgMan.SetCVar(WGShardCVars.BlinkMinutes, 0f));
+        await server.WaitPost(() =>
+        {
+            server.CfgMan.SetCVar(WGShardCVars.BlinkMinutes, 0f);
+            shards.SoonestSave = TimeSpan.FromMinutes(1);
+        });
         await Return(pair);
     }
 
