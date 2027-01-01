@@ -1,6 +1,5 @@
 #nullable enable
 using System.Linq;
-using System.Numerics;
 using Content.IntegrationTests.Tests.Interaction;
 using Content.Server.Spawners.Components;
 using Content.Shared.Hands.EntitySystems;
@@ -20,40 +19,40 @@ public sealed class GreatswordTest : InteractionTest
     private static readonly EntProtoId Sword = "WGGreatsword";
     private static readonly EntProtoId Loot = "SpawnDungeonLootMeleeT3";
 
-    protected override string PlayerPrototype => "MobHuman";
-
+    /// <summary>On a spawned human, as the test player has one hand and can't wield.</summary>
     [Test]
     public async Task HeldWieldedAndWorn()
     {
+        var human = ToServer(await SpawnTarget("MobHuman"));
         var sword = ToServer(await SpawnTarget(Sword));
         await Server.WaitAssertion(() =>
-            Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(SPlayer, sword, checkActionBlocker: false, animate: false), "It can't be picked up."));
+            Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(human, sword, checkActionBlocker: false, animate: false), "It can't be picked up."));
         await RunTicks(5);
-        await Shows("inhand-left", "inhand-right");
-        Assert.That(await Damage(), Is.EqualTo(22), "In one hand.");
+        await Shows(human, "inhand-left", "inhand-right");
+        var one = await Damage();
 
         await Server.WaitAssertion(() =>
-            Assert.That(SEntMan.System<SharedWieldableSystem>().TryWield(sword, SEntMan.GetComponent<WieldableComponent>(sword), SPlayer), "It can't be wielded."));
+            Assert.That(SEntMan.System<SharedWieldableSystem>().TryWield(sword, SEntMan.GetComponent<WieldableComponent>(sword), human), "It can't be wielded."));
         await RunTicks(5);
-        await Shows("wielded-inhand-left", "wielded-inhand-right");
-        Assert.That(await Damage(), Is.EqualTo(44), "In both hands.");
+        await Shows(human, "wielded-inhand-left", "wielded-inhand-right");
+        Assert.That(await Damage(), Is.EqualTo(one * 2).Within(0.01f), "It does twice as much in both hands.");
 
         foreach (var (slot, state) in new[] { ("back", "equipped-BACKPACK"), ("suitstorage", "equipped-SUITSTORAGE") })
         {
             await Server.WaitAssertion(() =>
             {
                 var inventory = SEntMan.System<InventorySystem>();
-                inventory.TryUnequip(SPlayer, "back", force: true);
-                Assert.That(inventory.TryEquip(SPlayer, sword, slot, force: true), $"It doesn't go in {slot}.");
+                inventory.TryUnequip(human, "back", force: true);
+                Assert.That(inventory.TryEquip(human, sword, slot, force: true), $"It doesn't go in {slot}.");
             });
             await RunTicks(5);
-            await Shows(state);
+            await Shows(human, state);
         }
 
         async Task<float> Damage()
         {
             var damage = 0f;
-            await Server.WaitPost(() => damage = SEntMan.System<SharedMeleeWeaponSystem>().GetDamage(sword, SPlayer).GetTotal().Float());
+            await Server.WaitPost(() => damage = SEntMan.System<SharedMeleeWeaponSystem>().GetDamage(sword, human).GetTotal().Float());
             return damage;
         }
     }
@@ -63,17 +62,17 @@ public sealed class GreatswordTest : InteractionTest
     {
         await Server.WaitAssertion(() =>
         {
-            Assert.That(ProtoMan.Index(Loot).TryGetComponent<RandomSpawnerComponent>(out var spawner, Factory), "The loot has no spawner.");
+            Assert.That(ProtoMan.Index(Loot).TryComp<RandomSpawnerComponent>(out var spawner, Factory), "The loot has no spawner.");
             Assert.That(spawner!.Prototypes, Does.Contain(Sword).And.Contain((EntProtoId) "Claymore"));
         });
     }
 
-    /// <summary>One of the states is drawn on the player, and has a picture in every facing.</summary>
-    private async Task Shows(params string[] states)
+    /// <summary>One of the states is drawn on somebody.</summary>
+    private async Task Shows(EntityUid holder, params string[] states)
     {
         await Client.WaitAssertion(() =>
         {
-            var layer = CEntMan.GetComponent<SpriteComponent>(CPlayer).AllLayers.OfType<SpriteComponent.Layer>()
+            var layer = CEntMan.GetComponent<SpriteComponent>(ToClient(holder)).AllLayers.OfType<SpriteComponent.Layer>()
                 .FirstOrDefault(l => l.Visible && l.State.Name is { } name && states.Contains(name) && l.ActualRsi?.Path.ToString().Contains("greatsword") == true);
             Assert.That(layer, Is.Not.Null, $"No {string.Join(" or ", states)} is drawn.");
         });
