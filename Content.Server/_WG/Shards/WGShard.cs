@@ -51,8 +51,8 @@ public sealed class WGShard(Guid id, ProtoId<WGShardKindPrototype> kind, int see
     /// <summary>The files that counted when the last rounds began, oldest first. Kept so that a rollback finds them.</summary>
     internal readonly List<string> Rounds = new();
 
-    /// <summary>Whose bodies are in each of its files.</summary>
-    internal readonly Dictionary<string, HashSet<Guid>> People = new();
+    /// <summary>The bodies in each of its files by their number, and whose they are. An empty ID is nobody's.</summary>
+    internal readonly Dictionary<string, Dictionary<Guid, Guid>> People = new();
 
     /// <summary>What the last of each kind of work cost.</summary>
     public readonly Dictionary<WGShardPhase, WGShardWork> Work = new();

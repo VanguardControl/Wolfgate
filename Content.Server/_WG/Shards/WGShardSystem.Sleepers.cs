@@ -6,7 +6,6 @@ using Content.Shared.GameTicking;
 using Content.Shared.Ghost;
 using Content.Shared.Mind;
 using Content.Shared.Mind.Components;
-using Content.Shared.Mobs.Systems;
 using Robust.Server.Player;
 using Robust.Shared.Enums;
 using Robust.Shared.Network;
@@ -20,14 +19,16 @@ namespace Content.Server._WG.Shards;
 /// </summary>
 /// <remarks>
 /// A body can be in the files of two zones, when somebody went from one to the other and the server died before both were
-/// saved. The newer file counts; out of the other zone the body is taken when that is loaded, with all it carries.
+/// saved. Its number tells. The newer file counts; out of the other zone the body is taken when that is loaded, with all
+/// it carries.
 /// </remarks>
 public sealed partial class WGShardSystem
 {
     [Dependency] private IPlayerManager _players = default!;
-    [Dependency] private MobStateSystem _mobs = default!;
     [Dependency] private SharedMindSystem _minds = default!;
     [Dependency] private UserDbDataManager _userDb = default!;
+
+    private static readonly Dictionary<Guid, Guid> NoPeople = new();
 
     /// <summary>The zone each player's body was last saved in.</summary>
     private readonly Dictionary<NetUserId, WGShard> _sleepers = new();
@@ -125,10 +126,10 @@ public sealed partial class WGShardSystem
         return user != null && _players.TryGetSessionById(user.Value, out var session) && session.Status != SessionStatus.Disconnected;
     }
 
-    /// <summary>Writes on the bodies in a zone whose they are, and says who is in it.</summary>
-    private HashSet<Guid> NoteSleepers(HashSet<EntityUid> things)
+    /// <summary>Writes on the bodies in a zone whose they are, and lists them by their number.</summary>
+    private Dictionary<Guid, Guid> NoteSleepers(HashSet<EntityUid> things)
     {
-        var users = new HashSet<Guid>();
+        var people = new Dictionary<Guid, Guid>();
         foreach (var uid in things)
         {
             if (CompOrNull<MindContainerComponent>(uid)?.Mind is { } mindId && TryComp<MindComponent>(mindId, out var mind) && mind.UserId is { } user)
@@ -136,29 +137,34 @@ public sealed partial class WGShardSystem
             else if (!TryComp<WGShardSleeperComponent>(uid, out var left))
                 continue;
             else if (HasBody(new NetUserId(left.User)))
-            {
-                // They have given it up and live on in another.
-                RemComp(uid, left);
-                continue;
-            }
+                left.User = Guid.Empty;
 
-            users.Add(Comp<WGShardSleeperComponent>(uid).User);
+            var sleeper = Comp<WGShardSleeperComponent>(uid);
+            if (sleeper.Body == Guid.Empty)
+                sleeper.Body = Guid.NewGuid();
+            people[sleeper.Body] = sleeper.User;
         }
 
-        return users;
+        return people;
     }
 
     /// <summary>Brings the list of sleepers in line with the file of a zone that counts now.</summary>
     /// <param name="saved">Whether it was written just now, so that nobody can have been saved elsewhere since.</param>
     private void ListSleepers(WGShard shard, bool saved)
     {
-        var here = SleepersIn(shard) ?? new HashSet<Guid>();
-        foreach (var user in _sleepers.Where(pair => pair.Value == shard).Select(pair => pair.Key).Union(here.Select(id => new NetUserId(id))).ToList())
+        var here = PeopleOnDisk(shard).Values.Where(user => user != Guid.Empty).ToHashSet();
+
+        // Also those of whom another zone still has an older copy.
+        var touched = PeopleOnDisk(shard).Keys
+            .SelectMany(number => _shards.Values.Select(other => PeopleOnDisk(other).GetValueOrDefault(number)))
+            .Where(user => user != Guid.Empty)
+            .Select(user => new NetUserId(user));
+        foreach (var user in _sleepers.Where(pair => pair.Value == shard).Select(pair => pair.Key).Union(touched).ToList())
         {
             // Its file may have got older, so that somebody's newest is another zone's now.
             var at = saved && here.Contains(user.UserId)
                 ? shard
-                : _shards.Values.Where(other => SleepersIn(other)?.Contains(user.UserId) == true).MaxBy(other => other.File, StringComparer.Ordinal);
+                : _shards.Values.Where(other => PeopleOnDisk(other).Any(body => body.Value == user.UserId && !IsNewerElsewhere(other, body.Key))).MaxBy(other => other.File, StringComparer.Ordinal);
             if (at != null)
                 _sleepers[user] = at;
             else
@@ -166,36 +172,65 @@ public sealed partial class WGShardSystem
         }
     }
 
-    /// <summary>Whose bodies are in the file of a zone that counts.</summary>
-    private static HashSet<Guid>? SleepersIn(WGShard shard) => shard.File is { } file ? shard.People.GetValueOrDefault(file) : null;
+    /// <summary>The bodies in the file of a zone that counts, by their number, and whose they are.</summary>
+    private static IReadOnlyDictionary<Guid, Guid> PeopleOnDisk(WGShard shard)
+    {
+        return shard.File is { } file && shard.People.TryGetValue(file, out var people) ? people : NoPeople;
+    }
+
+    /// <summary>Whether another zone has a body in a file that was written after this zone's.</summary>
+    private bool IsNewerElsewhere(WGShard shard, Guid number)
+    {
+        return _shards.Values.Any(other => other != shard && PeopleOnDisk(other).ContainsKey(number) && string.CompareOrdinal(other.File, shard.File) > 0);
+    }
+
+    /// <summary>Whether a body that was loaded with a zone is somewhere else as well, and newer there.</summary>
+    private bool IsCopy(WGShard shard, Entity<WGShardSleeperComponent> body)
+    {
+        if (body.Comp.Body == Guid.Empty)
+            return false;
+
+        var query = AllEntityQuery<WGShardSleeperComponent>();
+        while (query.MoveNext(out var uid, out var other))
+        {
+            if (uid != body.Owner && other.Body == body.Comp.Body && !TerminatingOrDeleted(uid))
+                return true;
+        }
+
+        return IsNewerElsewhere(shard, body.Comp.Body);
+    }
 
     /// <summary>
-    /// Goes over the people a zone was loaded with. Whoever is somewhere else by now is taken out, and whoever is on the
-    /// server or was in this round gets their body back.
+    /// Goes over the people a zone was loaded with. A body that is somewhere else by now is taken out, and whoever is on the
+    /// server or was in this round gets theirs back. One whose player lives on in quite another body just stays there, with
+    /// all it has.
     /// </summary>
     private void TakeInSleepers(WGShard shard, EntityUid map)
     {
-        var bodies = new List<(EntityUid Body, NetUserId User)>();
+        var bodies = new List<Entity<WGShardSleeperComponent>>();
         var query = AllEntityQuery<WGShardSleeperComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out var sleeper, out var xform))
         {
             if (xform.MapUid == map)
-                bodies.Add((uid, new NetUserId(sleeper.User)));
+                bodies.Add((uid, sleeper));
         }
 
-        foreach (var (body, user) in bodies)
+        foreach (var (body, sleeper) in bodies)
         {
+            if (IsCopy(shard, (body, sleeper)))
+            {
+                Log.Info($"{ToPrettyString(body)} in {shard} is an old copy: it went elsewhere after this file was written. Taken out.");
+                Del(body);
+                continue;
+            }
+
+            if (sleeper.User == Guid.Empty)
+                continue;
+
+            var user = new NetUserId(sleeper.User);
             if (HasBody(user) || _sleepers.TryGetValue(user, out var other) && other != shard)
             {
-                // The dead don't walk off with anything, so theirs is no copy.
-                if (_mobs.IsDead(body))
-                {
-                    RemComp<WGShardSleeperComponent>(body);
-                    continue;
-                }
-
-                Log.Info($"{ToPrettyString(body)} in {shard} is an old copy: its player went elsewhere after this file was written. Taken out.");
-                Del(body);
+                sleeper.User = Guid.Empty;
                 continue;
             }
 

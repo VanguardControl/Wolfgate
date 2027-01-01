@@ -6,8 +6,13 @@ namespace Content.Server._WG.Shards;
 [RegisterComponent, Access(typeof(WGShardSystem))]
 public sealed partial class WGShardSleeperComponent : Component
 {
+    /// <summary>The player, or empty if they gave it up for another body.</summary>
     [DataField]
     public Guid User;
+
+    /// <summary>The body's own number, which it keeps for good. Where one turns up twice, the older is a copy.</summary>
+    [DataField]
+    public Guid Body;
 }
 
 /// <summary>Raised on a body that has come back from disk, before time runs again, for what no file carries.</summary>

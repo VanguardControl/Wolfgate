@@ -100,13 +100,12 @@ public sealed partial class WGShardSystem
             shard.Files.AddRange(Names(row.Files).Where(name => name != row.File && there.Contains(name)));
             shard.Files.Add(row.File);
             shard.Rounds.AddRange(Names(row.Rounds).Where(there.Contains));
-            foreach (var (file, people) in JsonSerializer.Deserialize<Dictionary<string, HashSet<Guid>>>(row.People) ?? new())
+            foreach (var (file, people) in JsonSerializer.Deserialize<Dictionary<string, Dictionary<Guid, Guid>>>(row.People) ?? new())
             {
                 shard.People[file] = people;
             }
 
             _shards[row.Id] = shard;
-            ListSleepers(shard, false);
 
             if (!there.Contains(row.File))
             {
@@ -124,6 +123,12 @@ public sealed partial class WGShardSystem
         foreach (var id in _store.Folders().Where(id => !known.Contains(id) && _store.Files(id).All(name => WGShardStore.Age(name, now) > KeepGone)))
         {
             _store.RemoveAll(id);
+        }
+
+        // Whose newest body is where shows only once all of them are known.
+        foreach (var shard in _shards.Values)
+        {
+            ListSleepers(shard, false);
         }
 
         Log.Info($"{_shards.Count} zones on disk.");

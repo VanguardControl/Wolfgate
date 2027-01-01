@@ -18,6 +18,7 @@ using Content.Shared.Damage.Prototypes;
 using Content.Shared.CCVar;
 using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared._Shitmed.Targeting;
 using Content.Shared.Humanoid;
 using Content.Shared.Inventory;
 using Content.Shared.Mech.Components;
@@ -178,6 +179,11 @@ public sealed class ShardPeopleTest
         return pair.Server.EntMan.SpawnAttachedTo(proto, new EntityCoordinates(shard.Map!.Value, x + 0.5f, y + 0.5f));
     }
 
+    private static void Animal(TestPair pair, WGShard shard, string type, float x, float y)
+    {
+        pair.Server.System<MetaDataSystem>().SetEntityName(Spawn(pair, shard, type, x, y), $"Our {type}");
+    }
+
     /// <summary>A person of a species, not of standard size, dressed, laden, hurt, short of blood, drugged and hungry.</summary>
     private static EntityUid Person(TestPair pair, WGShard shard, string species, float x, float y, float width, float height)
     {
@@ -206,8 +212,10 @@ public sealed class ShardPeopleTest
 
         server.System<SharedHandsSystem>().TryPickupAnyHand(body, Spawn(pair, shard, "Screwdriver", x, y));
         var harm = server.System<DamageableSystem>();
-        harm.TryChangeDamage(body, new DamageSpecifier(types.Index<DamageTypePrototype>("Blunt"), 17), true);
-        harm.TryChangeDamage(body, new DamageSpecifier(types.Index<DamageTypePrototype>("Heat"), 9), true);
+
+        // Not just anywhere: an arm that is hurt lets go of what it holds.
+        harm.TryChangeDamage(body, new DamageSpecifier(types.Index<DamageTypePrototype>("Blunt"), 17), true, targetPart: TargetBodyPart.Torso);
+        harm.TryChangeDamage(body, new DamageSpecifier(types.Index<DamageTypePrototype>("Heat"), 9), true, targetPart: TargetBodyPart.Torso);
         var blood = server.System<BloodstreamSystem>();
         blood.TryModifyBloodLevel(body, -20);
         blood.TryAddToChemicals(body, new Solution("Water", 7));
@@ -296,13 +304,15 @@ public sealed class ShardPeopleTest
         }
     }
 
+    /// <summary>The people and animals a test put into a zone. Near a player the planet adds wild ones of its own.</summary>
     private static List<EntityUid> Bodies(TestPair pair, WGShard shard)
     {
+        var ents = pair.Server.EntMan;
         var bodies = new List<EntityUid>();
-        var query = pair.Server.EntMan.AllEntityQueryEnumerator<MobStateComponent, TransformComponent>();
-        while (query.MoveNext(out var uid, out _, out var xform))
+        var query = ents.AllEntityQueryEnumerator<MobStateComponent, MetaDataComponent, TransformComponent>();
+        while (query.MoveNext(out var uid, out _, out var meta, out var xform))
         {
-            if (xform.ParentUid == shard.Map)
+            if (xform.ParentUid == shard.Map && (ents.HasComponent<HumanoidAppearanceComponent>(uid) || meta.EntityName.StartsWith("Our ")))
                 bodies.Add(uid);
         }
 
@@ -333,7 +343,7 @@ public sealed class ShardPeopleTest
             x = -14f;
             foreach (var animal in new[] { "MobCow", "MobChicken", "MobMouse", "MobCorgi", "MobGoat" })
             {
-                server.System<MetaDataSystem>().SetEntityName(Spawn(pair, shard, animal, x += 4, -6), $"Our {animal}");
+                Animal(pair, shard, animal, x += 4, -6);
             }
         });
         await pair.RunTicksSync(30);
@@ -509,6 +519,49 @@ public sealed class ShardPeopleTest
         await Return(pair);
     }
 
+    /// <summary>
+    /// Somebody gets another body while their own sleeps in a zone, as the crew of a scenario does, which waits for nothing.
+    /// The old one is no copy of the new, so it stays with all it has.
+    /// </summary>
+    [Test]
+    public async Task AnotherBodyCostsNobodyTheirOld()
+    {
+        await using var pair = await Pair(connected: true);
+        var server = pair.Server;
+        var shards = server.System<WGShardSystem>();
+        var minds = server.System<SharedMindSystem>();
+        var user = server.ResolveDependency<IPlayerManager>().Sessions.Single().UserId;
+        var home = await Zone(pair, 40);
+        Dictionary<string, string> before = default!;
+        await server.WaitPost(() => minds.TransferTo(minds.GetOrCreateMind(user), Person(pair, home, "Human", 2, 2, 1f, 1f), ghostCheckOverride: true, createGhost: false));
+        await Blink(pair, home);
+        await server.WaitPost(() =>
+        {
+            before = Look(server, Bodies(pair, home).Single());
+            minds.WipeMind(minds.GetMind(user));
+        });
+
+        var map = await pair.CreateTestMap();
+        EntityUid other = default;
+        await server.WaitAssertion(() =>
+        {
+            shards.Killed();
+            Assert.That(shards.Listed, Is.False);
+            other = server.EntMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            minds.TransferTo(minds.GetOrCreateMind(user), other, ghostCheckOverride: true, createGhost: false);
+        });
+        await Until(pair, () => shards.Listed, "the list is read");
+        home = shards.Shards.Single();
+        await Wake(pair, home);
+        await server.WaitAssertion(() =>
+        {
+            var old = Bodies(pair, home).Single();
+            Assert.That(Look(server, old)["parts"], Is.EqualTo(before["parts"]));
+            Assert.That(minds.TryGetMind(user, out _, out var mind) && mind.OwnedEntity == other, Is.True, "the player stays in the new one");
+        });
+        await Return(pair);
+    }
+
     /// <summary>A round starts before the list is read. Whoever has no body in a zone is spawned as at any round start.</summary>
     [Test]
     public async Task ARoundStartWaitsForTheList()
@@ -638,10 +691,11 @@ public sealed class ShardPeopleTest
 
     /// <summary>
     /// Somebody went from one zone to the other, and the server died with them in the files of both. They are only in the
-    /// one they were seen in last, with what they carry.
+    /// one they were seen in last, with what they carry. The same goes for a body its player has left for another since.
     /// </summary>
-    [Test]
-    public async Task NobodyIsInTwoZones()
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task NobodyIsInTwoZones(bool givenUp)
     {
         await using var pair = await Pair(connected: true);
         var server = pair.Server;
@@ -651,15 +705,22 @@ public sealed class ShardPeopleTest
         var user = players.Sessions.Single().UserId;
         var from = await Zone(pair, 33);
         var to = await Zone(pair, 34);
+        var map = await pair.CreateTestMap();
+        string[] Who(WGShard shard) => Bodies(pair, shard).Select(uid => $"{server.EntMan.GetComponent<MetaDataComponent>(uid).EntityPrototype?.ID}").Order().ToArray();
+        string[] animals = default!, there = default!;
         EntityUid body = default;
         await server.WaitPost(() =>
         {
+            Animal(pair, from, "MobCow", 8, 8);
+            animals = Who(from);
+            there = Who(to);
             body = Person(pair, from, "Human", 2, 2, 1f, 1f);
-            Spawn(pair, from, "MobCow", 8, 8);
             minds.TransferTo(minds.GetOrCreateMind(user), body, ghostCheckOverride: true, createGhost: false);
         });
         await Blink(pair, from);
         await server.WaitPost(() => server.System<SharedTransformSystem>().SetCoordinates(body, new EntityCoordinates(to.Map!.Value, 2.5f, 2.5f)));
+        if (givenUp)
+            await server.WaitPost(() => minds.TransferTo(minds.GetMind(user)!.Value, server.EntMan.SpawnAttachedTo("MobHuman", map.GridCoords), ghostCheckOverride: true, createGhost: false));
         await Blink(pair, to);
         await pair.Client.WaitPost(() => net.ClientDisconnect("For testing"));
         await pair.RunTicksSync(10);
@@ -668,15 +729,15 @@ public sealed class ShardPeopleTest
         var zones = await Kill(pair);
         await server.WaitAssertion(() =>
         {
-            Assert.That(server.System<WGShardSystem>().TryGetSleeper(user, out var there), Is.True);
-            Assert.That(there?.Id, Is.EqualTo(to.Id));
+            Assert.That(server.System<WGShardSystem>().TryGetSleeper(user, out var at), Is.EqualTo(!givenUp));
+            Assert.That(at?.Id, Is.EqualTo(givenUp ? (Guid?) null : to.Id));
         });
         await Wake(pair, zones[from.Id]);
         await Wake(pair, zones[to.Id]);
         Assert.Multiple(() =>
         {
-            Assert.That(Bodies(pair, zones[from.Id]).Select(uid => server.EntMan.HasComponent<HumanoidAppearanceComponent>(uid)), Is.EqualTo(new[] { false }), "Only the cow is left.");
-            Assert.That(Bodies(pair, zones[to.Id]), Has.Count.EqualTo(1));
+            Assert.That(Who(zones[from.Id]), Is.EquivalentTo(animals), "only the animals are left");
+            Assert.That(Who(zones[to.Id]), Is.EquivalentTo(there.Append("MobHuman")));
         });
         await Return(pair);
     }
