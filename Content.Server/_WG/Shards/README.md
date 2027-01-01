@@ -174,10 +174,13 @@ the cost of every trip is written to `shard-trips.txt` beside the test binaries.
   - a server reads all of its own zones when it starts
 - [`Content.Server/_CE/ZLevels/Core/CEZLevelsSystem.View.cs`](../../_CE/ZLevels/Core/CEZLevelsSystem.View.cs): or every return to a body leaves one more in it
 - [`Content.Server/_Impstation/Thaven/ThavenMoodSystem.cs`](../../_Impstation/Thaven/ThavenMoodSystem.cs): one that comes back from disk has it already
-- [`Content.Server/_Mono/GridPacifiedSystem.cs`](../../_Mono/GridPacifiedSystem.cs): a body saved with its player in it has it already
+- [`Content.Server/_Mono/GridPacifiedSystem.cs`](../../_Mono/GridPacifiedSystem.cs)
+  - a body saved with its player in it has it already
+  - one it was saved with is its own
 - [`Content.Server/Body/Components/RespiratorComponent.cs`](../../Body/Components/RespiratorComponent.cs): or a body breathes in again after every trip to disk
 - [`Content.Server/Entry/EntryPoint.cs`](../../Entry/EntryPoint.cs): saves the zones that are awake while they and the database are still there
 - [`Content.Shared/_HL/Silicons/Synths/Battery/SynthBatteryComponent.cs`](../../../Content.Shared/_HL/Silicons/Synths/Battery/SynthBatteryComponent.cs): or one that comes back from disk gets another battery
+- [`Content.Shared/_Mono/GridPacifiedComponent.cs`](../../../Content.Shared/_Mono/GridPacifiedComponent.cs): saved with the body, so that it isn't taken for a trait when the body is loaded
 - [`Content.Shared/Alert/AlertAutoRemoveComponent.cs`](../../../Content.Shared/Alert/AlertAutoRemoveComponent.cs): alerts aren't saved either, and an alert's key can't be written
 - [`Content.Shared/CartridgeLoader/CartridgeComponent.cs`](../../../Content.Shared/CartridgeLoader/CartridgeComponent.cs): what is installed stays installed on disk
 - [`Content.Shared/Humanoid/SharedHumanoidAppearanceSystem.cs`](../../../Content.Shared/Humanoid/SharedHumanoidAppearanceSystem.cs): a body loaded from disk has its looks already

@@ -19,6 +19,13 @@ public sealed partial class WGShardNotesComponent : Component
 
     [DataField]
     public string? ActiveHand;
+
+    /// <summary>For the button of an ability that isn't ready yet: how long ago it was used, and how long it still takes.</summary>
+    [DataField]
+    public TimeSpan Cooled;
+
+    [DataField]
+    public TimeSpan Cooling;
 }
 
 [DataDefinition]

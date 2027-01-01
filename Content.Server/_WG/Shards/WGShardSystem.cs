@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Linq;
 using Content.Server._WG.Shipyard;
 using Content.Server.GameTicking;
 using Content.Server.Maps;
@@ -320,8 +321,9 @@ public sealed partial class WGShardSystem : EntitySystem
         if (_shards.ContainsKey(shard.Id))
             Unlist(shard);
 
+        var before = PeopleOnDisk(shard).Keys.ToList();
         shard.Files.Clear();
-        ListSleepers(shard, false);
+        ListSleepers(shard, false, before);
         SetState(shard, WGShardState.Gone);
         _shards.Remove(shard.Id);
     }
