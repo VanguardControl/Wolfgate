@@ -239,6 +239,8 @@ def faults(things: list, full: tuple[int, int]) -> list[str]:
 def saved(path: Path, rules: dict) -> list[str]:
     """What is wrong with a plot as its file is now, whether it was cut or a mapper has worked on it."""
     try:
+        # All of it first: read only looks into the parts a cut needs.
+        yaml.load(path.read_text(encoding="utf-8"), Loader=Loader)
         source = read(path)
     except Exception as e:  # Whatever is wrong with the file, the others are still to be checked.
         return [f"can't be read: {type(e).__name__}: {e}"]
