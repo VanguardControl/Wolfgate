@@ -6,6 +6,7 @@ using Content.IntegrationTests.Pair;
 using Content.Server._WG.Shards;
 using Content.Server.Body.Systems;
 using Content.Shared._WG.Shards;
+using Content.Shared.Alert;
 using Content.Shared.Body.Systems;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Chemistry.EntitySystems;
@@ -29,6 +30,7 @@ using Robust.Server.Player;
 using Robust.Shared;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Log;
 using Robust.Shared.Map;
 using Robust.Shared.Network;
 using Robust.Shared.Physics;
@@ -38,6 +40,14 @@ using Robust.Shared.Serialization.Manager;
 using Robust.UnitTesting;
 
 namespace Content.IntegrationTests.Tests._WG.Shards;
+
+/// <summary>What is in it can't be written to a file.</summary>
+[RegisterComponent]
+public sealed partial class ShardUnwritableComponent : Component
+{
+    [DataField]
+    public List<AlertKey> Keys = new();
+}
 
 /// <summary>
 /// People and animals go to disk with their zone and come back as they were, and a player who left gets back into their
@@ -84,6 +94,19 @@ public sealed class ShardPeopleTest
             }
         });
         await Until(pair, () => shards.Shards.Count == 0, "the zones are deleted");
+
+        // The next test clears the server thing by thing, and a body doesn't take that well.
+        await pair.Server.WaitPost(() =>
+        {
+            var bodies = new List<EntityUid>();
+            var query = pair.Server.EntMan.AllEntityQueryEnumerator<HumanoidAppearanceComponent>();
+            while (query.MoveNext(out var body, out _))
+            {
+                bodies.Add(body);
+            }
+
+            bodies.ForEach(body => pair.Server.EntMan.DeleteEntity(body));
+        });
         await pair.CleanReturnAsync();
     }
 
@@ -176,8 +199,8 @@ public sealed class ShardPeopleTest
         harm.TryChangeDamage(body, new DamageSpecifier(types.Index<DamageTypePrototype>("Blunt"), 17), true);
         harm.TryChangeDamage(body, new DamageSpecifier(types.Index<DamageTypePrototype>("Heat"), 9), true);
         var blood = server.System<BloodstreamSystem>();
-        blood.TryModifyBloodLevel(body, -60);
-        blood.TryAddToChemicals(body, new Solution("Bicaridine", 7));
+        blood.TryModifyBloodLevel(body, -20);
+        blood.TryAddToChemicals(body, new Solution("Water", 7));
         if (ents.TryGetComponent(body, out HungerComponent? hunger))
             server.System<HungerSystem>().SetHunger(body, 61, hunger);
         return body;
@@ -245,6 +268,11 @@ public sealed class ShardPeopleTest
             foreach (var inside in container.ContainedEntities)
             {
                 var proto = ents.GetComponent<MetaDataComponent>(inside).EntityPrototype?.ID;
+
+                // Whoever is at the keys has it, and nobody else.
+                if (proto == "CEActionToggleLookUp")
+                    continue;
+
                 var count = ents.GetComponentOrNull<Content.Shared.Stacks.StackComponent>(inside)?.Count ?? 1;
                 var hurt = ents.GetComponentOrNull<DamageableComponent>(inside)?.TotalDamage.Double() ?? 0;
                 parts.Add($"{at}/{slot}: {count} {proto}, hurt {Round(hurt)}");
@@ -331,6 +359,35 @@ public sealed class ShardPeopleTest
                 Assert.That(server.EntMan.HasComponent<Content.Shared.NPC.ActiveNPCComponent>(body),
                     Is.EqualTo(server.EntMan.HasComponent<Content.Server.NPC.HTN.HTNComponent>(body)), $"{server.EntMan.ToPrettyString(body)} thinks");
             }
+        });
+        await Return(pair);
+    }
+
+    /// <summary>One component that can't be written must not cost the body it is on.</summary>
+    [Test]
+    public async Task ABrokenComponentCostsOnlyItself()
+    {
+        await using var pair = await Pair();
+        var server = pair.Server;
+        var shard = await Zone(pair, 35);
+        await server.WaitPost(() =>
+        {
+            var body = Person(pair, shard, "Human", 2, 2, 1f, 1f);
+            server.EntMan.AddComponent<ShardUnwritableComponent>(body).Keys.Add(new AlertKey("HumanHealth", null));
+        });
+        await pair.RunTicksSync(5);
+
+        // The engine and the zone both say so, and rightly.
+        var failure = pair.ServerLogHandler.FailureLevel;
+        pair.ServerLogHandler.FailureLevel = LogLevel.Fatal;
+        await Store(pair, shard);
+        pair.ServerLogHandler.FailureLevel = failure;
+        await Wake(pair, shard);
+        await server.WaitAssertion(() =>
+        {
+            var body = Bodies(pair, shard).Single();
+            Assert.That(server.EntMan.HasComponent<ShardUnwritableComponent>(body), Is.False);
+            Assert.That(server.System<SharedHandsSystem>().EnumerateHeld(body).Count(), Is.EqualTo(1), "the rest is all there");
         });
         await Return(pair);
     }
