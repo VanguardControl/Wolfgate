@@ -43,7 +43,15 @@ public sealed partial class WGDenHomeSystem
     /// <summary>Whether a home can't be entered yet because its land is due, with the question or the work under way.</summary>
     private bool MakeAnewIfDue(WGShard shard, ICommonSession player)
     {
-        if (!TryGetHome(shard, out var home) || home.Due > DateTime.UtcNow || _cfg.GetCVar(WGDenCVars.ResetHours) <= 0)
+        if (!TryGetHome(shard, out var home) || _cfg.GetCVar(WGDenCVars.ResetHours) <= 0)
+            return false;
+
+        // It was made or renewed while resets were off. Its time begins now.
+        if (home.Due == DateTime.MaxValue)
+            _shards.SetNote(shard, (home with { Due = NextDue() }).Write());
+
+        // One that is broken doesn't get ready by waiting, and whoever comes home is told so.
+        if (home.Due > DateTime.UtcNow || shard is { State: WGShardState.Stored, Fault: not null })
             return false;
 
         // Whoever is there already has the land as it is until they have left.
