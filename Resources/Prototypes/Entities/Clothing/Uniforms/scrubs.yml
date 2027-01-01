@@ -1,8 +1,8 @@
 - type: entity
   parent: ClothingUniformBase
   id: UniformScrubsColorPurple
-  name: purple scrubs
-  description: A combination of comfort and utility intended to make removing every last organ someone has and selling them to a space robot much more official looking.
+  name: burgundy medical scrubs
+  description: It's made of a special fiber that provides minor protection against biohazards. This one is in deep purple.
   components:
   - type: Sprite
     sprite: Clothing/Uniforms/Scrubs/purple.rsi
@@ -12,8 +12,8 @@
 - type: entity
   parent: ClothingUniformBase
   id: UniformScrubsColorGreen
-  name: green scrubs
-  description: A combination of comfort and utility intended to make removing every last organ someone has and selling them to a space robot much more official looking.
+  name: green medical scrubs
+  description: It's made of a special fiber that provides minor protection against biohazards. This one is in dark green.
   components:
   - type: Sprite
     sprite: Clothing/Uniforms/Scrubs/green.rsi
@@ -23,10 +23,32 @@
 - type: entity
   parent: ClothingUniformBase
   id: UniformScrubsColorBlue
-  name: blue scrubs
-  description: A combination of comfort and utility intended to make removing every last organ someone has and selling them to a space robot much more official looking.
+  name: blue medical scrubs
+  description: It's made of a special fiber that provides minor protection against biohazards. This one is in baby blue.
   components:
   - type: Sprite
     sprite: Clothing/Uniforms/Scrubs/blue.rsi
   - type: Clothing
     sprite: Clothing/Uniforms/Scrubs/blue.rsi
+
+- type: entity
+  parent: ClothingUniformBase
+  id: UniformScrubsColorBlack
+  name: black medical scrubs
+  description: It's made of a special fiber that provides minor protection against biohazards. This one is as dark as an emo's poetry.
+  components:
+  - type: Sprite
+    sprite: Clothing/Uniforms/Scrubs/black.rsi
+  - type: Clothing
+    sprite: Clothing/Uniforms/Scrubs/black.rsi
+
+- type: entity
+  parent: ClothingUniformBase
+  id: UniformScrubsColorCmo
+  name: chief medical officer's medical scrubs
+  description: A distinctive set of white and turquoise scrubs given to chief medical officers who desire a clinical look.
+  components:
+  - type: Sprite
+    sprite: Clothing/Uniforms/Scrubs/cmo.rsi
+  - type: Clothing
+    sprite: Clothing/Uniforms/Scrubs/cmo.rsi

@@ -8,9 +8,9 @@
   - ContractorClothingBackpackSatchel
   - ContractorClothingBackpackMessenger
   - ContractorClothingBackpackMessengerContractor
-  - MonoSecurityGuardBackpack
-  - MonoSecurityGuardSatchel
-  - MonoSecurityGuardDuffel
+  - TacticalBackpack
+  - TacticalSatchel
+  - TacticalDuffel
   fallbacks:
   - ContractorClothingBackpack
 
@@ -126,11 +126,12 @@
   name: loadout-group-contractor-backpack
   minLimit: 1
   loadouts:
-  - MonoSecurityGuardBackpack
-  - MonoSecurityGuardSatchel
-  - MonoSecurityGuardDuffel
+  - TacticalBackpack
+  - TacticalSatchel
+  - TacticalDuffel
+  - TacticalMessenger
   fallbacks:
-  - MonoSecurityGuardBackpack
+  - TacticalBackpack
 
 - type: loadoutGroup
   id: MMCCorpSecJumpsuit

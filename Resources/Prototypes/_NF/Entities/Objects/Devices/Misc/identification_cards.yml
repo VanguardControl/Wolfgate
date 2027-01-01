@@ -176,10 +176,15 @@
 - type: entity
   parent: SecurityIDCard
   id: SecurityGuardIDCard
-  name: security guard ID card
+  name: judge ID card
   components:
   - type: PresetIdCard
     job: SecurityGuard
+  - type: Sprite
+    sprite: _NF/Objects/Misc/id_cards.rsi
+    layers:
+    - state: caelestinus
+    - state: idjudge
 
 - type: entity
   parent: ERTChaplainIDCard
@@ -201,6 +206,11 @@
   components:
   - type: PresetIdCard
     job: StationRepresentative
+  - type: Sprite
+    sprite: _NF/Objects/Misc/id_cards.rsi
+    layers:
+    - state: caelestinus
+    - state: idoverseer
 
 - type: entity
   parent: CCServiceWorkerIDCard
@@ -254,12 +264,8 @@
   - type: Sprite
     sprite: _NF/Objects/Misc/id_cards.rsi
     layers:
-    - state: silver
-    - state: idmedicdoc
-  - type: Clothing
-    sprite: _NF/Objects/Misc/id_cards.rsi
-  - type: Item
-    heldPrefix: medic #temporary to OBSERVE
+    - state: caelestinus
+    - state: iddoc
 
 # Cats
 - type: entity

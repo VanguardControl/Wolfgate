@@ -207,7 +207,7 @@
     jumpsuit: ClothingUniformJumpsuitChiefEngineer
     shoes: ClothingShoesColorWhite
     head: ClothingHeadHatBeretEngineering
-    neck: ClothingNeckCloakWhiteCe # WOLFGATE(Resprites): GoobStation cloak resprite renamed the chief engineer's cloak
+    neck: ClothingNeckCloakCe
     outerClothing: ClothingOuterVestHazard
 
 - type: startingGear
@@ -216,7 +216,7 @@
     jumpsuit: ClothingUniformJumpsuitChiefEngineerTurtle
     shoes: ClothingShoesColorWhite
     head: ClothingHeadHatBeretEngineering
-    neck: ClothingNeckMantleWhiteCE # WOLFGATE(Resprites): GoobStation mantle resprite renamed the chief engineer's mantle
+    neck: ClothingNeckMantleCE
     outerClothing: ClothingOuterWinterCE
 
 - type: startingGear
@@ -595,6 +595,15 @@
     jumpsuit: ClothingUniformJumpsuitColorWhite
     shoes: ClothingShoesColorWhite
     head: ClothingHeadBandBlue
+    eyes: ClothingEyesHudMedical
+
+- type: startingGear
+  id: NFVisitorScrubsBlack
+  equipment:
+    jumpsuit: UniformScrubsColorBlack
+    shoes: ClothingShoesColorBlack
+    gloves: ClothingHandsGlovesLatex
+    head: ClothingHeadHatSurgcapBlack
     eyes: ClothingEyesHudMedical
 
 - type: startingGear

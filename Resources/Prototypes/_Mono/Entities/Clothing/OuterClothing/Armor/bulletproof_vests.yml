@@ -123,16 +123,16 @@
   parent: ClothingOuterArmorBasic
   id: ClothingOuterArmorBPVestPolyvalent
   name: polyvalent bulletproof vest
-  description: A simple kevlar vest of unknown origin. This one isn't made to protect against a specific type of threat.
+  description: A simple kevlar vest for Judges of Caelestinus Central. This one isn't made to protect against a specific type of threat.
   components:
   # WOLFGATE(Genitals) START: anatomy coverage
   - type: GenitalCoverage
     regions: Chest
   # WOLFGATE END
   - type: Sprite
-    sprite: _Mono/Clothing/OuterClothing/Armor/bulletproof_polyvalent.rsi
+    sprite: Clothing/OuterClothing/Armor/security_judge.rsi
   - type: Clothing
-    sprite: _Mono/Clothing/OuterClothing/Armor/bulletproof_polyvalent.rsi
+    sprite: Clothing/OuterClothing/Armor/security_judge.rsi
   - type: Armor
     coverage: [Torso, Arm, Leg] # WOLFGATE(Wolfmed): WP11-3, P3-D6: locational armour coverage
     modifiers:

@@ -55,7 +55,7 @@
   - type: RandomSpawner
     prototypes:
     - ClothingUniformJumpsuitScientistFormal
-    - ClothingOuterCoatRnd
+    - ClothingOuterCoatLabRnd
     - ClothingNeckTieSci
     - ClothingNeckMantleRD
     - ClothingBackpackDuffelScience

@@ -665,11 +665,6 @@
     shoes: WGRMCBootsUrban
 
 - type: loadout
-  id: WGRMCLoadoutBootsJackboots
-  equipment:
-    shoes: WGRMCBootsJackboots
-
-- type: loadout
   id: WGRMCLoadoutBootsSwat
   equipment:
     shoes: WGRMCBootsSwat

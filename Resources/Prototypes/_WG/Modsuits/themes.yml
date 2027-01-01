@@ -26,6 +26,12 @@
   activationStepTime: 0.75
 
 - type: modTheme
+  id: ModThemeOverseer
+  name: modsuit-theme-overseer
+  complexityMax: 20
+  activationStepTime: 0.75
+
+- type: modTheme
   id: ModThemeBrigMed
   name: modsuit-theme-brigmed
   activationStepTime: 0.75

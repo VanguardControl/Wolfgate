@@ -44,25 +44,12 @@
 - type: loadout
   id: ChiefEngineerCloak
   equipment:
-    neck: ClothingNeckCloakWhiteCe
-
-- type: loadout
-  id: ChiefEngineerCloakGreen
-  equipment:
-    neck: ClothingNeckCloakGreenCe
+    neck: ClothingNeckCloakCe
 
 - type: loadout
   id: ChiefEngineerMantle
   equipment:
-    neck: ClothingNeckMantleWhiteCE
-  effects:
-  - !type:GroupLoadoutEffect
-    proto: MasterCE
-
-- type: loadout
-  id: ChiefEngineerMantleOrange
-  equipment:
-    neck: ClothingNeckMantleOrangeCE
+    neck: ClothingNeckMantleCE
   effects:
   - !type:GroupLoadoutEffect
     proto: MasterCE
@@ -70,7 +57,7 @@
 - type: startingGear
   id: ChiefEngineerMantle
   equipment:
-    neck: ClothingNeckMantleWhiteCE
+    neck: ClothingNeckMantleCE
 # WOLFGATE END
 
 # OuterClothing

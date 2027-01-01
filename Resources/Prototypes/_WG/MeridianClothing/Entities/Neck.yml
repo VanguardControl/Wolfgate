@@ -2205,16 +2205,6 @@
 
 - type: entity
   parent: ClothingNeckBase
-  id: WGMeridianClothingNeckCloak
-  components:
-  - type: Sprite
-    sprite: _WG/MeridianClothing/Neck/cloak.rsi
-    state: icon
-  - type: Clothing
-    sprite: _WG/MeridianClothing/Neck/cloak.rsi
-
-- type: entity
-  parent: ClothingNeckBase
   id: WGMeridianClothingNeckCloakAdmiral
   components:
   - type: Sprite
@@ -2892,76 +2882,6 @@
     state: icon
   - type: Clothing
     sprite: _WG/MeridianClothing/Neck/mantle_bsmantle.rsi
-
-- type: entity
-  parent: ClothingNeckBase
-  id: WGMeridianClothingNeckMantleCapmantle
-  components:
-  - type: Sprite
-    sprite: _WG/MeridianClothing/Neck/mantle_capmantle.rsi
-    state: icon
-  - type: Clothing
-    sprite: _WG/MeridianClothing/Neck/mantle_capmantle.rsi
-
-- type: entity
-  parent: ClothingNeckBase
-  id: WGMeridianClothingNeckMantleCemantle
-  components:
-  - type: Sprite
-    sprite: _WG/MeridianClothing/Neck/mantle_cemantle.rsi
-    state: icon
-  - type: Clothing
-    sprite: _WG/MeridianClothing/Neck/mantle_cemantle.rsi
-
-- type: entity
-  parent: ClothingNeckBase
-  id: WGMeridianClothingNeckMantleCmomantle
-  components:
-  - type: Sprite
-    sprite: _WG/MeridianClothing/Neck/mantle_cmomantle.rsi
-    state: icon
-  - type: Clothing
-    sprite: _WG/MeridianClothing/Neck/mantle_cmomantle.rsi
-
-- type: entity
-  parent: ClothingNeckBase
-  id: WGMeridianClothingNeckMantleHopmantle
-  components:
-  - type: Sprite
-    sprite: _WG/MeridianClothing/Neck/mantle_hopmantle.rsi
-    state: icon
-  - type: Clothing
-    sprite: _WG/MeridianClothing/Neck/mantle_hopmantle.rsi
-
-- type: entity
-  parent: ClothingNeckBase
-  id: WGMeridianClothingNeckMantleHosmantle
-  components:
-  - type: Sprite
-    sprite: _WG/MeridianClothing/Neck/mantle_hosmantle.rsi
-    state: icon
-  - type: Clothing
-    sprite: _WG/MeridianClothing/Neck/mantle_hosmantle.rsi
-
-- type: entity
-  parent: ClothingNeckBase
-  id: WGMeridianClothingNeckMantleQm
-  components:
-  - type: Sprite
-    sprite: _WG/MeridianClothing/Neck/mantle_qm.rsi
-    state: icon
-  - type: Clothing
-    sprite: _WG/MeridianClothing/Neck/mantle_qm.rsi
-
-- type: entity
-  parent: ClothingNeckBase
-  id: WGMeridianClothingNeckMantleRdmantle
-  components:
-  - type: Sprite
-    sprite: _WG/MeridianClothing/Neck/mantle_rdmantle.rsi
-    state: icon
-  - type: Clothing
-    sprite: _WG/MeridianClothing/Neck/mantle_rdmantle.rsi
 
 - type: entity
   parent: ClothingNeckBase

@@ -1,9 +1,4 @@
 - type: loadout
-  id: SecurityGuardClothingHeadsetSecurityCommon
+  id: SecurityGuardClothingHeadsetJudge
   equipment:
-    ears: ClothingHeadsetSecurityCommon
-
-- type: loadout
-  id: SecurityGuardClothingHeadsetAltSecurityCommon
-  equipment:
-    ears: ClothingHeadsetAltSecurityCommon
+    ears: ClothingHeadsetJudge

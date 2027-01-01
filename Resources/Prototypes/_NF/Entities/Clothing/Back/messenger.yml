@@ -228,50 +228,13 @@
 
 ## Supply
 - type: entity
-  parent: ClothingBackpackMessengerContractor
+  parent: ClothingBackpackMessenger
   id: ClothingBackpackMessengerCargo
   name: cargo messenger bag
   description: A robust messenger bag for stealing cargo's loot.
   components:
   - type: Sprite
-    sprite: _NF/Clothing/Back/Messenger/color.rsi
-    layers:
-    - state: icon-base
-      color: "#d9b744"
-    - state: icon-base-top
-      color: "#aaaaaa"
-    - state: icon-sling
-      color: "#776756"
-    - state: icon-clasp
-      color: "#eeeeee"
-  - type: Clothing
-    sprite: _NF/Clothing/Back/Messenger/color.rsi
-    clothingVisuals:
-      back:
-      - state: base-equipped-BACKPACK
-        color: "#d9b744"
-      - state: base-top-equipped-BACKPACK
-        color: "#aaaaaa"
-      - state: sling-equipped-BACKPACK
-        color: "#776756"
-      - state: clasp-equipped-BACKPACK
-        color: "#eeeeee"
-  - type: Item
-    inhandVisuals:
-      left:
-      - state: base-inhand-left
-        color: "#d9b744"
-      - state: base-top-inhand-left
-        color: "#aaaaaa"
-      - state: clasp-inhand-left
-        color: "#eeeeee"
-      right:
-      - state: base-inhand-right
-        color: "#d9b744"
-      - state: base-top-inhand-right
-        color: "#aaaaaa"
-      - state: clasp-inhand-right
-        color: "#eeeeee"
+    sprite: _NF/Clothing/Back/Messenger/cargo.rsi
 
 - type: entity
   parent: ClothingBackpackMessengerContractor
@@ -320,6 +283,15 @@
   components:
   - type: Sprite
     sprite: _NF/Clothing/Back/Messenger/medical.rsi
+
+- type: entity
+  parent: ClothingBackpackSatchel
+  id: ClothingBackpackMessengerCMO
+  name: chief medical officer's messenger bag
+  description: A slim messenger bag appreciated by chief medical officers for staying out of their way while working - unlike their chemists.
+  components:
+  - type: Sprite
+    sprite: _NF/Clothing/Back/Messenger/cmo.rsi
 
 - type: entity
   parent: ClothingBackpackMessenger
@@ -844,49 +816,23 @@
 
 ## Security
 - type: entity
-  parent: ClothingBackpackMessengerContractor
+  parent: ClothingBackpackMessenger
   id: ClothingBackpackMessengerSecurity
   name: security messenger bag
+  description: A robust messenger bag for security related needs.
   components:
   - type: Sprite
-    sprite: _NF/Clothing/Back/Messenger/color.rsi
-    layers:
-    - state: icon-base
-      color: "#6a6a6a"
-    - state: icon-decor
-      color: "#325675"
-    - state: icon-sling
-      color: "#bf0000"
-    - state: icon-clasp
-      color: "#cdcdcd"
-  - type: Clothing
-    sprite: _NF/Clothing/Back/Messenger/color.rsi
-    clothingVisuals:
-      back:
-      - state: base-equipped-BACKPACK
-        color: "#6a6a6a"
-      - state: decor-equipped-BACKPACK
-        color: "#325675"
-      - state: sling-equipped-BACKPACK
-        color: "#bf0000"
-      - state: clasp-equipped-BACKPACK
-        color: "#cdcdcd"
-  - type: Item
-    inhandVisuals:
-      left:
-      - state: base-inhand-left
-        color: "#6a6a6a"
-      - state: decor-inhand-left
-        color: "#325675"
-      - state: clasp-inhand-left
-        color: "#cdcdcd"
-      right:
-      - state: base-inhand-right
-        color: "#6a6a6a"
-      - state: decor-inhand-right
-        color: "#325675"
-      - state: clasp-inhand-right
-        color: "#cdcdcd"
+    sprite: _NF/Clothing/Back/Messenger/security.rsi
+
+## Tactical
+- type: entity
+  parent: ClothingBackpackMessenger
+  id: ClothingBackpackMessengerTactical
+  name: tactical messenger bag
+  description: A robust messenger bag for tactical related needs.
+  components:
+  - type: Sprite
+    sprite: _NF/Clothing/Back/Messenger/tactical.rsi
 
 ## Color variants (to match colored jumpsuits)
 - type: entity
@@ -1221,3 +1167,21 @@
         color: "#ffffff"
       - state: clasp-inhand-right
         color: "#776756"
+
+- type: entity
+  parent: ClothingBackpackMessenger
+  id: ClothingBackpackMessengerJudge
+  name: judge messenger bag
+  description: A robust messenger bag for waging war against criminals.
+  components:
+  - type: Sprite
+    sprite: _NF/Clothing/Back/Messenger/judge.rsi
+
+- type: entity
+  parent: ClothingBackpackMessenger
+  id: ClothingBackpackMessengerOverseer
+  name: overseer's messenger bag
+  description: A expensive-looking messenger bag worn by the Caelestinus Central's Overseer. It is made of high-quality materials and is designed to be both stylish and functional.
+  components:
+  - type: Sprite
+    sprite: _NF/Clothing/Back/Messenger/overseer.rsi

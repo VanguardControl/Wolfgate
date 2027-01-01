@@ -647,6 +647,15 @@
     jumpsuit: PirateUniformScrubsColorPurple
 
 - type: loadout
+  id: PirateContractorUniformScrubsColorBlack
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: ContractorT1
+  price: 0
+  equipment:
+    jumpsuit: PirateUniformScrubsColorBlack
+
+- type: loadout
   id: PirateContractorClothingUniformJumpsuitParamedic
   effects:
   - !type:GroupLoadoutEffect

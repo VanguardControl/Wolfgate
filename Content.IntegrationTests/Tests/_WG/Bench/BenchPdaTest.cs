@@ -21,6 +21,7 @@ namespace Content.IntegrationTests.Tests._WG.Bench;
 [TestOf(typeof(WGBenchSystem))]
 public sealed class BenchPdaTest
 {
+    [TestCase("JudgePDA")]
     [Test]
     public async Task PrivateDispatchFollowsTheOfficer()
     {
@@ -94,7 +95,6 @@ public sealed class BenchPdaTest
         await pair.CleanReturnAsync();
     }
 
-    [TestCase("SecurityGuardPDA")]
     [TestCase("SrPDA")]
     public async Task JudgePdaHasBench(string pdaProto)
     {

@@ -15,6 +15,16 @@
   equipment:
     jumpsuit: ClothingUniformJumpskirtParamedic
 
+- type: loadout
+  id: ParamedicJumpsuitFormal
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitParamedicFormal
+
+- type: loadout
+  id: ParamedicJumpskirtFormal
+  equipment:
+    jumpsuit: ClothingUniformJumpskirtParamedicFormal
+
 # Outer clothing
 - type: loadout
   id: ParamedicWindbreaker

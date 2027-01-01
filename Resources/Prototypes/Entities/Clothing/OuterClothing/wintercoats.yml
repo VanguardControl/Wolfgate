@@ -67,7 +67,7 @@
     sprite: Clothing/OuterClothing/WinterCoats/coatatmos.rsi
   - type: ToggleableClothing # Goobstation - Modsuits change
     clothingPrototypes:
-      head: ClothingHeadHatHoodWinterEngineer
+      head: ClothingHeadHatHoodWinterAtmos
 
 - type: entity
   parent: ClothingOuterWinterCoatToggleable
@@ -236,7 +236,7 @@
     priceMultiplier: 0.15
   - type: ToggleableClothing # Goobstation - Modsuits change
     clothingPrototypes:
-      head: ClothingHeadHatHoodWinterSci
+      head: ClothingHeadHatHoodWinterGen
 
 - type: entity
   parent: ClothingOuterWinterCoatToggleable
@@ -500,7 +500,7 @@
     priceMultiplier: 0.15
   - type: ToggleableClothing # Goobstation - Modsuits change
     clothingPrototypes:
-      head: ClothingHeadHatHoodWinterSci
+      head: ClothingHeadHatHoodWinterViro
 
 ################################################################
 - type: entity

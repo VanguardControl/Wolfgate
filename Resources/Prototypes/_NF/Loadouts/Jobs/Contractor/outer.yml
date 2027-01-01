@@ -164,15 +164,14 @@
   equipment:
     outerClothing: ClothingOuterCoatLabChem
 
-# - type: loadout
-  # id: ContractorClothingOuterCoatLabRnd
-  # equipment: ContractorClothingOuterCoatLabRnd
-  # effects:
-  # - !type:GroupLoadoutEffect
-    # proto: ContractorT1
-  # price: 0 # Mono
-  # equipment:
-    # outerClothing: ClothingOuterCoatLabRnd
+- type: loadout
+  id: ContractorClothingOuterCoatLabRnd
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: ContractorT1
+  price: 0 # Mono
+  equipment:
+    outerClothing: ClothingOuterCoatLabRnd
 
 - type: loadout
   id: ContractorClothingOuterCoatRobo

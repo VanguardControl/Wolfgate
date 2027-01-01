@@ -1,8 +1,8 @@
 - type: loadout
-  id: ContractorClothingHeadHelmetEVALarge
+  id: ContractorClothingHeadHelmetEVA
   price: 0 # Mono
   equipment:
-    head: ClothingHeadHelmetEVALarge
+    head: ClothingHeadHelmetEVA
 
 - type: loadout
   id: ContractorClothingHeadBandBlack
@@ -105,6 +105,30 @@
   price: 0 # Mono
   equipment:
     head: ClothingHeadHatHardhatYellow
+
+- type: loadout
+  id: ContractorClothingHeadHatHardhatBlue
+  price: 0 # Mono
+  equipment:
+    head: ClothingHeadHatHardhatBlue
+
+- type: loadout
+  id: ContractorClothingHeadHatHardhatRed
+  price: 0 # Mono
+  equipment:
+    head: ClothingHeadHatHardhatRed
+
+- type: loadout
+  id: ContractorClothingHeadHatHardhatOrange
+  price: 0 # Mono
+  equipment:
+    head: ClothingHeadHatHardhatOrange
+
+- type: loadout
+  id: ContractorClothingHeadHatHardhatWhite
+  price: 0 # Mono
+  equipment:
+    head: ClothingHeadHatHardhatWhite
 
 - type: loadout
   id: ContractorClothingHeadHatChef
@@ -259,6 +283,15 @@
   price: 0 # Mono
   equipment:
     head: ClothingHeadHatSurgcapPurple
+
+- type: loadout
+  id: ContractorClothingHeadHatSurgcapBlack
+  effects:
+  - !type:GroupLoadoutEffect
+    proto: ContractorT1
+  price: 0 # Mono
+  equipment:
+    head: ClothingHeadHatSurgcapBlack
 
 - type: loadout
   id: ContractorClothingHeadHatFedoraGrey

@@ -68,6 +68,11 @@
     head: ClothingHeadHatSurgcapPurple
 
 - type: loadout
+  id: BlackSurgeryCap
+  equipment:
+    head: ClothingHeadHatSurgcapBlack
+
+- type: loadout
   id: NurseHat
   equipment:
     head: ClothingHeadNurseHat
@@ -113,6 +118,11 @@
   id: MedicalPurpleScrubs
   equipment:
     jumpsuit: UniformScrubsColorPurple
+
+- type: loadout
+  id: MedicalBlackScrubs
+  equipment:
+    jumpsuit: UniformScrubsColorBlack
 
 # Back
 - type: loadout
