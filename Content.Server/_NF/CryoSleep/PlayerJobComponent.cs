@@ -1,6 +1,6 @@
 using Robust.Shared.Prototypes;
 using Content.Shared.Roles;
-using Robust.Shared.Map;
+using System.Numerics; // WOLFGATE(Shards)
 
 namespace Content.Server._NF.CryoSleep;
 
@@ -28,7 +28,6 @@ public sealed partial class PlayerJobComponent : Component
     /// <summary>
     ///  Mono: The spawn point of the player
     /// </summary>
-    [ViewVariables] // WOLFGATE(Shards): no DataField, as the number of a map means nothing in the file of another
-
-    public MapCoordinates? SpawnCoordinates;
+    [DataField("spawnCoordinates")]
+    public Vector2? SpawnCoordinates; // WOLFGATE(Shards): without the map, whose number means nothing in the file of another
 }

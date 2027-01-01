@@ -3,6 +3,7 @@ using System.Numerics;
 using Content.Server._WG.PlanetCities;
 using Content.Server._WG.Shards;
 using Content.Shared._WG.Wolfden;
+using Content.Shared.Mind.Components;
 using Robust.Shared.Configuration;
 using Robust.Shared.Map;
 using Robust.Shared.Player;
@@ -70,7 +71,6 @@ public sealed partial class WGDenSystem : EntitySystem
         Subs.CVar(_cfg, WGDenCVars.Enabled, value => _enabled = value, true);
         SubscribeLocalEvent<WGShardStateChangedEvent>(OnShard);
         SubscribeLocalEvent<WGShardReturnAttemptEvent>(OnReturnAttempt);
-        SubscribeLocalEvent<WGBuildHereAttemptEvent>(OnBuildHere);
         InitializeStone();
         InitializeGates();
     }
@@ -207,17 +207,6 @@ public sealed partial class WGDenSystem : EntitySystem
         return new EntityCoordinates(map, tile + new Vector2(0.5f, 0.5f));
     }
 
-    private void OnBuildHere(ref WGBuildHereAttemptEvent args)
-    {
-        var where = _transform.ToMapCoordinates(args.Where);
-        var query = EntityQueryEnumerator<WGDenRespectComponent, TransformComponent>();
-        while (query.MoveNext(out var respect, out var xform))
-        {
-            if (xform.MapID == where.MapId && (_transform.GetWorldPosition(xform) - where.Position).Length() <= respect.Radius)
-                args.Refused = Loc.GetString("wg-den-respect");
-        }
-    }
-
     private void OnShard(ref WGShardStateChangedEvent args)
     {
         switch (args.Shard.State)
@@ -232,6 +221,7 @@ public sealed partial class WGDenSystem : EntitySystem
                     _shards.Delete(old);
                 }
 
+                TakeOver(args.Shard.Map!.Value);
                 var ev = new WGDenHubReadyEvent(args.Shard.Map!.Value, _nextIs);
                 RaiseLocalEvent(ref ev);
                 break;

@@ -23,6 +23,9 @@ public sealed partial class WGDenCommand : LocalizedEntityCommands
     private const string SubStir = "stir";
     private const string SubCalm = "calm";
 
+    /// <summary>A month.</summary>
+    private const float MostMinutes = 60 * 24 * 31;
+
     /// <summary>Stands for whatever the number gives.</summary>
     private const string Any = "any";
 
@@ -59,7 +62,7 @@ public sealed partial class WGDenCommand : LocalizedEntityCommands
                 Stir(shell, cause, strength, null);
                 return;
             case [SubStir, var cause, var text, var time] when float.TryParse(text, out var strength) && strength > 0
-                                                            && float.TryParse(time, out var minutes) && minutes > 0:
+                                                            && float.TryParse(time, out var minutes) && minutes is > 0 and <= MostMinutes:
                 Stir(shell, cause, strength, minutes);
                 return;
             case [SubCalm, var cause]:
