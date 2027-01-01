@@ -1,4 +1,5 @@
 # Gates on the edges of zones, what is behind them, and what one thinks of.
+# They are drawn above the tops of trees, or one tree in front would hide the way home.
 
 - type: entity
   abstract: true
@@ -25,7 +26,7 @@
     sprite: ADT/Structures/Specific/necropolis_gate.rsi
     noRot: true
     offset: 0,0.9
-    drawdepth: Mobs
+    drawdepth: Effects
     layers:
     - state: gate_open
       map: [ "base" ]
@@ -50,7 +51,7 @@
     sprite: ADT/Structures/Specific/necropolis_gate.rsi
     noRot: true
     offset: 0,0.9
-    drawdepth: Mobs
+    drawdepth: Effects
     layers:
     - state: gate_open
       color: "#55555E"
@@ -66,7 +67,7 @@
     sprite: _WG/DecorImport/Structures/Decoration/gate.rsi
     noRot: true
     offset: 0,0.5
-    drawdepth: Mobs
+    drawdepth: Effects
     layers:
     - state: gate-open
       map: [ "base" ]
