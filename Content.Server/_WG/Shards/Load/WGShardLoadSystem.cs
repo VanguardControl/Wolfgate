@@ -90,20 +90,25 @@ public sealed partial class WGShardLoadSystem : EntitySystem
 
     /// <summary>
     /// What the panel wants held back at least, for the next <see cref="AskedLasts"/>. If it stops asking, this server
-    /// goes by its own limits again.
+    /// goes by its own limits again. Nothing is held back on a server without zones.
     /// </summary>
     public void Ask(WGShardLoadStep step)
     {
+        if (!_cfg.GetCVar(WGShardCVars.Enabled))
+            return;
+
         Asked = step;
         _askedUntil = _timing.CurTime + AskedLasts;
         Look();
     }
 
-    /// <summary>Makes every tick take longer for a while, to see what happens then.</summary>
-    public void Strain(float ms, TimeSpan lasts)
+    /// <summary>Makes every tick take longer for a while, to see what happens then. Gives what it is within the limits.</summary>
+    public (float Ms, TimeSpan Lasts) Strain(float ms, TimeSpan lasts)
     {
         _strainMs = Math.Clamp(ms, 0, MostStrainMs);
-        _strainUntil = _timing.CurTime + (lasts < LongestStrain ? lasts : LongestStrain);
+        lasts = lasts < LongestStrain ? lasts : LongestStrain;
+        _strainUntil = _timing.CurTime + lasts;
+        return (_strainMs, lasts);
     }
 
     /// <summary>Whether a new zone of a kind may be made now.</summary>
