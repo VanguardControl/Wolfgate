@@ -61,11 +61,13 @@ Both `wg.shards.enabled` and `wg.den.enabled` have to be on. `wg.den.hub_form`, 
 - [`Resources/Prototypes/_WG/Wolfden/camp.yml`](../../../Resources/Prototypes/_WG/Wolfden/camp.yml)
 - [`Resources/Prototypes/_WG/Wolfden/city.yml`](../../../Resources/Prototypes/_WG/Wolfden/city.yml)
 - [`Resources/Prototypes/_WG/Wolfden/hub.yml`](../../../Resources/Prototypes/_WG/Wolfden/hub.yml)
+- [`Resources/Prototypes/_WG/Wolfden/shops.yml`](../../../Resources/Prototypes/_WG/Wolfden/shops.yml)
 
 ### Localization
 
 - [`Resources/Locale/en-US/_WG/Wolfden/commands.ftl`](../../../Resources/Locale/en-US/_WG/Wolfden/commands.ftl)
 - [`Resources/Locale/en-US/_WG/Wolfden/hub.ftl`](../../../Resources/Locale/en-US/_WG/Wolfden/hub.ftl)
+- [`Resources/Locale/en-US/_WG/Wolfden/shops.ftl`](../../../Resources/Locale/en-US/_WG/Wolfden/shops.ftl)
 
 ## Non-modular edits
 
