@@ -52,23 +52,29 @@ public sealed partial class WGDenSystem
             args.To = there;
     }
 
-    /// <summary>The twin somebody has in hand or on them.</summary>
+    /// <summary>The twin that leads somebody: one in hand, or else one on them.</summary>
     private Guid? Twin(EntityUid who)
     {
-        foreach (var held in _hands.EnumerateHeld(who))
-        {
-            if (CompOrNull<WGDenTwinComponent>(held)?.Pair is { } pair)
-                return pair;
-        }
-
-        var worn = _inventory.GetSlotEnumerator(who);
-        while (worn.NextItem(out var item))
+        foreach (var item in HasOnThem(who))
         {
             if (CompOrNull<WGDenTwinComponent>(item)?.Pair is { } pair)
                 return pair;
         }
 
         return null;
+    }
+
+    /// <summary>What somebody holds, and then what they wear.</summary>
+    private List<EntityUid> HasOnThem(EntityUid who)
+    {
+        var items = new List<EntityUid>(_hands.EnumerateHeld(who));
+        var worn = _inventory.GetSlotEnumerator(who);
+        while (worn.NextItem(out var item))
+        {
+            items.Add(item);
+        }
+
+        return items;
     }
 
     /// <summary>
@@ -78,7 +84,7 @@ public sealed partial class WGDenSystem
     private WGShard? Holder(Guid pair, WGShard from)
     {
         var query = EntityQueryEnumerator<WGDenTwinComponent, TransformComponent>();
-        while (query.MoveNext(out var twin, out var xform))
+        while (query.MoveNext(out var uid, out var twin, out var xform))
         {
             if (twin.Pair == pair
                 && xform.MapUid is { } map
@@ -86,7 +92,7 @@ public sealed partial class WGDenSystem
                 && there != from
                 && _proto.Index(there.Kind).Meet
                 && HasComp<ActorComponent>(xform.ParentUid)
-                && Twin(xform.ParentUid) == pair)
+                && HasOnThem(xform.ParentUid).Contains(uid))
                 return there;
         }
 

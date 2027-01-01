@@ -363,6 +363,100 @@ public sealed class ShardCrossingTest
         await Return(pair);
     }
 
+    /// <summary>
+    /// The zone is being deleted, and its save with those it is tied to counts already in all but the database's answer. Who
+    /// gets out of it then by other means than a gate needs another save.
+    /// </summary>
+    [Test]
+    public async Task WhoLeavesADeletedZoneAtTheLastMomentIsSaved()
+    {
+        await using var pair = await Pair();
+        var server = pair.Server;
+        var shards = server.System<WGShardSystem>();
+        var transform = server.System<SharedTransformSystem>();
+        var home = await Zone(pair, 55);
+        var wild = await Zone(pair, 56);
+        var third = await Zone(pair, 57);
+        EntityUid body = default;
+        await server.WaitPost(() => body = Person(pair, home));
+        foreach (var zone in new[] { home, wild, third })
+        {
+            await Blink(pair, zone);
+        }
+
+        var write = shards.WriteRows;
+        var written = new ConcurrentQueue<HashSet<Guid>>();
+        var answer = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await server.WaitPost(() =>
+        {
+            transform.SetCoordinates(body, At(wild, 0, 0));
+            transform.SetCoordinates(body, At(home, 0, 0));
+            shards.WriteRows = async rows =>
+            {
+                written.Enqueue(rows.Select(row => row.Id).ToHashSet());
+                if (written.Count == 1)
+                    await answer.Task;
+                await write(rows);
+            };
+            shards.Delete(home);
+        });
+        await Until(pair, () => written.Count == 1, "the rows are being changed");
+        await server.WaitPost(() => transform.SetCoordinates(body, At(third, 0, 0)));
+        answer.SetResult();
+        await Until(pair, () => !shards.Shards.Contains(home), "it is deleted");
+        shards.WriteRows = write;
+        Assert.That(written.Skip(1).First(), Is.EquivalentTo(new[] { home.Id, third.Id }), "before it goes it is saved with where they went");
+
+        var zones = await KillAndWake(pair);
+        Assert.That(zones, Has.Length.EqualTo(2));
+        Assert.That(Count(pair, zones.Single(zone => zone.Id == third.Id)).People, Is.EqualTo(1));
+        Assert.That(Count(pair, zones).People, Is.EqualTo(1));
+        await Return(pair);
+    }
+
+    /// <summary>
+    /// The server stops while a zone that somebody has left still waits to be deleted. If they can be saved elsewhere now, it
+    /// goes. If not it stays, as its file is the only one they are in.
+    /// </summary>
+    [Test]
+    public async Task StoppingBeforeADeletionCostsNobody([Values] bool works)
+    {
+        await using var pair = await Pair();
+        var server = pair.Server;
+        var shards = server.System<WGShardSystem>();
+        var home = await Zone(pair, 58);
+        var wild = await Zone(pair, 59);
+        EntityUid body = default;
+        await server.WaitPost(() => body = Person(pair, home));
+        await Blink(pair, home);
+        await Blink(pair, wild);
+
+        // Zones can be deleted all the while. Only new files can't be made to count.
+        var write = shards.WriteRows;
+        var failure = pair.ServerLogHandler.FailureLevel;
+        pair.ServerLogHandler.FailureLevel = LogLevel.Fatal;
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(shards.Cross(body, wild, At(wild, 0, 0)), Is.True);
+            shards.WriteRows = rows => rows.All(row => row.DeletedAt != null) ? write(rows) : Task.FromException(new InvalidOperationException("For testing"));
+            shards.Delete(home);
+        });
+        await Until(pair, () => home.Fault != null && !home.Busy, "it could not be saved");
+        await server.WaitPost(() =>
+        {
+            if (works)
+                shards.WriteRows = write;
+            shards.SaveAllNow();
+            shards.WriteRows = write;
+        });
+        pair.ServerLogHandler.FailureLevel = failure;
+
+        var zones = await KillAndWake(pair);
+        Assert.That(zones.Select(zone => zone.Id), Is.EquivalentTo(works ? new[] { wild.Id } : new[] { home.Id, wild.Id }));
+        Assert.That(Count(pair, zones).People, Is.EqualTo(1));
+        await Return(pair);
+    }
+
     [Test]
     public async Task SomethingElseInHandIsNotLetGoOf()
     {
