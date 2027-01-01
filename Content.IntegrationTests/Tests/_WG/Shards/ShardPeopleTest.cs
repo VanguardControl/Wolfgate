@@ -18,6 +18,7 @@ using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid;
 using Content.Shared.Inventory;
 using Content.Shared.Mind;
+using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Nutrition.Components;
 using Content.Shared.Nutrition.EntitySystems;
@@ -357,14 +358,19 @@ public sealed class ShardPeopleTest
             await pair.RunTicksSync(30);
         }
 
-        // They go on living.
+        // They go on living. Animals sleep while no player is near, so they have to be woken.
+        await server.WaitPost(() =>
+        {
+            foreach (var body in Bodies(pair, shard).Where(server.EntMan.HasComponent<Content.Server.NPC.HTN.HTNComponent>))
+            {
+                server.System<Content.Server.NPC.Systems.NPCSystem>().WakeNPC(body);
+            }
+        });
+        await pair.RunTicksSync(60);
         await server.WaitAssertion(() =>
         {
-            foreach (var body in Bodies(pair, shard))
-            {
-                Assert.That(server.EntMan.HasComponent<Content.Shared.NPC.ActiveNPCComponent>(body),
-                    Is.EqualTo(server.EntMan.HasComponent<Content.Server.NPC.HTN.HTNComponent>(body)), $"{server.EntMan.ToPrettyString(body)} thinks");
-            }
+            Assert.That(Bodies(pair, shard), Has.Count.EqualTo(before.Count));
+            Assert.That(Bodies(pair, shard).Select(body => server.EntMan.GetComponent<MobStateComponent>(body).CurrentState), Is.All.EqualTo(MobState.Alive));
         });
         await Return(pair);
     }
