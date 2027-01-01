@@ -27,6 +27,9 @@ The colony server's game mode: a hub everybody wakes up in, and homes behind its
 - **Events** (`Events`, `events.yml`): about every `wg.den.event_minutes` something calm or strange happens in a zone with people in it. A `wgDenEvent` lists what
   it does: things or animals that come, weather, a sound. What came with it goes again once nobody is near. Staff begin one with `wgden event`. A dangerous
   one never comes by itself: everybody there is asked first, and whoever doesn't say yes is led to the hub.
+- **Landing zones** (`Landings`, `landings.yml`): one wild zone for each planet, where those will come out who walk to Wolfden from that planet on Wolfgate. Everybody
+  who comes that way is in the same one (`WGDenLandingSystem.Send`). After a restart there is another, and the last one goes like any wild zone. Staff go to one with `wgden land`. Nothing
+  else leads there yet.
 - **The server** (`Server`, `server.yml`): set `config.presets = "_WG/Wolfden/wolfden"` in its config and nothing else has to be changed. The preset `WGWolfden` lets players in once
   there is a hub. New ones wake up by the stone, those who have a home in a bed or on a bench in town. Rounds don't end by themselves: plan a restart a day.
 - **Pages for staff** (`Boards`): the hub with a preview of the next one, the shops, people and homes, and events to begin or plan. They are boards

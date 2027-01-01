@@ -1,0 +1,30 @@
+# One piece of each planet that people from Wolfgate come out on. They are wild zones, but for who is led there.
+
+- type: wgDenLanding
+  id: WGDenLandingAsclepiu
+  name: wg-den-landing-asclepiu
+  kind: WGShardLandingAsclepiu
+
+- type: wgShardKind
+  id: WGShardLandingAsclepiu
+  meet: true
+  lastsHours: 12
+  heldBackFrom: NoWild
+  gates: &gates
+    table: WGGatesWild
+  source: !type:WGShardPlanetSource
+    planet: WGAsclepiuSurface
+
+- type: wgDenLanding
+  id: WGDenLandingMerak
+  name: wg-den-landing-merak
+  kind: WGShardLandingMerak
+
+- type: wgShardKind
+  id: WGShardLandingMerak
+  meet: true
+  lastsHours: 12
+  heldBackFrom: NoWild
+  gates: *gates
+  source: !type:WGShardPlanetSource
+    planet: WGMerakSurface
