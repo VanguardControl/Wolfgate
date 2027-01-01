@@ -789,6 +789,7 @@ public sealed class ShardPeopleTest
         await Blink(pair, to);
         var empty = to.File!;
         await Blink(pair, from);
+        var older = from.File!;
         await server.WaitPost(() => server.System<SharedTransformSystem>().SetCoordinates(body, new EntityCoordinates(to.Map!.Value, 2.5f, 2.5f)));
         if (givenUp)
             await server.WaitPost(() => minds.TransferTo(minds.GetMind(user)!.Value, server.EntMan.SpawnAttachedTo("MobHuman", map.GridCoords), ghostCheckOverride: true, createGhost: false));
@@ -803,7 +804,10 @@ public sealed class ShardPeopleTest
             Assert.That(server.System<WGShardSystem>().TryGetSleeper(user, out var at), Is.EqualTo(!givenUp));
             Assert.That(at?.Id, Is.EqualTo(givenUp ? (Guid?) null : to.Id));
         });
+        // The two were saved together since, so both have them only if one goes back.
         var shards = server.System<WGShardSystem>();
+        await server.WaitAssertion(() => Assert.That(shards.Rewind(zones[from.Id], older), Is.True));
+        await Until(pair, () => !zones[from.Id].Busy, "the older file counts");
         if (givenUp)
         {
             // Without the file that says they gave it up, it is theirs again, and with it, it isn't.
