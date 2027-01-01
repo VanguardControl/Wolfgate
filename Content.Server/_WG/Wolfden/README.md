@@ -35,6 +35,7 @@ Both `wg.shards.enabled` and `wg.den.enabled` have to be on. `wg.den.hub_form`, 
 
 - [`Content.Server/_WG/Wolfden/WGDenCommand.cs`](WGDenCommand.cs)
 - [`Content.Server/_WG/Wolfden/WGDenHubComponent.cs`](WGDenHubComponent.cs)
+- [`Content.Server/_WG/Wolfden/WGDenHubSource.City.cs`](WGDenHubSource.City.cs)
 - [`Content.Server/_WG/Wolfden/WGDenHubSource.cs`](WGDenHubSource.cs)
 - [`Content.Server/_WG/Wolfden/WGDenPrototypes.cs`](WGDenPrototypes.cs)
 - [`Content.Server/_WG/Wolfden/WGDenStoneComponent.cs`](WGDenStoneComponent.cs)
@@ -55,6 +56,7 @@ Both `wg.shards.enabled` and `wg.den.enabled` have to be on. `wg.den.hub_form`, 
 ### Prototypes
 
 - [`Resources/Prototypes/_WG/Wolfden/camp.yml`](../../../Resources/Prototypes/_WG/Wolfden/camp.yml)
+- [`Resources/Prototypes/_WG/Wolfden/city.yml`](../../../Resources/Prototypes/_WG/Wolfden/city.yml)
 - [`Resources/Prototypes/_WG/Wolfden/hub.yml`](../../../Resources/Prototypes/_WG/Wolfden/hub.yml)
 
 ### Localization

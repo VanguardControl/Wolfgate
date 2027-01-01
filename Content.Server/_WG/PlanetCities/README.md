@@ -121,6 +121,9 @@ wade) and catwalks where it turns.
 
 ### Server
 
+- [`Content.Server/_WG/PlanetCities/Plots/WGCityPlot.cs`](Plots/WGCityPlot.cs)
+- [`Content.Server/_WG/PlanetCities/Plots/WGCityPlotSystem.cs`](Plots/WGCityPlotSystem.cs)
+- [`Content.Server/_WG/PlanetCities/WGHubBuilder.cs`](WGHubBuilder.cs)
 - [`Content.Server/_WG/PlanetCities/WGHubFormPrototype.cs`](WGHubFormPrototype.cs)
 - [`Content.Server/_WG/PlanetCities/WGHubPlan.cs`](WGHubPlan.cs)
 - [`Content.Server/_WG/PlanetCities/WGHubPlanner.cs`](WGHubPlanner.cs)
@@ -137,6 +140,7 @@ wade) and catwalks where it turns.
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/PlanetCities/CityPlotTest.cs`](../../../Content.IntegrationTests/Tests/_WG/PlanetCities/CityPlotTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/PlanetCities/CityTemplateTest.cs`](../../../Content.IntegrationTests/Tests/_WG/PlanetCities/CityTemplateTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/PlanetCities/CrocusAirTest.cs`](../../../Content.IntegrationTests/Tests/_WG/PlanetCities/CrocusAirTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/PlanetCities/CrocusLevelsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/PlanetCities/CrocusLevelsTest.cs)
