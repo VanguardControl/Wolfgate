@@ -290,11 +290,13 @@ public sealed partial class WGShardSystem : EntitySystem
             if (_blinkMinutes <= 0)
                 continue;
 
-            shard.NextBlink ??= _timing.CurTime + TimeSpan.FromMinutes(_proto.Index(shard.Kind).BlinkMinutes ?? _blinkMinutes);
-            if (_timing.CurTime >= shard.NextBlink && !WaitsItsTurn(shard))
+            if (_timing.CurTime - shard.RunsSince >= Interval(shard) && !WaitsItsTurn(shard))
                 Blink(shard);
         }
     }
+
+    /// <summary>How long a zone runs between two saves, by the settings as they are now.</summary>
+    private TimeSpan Interval(WGShard shard) => TimeSpan.FromMinutes(_proto.Index(shard.Kind).BlinkMinutes ?? _blinkMinutes);
 
     /// <summary>Whether a zone on disk has lasted as long as its kind does. Nobody's body is deleted with one.</summary>
     private bool IsOver(WGShard shard)
@@ -352,7 +354,7 @@ public sealed partial class WGShardSystem : EntitySystem
     {
         _maps.SetPaused(map, false);
         shard.EmptySince = null;
-        shard.NextBlink = null;
+        shard.RunsSince = _timing.CurTime;
         SetState(shard, WGShardState.Awake);
     }
 
@@ -379,7 +381,7 @@ public sealed partial class WGShardSystem : EntitySystem
         shard.Map = null;
         shard.Emptying = false;
         shard.EmptySince = null;
-        shard.NextBlink = null;
+        shard.RunsSince = null;
         if (shard.File == null || shard.Goal == WGShardGoal.Gone)
         {
             Forget(shard);

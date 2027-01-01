@@ -148,6 +148,9 @@ public sealed class ShardLoadTest
             Assert.That(entry.State, Is.EqualTo("Stored"));
             Assert.That(entry.SavedAt, Is.EqualTo(DateTime.UtcNow).Within(TimeSpan.FromMinutes(5)));
             Assert.That(panel.Act("a test", zone.Id, "save"), Is.False, "it isn't awake");
+            server.CfgMan.SetCVar(WGShardCVars.Enabled, false);
+            Assert.That(panel.Act("a test", zone.Id, "wake"), Is.False, "zones are off");
+            server.CfgMan.SetCVar(WGShardCVars.Enabled, true);
             shards.Delete(zone);
         });
         await Until(pair, () => shards.Shards.Count == 0, "the zone is deleted");
