@@ -116,28 +116,39 @@ the cost of every trip is written to `shard-trips.txt` beside the test binaries.
 
 ### Server
 
+- [`Content.Server/_WG/Shards/BodyRigSystem.Shards.cs`](BodyRigSystem.Shards.cs)
 - [`Content.Server/_WG/Shards/ServerDbBase.Shards.cs`](ServerDbBase.Shards.cs)
 - [`Content.Server/_WG/Shards/ServerDbManager.Shards.cs`](ServerDbManager.Shards.cs)
+- [`Content.Server/_WG/Shards/VocalSystem.Shards.cs`](VocalSystem.Shards.cs)
+- [`Content.Server/_WG/Shards/WGGuidSerializer.cs`](WGGuidSerializer.cs)
 - [`Content.Server/_WG/Shards/WGShard.cs`](WGShard.cs)
 - [`Content.Server/_WG/Shards/WGShardCleaner.cs`](WGShardCleaner.cs)
 - [`Content.Server/_WG/Shards/WGShardCommand.cs`](WGShardCommand.cs)
 - [`Content.Server/_WG/Shards/WGShardComponent.cs`](WGShardComponent.cs)
 - [`Content.Server/_WG/Shards/WGShardFile.cs`](WGShardFile.cs)
 - [`Content.Server/_WG/Shards/WGShardKindPrototype.cs`](WGShardKindPrototype.cs)
+- [`Content.Server/_WG/Shards/WGShardNotesComponent.cs`](WGShardNotesComponent.cs)
 - [`Content.Server/_WG/Shards/WGShardPlanetSource.cs`](WGShardPlanetSource.cs)
+- [`Content.Server/_WG/Shards/WGShardSleeperComponent.cs`](WGShardSleeperComponent.cs)
 - [`Content.Server/_WG/Shards/WGShardStore.cs`](WGShardStore.cs)
+- [`Content.Server/_WG/Shards/WGShardSystem.Bodies.cs`](WGShardSystem.Bodies.cs)
 - [`Content.Server/_WG/Shards/WGShardSystem.cs`](WGShardSystem.cs)
+- [`Content.Server/_WG/Shards/WGShardSystem.Faults.cs`](WGShardSystem.Faults.cs)
 - [`Content.Server/_WG/Shards/WGShardSystem.Jobs.cs`](WGShardSystem.Jobs.cs)
+- [`Content.Server/_WG/Shards/WGShardSystem.Notes.cs`](WGShardSystem.Notes.cs)
 - [`Content.Server/_WG/Shards/WGShardSystem.Register.cs`](WGShardSystem.Register.cs)
+- [`Content.Server/_WG/Shards/WGShardSystem.Sleepers.cs`](WGShardSystem.Sleepers.cs)
 - [`Content.Server/_WG/Shards/WGShardSystem.Trips.cs`](WGShardSystem.Trips.cs)
 
 ### Shared
 
+- [`Content.Shared/_WG/Shards/HumanoidAppearanceComponent.Shards.cs`](../../../Content.Shared/_WG/Shards/HumanoidAppearanceComponent.Shards.cs)
 - [`Content.Shared/_WG/Shards/WGShardCVars.cs`](../../../Content.Shared/_WG/Shards/WGShardCVars.cs)
 
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/Shards/ShardColony.cs`](../../../Content.IntegrationTests/Tests/_WG/Shards/ShardColony.cs)
+- [`Content.IntegrationTests/Tests/_WG/Shards/ShardPeopleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shards/ShardPeopleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shards/ShardRegisterTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shards/ShardRegisterTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shards/ShardTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shards/ShardTest.cs)
 
@@ -155,6 +166,16 @@ the cost of every trip is written to `shard-trips.txt` beside the test binaries.
 - [`Content.Server.Database/Model.cs`](../../../Content.Server.Database/Model.cs)
   - zones that live on disk, and which file of each counts
   - a server reads all of its own zones when it starts
+- [`Content.Server/_CE/ZLevels/Core/CEZLevelsSystem.View.cs`](../../_CE/ZLevels/Core/CEZLevelsSystem.View.cs): or every return to a body leaves one more in it
+- [`Content.Server/_Impstation/Thaven/ThavenMoodSystem.cs`](../../_Impstation/Thaven/ThavenMoodSystem.cs): one that comes back from disk has it already
+- [`Content.Server/Body/Components/RespiratorComponent.cs`](../../Body/Components/RespiratorComponent.cs): or a body breathes in again after every trip to disk
 - [`Content.Server/Entry/EntryPoint.cs`](../../Entry/EntryPoint.cs): saves the zones that are awake while they and the database are still there
+- [`Content.Shared/_HL/Silicons/Synths/Battery/SynthBatteryComponent.cs`](../../../Content.Shared/_HL/Silicons/Synths/Battery/SynthBatteryComponent.cs): or one that comes back from disk gets another battery
+- [`Content.Shared/Alert/AlertAutoRemoveComponent.cs`](../../../Content.Shared/Alert/AlertAutoRemoveComponent.cs): alerts aren't saved either, and an alert's key can't be written
+- [`Content.Shared/CartridgeLoader/CartridgeComponent.cs`](../../../Content.Shared/CartridgeLoader/CartridgeComponent.cs): what is installed stays installed on disk
+- [`Content.Shared/Humanoid/SharedHumanoidAppearanceSystem.cs`](../../../Content.Shared/Humanoid/SharedHumanoidAppearanceSystem.cs): a body loaded from disk has its looks already
+- [`Content.Shared/Mech/Components/MechComponent.cs`](../../../Content.Shared/Mech/Components/MechComponent.cs): one that comes back from disk is as it was
+- [`Content.Shared/Nutrition/Components/ThirstComponent.cs`](../../../Content.Shared/Nutrition/Components/ThirstComponent.cs): a body that comes back from disk still knows it
+- [`Content.Shared/PDA/PdaComponent.cs`](../../../Content.Shared/PDA/PdaComponent.cs): it keeps its name on disk
 
 <!-- WOLFGATE-GENERATED END -->

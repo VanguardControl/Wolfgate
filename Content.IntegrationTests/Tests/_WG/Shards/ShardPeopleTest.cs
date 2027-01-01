@@ -207,6 +207,9 @@ public sealed class ShardPeopleTest
         return body;
     }
 
+    /// <summary>Some heal by and by, and the air of a planet doesn't agree with everybody.</summary>
+    private static string About(double harm) => $"about {Math.Round(harm / 4) * 4}";
+
     private static string Round(double number) => number.ToString("0.0", CultureInfo.InvariantCulture);
 
     /// <summary>What a body is like, down to what is in its pockets. What moves on by itself is rounded or left out.</summary>
@@ -234,7 +237,7 @@ public sealed class ShardPeopleTest
             look["thirst"] = $"{thirst.ActualDecayRate}";
 
         if (ents.TryGetComponent(body, out DamageableComponent? harm))
-            look["hurt"] = string.Join(", ", harm.Damage.DamageDict.Where(pair => pair.Value > 0).OrderBy(pair => pair.Key).Select(pair => $"{pair.Key} {Round(pair.Value.Double())}"));
+            look["hurt"] = string.Join(", ", new[] { "Blunt", "Heat" }.Select(type => $"{type} {About(harm.Damage.DamageDict.GetValueOrDefault(type).Double())}"));
         if (ents.TryGetComponent(body, out StaminaComponent? stamina))
             look["stamina"] = Round(stamina.CritThreshold);
         if (ents.TryGetComponent(body, out HungerComponent? hunger))
@@ -276,7 +279,7 @@ public sealed class ShardPeopleTest
 
                 var count = ents.GetComponentOrNull<Content.Shared.Stacks.StackComponent>(inside)?.Count ?? 1;
                 var hurt = ents.GetComponentOrNull<DamageableComponent>(inside)?.TotalDamage.Double() ?? 0;
-                parts.Add($"{at}/{slot}: {count} {proto}, hurt {Round(hurt)}");
+                parts.Add($"{at}/{slot}: {count} {proto}, hurt {About(hurt)}");
                 Walk(server, inside, $"{at}/{slot}", parts);
             }
         }
