@@ -276,6 +276,32 @@ public sealed class DenHubTest
         await Return(pair);
     }
 
+    /// <summary>Shops in the open have a counter with nothing else on it, and room for who stands before it.</summary>
+    [Test]
+    public async Task ShopsInTheOpenHaveRoom()
+    {
+        var pair = await Pair(Camp, WGHubFolk.Residents);
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var den = server.System<WGDenSystem>();
+        await Until(pair, () => den.HubMap != null, "the camp stands");
+        await server.WaitAssertion(() =>
+        {
+            var map = den.HubMap!.Value;
+            var grid = entMan.GetComponent<MapGridComponent>(map);
+            var maps = server.System<SharedMapSystem>();
+            List<string?> On(Vector2i tile) => maps.GetAnchoredEntities(map, grid, tile).Select(uid => entMan.GetComponent<MetaDataComponent>(uid).EntityPrototype?.ID).ToList();
+            var keepers = Around(entMan, map, 0, 200).Where(thing => thing.Item1.StartsWith("WGDenKeeper")).ToList();
+            Assert.That(keepers, Has.Count.GreaterThan(3));
+            foreach (var (_, at) in keepers)
+            {
+                Assert.That(On(at - new Vector2i(0, 1)), Is.EqualTo(new[] { "TableWood" }), $"the counter south of {at}");
+                Assert.That(On(at - new Vector2i(0, 2)), Is.Empty, $"before the counter south of {at}");
+            }
+        });
+        await Return(pair);
+    }
+
     /// <summary>A city stands with its houses, lamps and people, or without the people.</summary>
     [TestCase("WGHubDenseCity", WGHubFolk.Residents)]
     [TestCase("WGHubEmptyCity", WGHubFolk.PlayersOnly)]
