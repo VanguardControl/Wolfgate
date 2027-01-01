@@ -103,14 +103,39 @@ The first loads on a fresh server run code that isn't compiled yet and stop ever
 sends a zone nobody sees, with a body of each species in it, to disk and back `wg.shards.practice_trips` (12) times before it does anything else. Zones asked for
 earlier wait.
 
+## From one zone to another
+
+`WGShardSystem.Cross` takes somebody to another zone with what they wear, carry and pull, or whatever carries them. However people get
+from one zone to another, the two are tied from then on until both are saved (`WGShardSystem.Ties.cs`):
+
+- Tied zones are saved together, also by way of a third. All stand still, all files are written, and then one transaction changes all their
+  rows. A server that dies at any moment has everybody and everything in one zone, and never in two or in none.
+- While they are saved nobody crosses between them (`IsOpen`).
+- A zone that only keeps its people (`keeps: People`), such as a hub, decides when those tied to it are saved, as it has the most people
+  who would notice.
+
+## Gates
+
+A kind of zone with `gates` gets arches on its edges (`Gates/WGGateSystem.cs`). Where they stand comes from the zone's number, so they are
+in the same places after every load, and `WGGatePlanner` keeps them apart. Trees and rocks are cleared away around them once.
+
+- **What is behind an arch** is settled when the first person comes within 14 tiles, and then stays. It is built while they walk up to
+  it; the arch lights up when it can be entered. A `wgGateTable` has the choices with their weights.
+- **What somebody thinks of** pulls (`wg.shards.thought_pull`). A `wgThought` says what to hold: a log makes one think of woods, a
+  flower of somebody. A thought that is about people can lead to a zone that others are in, if its kind allows it (`meet`).
+- **The way out** is on the opposite edge, by a dark arch that leads nowhere. There is no way back through it.
+- **The marked gate** leads where the game mode says, which answers `WGGateLeadsEvent`. The same event can send anybody through any
+  other gate somewhere else. Without an answer the marked one stays dark.
+- **Wild zones** (`lastsHours`) are deleted once nobody has been in them for that long. One that somebody's body sleeps in stays.
+
 ## Not here yet
 
 - Nothing stops people at a zone's edge.
-- Things can still be in two files at once when somebody carries them to another zone and the server dies before both are saved.
+- Things that get to another zone without a person, such as thrown ones, don't tie the two. Whoever moves them calls `WGShardSystem.Tie`.
 
 ## Tests
 
-`ShardTest`, `ShardRegisterTest` for the list and `ShardPeopleTest` for who is in a zone. For a long run set `WG_SHARD_TRIPS` to a number of trips, and `WG_SHARD_BIG` to 1 for a colony of 11,000 things:
+`ShardTest`, `ShardRegisterTest` for the list, `ShardPeopleTest` for who is in a zone, `ShardCrossingTest`, which kills the server at seven points of a joint save, and `ShardGateTest`. For a long run set `WG_SHARD_TRIPS` to a number of trips, and `WG_SHARD_BIG` to 1 for a colony of 11,000 things:
 the cost of every trip is written to `shard-trips.txt` beside the test binaries.
 
 <!-- WOLFGATE-GENERATED START -->
