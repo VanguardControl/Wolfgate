@@ -60,7 +60,7 @@ public sealed partial class WGShardSystem
         foreach (var uid in parts)
         {
             var links = new Dictionary<string, EntityUid>();
-            foreach (var component in EntityManager.GetComponents(uid))
+            foreach (var component in AllComps(uid))
             {
                 var type = component.GetType();
                 foreach (var field in Pointers(type))
@@ -116,7 +116,7 @@ public sealed partial class WGShardSystem
             if (!TryComp<WGShardNotesComponent>(uid, out var notes))
                 continue;
 
-            foreach (var component in EntityManager.GetComponents(uid).ToList())
+            foreach (var component in AllComps(uid).ToList())
             {
                 var type = component.GetType();
                 var changed = false;
