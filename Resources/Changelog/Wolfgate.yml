@@ -19433,3 +19433,135 @@ Entries:
   id: 110220
   time: '2026-12-31T17:25:33.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1139
+- author: ImogenOC
+  changes:
+    - type: Tweak
+      message: >-
+        The character studio is sorted into five rooms: Paint, Build, Dress,
+        Animate and Check. Each shows only its own tools, with rarely used
+        settings under More.
+    - type: Add
+      message: >-
+        Find a Tool in the character studio finds any tool by its new name, its
+        old name or what it does.
+    - type: Tweak
+      message: >-
+        One Wear It button in the character studio saves and wears a body. Save
+        to Library and Save a Copy are in its menu.
+    - type: Tweak
+      message: The character studio's organs are in Build, under Abilities.
+    - type: Tweak
+      message: The character studio fits smaller screens.
+  id: 110221
+  time: '2026-12-31T19:24:42.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1587
+- author: AvText
+  changes:
+    - type: Tweak
+      message: >-
+        SKR-WS QBU-430 Bandit damage mod 1.5x -> 1.6x = 44 Pierce (Makes
+        shielded targets a bit more tolerable while keeping unshielded target
+        TTK low due to its high AP offsetting its very slow RoF)
+    - type: Tweak
+      message: >-
+        MI Lee Enfield MK98 Damage mod 2x -> 1.3x = 47 Pierce (more in line with
+        the weapon tier of the SVS)
+    - type: Tweak
+      message: >-
+        NCI SVS-42 RoF 1.9 -> 2.2 (brought closer to the Lee Enfield in QoL
+        feel)
+    - type: Tweak
+      message: >-
+        MMC V/79P "Izumo" Damage mod 3x -> 2.4x = 55 Pierce (No longer arterial
+        bleeds every shot against T2 armour)
+    - type: Tweak
+      message: MMC V/79P "Izumo" RoF 3 -> 3.2 (Keeps TTK intact)
+    - type: Tweak
+      message: >-
+        NCI AK-410 Damage mod 2x -> 1.6x = 72 damage (Still does big damage
+        without outshining AMRs due to RoF)
+  id: 110222
+  time: '2026-12-31T19:42:26.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1570
+- author: antanananat
+  changes:
+    - type: Add
+      message: EG-1 Taro to the VG tech tree and lathes
+    - type: Remove
+      message: removed Taro from the Ancient Temple on Merak
+    - type: Tweak
+      message: >-
+        EG-1 Taro's damage values have been increased given the low ammo
+        capacity and ROF
+    - type: Fix
+      message: EG-1 Taro now uses the correct amount of charge, so either 4/8 shots
+  id: 110223
+  time: '2026-12-31T19:43:11.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1580
+- author: mnemosynium
+  changes:
+    - type: Fix
+      message: >-
+        Thaven now have the extra neck, balaclava, armband, helmet cover and
+        helmet attachment slots other species have.
+  id: 110224
+  time: '2026-12-31T19:43:43.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1579
+- author: mnemosynium
+  changes:
+    - type: Fix
+      message: Body cameras now work in any neck slot.
+  id: 110225
+  time: '2026-12-31T19:44:31.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1581
+- author: mnemosynium
+  changes:
+    - type: Add
+      message: >-
+        Added the bomb collar to the Vagrant neck loadout, with a remote
+        signaller.
+  id: 110226
+  time: '2026-12-31T19:45:05.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1586
+- author: antanananat
+  changes:
+    - type: Remove
+      message: No more turning reinforced walls into plastitanium at the Anvil
+    - type: Fix
+      message: Deposit boxes now correctly refuse plastitanium and fissile uranium
+  id: 110227
+  time: '2026-12-31T19:45:34.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1589
+- author: ImogenOC
+  changes:
+    - type: Tweak
+      message: >-
+        The server spends less time on things that are paused, such as those on
+        planets nobody is on.
+  id: 110228
+  time: '2026-12-31T19:47:05.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1594
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        Staff have Bluespace and Subspace Technician outfits, with their gear,
+        tools and a Return action.
+    - type: Add
+      message: >-
+        The admin observer's kit comes sorted into pouches, and the guidebook
+        has a page on the observer.
+    - type: Fix
+      message: >-
+        Taking off one of two worn items that give the same effect no longer
+        removes the effect.
+  id: 110229
+  time: '2026-12-31T19:48:08.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1553
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: A wide swing always hits each target once.
+  id: 110230
+  time: '2026-12-31T21:20:09.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1596
