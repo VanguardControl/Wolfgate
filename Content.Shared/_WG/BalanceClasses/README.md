@@ -130,12 +130,14 @@ A new or changed weapon fails no test. It has no fresh row until the arena runs 
   - was 12
   - was 33
 - [`Resources/Prototypes/_NF/Entities/Objects/Weapons/Guns/Revolvers/revolvers.yml`](../../../Resources/Prototypes/_NF/Entities/Objects/Weapons/Guns/Revolvers/revolvers.yml): rubber is a little slower than live rounds
-- [`Resources/Prototypes/_NF/Entities/Objects/Weapons/Guns/Rifles/rifles.yml`](../../../Resources/Prototypes/_NF/Entities/Objects/Weapons/Guns/Rifles/rifles.yml): rubber is a little slower than live rounds
+- [`Resources/Prototypes/_NF/Entities/Objects/Weapons/Guns/Rifles/rifles.yml`](../../../Resources/Prototypes/_NF/Entities/Objects/Weapons/Guns/Rifles/rifles.yml)
+  - rubber still brings down somebody in light armor
+  - rubber is a little slower than live rounds
 - [`Resources/Prototypes/_NF/Entities/Objects/Weapons/Melee/brassknuckles.yml`](../../../Resources/Prototypes/_NF/Entities/Objects/Weapons/Melee/brassknuckles.yml): was 15
 - [`Resources/Prototypes/Entities/Objects/Tools/toolbox.yml`](../../../Resources/Prototypes/Entities/Objects/Tools/toolbox.yml): was 30
 - [`Resources/Prototypes/Entities/Objects/Tools/tools.yml`](../../../Resources/Prototypes/Entities/Objects/Tools/tools.yml): was 24
 - [`Resources/Prototypes/Entities/Objects/Weapons/Guns/Battery/battery_guns.yml`](../../../Resources/Prototypes/Entities/Objects/Weapons/Guns/Battery/battery_guns.yml): was 1
-- [`Resources/Prototypes/Entities/Objects/Weapons/Guns/Pistols/pistols.yml`](../../../Resources/Prototypes/Entities/Objects/Weapons/Guns/Pistols/pistols.yml): rubber is a little slower than live rounds
+- [`Resources/Prototypes/Entities/Objects/Weapons/Guns/Pistols/pistols.yml`](../../../Resources/Prototypes/Entities/Objects/Weapons/Guns/Pistols/pistols.yml): rubber still brings down somebody in light armor
 - [`Resources/Prototypes/Entities/Objects/Weapons/Guns/Revolvers/revolvers.yml`](../../../Resources/Prototypes/Entities/Objects/Weapons/Guns/Revolvers/revolvers.yml): was 1.2
 - [`Resources/Prototypes/Entities/Objects/Weapons/Guns/Shotguns/shotguns.yml`](../../../Resources/Prototypes/Entities/Objects/Weapons/Guns/Shotguns/shotguns.yml): was 1.5
 - [`Resources/Prototypes/Entities/Objects/Weapons/Guns/Snipers/snipers.yml`](../../../Resources/Prototypes/Entities/Objects/Weapons/Guns/Snipers/snipers.yml): was 1.5

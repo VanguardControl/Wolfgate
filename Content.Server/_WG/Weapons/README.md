@@ -61,8 +61,10 @@ doesn't knock out: Piercing 55 and Structural 200, times the gun's own multiplie
 ten, and the mail, the musket's case and the ammunition loot carry it.
 
 `WGGunStamina` on a gun multiplies the stamina damage of the projectiles it fires, which `damageModifier` doesn't touch
-(`WGGunStaminaSystem`). The Argenti, Drozd, Lecter, Mk-58, Gestio and Novalite use it to put rubber a little behind their live
-rounds against someone without armor, and the energy gun to need a fourth disabler shot. A gun without it is as before.
+(`WGGunStaminaSystem`). The Argenti, Drozd, Lecter and Novalite use it to put rubber a little behind their live rounds
+against someone without armor. In the Mk-58 and the Gestio it is about as fast as live rounds there, the least at which it still
+brings down somebody in light armor: a step lower and they catch their breath between the hits. The energy gun uses it to need a
+fourth disabler shot. A gun without it is as before.
 
     - type: WGGunStamina
       modifier: 0.5

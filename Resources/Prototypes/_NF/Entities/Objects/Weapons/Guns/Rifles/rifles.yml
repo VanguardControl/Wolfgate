@@ -104,8 +104,8 @@
       path: /Audio/_NF/Weapons/Guns/Gunshots/rifle.ogg
       params:
         volume: -5
-  - type: WGGunStamina # WOLFGATE(BalanceClasses): rubber is a little slower than live rounds
-    modifier: 0.55
+  - type: WGGunStamina # WOLFGATE(BalanceClasses): rubber still brings down somebody in light armor
+    modifier: 0.7
   - type: ItemSlots
     slots:
       gun_magazine:
@@ -339,8 +339,8 @@
       path: /Audio/_NF/Weapons/Guns/Gunshots/rifle.ogg
       params:
         volume: -5
-  - type: WGGunStamina # WOLFGATE(BalanceClasses): rubber is a little slower than live rounds
-    modifier: 0.55
+  - type: WGGunStamina # WOLFGATE(BalanceClasses): rubber still brings down somebody in light armor
+    modifier: 0.7
   - type: ItemSlots
     slots:
       gun_magazine:
