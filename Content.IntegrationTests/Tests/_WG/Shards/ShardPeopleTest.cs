@@ -6,6 +6,7 @@ using Content.IntegrationTests.Pair;
 using Content.Server._WG.Shards;
 using Content.Server.Body.Systems;
 using Content.Shared._WG.Shards;
+using Content.Shared._WG.Synthetics;
 using Content.Shared.Alert;
 using Content.Shared.Body.Systems;
 using Content.Shared.Chemistry.Components;
@@ -13,10 +14,14 @@ using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Prototypes;
+using Content.Shared.GameTicking;
 using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid;
 using Content.Shared.Inventory;
+using Content.Shared.Mech.Components;
+using Content.Shared.Mech.EntitySystems;
+using Content.Shared.Mech.Equipment.Components;
 using Content.Shared.Mind;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
@@ -187,12 +192,14 @@ public sealed class ShardPeopleTest
         foreach (var (slot, item) in Clothes)
         {
             var worn = Spawn(pair, shard, item, x, y);
-            if (!server.System<InventorySystem>().TryEquip(body, worn, slot, silent: true, force: true) || slot != "back")
+            var dressed = server.System<InventorySystem>().TryEquip(body, worn, slot, silent: true, force: true);
+            Assert.That(dressed || species != "Human", Is.True, $"a human can wear {item}");
+            if (!dressed || slot != "back")
                 continue;
 
             foreach (var packed in Packed)
             {
-                server.System<SharedStorageSystem>().Insert(worn, Spawn(pair, shard, packed, x, y), out _, playSound: false);
+                Assert.That(server.System<SharedStorageSystem>().Insert(worn, Spawn(pair, shard, packed, x, y), out _, playSound: false), Is.True, $"{packed} fits into the backpack");
             }
         }
 
@@ -468,6 +475,127 @@ public sealed class ShardPeopleTest
             });
         });
         await pair.RunTicksSync(30);
+        await Return(pair);
+    }
+
+    /// <summary>
+    /// The server has just started and not read its list of zones when a player is to be spawned. They wait for their own
+    /// body instead of getting another, for which the old one would be deleted.
+    /// </summary>
+    [Test]
+    public async Task WhoeverIsEarlyWaitsForTheList()
+    {
+        await using var pair = await Pair(connected: true);
+        var server = pair.Server;
+        var shards = server.System<WGShardSystem>();
+        var minds = server.System<SharedMindSystem>();
+        var player = server.ResolveDependency<IPlayerManager>().Sessions.Single();
+        var shard = await Zone(pair, 36);
+        await server.WaitPost(() => minds.TransferTo(minds.GetOrCreateMind(player.UserId), Person(pair, shard, "Human", 2, 2, 1f, 1f), ghostCheckOverride: true, createGhost: false));
+        await Blink(pair, shard);
+        await server.WaitPost(() => minds.WipeMind(minds.GetMind(player.UserId)));
+
+        await server.WaitAssertion(() =>
+        {
+            shards.Killed();
+            Assert.That(shards.Listed, Is.False);
+            var spawn = new PlayerBeforeSpawnEvent(player, HumanoidCharacterProfile.RandomWithSpecies("Human"), null, true, EntityUid.Invalid);
+            server.EntMan.EventBus.RaiseEvent(EventSource.Local, spawn);
+            Assert.That(spawn.Handled, Is.True, "nobody is spawned before it is known whether they have a body");
+        });
+        await Until(pair, () => player.AttachedEntity is { } at && shards.Shards.SingleOrDefault()?.Map is { } map && server.EntMan.GetComponent<TransformComponent>(at).MapUid == map, "the player is in their own body");
+        Assert.That(Bodies(pair, shards.Shards.Single()), Has.Count.EqualTo(1));
+        await Return(pair);
+    }
+
+    /// <summary>A zone goes back to an older file, so that somebody's newest body is in another zone now.</summary>
+    [Test]
+    public async Task AnOlderFileGivesABodyUp()
+    {
+        await using var pair = await Pair(connected: true);
+        var server = pair.Server;
+        var shards = server.System<WGShardSystem>();
+        var minds = server.System<SharedMindSystem>();
+        var user = server.ResolveDependency<IPlayerManager>().Sessions.Single().UserId;
+        var one = await Zone(pair, 37);
+        var other = await Zone(pair, 38);
+        EntityUid body = default;
+        void Go(WGShard to) => server.System<SharedTransformSystem>().SetCoordinates(body, new EntityCoordinates(to.Map!.Value, 2.5f, 2.5f));
+        await server.WaitPost(() =>
+        {
+            body = Person(pair, one, "Human", 2, 2, 1f, 1f);
+            minds.TransferTo(minds.GetOrCreateMind(user), body, ghostCheckOverride: true, createGhost: false);
+        });
+        await Blink(pair, one);
+        var old = one.File!;
+        await server.WaitPost(() => Go(other));
+        await Blink(pair, other);
+        await server.WaitPost(() => Go(one));
+        await Blink(pair, one);
+        await server.WaitPost(() => minds.WipeMind(minds.GetMind(user)));
+        await Store(pair, one);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(shards.TryGetSleeper(user, out var at), Is.True);
+            Assert.That(at, Is.EqualTo(one));
+            Assert.That(shards.Rewind(one, old), Is.True);
+        });
+        await Until(pair, one, WGShardState.Stored);
+        Assert.That(one.File, Is.EqualTo(old));
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(shards.TryGetSleeper(user, out var at), Is.True);
+            Assert.That(at, Is.EqualTo(other), "the other zone's file is the newer one now");
+        });
+        await Return(pair);
+    }
+
+    /// <summary>A mech nobody is in knows its equipment, a broken one stays broken, and an ability keeps its one button.</summary>
+    [Test]
+    public async Task MachinesAndButtonsComeBack()
+    {
+        await using var pair = await Pair();
+        var server = pair.Server;
+        var ents = server.EntMan;
+        var mechs = server.System<SharedMechSystem>();
+        var shard = await Zone(pair, 39);
+        await server.WaitPost(() =>
+        {
+            var mech = Spawn(pair, shard, "MechRipley", 5, 5);
+            mechs.InsertEquipment(mech, Spawn(pair, shard, "MechEquipmentGrabber", 5, 5));
+            mechs.SetIntegrity(Spawn(pair, shard, "MechRipley", 9, 5), 0);
+            ents.AddComponent<WGServoSurgeComponent>(Person(pair, shard, "Human", 2, 2, 1f, 1f));
+        });
+        await pair.RunTicksSync(5);
+        int Buttons()
+        {
+            var count = 0;
+            var query = ents.AllEntityQueryEnumerator<MetaDataComponent>();
+            while (query.MoveNext(out var meta))
+            {
+                count += meta.EntityPrototype?.ID == "WGActionServoSurge" ? 1 : 0;
+            }
+
+            return count;
+        }
+
+        Assert.That(Buttons(), Is.EqualTo(1));
+        for (var trip = 0; trip < 2; trip++)
+        {
+            await Store(pair, shard);
+            await Wake(pair, shard);
+            await pair.RunTicksSync(5);
+            await server.WaitAssertion(() =>
+            {
+                var query = ents.AllEntityQueryEnumerator<MechEquipmentComponent>();
+                Assert.That(query.MoveNext(out var equipment), Is.True);
+                Assert.That(ents.TryGetComponent(equipment!.EquipmentOwner, out MechComponent? mech), Is.True, "its equipment knows whose it is");
+                Assert.That(mech!.Broken, Is.False);
+                Assert.That(ents.EntityQuery<MechComponent>(true).Count(broken => broken.Broken), Is.EqualTo(1), "the broken one stays broken");
+                Assert.That(Buttons(), Is.EqualTo(1));
+            });
+        }
+
         await Return(pair);
     }
 

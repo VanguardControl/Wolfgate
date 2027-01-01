@@ -53,7 +53,7 @@ public sealed partial class GridPacifiedSystem : EntitySystem
         var overallPlaytime = _playTimeTracking.GetOverallPlaytime(player);
         if (overallPlaytime < RequiredPlaytime)
         {
-            var comp = AddComp<GridPacifiedComponent>(uid);
+            var comp = EnsureComp<GridPacifiedComponent>(uid); // WOLFGATE(Shards): a body saved with its player in it has it already
             var curTime = _gameTiming.CurTime;
             comp.PacifiedTime = curTime + RequiredPlaytime - overallPlaytime;
             return;
