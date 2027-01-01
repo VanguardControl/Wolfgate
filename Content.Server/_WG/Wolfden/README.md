@@ -131,6 +131,10 @@ Both `wg.shards.enabled` and `wg.den.enabled` have to be on. `wg.den.hub_form`, 
 - [`Resources/Locale/en-US/_WG/Wolfden/shops.ftl`](../../../Resources/Locale/en-US/_WG/Wolfden/shops.ftl)
 - [`Resources/Locale/en-US/_WG/Wolfden/twin.ftl`](../../../Resources/Locale/en-US/_WG/Wolfden/twin.ftl)
 
+### Config presets
+
+- [`Resources/ConfigPresets/_WG/Wolfden/wolfden.toml`](../../../Resources/ConfigPresets/_WG/Wolfden/wolfden.toml)
+
 ## Non-modular edits
 
 - [`Content.Client/Entry/EntryPoint.cs`](../../../Content.Client/Entry/EntryPoint.cs): only the server builds hubs
