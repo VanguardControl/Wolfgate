@@ -36,6 +36,14 @@ public sealed partial class WGShardSystem
         EntityExceptionBehaviour = EntityExceptionBehaviour.IgnoreEntityAndChildren,
     };
 
+    private static readonly DeserializationOptions LoadOptions = DeserializationOptions.Default with
+    {
+        PauseMaps = true,
+
+        // People remember places in zones they came from, and those aren't in this file.
+        LogInvalidEntities = false,
+    };
+
     private WGShardSource Source(WGShard shard) => _proto.Index(shard.Kind).Source;
 
     private IEnumerable<NextTick> Make(WGShard shard)
@@ -382,7 +390,7 @@ public sealed partial class WGShardSystem
 
         // The cleaner has renamed what was renamed. The engine's own way would also bring in what a holiday puts in the
         // place of ordinary things, and a zone saved on that day would keep it for good.
-        var load = _loader.BeginLoadEntities(data, shard.ToString(), DeserializationOptions.Default with { PauseMaps = true }, migrate: false);
+        var load = _loader.BeginLoadEntities(data, shard.ToString(), LoadOptions, migrate: false);
         try
         {
             while (!_loader.StepLoad(load, Left))
