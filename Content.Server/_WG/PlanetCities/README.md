@@ -39,7 +39,7 @@ don't edit the templates in place, the script overwrites them.
 ## Hubs
 
 A hub is a whole place around a clearing, for servers where people wake up in one. `WGHubPlanner` works it out from two
-numbers, without a server or a map; nothing builds one yet.
+numbers, without a server or a map. Module `Wolfden` builds it.
 
 - **The middle** (`PlanCentre`) comes from the season's number, so people can learn it: a clearing with a ragged outline,
   the road along it, ten plots of 12 by 12 for players' shops and five ways out. `WGHubCentreSettings` has the measures.
@@ -52,6 +52,10 @@ numbers, without a server or a map; nothing builds one yet.
 
 `HubPlannerTest` checks for many numbers that nothing overlaps, leaves the ground or stands in the clearing, and that every
 building, every shop plot and all four edges can be reached on foot.
+
+- **Buildings.** `WGHubBuilder` picks a plot for each lot that wants one, turns it so that its front door opens on a street and stands it at
+  that edge. The ground floors come from `WGCityPlotSystem`, which reads each map file once. Of a thing in it only the prototype, the place and the
+  rotation are kept: a mapper who wants something special in a plot makes a prototype of it.
 
 ## Plots
 

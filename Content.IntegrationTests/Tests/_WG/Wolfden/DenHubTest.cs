@@ -14,6 +14,7 @@ using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Humanoid;
 using Content.Shared.Light.Components;
+using Content.Shared.Light.EntitySystems;
 using Content.Shared.Mind;
 using Content.Shared.RCD.Components;
 using Content.Shared.RCD.Systems;
@@ -32,7 +33,7 @@ public sealed class DenHubTest
 {
     private const string Camp = "WGHubTentCamp";
 
-    private static async Task<TestPair> Pair()
+    private static async Task<TestPair> Pair(string form = Camp, WGHubFolk folk = WGHubFolk.PlayersOnly)
     {
         var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true, Connected = true, DummyTicker = true });
         await pair.Server.WaitPost(() =>
@@ -44,8 +45,8 @@ public sealed class DenHubTest
             cfg.SetCVar(WGShardCVars.Enabled, true);
             cfg.SetCVar(WGDenCVars.Season, 7);
             cfg.SetCVar(WGDenCVars.HubNumber, 4711);
-            cfg.SetCVar(WGDenCVars.HubForm, Camp);
-            cfg.SetCVar(WGDenCVars.HubFolk, nameof(WGHubFolk.PlayersOnly));
+            cfg.SetCVar(WGDenCVars.HubForm, form);
+            cfg.SetCVar(WGDenCVars.HubFolk, $"{folk}");
             cfg.SetCVar(WGDenCVars.Enabled, true);
         });
         return pair;
@@ -194,6 +195,51 @@ public sealed class DenHubTest
             Assert.That(Around(entMan, second, 12, 200).Intersect(camp).Count(), Is.LessThan(camp.Count / 2), "the rest is another place");
         });
 
+        await Return(pair);
+    }
+
+    /// <summary>A city stands with its houses, lamps and people, or without the people.</summary>
+    [TestCase("WGHubDenseCity", WGHubFolk.Residents)]
+    [TestCase("WGHubEmptyCity", WGHubFolk.PlayersOnly)]
+    public async Task ACityCanBeTheHub(string form, WGHubFolk folk)
+    {
+        var pair = await Pair(form, folk);
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var den = server.System<WGDenSystem>();
+        Assert.That(den.Buildable().Select(one => one.ID), Does.Contain(form));
+        await Until(pair, () => den.HubMap != null, "the city stands");
+        var shard = server.System<WGShardSystem>().Shards.Single();
+        await TestContext.Out.WriteLineAsync($"Hub: {den.Hub}. {shard.Things} things. {string.Join("; ", shard.Work.Select(work => $"{work.Key}: {work.Value}"))}");
+
+        await server.WaitAssertion(() =>
+        {
+            var map = den.HubMap!.Value;
+            Assert.That(den.Hub!.Value.Form.Id, Is.EqualTo(form));
+            Assert.That(Stones(entMan, map), Has.Count.EqualTo(1));
+            var things = Around(entMan, map, 12, 200);
+            Assert.That(things.Count(thing => thing.Item1.Contains("Wall")), Is.GreaterThan(500), "it has houses");
+            Assert.That(things.Count(thing => thing.Item1.Contains("Door")), Is.GreaterThan(30), "with doors");
+            Assert.That(things.Any(thing => thing.Item1.StartsWith("WGCity")), Is.False, "no marks are left");
+            var lamps = things.Count(thing => thing.Item1 == "WGDenStreetLamp");
+            var dead = things.Count(thing => thing.Item1 == "WGDenStreetLampOut");
+            Assert.That(folk == WGHubFolk.Residents ? lamps > dead : dead > lamps, Is.True, $"{lamps} lamps burn and {dead} don't");
+
+            var people = 0;
+            var roof = entMan.GetComponent<RoofComponent>(map);
+            var grid = entMan.GetComponent<MapGridComponent>(map);
+            var query = entMan.AllEntityQueryEnumerator<HumanoidAppearanceComponent, TransformComponent>();
+            while (query.MoveNext(out _, out _, out var xform))
+            {
+                if (xform.MapUid != map)
+                    continue;
+
+                people++;
+                Assert.That(server.System<SharedRoofSystem>().IsRooved((map, grid, roof), xform.LocalPosition.Floored()), Is.True, "they are at home");
+            }
+
+            Assert.That(people, folk == WGHubFolk.Residents ? Is.GreaterThan(15) : Is.Zero);
+        });
         await Return(pair);
     }
 

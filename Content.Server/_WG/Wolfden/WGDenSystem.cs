@@ -155,12 +155,19 @@ public sealed partial class WGDenSystem : EntitySystem
         return Enum.TryParse(text, true, out folk) && Enum.IsDefined(folk);
     }
 
-    /// <summary>The forms there is everything for: a site for each kind of thing that stands about in them.</summary>
+    /// <summary>
+    /// The forms there is everything for: a site for each kind of thing that stands about in them, or a look for their
+    /// streets and a building or a site for each use of their lots.
+    /// </summary>
     public IEnumerable<WGHubFormPrototype> Buildable()
     {
         var kinds = _proto.EnumeratePrototypes<WGDenSitePrototype>().Select(site => site.Kind).ToHashSet();
+        var looks = _proto.EnumeratePrototypes<WGDenLookPrototype>().Select(look => look.Form.Id).ToHashSet();
         return _proto.EnumeratePrototypes<WGHubFormPrototype>()
-            .Where(form => form.Things.Count > 0 && form.Lots.Count == 0 && form.Things.All(thing => kinds.Contains(thing.Kind)))
+            .Where(form => form.Things.All(thing => kinds.Contains(thing.Kind))
+                           && (form.Lots.Count == 0
+                               ? form.Things.Count > 0
+                               : looks.Contains(form.ID) && form.Uses.Keys.All(use => WGHubBuilder.HasBuilding(use) || kinds.Contains($"{use}"))))
             .OrderBy(form => form.ID, StringComparer.Ordinal);
     }
 
