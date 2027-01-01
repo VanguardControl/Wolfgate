@@ -6,6 +6,7 @@ using Content.Shared._WG.CustomMarkings;
 using Content.Shared._WG.GearMounts;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
+using Robust.Shared.Configuration;
 
 namespace Content.Client._WG.CharacterStudio.UI;
 
