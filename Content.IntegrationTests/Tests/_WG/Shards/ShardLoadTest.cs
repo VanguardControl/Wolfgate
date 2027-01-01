@@ -28,13 +28,13 @@ public sealed class ShardLoadTest
         }
     }
 
-    [TestCase(5, 50, WGShardLoadStep.None)]
-    [TestCase(20, 50, WGShardLoadStep.NoHomes)]
-    [TestCase(25, 50, WGShardLoadStep.NoWild)]
-    [TestCase(40, 50, WGShardLoadStep.Quiet)]
-    [TestCase(5, 7, WGShardLoadStep.NoWild)]
-    [TestCase(21, 4, WGShardLoadStep.StoreSoon)]
-    [TestCase(5, null, WGShardLoadStep.None)]
+    [TestCase(5f, 50f, WGShardLoadStep.None)]
+    [TestCase(20f, 50f, WGShardLoadStep.NoHomes)]
+    [TestCase(25f, 50f, WGShardLoadStep.NoWild)]
+    [TestCase(40f, 50f, WGShardLoadStep.Quiet)]
+    [TestCase(5f, 7f, WGShardLoadStep.NoWild)]
+    [TestCase(21f, 4f, WGShardLoadStep.StoreSoon)]
+    [TestCase(5f, null, WGShardLoadStep.None)]
     public void TheWorseOfTwoCounts(float ms, float? free, WGShardLoadStep step)
     {
         Assert.That(WGShardLoadPlanner.Step(Limits, WGShardLoadStep.None, ms, free), Is.EqualTo(step));
