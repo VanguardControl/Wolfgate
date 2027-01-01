@@ -20,6 +20,7 @@ cmd-wgshard-done = Zone { $id } is now { $state }.
 cmd-wgshard-refused = Zone { $id } can't do that now. It is { $state }, or somebody is in it.
 cmd-wgshard-trips-started = Zone { $id } makes { $trips } trips to disk and back.
 cmd-wgshard-trip = Trip { $trip }, { $phase }: { $cost }
+cmd-wgshard-strained = Every tick takes { $ms } ms longer for { $minutes } minutes.
 cmd-wgshard-load = Held back: { $step }. By itself: { $own }; asked for by the panel: { $asked }. Work in a tick: { $ms } ms, { $strain } of them made up. Free memory: { $free } GB.
 cmd-wgshard-hint-sub = <list|make|store|wake|blink|tp|trips|delete|files|rewind|load|strain>
 cmd-wgshard-hint-ms = <ms of every tick>
