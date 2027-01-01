@@ -11,8 +11,9 @@ using Robust.Shared.Serialization.Manager.Attributes;
 namespace Content.Server._WG.Shards;
 
 /// <summary>
-/// Much of what makes a body work is set up when it is made and never written to a file: which hands it has, and which
-/// button or organ an ability belongs to. A zone notes that down for each body and puts it back.
+/// Much of what makes a body work is set up when it is made and never written to a file: which hands it has, which
+/// button or organ an ability belongs to, and when that can be used again. A zone notes that down for each body and puts it
+/// back.
 /// </summary>
 public sealed partial class WGShardSystem
 {
@@ -89,7 +90,8 @@ public sealed partial class WGShardSystem
                 }
             }
 
-            if (links.Count == 0 && grips.Count == 0)
+            var cooldown = _actions.TryGetActionData(uid, out var action, logError: false) && action.Cooldown is { } wait && wait.End > _timing.CurTime ? wait : ((TimeSpan Start, TimeSpan End)?) null;
+            if (links.Count == 0 && grips.Count == 0 && cooldown == null)
             {
                 RemComp<WGShardNotesComponent>(uid);
                 continue;
@@ -99,6 +101,8 @@ public sealed partial class WGShardSystem
             notes.Links = links;
             notes.Hands = grips;
             notes.ActiveHand = active;
+            notes.Cooled = cooldown == null ? TimeSpan.Zero : _timing.CurTime - cooldown.Value.Start;
+            notes.Cooling = cooldown == null ? TimeSpan.Zero : cooldown.Value.End - _timing.CurTime;
         }
     }
 
@@ -161,6 +165,9 @@ public sealed partial class WGShardSystem
             if (notes.ActiveHand is { } active)
                 _hands.TrySetActiveHand(uid, active, hands);
         }
+
+        if (notes.Cooling > TimeSpan.Zero)
+            _actions.SetCooldown(uid, _timing.CurTime - notes.Cooled, _timing.CurTime + notes.Cooling);
 
         RemComp(uid, notes);
     }

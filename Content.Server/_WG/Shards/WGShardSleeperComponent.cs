@@ -13,6 +13,9 @@ public sealed partial class WGShardSleeperComponent : Component
     /// <summary>The body's own number, which it keeps for good. Where one turns up twice, the older is a copy.</summary>
     [DataField]
     public Guid Body;
+
+    /// <summary>Whether it is settled that this one is no copy. Never so in a file, and not before its zone is loaded.</summary>
+    public bool Settled;
 }
 
 /// <summary>Raised on a body that has come back from disk, before time runs again, for what no file carries.</summary>

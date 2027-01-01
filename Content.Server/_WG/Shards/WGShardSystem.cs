@@ -350,8 +350,9 @@ public sealed partial class WGShardSystem : EntitySystem
             Unlist(shard);
 
         Untie(shard);
+        var before = PeopleOnDisk(shard).Keys.ToList();
         shard.Files.Clear();
-        ListSleepers(shard, false);
+        ListSleepers(shard, false, before);
         SetState(shard, WGShardState.Gone);
         _shards.Remove(shard.Id);
     }

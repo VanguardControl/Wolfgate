@@ -6,8 +6,10 @@ using Content.IntegrationTests.Pair;
 using Content.Server._WG.Shards;
 using Content.Server.Body.Systems;
 using Content.Server.GameTicking;
+using Content.Shared._Mono;
 using Content.Shared._WG.Shards;
 using Content.Shared._WG.Synthetics;
+using Content.Shared.Actions;
 using Content.Shared.Alert;
 using Content.Shared.Body.Systems;
 using Content.Shared.Chemistry.Components;
@@ -16,6 +18,7 @@ using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.CCVar;
+using Content.Shared.CombatMode.Pacification;
 using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared._Shitmed.Targeting;
@@ -562,9 +565,13 @@ public sealed class ShardPeopleTest
         await Return(pair);
     }
 
-    /// <summary>A round starts before the list is read. Whoever has no body in a zone is spawned as at any round start.</summary>
-    [Test]
-    public async Task ARoundStartWaitsForTheList()
+    /// <summary>
+    /// A round starts before the list is read. Whoever has no body in a zone is spawned as at any round start, unless they
+    /// have begun to observe meanwhile.
+    /// </summary>
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task ARoundStartWaitsForTheList(bool observes)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, DummyTicker = false, Dirty = true });
         var server = pair.Server;
@@ -587,9 +594,13 @@ public sealed class ShardPeopleTest
             ticker.StartRound();
             Assert.That(shards.Listed, Is.False);
             Assert.That(ticker.UserHasJoinedGame(user), Is.False, "the spawn waits");
+            if (observes)
+                ticker.JoinAsObserver(pair.Player!);
         });
+        await Until(pair, () => shards.Listed, "the list is read again");
+        await pair.RunTicksSync(30);
         await Until(pair, () => ticker.UserHasJoinedGame(user), "the player has joined");
-        await server.WaitAssertion(() => Assert.That(server.EntMan.HasComponent<HumanoidAppearanceComponent>(pair.Player!.AttachedEntity), Is.True, "in a body and not as an observer, though late joining is off"));
+        await server.WaitAssertion(() => Assert.That(server.EntMan.HasComponent<HumanoidAppearanceComponent>(pair.Player!.AttachedEntity), Is.EqualTo(!observes), "in a body, though late joining is off, and an observer stays one"));
         await server.WaitPost(() =>
         {
             server.CfgMan.SetCVar(WGShardCVars.Enabled, false);
@@ -644,7 +655,48 @@ public sealed class ShardPeopleTest
         await Return(pair);
     }
 
-    /// <summary>A mech nobody is in knows its equipment, a broken one stays broken, and an ability keeps its one button.</summary>
+    /// <summary>
+    /// What a grid nearby keeps from fighting may fight again once they are away from it, also if they were on disk in between.
+    /// Whoever is peaceful by nature stays so.
+    /// </summary>
+    [Test]
+    public async Task PeaceEndsWithTheGridThatKeepsIt()
+    {
+        await using var pair = await Pair();
+        var server = pair.Server;
+        var ents = server.EntMan;
+        var shard = await Zone(pair, 42);
+        int Peaceful() => Bodies(pair, shard).Count(ents.HasComponent<PacifiedComponent>);
+        await server.WaitPost(() =>
+        {
+            ents.AddComponent<GridPacifierComponent>(Spawn(pair, shard, "Wrench", 5, 5));
+            ents.AddComponent<PacifiedComponent>(Person(pair, shard, "Human", 2, 2, 1f, 1f));
+            Person(pair, shard, "Human", 4, 2, 1f, 1f);
+            foreach (var body in Bodies(pair, shard))
+            {
+                ents.AddComponent<GridPacifiedComponent>(body).PacifiedTime = server.Timing.CurTime + TimeSpan.FromDays(1);
+            }
+        });
+        await pair.RunTicksSync(120);
+        await server.WaitAssertion(() => Assert.That(Peaceful(), Is.EqualTo(2)));
+        await Store(pair, shard);
+        await Wake(pair, shard);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Peaceful(), Is.EqualTo(2));
+            var query = ents.EntityQueryEnumerator<GridPacifierComponent>();
+            Assert.That(query.MoveNext(out var pacifier, out _), Is.True);
+            ents.DeleteEntity(pacifier);
+        });
+        await pair.RunTicksSync(120);
+        await server.WaitAssertion(() => Assert.That(Peaceful(), Is.EqualTo(1), "only the one who is so by nature"));
+        await Return(pair);
+    }
+
+    /// <summary>
+    /// A mech nobody is in knows its equipment, a broken one stays broken, and an ability keeps its one button, which is
+    /// ready no sooner for the trip.
+    /// </summary>
     [Test]
     public async Task MachinesAndButtonsComeBack()
     {
@@ -661,19 +713,28 @@ public sealed class ShardPeopleTest
             ents.AddComponent<WGServoSurgeComponent>(Person(pair, shard, "Human", 2, 2, 1f, 1f));
         });
         await pair.RunTicksSync(5);
-        int Buttons()
+        var actions = server.System<SharedActionsSystem>();
+        List<EntityUid> Buttons()
         {
-            var count = 0;
+            var buttons = new List<EntityUid>();
             var query = ents.AllEntityQueryEnumerator<MetaDataComponent>();
-            while (query.MoveNext(out var meta))
+            while (query.MoveNext(out var uid, out var meta))
             {
-                count += meta.EntityPrototype?.ID == "WGActionServoSurge" ? 1 : 0;
+                if (meta.EntityPrototype?.ID == "WGActionServoSurge")
+                    buttons.Add(uid);
             }
 
-            return count;
+            return buttons;
         }
 
-        Assert.That(Buttons(), Is.EqualTo(1));
+        double Left() => actions.TryGetActionData(Buttons().Single(), out var action) && action.Cooldown is { } cooldown ? (cooldown.End - server.Timing.CurTime).TotalSeconds : 0;
+        var left = 0d;
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Buttons(), Has.Count.EqualTo(1));
+            actions.SetCooldown(Buttons().Single(), TimeSpan.FromSeconds(1000));
+            left = Left();
+        });
         for (var trip = 0; trip < 2; trip++)
         {
             await Store(pair, shard);
@@ -686,7 +747,9 @@ public sealed class ShardPeopleTest
                 Assert.That(ents.TryGetComponent(equipment!.EquipmentOwner, out MechComponent? mech), Is.True, "its equipment knows whose it is");
                 Assert.That(mech!.Broken, Is.False);
                 Assert.That(ents.EntityQuery<MechComponent>(true).Count(broken => broken.Broken), Is.EqualTo(1), "the broken one stays broken");
-                Assert.That(Buttons(), Is.EqualTo(1));
+                Assert.That(Buttons(), Has.Count.EqualTo(1));
+                Assert.That(Left(), Is.InRange(left - 15, left), "the time on disk doesn't count");
+                left = Left();
             });
         }
 
@@ -697,9 +760,11 @@ public sealed class ShardPeopleTest
     /// Somebody went from one zone to the other, and the server died with them in the files of both. They are only in the
     /// one they were seen in last, with what they carry. The same goes for a body its player has left for another since.
     /// </summary>
-    [TestCase(false)]
-    [TestCase(true)]
-    public async Task NobodyIsInTwoZones(bool givenUp)
+    /// <param name="atOnce">Whether both zones are loaded at the same time.</param>
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(false, true)]
+    public async Task NobodyIsInTwoZones(bool givenUp, bool atOnce)
     {
         await using var pair = await Pair(connected: true);
         var server = pair.Server;
@@ -721,6 +786,8 @@ public sealed class ShardPeopleTest
             body = Person(pair, from, "Human", 2, 2, 1f, 1f);
             minds.TransferTo(minds.GetOrCreateMind(user), body, ghostCheckOverride: true, createGhost: false);
         });
+        await Blink(pair, to);
+        var empty = to.File!;
         await Blink(pair, from);
         await server.WaitPost(() => server.System<SharedTransformSystem>().SetCoordinates(body, new EntityCoordinates(to.Map!.Value, 2.5f, 2.5f)));
         if (givenUp)
@@ -736,6 +803,28 @@ public sealed class ShardPeopleTest
             Assert.That(server.System<WGShardSystem>().TryGetSleeper(user, out var at), Is.EqualTo(!givenUp));
             Assert.That(at?.Id, Is.EqualTo(givenUp ? (Guid?) null : to.Id));
         });
+        var shards = server.System<WGShardSystem>();
+        if (givenUp)
+        {
+            // Without the file that says they gave it up, it is theirs again, and with it, it isn't.
+            var last = zones[to.Id].File!;
+            foreach (var (file, zone) in new[] { (empty, zones[from.Id]), (last, null) })
+            {
+                await server.WaitAssertion(() => Assert.That(shards.Rewind(zones[to.Id], file), Is.True));
+                await Until(pair, () => !zones[to.Id].Busy, "the other file counts");
+                await server.WaitAssertion(() => Assert.That(shards.TryGetSleeper(user, out var at) ? at : null, Is.EqualTo(zone)));
+            }
+        }
+
+        if (atOnce)
+        {
+            await server.WaitPost(() =>
+            {
+                shards.Wake(zones[to.Id]);
+                shards.Wake(zones[from.Id]);
+            });
+        }
+
         await Wake(pair, zones[from.Id]);
         await Wake(pair, zones[to.Id]);
         Assert.Multiple(() =>
@@ -743,6 +832,21 @@ public sealed class ShardPeopleTest
             Assert.That(Who(zones[from.Id]), Is.EquivalentTo(animals), "only the animals are left");
             Assert.That(Who(zones[to.Id]), Is.EquivalentTo(there.Append("MobHuman")));
         });
+
+        // The worst moment: the older copy is there already, in a zone that isn't loaded yet.
+        if (atOnce)
+        {
+            await server.WaitPost(() =>
+            {
+                server.System<SharedMapSystem>().SetPaused(map.MapUid, true);
+                var found = Bodies(pair, zones[to.Id]).Single(server.EntMan.HasComponent<HumanoidAppearanceComponent>);
+                server.EntMan.CopyComponent(found, server.EntMan.SpawnAttachedTo(null, map.GridCoords), server.EntMan.GetComponent<WGShardSleeperComponent>(found));
+            });
+            await Store(pair, zones[to.Id]);
+            await Wake(pair, zones[to.Id]);
+            Assert.That(Who(zones[to.Id]), Is.EquivalentTo(there.Append("MobHuman")), "the newer one stays");
+        }
+
         await Return(pair);
     }
 }

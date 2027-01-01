@@ -128,7 +128,7 @@ public sealed partial class WGShardSystem
         // Whose newest body is where shows only once all of them are known.
         foreach (var shard in _shards.Values)
         {
-            ListSleepers(shard, false);
+            ListSleepers(shard, false, NoPeople.Keys);
         }
 
         Log.Info($"{_shards.Count} zones on disk.");
@@ -257,6 +257,7 @@ public sealed partial class WGShardSystem
 
         foreach (var (shard, files, spare, isNew) in changes)
         {
+            var before = PeopleOnDisk(shard).Keys.ToList();
             shard.Files.Clear();
             shard.Files.AddRange(files);
             foreach (var name in shard.People.Keys.Where(name => !files.Contains(name) && !shard.Rounds.Contains(name)).ToList())
@@ -265,7 +266,7 @@ public sealed partial class WGShardSystem
             }
 
             if (_shards.ContainsKey(shard.Id))
-                ListSleepers(shard, isNew);
+                ListSleepers(shard, isNew, before);
             foreach (var name in spare)
             {
                 _store.Remove(shard.Id, name);

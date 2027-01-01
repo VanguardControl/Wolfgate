@@ -70,7 +70,7 @@ public sealed partial class GridPacifiedSystem : EntitySystem
     private void OnGridPacifiedStartup(EntityUid uid, GridPacifiedComponent component, ComponentStartup args)
     {
 
-        if (HasComp<PacifiedComponent>(uid))
+        if (HasComp<PacifiedComponent>(uid) && !component.WGApplied) // WOLFGATE(Shards): one it was saved with is its own
         {
             component.PrePacified = true;
             return;
@@ -144,6 +144,7 @@ public sealed partial class GridPacifiedSystem : EntitySystem
 
         // All checks passed - apply pacification
         EnsureComp<PacifiedComponent>(entityUid);
+        component.WGApplied = true; // WOLFGATE(Shards)
     }
 
     /// <summary>
@@ -158,5 +159,7 @@ public sealed partial class GridPacifiedSystem : EntitySystem
         {
             RemComp<PacifiedComponent>(entityUid);
         }
+
+        component.WGApplied = false; // WOLFGATE(Shards)
     }
 }

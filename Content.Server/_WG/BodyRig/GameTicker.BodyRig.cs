@@ -24,8 +24,15 @@ public sealed partial class GameTicker
             return false;
 
         // Nor is anybody spawned while it isn't known whether a body of theirs sleeps in a zone.
-        if (EntityManager.System<WGShardSystem>().HoldSpawn(player, spawn))
+        var wanted = WGStillWanted(player);
+        if (EntityManager.System<WGShardSystem>().HoldSpawn(player, () =>
+            {
+                if (wanted())
+                    spawn();
+            }))
+        {
             return true;
+        }
 
         if (EntityManager.System<BodyRigSystem>().IsReady(character))
             return false;
@@ -39,19 +46,24 @@ public sealed partial class GameTicker
         return true;
     }
 
-    private async void WGSpawnWithBody(ICommonSession player, HumanoidCharacterProfile character, Action spawn)
+    /// <summary>Tells later whether a player still waits as they do now, and hasn't left or begun to observe.</summary>
+    private Func<bool> WGStillWanted(ICommonSession player)
     {
         var round = RoundId;
         var joined = UserHasJoinedGame(player);
         var attached = player.AttachedEntity;
-        bool Wanted() => RoundId == round
-                         && player.Status != SessionStatus.Disconnected
-                         && UserHasJoinedGame(player) == joined
-                         && player.AttachedEntity == attached;
+        return () => RoundId == round
+                     && player.Status != SessionStatus.Disconnected
+                     && UserHasJoinedGame(player) == joined
+                     && player.AttachedEntity == attached;
+    }
 
-        await EntityManager.System<BodyRigSystem>().TryGetBody(character.BodyRig!, Wanted);
+    private async void WGSpawnWithBody(ICommonSession player, HumanoidCharacterProfile character, Action spawn)
+    {
+        var wanted = WGStillWanted(player);
+        await EntityManager.System<BodyRigSystem>().TryGetBody(character.BodyRig!, wanted);
         _wgAwaitingBody.Remove(player.UserId);
-        if (Wanted())
+        if (wanted())
             spawn();
     }
 }
