@@ -256,6 +256,8 @@ public sealed class ShardGateTest
         await server.WaitPost(() => server.CfgMan.SetCVar(WGShardCVars.EmptySeconds, 1f));
         await pair.RunTicksSync(150);
         Assert.That((wild.State, wild.Files.Count, gate.Comp.State), Is.EqualTo((WGShardState.Awake, 0, WGGateState.Open)), "it waits for them");
+
+        // They still stand there when all of it is deleted, and nothing new is made for them.
         await Return(pair);
     }
 
