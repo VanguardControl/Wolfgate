@@ -19565,3 +19565,19 @@ Entries:
   id: 110230
   time: '2026-12-31T21:20:09.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1596
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        The game starts again on the engine version the launcher now installs
+        (299.2.5).
+  id: 110231
+  time: '2027-01-01T00:47:22.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1600
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: Players who can't reach the server's fast file channel can join again.
+  id: 110232
+  time: '2027-01-01T02:04:15.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1601
