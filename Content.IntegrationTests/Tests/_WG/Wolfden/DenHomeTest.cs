@@ -257,8 +257,11 @@ public sealed class DenHomeTest
             water = Lake();
             Assert.That(water, Is.GreaterThan(1500), "an island lies in water");
             Assert.That(homes.TryGetHome(home, out var known), Is.True);
-            Assert.That(shards.Renew(home, 1, (known! with { Shape = "WGLandGlade", Resets = 1 }).Write()), Is.True);
-            Assert.That(shards.Renew(home, 2, ""), Is.False, "one at a time");
+            Assert.That(shards.Renew(home, 1, note => (WGDenHome.Read(note)! with { Shape = "WGLandGlade", Resets = 1 }).Write()), Is.True);
+            Assert.That(shards.Renew(home, 2, _ => ""), Is.False, "one at a time");
+
+            // Somebody changes something about the home while that is under way.
+            shards.SetNote(home, (known! with { OwnerName = "Renamed" }).Write());
         });
         await Until(pair, () => home is { State: WGShardState.Awake, Busy: false }, "the land is new");
         await server.WaitAssertion(() =>
@@ -271,14 +274,14 @@ public sealed class DenHomeTest
             var at = ents.GetComponent<TransformComponent>(sleeper).LocalPosition;
             Assert.That(Math.Max(Math.Abs(at.X), Math.Abs(at.Y)), Is.LessThanOrEqualTo(18), "whoever slept outside lies in the core");
             Assert.That(Gates(), Has.Count.EqualTo(4).And.Not.EqualTo(gates), "the gates are elsewhere");
-            Assert.That(homes.TryGetHome(home, out var known) ? known.Resets : 0, Is.EqualTo(1));
+            Assert.That(homes.TryGetHome(home, out var known) ? (known.Resets, known.OwnerName) : default, Is.EqualTo((1, "Renamed")));
         });
 
         // And it is on disk like that.
         await server.WaitPost(shards.Killed);
         await Until(pair, () => shards.Listed, "the list is read");
         home = shards.Shards.Single(shard => shard.Id == home.Id);
-        Assert.That(homes.TryGetHome(home, out var still) ? still.Shape : null, Is.EqualTo("WGLandGlade"));
+        Assert.That(homes.TryGetHome(home, out var still) ? (still.Shape, still.OwnerName) : default, Is.EqualTo(("WGLandGlade", "Renamed")));
         await server.WaitPost(() => shards.Wake(home));
         await Until(pair, () => home is { State: WGShardState.Awake, Busy: false }, "it is back");
         await server.WaitAssertion(() => Assert.That((Lake() < water / 3, Crates(ents, home.Map!.Value)), Is.EqualTo((true, 1))));
@@ -299,7 +302,7 @@ public sealed class DenHomeTest
         await server.WaitAssertion(() =>
         {
             Assert.That(homes.TryGetHome(home, out var known), Is.True);
-            Assert.That(shards.Renew(home, 1, (known! with { Shape = "WGLandGlade", Resets = 1 }).Write()), Is.True);
+            Assert.That(shards.Renew(home, 1, note => (WGDenHome.Read(note)! with { Shape = "WGLandGlade", Resets = 1 }).Write()), Is.True);
         });
         await Until(pair, () => home.State == WGShardState.Building, "the land is being taken away");
         await pair.RunTicksSync(30);

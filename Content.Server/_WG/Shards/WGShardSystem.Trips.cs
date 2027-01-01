@@ -72,7 +72,8 @@ public sealed partial class WGShardSystem
     /// Has the ground of a zone made anew, with other gates and a new note. It is saved before and after, so a server that dies
     /// meanwhile has it as it was or as it is then. False if somebody is in it or something is being done to it.
     /// </summary>
-    public bool Renew(WGShard shard, int number, string note)
+    /// <param name="note">Makes the new note out of the one there is. Asked again at the end, as somebody may have noted something meanwhile.</param>
+    public bool Renew(WGShard shard, int number, Func<string, string> note)
     {
         if (!IsOpen(shard) || shard.Busy || shard.Goal != WGShardGoal.Awake || Keeps(shard) != WGShardKeep.Everything || IsInhabited(shard.Map!.Value))
             return false;
@@ -83,7 +84,7 @@ public sealed partial class WGShardSystem
 
     [Dependency] private WGGateSystem _gates = default!;
 
-    private IEnumerable<NextTick> MakeAnew(WGShard shard, int number, string note)
+    private IEnumerable<NextTick> MakeAnew(WGShard shard, int number, Func<string, string> note)
     {
         var map = shard.Map!.Value;
         _maps.SetPaused(map, true);
@@ -96,7 +97,7 @@ public sealed partial class WGShardSystem
         // From here on the map is in pieces. If anything goes wrong, the file that was just written is what there is.
         var cost = Count(shard, WGShardPhase.Make);
         SetState(shard, WGShardState.Building);
-        foreach (var _ in Source(shard).Renew(EntityManager, map, shard.Seed, HalfOf(map, shard), number, note))
+        foreach (var _ in Source(shard).Renew(EntityManager, map, shard.Seed, HalfOf(map, shard), number, note(shard.Note)))
         {
             if (Spent)
                 yield return default;
@@ -107,7 +108,7 @@ public sealed partial class WGShardSystem
         Log.Info($"Made the ground of {shard} anew for the {number}. time: {cost}");
 
         // The note goes with the new file, and not with the one before it.
-        shard.Note = note;
+        shard.Note = note(shard.Note);
         foreach (var wait in BlinkOnce(shard))
         {
             yield return wait;
