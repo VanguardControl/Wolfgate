@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Threading.Tasks;
 using Content.Server._WG.Performance;
+using Content.Shared.Maps;
 using Robust.Shared.ContentPack;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
@@ -44,6 +45,12 @@ public sealed partial class WGCityPlotSystem : EntitySystem
 
             // A prototype that has gone since is missing from the building, and no more.
             plot.Things.RemoveAll(thing => !_proto.HasIndex<EntityPrototype>(thing.Id));
+            for (var i = 0; i < plot.Floor.Count; i++)
+            {
+                var tile = plot.Floor[i];
+                plot.Floor[i] = tile with { Turns = _proto.TryIndex<ContentTileDefinition>(tile.Id, out var definition) && definition.AllowRotationMirror };
+            }
+
             plots.Add(plot);
         }
 
