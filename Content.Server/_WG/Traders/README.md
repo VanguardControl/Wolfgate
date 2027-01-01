@@ -36,6 +36,10 @@ which moves with his grid); the Approach and Eat devour branches of `WGTraderCom
 with his `Devourer`, he stays awake for it with no player near (`NPCStayAwakeEvent`), and he gives them all back up
 when he dies.
 
+`TraderShelfComponent` gives a shop shelves: as many of each item as its machines list, which run out, fill up again over `FillHours` and cost up to `Scarce` more
+the emptier they are. `TraderBuyerComponent` lets a trader buy: for the `SellGoods` action he makes an offer for the goods on the counter that fit one
+of his `wants`, pays in cash, and gives less for each one he already has until he has used them up. Neither is saved.
+
 On a commanded ship (ShipCommand), the shop quotes each customer through its price rules (the Counter service):
 the catalogue shows each line's quoted price, checkout charges the sum of the lines as shown and lists them so on the
 receipt, goods are taxed at what they sold for and carry the ship's bargain mark when that is below the line's price,

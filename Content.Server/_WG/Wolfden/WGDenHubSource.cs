@@ -33,6 +33,10 @@ public sealed partial class WGDenHubSource : WGShardSource
     [DataField(required: true)]
     public ProtoId<WGDenAnchorPrototype> Anchor;
 
+    /// <summary>Who keeps the shops, where there are people. Each comes before any comes a second time.</summary>
+    [DataField]
+    public List<EntProtoId> Keepers = new();
+
     /// <summary>What the map itself gets, such as rules for its floor.</summary>
     [DataField]
     public ComponentRegistry Components = new();
@@ -103,16 +107,22 @@ public sealed partial class WGDenHubSource : WGShardSource
         yield return map;
 
         var sites = protos.EnumeratePrototypes<WGDenSitePrototype>().OrderBy(site => site.ID, StringComparer.Ordinal).ToList();
+        var keepers = new Queue<EntProtoId>(Keepers.OrderBy(_ => random.Next()));
         foreach (var thing in plan.Things)
         {
             Furnish(entMan, map, thing, sites, hub.Folk, random);
+            yield return map;
+            if (!thing.Shop || hub.Folk == WGHubFolk.PlayersOnly)
+                continue;
+
+            OpenShop(entMan, map, new Vector2i((int) thing.Area.Center.X, thing.Area.Bottom), keepers);
             yield return map;
         }
 
         if (look == null)
             yield break;
 
-        foreach (var made in BuildCity(entMan, (map, ground.Comp2), buildings, lamps, look, hub, random))
+        foreach (var made in BuildCity(entMan, (map, ground.Comp2), buildings, lamps, look, hub, keepers, random))
         {
             yield return made;
         }

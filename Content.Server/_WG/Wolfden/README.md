@@ -17,6 +17,9 @@ Both `wg.shards.enabled` and `wg.den.enabled` have to be on. `wg.den.hub_form`, 
 
 - A kind of place is a `wgHubForm` (module `PlanetCities`). One with things that stand about, such as the tent camp, can be built once there is a `wgDenSite` for each kind of thing. One with building lots, such as the
   dense and the empty city, needs a `wgDenLook` (road, pavement, lamps, who lives there) and a `wgDenSite` for each use without a building, such as `Park`. Its houses are the plots of `PlanetCities`.
+- **City shops** (`shops.yml`): where people live, each shop building, tent or truck marked as a shop gets one of the `keepers` of the hub, behind a counter.
+  They are traders with shelves and wants (module `Traders`). Nothing costs less than twice what it appraises for, and nobody pays more than
+  half of that.
 - A `wgDenSite` is one way to furnish such a thing: what stands where, and who lives there.
 - What stands in the middle is a `wgDenAnchor`. The Scion is a stand-in for whatever holds the place together.
 - A new reason for the stone to stir is one call to `WGDenSystem.Stir`.

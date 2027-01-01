@@ -5,8 +5,10 @@ using System.Numerics;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.PlanetCities;
 using Content.Server._WG.Shards;
+using Content.Server._WG.Traders;
 using Content.Server._WG.Wolfden;
 using Content.Shared._WG.Shards;
+using Content.Shared._WG.Traders;
 using Content.Shared._WG.Wolfden;
 using Content.Shared.Buckle;
 using Content.Shared.Buckle.Components;
@@ -239,6 +241,19 @@ public sealed class DenHubTest
             }
 
             Assert.That(people, folk == WGHubFolk.Residents ? Is.GreaterThan(15) : Is.Zero);
+
+            // The first six shops are six different ones.
+            var keepers = things.Select(thing => thing.Item1).Where(id => id.StartsWith("WGDenKeeper")).ToList();
+            Assert.That(keepers.Distinct().Count(), folk == WGHubFolk.Residents ? Is.EqualTo(Math.Min(6, keepers.Count)).And.GreaterThan(3) : Is.Zero);
+            var traders = entMan.AllEntityQueryEnumerator<TraderComponent, TransformComponent>();
+            while (traders.MoveNext(out var trader, out var comp, out var place))
+            {
+                if (place.MapUid != map)
+                    continue;
+
+                server.System<TraderSystem>().RefreshTable((trader, comp));
+                Assert.That(comp.Table, Is.Not.Null, "a keeper stands at a counter");
+            }
         });
         await Return(pair);
     }
