@@ -51,3 +51,10 @@ public sealed class WGDenHomesMessage(WGDenHomeAction action, Guid home, Guid us
     public readonly string Text = text;
     public readonly byte Number = number;
 }
+
+/// <summary>Whether what somebody wanted was done. There is one for each wish, in the same order.</summary>
+[Serializable, NetSerializable]
+public sealed class WGDenHomesAnswer(bool done) : EuiMessageBase
+{
+    public readonly bool Done = done;
+}

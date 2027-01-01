@@ -77,6 +77,15 @@ public sealed partial class WGDenHomeSystem
     /// <summary>Whether a zone is a home that somebody may come into.</summary>
     public bool MayEnter(WGShard shard, NetUserId user) => TryGetHome(shard, out var home) && WGDenHomeRules.MayEnter(home, user);
 
+    /// <summary>The name of an owner. Homes from before names were noted have it once their owner has been there again.</summary>
+    private string OwnerOf(WGDenHome home)
+    {
+        if (home.OwnerName.Length > 0)
+            return home.OwnerName;
+
+        return _players.TryGetSessionById(new NetUserId(home.Owner), out var owner) ? owner.Name : Loc.GetString("wg-den-homes-somebody");
+    }
+
     /// <summary>What somebody sees of the homes there are.</summary>
     public WGDenHomesEuiState Seen(NetUserId user)
     {
@@ -93,7 +102,7 @@ public sealed partial class WGDenHomeSystem
             {
                 Id = shard.Id,
                 Name = home.Name,
-                Owner = home.OwnerName,
+                Owner = OwnerOf(home),
                 Shared = home.Shared,
                 Door = home.Door,
                 Code = keeps ? home.Code : "",
@@ -124,12 +133,17 @@ public sealed partial class WGDenHomeSystem
             return false;
 
         var done = Do(player, wish);
+        ShowAnew();
+        return done;
+    }
+
+    /// <summary>Has every open window show the homes as they are now.</summary>
+    private void ShowAnew()
+    {
         foreach (var eui in _open)
         {
             eui.StateDirty();
         }
-
-        return done;
     }
 
     private bool Do(ICommonSession player, WGDenHomesMessage wish)
@@ -144,7 +158,7 @@ public sealed partial class WGDenHomeSystem
                 if (SharedHomeOf(user) != null)
                     return false;
 
-                foreach (var (there, home) in All().Where(one => one.Home.Door == WGDenDoor.Code).ToList())
+                foreach (var (there, home) in All().Where(one => WGDenHomeRules.Opens(one.Home, wish.Text)).ToList())
                 {
                     if (WGDenHomeRules.Join(home, user, player.Name, wish.Text) is not { } joined)
                         continue;

@@ -114,13 +114,17 @@ public sealed partial class WGDenHomeSystem : EntitySystem
         var made = new WGDenHome { Owner = user.UserId, OwnerName = name, Shared = shared != null, Name = shared ?? "", Shape = shape?.Id ?? _random.Pick(Shapes()).ID, Due = NextDue(), Visited = DateTime.UtcNow };
         var shard = _shards.Create(HomeKind, _random.Next(1, int.MaxValue), made.Write());
         Log.Info($"A new home for {user}: {shard}, {made.Shape}.");
+        ShowAnew();
         return shard;
     }
 
     private void OnCrossed(ref WGShardCrossedEvent args)
     {
-        if (TryGetHome(args.To, out var home))
-            _shards.SetNote(args.To, (home with { Visited = DateTime.UtcNow }).Write());
+        if (!TryGetHome(args.To, out var home))
+            return;
+
+        var name = TryComp<ActorComponent>(args.Who, out var actor) && actor.PlayerSession.UserId == home.Owner ? actor.PlayerSession.Name : home.OwnerName;
+        _shards.SetNote(args.To, (home with { Visited = DateTime.UtcNow, OwnerName = name }).Write());
     }
 
     public override void Update(float frameTime)
