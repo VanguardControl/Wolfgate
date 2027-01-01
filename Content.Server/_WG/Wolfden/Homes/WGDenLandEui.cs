@@ -48,6 +48,6 @@ public sealed class WGDenLandEui(List<(string Id, string Name)> shapes, Action<P
             return;
 
         _answered = true;
-        answer(shape is { } id ? new ProtoId<WGLandShapePrototype>(id) : null);
+        answer(shape is { } id ? new ProtoId<WGLandShapePrototype>(id) : (ProtoId<WGLandShapePrototype>?) null);
     }
 }
