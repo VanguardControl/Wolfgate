@@ -1,3 +1,6 @@
+ent-WGDenKeeperBase = shopkeeper
+    .desc = Keeps a shop in town.
+
 # What shopkeepers in town say.
 wg-den-keeper-greeting = Come in. Have a look.
 wg-den-keeper-farewell = See you.

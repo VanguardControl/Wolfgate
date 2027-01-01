@@ -6,6 +6,7 @@ using Content.Server._WG.Traders;
 using Content.Server.Cargo.Systems;
 using Content.Shared._WG.Traders;
 using Content.Shared.Stacks;
+using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
@@ -119,6 +120,7 @@ public sealed class TraderShelfTest
         var buyers = server.System<TraderBuyerSystem>();
         var buyer = (keeper, entMan.GetComponent<TraderBuyerComponent>(keeper));
         var offered = 0;
+        var earned = 0;
 
         void Ask()
         {
@@ -182,6 +184,37 @@ public sealed class TraderShelfTest
             buyer.Item2.UsedAt -= TimeSpan.FromHours(buyer.Item2.UseHours);
             Ask();
             Assert.That(buyer.Item2.Offered, Is.Not.Null, "they have used them up");
+
+            // Time passes while the customer thinks, and something else is put down. The offer stands, for what it was made for.
+            want.Has = want.Most / 2f;
+            Ask();
+            offered = buyer.Item2.Offered!.Value;
+            carrots = buyer.Item2.Goods.ConvertAll(offer => offer.Item);
+            Assert.That(carrots, Has.Count.EqualTo(1));
+            buyer.Item2.UsedAt -= TimeSpan.FromHours(buyer.Item2.UseHours / 4);
+            carrots.Add(entMan.SpawnAttachedTo("FoodCarrot", counter));
+            earned = OnCounter(pair, keeper, "Credit").Sum(stack => stack.Count);
+            Answer(true);
+        });
+        await server.WaitRunTicks(3);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That((entMan.Deleted(carrots[0]), entMan.Deleted(carrots[1])), Is.EqualTo((true, false)));
+            Assert.That(OnCounter(pair, keeper, "Credit").Sum(stack => stack.Count), Is.EqualTo(earned + offered));
+
+            // A note in it has no price and would still be gone with it.
+            var containers = server.System<SharedContainerSystem>();
+            var inside = containers.EnsureContainer<Container>(carrots[1], "test");
+            var note = entMan.SpawnAttachedTo("Paper", counter);
+            Assert.That(containers.Insert(note, inside), Is.True);
+            Ask();
+            Assert.That(buyer.Item2.Offered, Is.Null, "it holds something");
+            Assert.That(containers.Remove(note, inside), Is.True);
+            Ask();
+            Assert.That(buyer.Item2.Offered, Is.Not.Null);
+            Assert.That(containers.Insert(note, inside), Is.True);
+            Answer(true);
+            Assert.That(entMan.IsQueuedForDeletion(carrots[1]), Is.False, "somebody put it in meanwhile");
         });
         await pair.CleanReturnAsync();
     }
