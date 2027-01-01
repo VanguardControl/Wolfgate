@@ -116,11 +116,14 @@ public sealed partial class WGShardSystem
                && Group(shard).Exists(other => other != shard && Keeps(other) == WGShardKeep.People && other.NextBlink is { } due && _timing.CurTime < due - Early(other));
     }
 
-    /// <summary>How long before its time a zone is saved when empty zones have to go soon: once a minute at most.</summary>
+    /// <summary>The least time between two saves of a zone that others wait for, while empty zones have to go soon.</summary>
+    internal TimeSpan SoonestSave = TimeSpan.FromMinutes(1);
+
+    /// <summary>How long before its time a zone is saved for the sake of those that wait for it.</summary>
     private TimeSpan Early(WGShard shard)
     {
-        var minutes = (_proto.Index(shard.Kind).BlinkMinutes ?? _blinkMinutes) - 1f;
-        return _load.Step >= WGShardLoadStep.StoreSoon && minutes > 0 ? TimeSpan.FromMinutes(minutes) : TimeSpan.Zero;
+        var early = TimeSpan.FromMinutes(_proto.Index(shard.Kind).BlinkMinutes ?? _blinkMinutes) - SoonestSave;
+        return _load.Step >= WGShardLoadStep.StoreSoon && early > TimeSpan.Zero ? early : TimeSpan.Zero;
     }
 
     /// <summary>
