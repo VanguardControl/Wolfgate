@@ -151,6 +151,16 @@ Load Control; 0 turns a limit off, which a server for development with little me
   server would by itself and never less. What it asked for counts for 60 seconds.
 - `wgshard load` shows all of it. `wgshard strain 15 5` makes every tick take 15 ms longer for five minutes, to see it work.
 
+## The panel
+
+Contract version 31, behind the admin API token (`SymphonyZonesSystem`).
+
+| Path | Method | Does |
+|---|---|---|
+| `/symphony/zones` | GET | `enabled`, `ready`, `load` and `zones`. `load` has `step` (what is held back, 0 to 4 as above), `own` (by itself), `asked` (by the panel), `tick_ms`, `strain_ms` and `free_gb`. Each zone has `id`, `kind`, `state`, `people`, `things`, `files`, `saved_at`, `empty_seconds`, `fault` and `work`: for `make`, `save`, `load` and `delete` what the last one cost in `ms`, the `longest` a tick had to wait for it and over how many `ticks`. |
+| `/symphony/zones/load` | POST | `{"step"}`: hold back at least this much for the next 60 seconds. Answers like GET. |
+| `/symphony/zones/act` | POST | `{"actor", "zone", "action"}` with `wake`, `store` or `save`. 404 if there is no such zone, 409 if it can't be done now, such as storing one that somebody is in. Goes into the admin log. |
+
 ## Not here yet
 
 - Nothing stops people at a zone's edge.

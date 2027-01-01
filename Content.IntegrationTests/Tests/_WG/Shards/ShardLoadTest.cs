@@ -1,7 +1,10 @@
+using System.Linq;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.Shards;
 using Content.Server._WG.Shards.Load;
+using Content.Server.Symphony;
 using Content.Shared._WG.Shards;
+using Robust.Shared;
 using Robust.Shared.Configuration;
 
 namespace Content.IntegrationTests.Tests._WG.Shards;
@@ -98,6 +101,51 @@ public sealed class ShardLoadTest
         });
         await pair.RunTicksSync(2);
         Assert.That(load.Step, Is.EqualTo(WGShardLoadStep.None), "zones are off");
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>What the panel is told about a zone, and what it can do with one.</summary>
+    [Test]
+    public async Task ThePanelSeesZones()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var shards = server.System<WGShardSystem>();
+        var panel = server.System<SymphonyZonesSystem>();
+        WGShard zone = default!;
+        await server.WaitPost(() =>
+        {
+            NoLimits(server.CfgMan);
+            server.CfgMan.SetCVar(CVars.GameAutoPauseEmpty, false);
+            server.CfgMan.SetCVar(WGShardCVars.PracticeTrips, 0);
+            server.CfgMan.SetCVar(WGShardCVars.HalfSize, 24);
+            server.CfgMan.SetCVar(WGShardCVars.EmptySeconds, 100000f);
+            server.CfgMan.SetCVar(WGShardCVars.Enabled, true);
+            zone = shards.Create("WGShardAsclepiu", 71);
+        });
+        await Until(pair, () => zone is { State: WGShardState.Awake, Busy: false }, "the zone is there");
+        await server.WaitAssertion(() =>
+        {
+            var seen = panel.Snapshot();
+            Assert.That(seen.Enabled && seen.Ready, Is.True);
+            var entry = seen.Zones.Single();
+            Assert.That(entry.Id, Is.EqualTo($"{zone.Id}"));
+            Assert.That((entry.State, entry.People, entry.Files, entry.SavedAt), Is.EqualTo(("Awake", 0, 0, (DateTime?) null)));
+            Assert.That(entry.Work["make"].Ticks, Is.GreaterThan(0));
+            Assert.That(panel.Act("a test", Guid.NewGuid(), "store"), Is.Null, "there is no such zone");
+            Assert.That(panel.Act("a test", zone.Id, "store"), Is.True);
+        });
+        await Until(pair, () => zone is { State: WGShardState.Stored, Busy: false }, "the zone is on disk");
+        await server.WaitAssertion(() =>
+        {
+            var entry = panel.Snapshot().Zones.Single();
+            Assert.That(entry.State, Is.EqualTo("Stored"));
+            Assert.That(entry.SavedAt, Is.EqualTo(DateTime.UtcNow).Within(TimeSpan.FromMinutes(5)));
+            Assert.That(panel.Act("a test", zone.Id, "save"), Is.False, "it isn't awake");
+            shards.Delete(zone);
+        });
+        await Until(pair, () => shards.Shards.Count == 0, "the zone is deleted");
+        await server.WaitPost(() => server.CfgMan.SetCVar(WGShardCVars.Enabled, false));
         await pair.CleanReturnAsync();
     }
 
