@@ -49,6 +49,7 @@ public sealed partial class WGShardSystem : EntitySystem
     private TimeSpan _nextLook;
 
     private bool _enabled;
+    private bool _running;
     private int _halfSize;
     private float _sliceMs;
     private float _emptySeconds;
@@ -80,11 +81,19 @@ public sealed partial class WGShardSystem : EntitySystem
         InitializeSleepers();
         if (_enabled)
             ReadClock();
+        _running = true;
     }
 
     /// <summary>Switched on, the server practises first. Switched off, everything stops where it is.</summary>
     private void OnEnabled(bool enabled)
     {
+        // Everything else on the server goes by its clock already, so it can't be set forward any more.
+        if (enabled && _running && _store.ReadClock() is { } last && last > _timing.CurTime)
+        {
+            Log.Error($"Zones stay off: they were saved by a clock at {last}, and this server's is behind that. Start it with {WGShardCVars.Enabled.Name} on.");
+            return;
+        }
+
         _enabled = enabled;
         if (!enabled)
         {
@@ -116,6 +125,7 @@ public sealed partial class WGShardSystem : EntitySystem
         if (!Listed)
             _reading ??= ReadRegister();
 
+        UnlistAgain();
         RunJobs();
         LetReturn();
         if (_timing.CurTime >= _nextClock)
