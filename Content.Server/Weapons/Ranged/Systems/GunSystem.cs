@@ -250,6 +250,7 @@ public sealed partial class GunSystem : SharedGunSystem
         // mono
         var damageModifier = new GunDamageModifierEvent(gun.DamageModifier);
         RaiseLocalEvent(gunUid, ref damageModifier);
+        WgScaleStructural(uid, gunUid, gun); // WOLFGATE(Weapons): a gun can have a multiplier of its own for Structural
 
         if (HasComp<HitscanAmmoComponent>(uid))
         {

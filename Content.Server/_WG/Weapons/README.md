@@ -69,6 +69,13 @@ fourth disabler shot. A gun without it is as before.
     - type: WGGunStamina
       modifier: 0.5
 
+`damageModifier` scales everything a shot does, Structural too. `WGGunStructural` gives Structural a multiplier of its own
+(`GunSystem.Structural.cs`, projectiles and beams). The Ullman DP-17 and DP-27 and the double-barreled shotgun keep what
+they do to walls and doors that way, though they hit people harder or softer than they did.
+
+    - type: WGGunStructural
+      modifier: 1
+
 One-handed guns fire beside a raised shield: every pistol, revolver and SMG, ballistic or energy, and the energy gun.
 None of them needs both hands; an SMG with a two-handed grip fires without its bonus, since the shield has the other
 hand. Rifles, shotguns (sawn-off ones too), machine guns and launchers are still refused, all but the one-handed "Dignity"
@@ -187,6 +194,7 @@ The chips and rounds are defined in `lawbringer_upgrades.yml`.
 - [`Content.Server/_WG/Weapons/Projectiles/WGSweepHoldComponent.cs`](Projectiles/WGSweepHoldComponent.cs)
 - [`Content.Server/_WG/Weapons/Ranged/Components/WGGunshotAudioThrottleComponent.cs`](Ranged/Components/WGGunshotAudioThrottleComponent.cs)
 - [`Content.Server/_WG/Weapons/Ranged/Systems/GunSystem.Prediction.cs`](Ranged/Systems/GunSystem.Prediction.cs)
+- [`Content.Server/_WG/Weapons/Ranged/Systems/GunSystem.Structural.cs`](Ranged/Systems/GunSystem.Structural.cs)
 - [`Content.Server/_WG/Weapons/Ranged/Systems/GunSystem.WGGunshotAudio.cs`](Ranged/Systems/GunSystem.WGGunshotAudio.cs)
 - [`Content.Server/_WG/Weapons/Ranged/Systems/WGGunStaminaSystem.cs`](Ranged/Systems/WGGunStaminaSystem.cs)
 - [`Content.Server/_WG/Weapons/Ranged/Systems/WGLoaderAutoFeedSystem.cs`](Ranged/Systems/WGLoaderAutoFeedSystem.cs)
@@ -199,6 +207,7 @@ The chips and rounds are defined in `lawbringer_upgrades.yml`.
 ### Shared
 
 - [`Content.Shared/_WG/Weapons/Ranged/Components/WGGunStaminaComponent.cs`](../../../Content.Shared/_WG/Weapons/Ranged/Components/WGGunStaminaComponent.cs)
+- [`Content.Shared/_WG/Weapons/Ranged/Components/WGGunStructuralComponent.cs`](../../../Content.Shared/_WG/Weapons/Ranged/Components/WGGunStructuralComponent.cs)
 - [`Content.Shared/_WG/Weapons/Ranged/Components/WGLoaderAutoFeedComponent.cs`](../../../Content.Shared/_WG/Weapons/Ranged/Components/WGLoaderAutoFeedComponent.cs)
 - [`Content.Shared/_WG/Weapons/Ranged/Components/WGShieldSpreadComponent.cs`](../../../Content.Shared/_WG/Weapons/Ranged/Components/WGShieldSpreadComponent.cs)
 - [`Content.Shared/_WG/Weapons/Ranged/Events/WGAmmoCounterRefreshEvent.cs`](../../../Content.Shared/_WG/Weapons/Ranged/Events/WGAmmoCounterRefreshEvent.cs)
@@ -234,6 +243,7 @@ The chips and rounds are defined in `lawbringer_upgrades.yml`.
 - [`Content.IntegrationTests/Tests/_WG/Weapons/EventGridHardpointTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/EventGridHardpointTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/GunshotAudioThrottleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/GunshotAudioThrottleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/GunStaminaTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/GunStaminaTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Weapons/GunStructuralTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/GunStructuralTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/HeldGunSpreadTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/HeldGunSpreadTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/HitscanJumpShooterTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/HitscanJumpShooterTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/HitscanPointBlankTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/HitscanPointBlankTest.cs)
@@ -430,6 +440,7 @@ The chips and rounds are defined in `lawbringer_upgrades.yml`.
   - the engine's velocity at a point leaves out the grid's spin, which then went into every shot
   - seeded so the shooter's client predicts the same spread
   - cap networked gunshot audio for guns above 5 shots/s
+  - a gun can have a multiplier of its own for Structural
   - links to the shooter's predicted copy, see _WG/Weapons/Ranged/Systems/GunSystem.Prediction.cs
   - LinearSpread and GetRecoilAngle moved to _WG/Weapons/Ranged/Systems/SharedGunSystem.Prediction.cs so the client can predict them
 - [`Content.Shared/_DV/Weapons/Ranged/Components/PlayerAccuracyModifierComponent.cs`](../../../Content.Shared/_DV/Weapons/Ranged/Components/PlayerAccuracyModifierComponent.cs): the multiplier applies to the spread the gun has in hand

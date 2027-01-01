@@ -167,6 +167,8 @@
   - type: Gun
     fireRate: 3.5 #3->3.5 Mono
     damageModifier: 1.29 # WOLFGATE(BalanceClasses): was 1.5
+  - type: WGGunStructural # WOLFGATE(BalanceClasses): walls and doors take what they took before
+    modifier: 1.5
   - type: GunSpreadModifier #Mono
     spread: 0.4
   - type: BallisticAmmoProvider

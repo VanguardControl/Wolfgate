@@ -47,7 +47,7 @@
     StaminaDamageOnCollide, StaminaDamageOnHit, StasisGun, StoreOnCollide, StunOnCollide, Stunbaton, TargetSeeking,
     TimedDespawn, ToggleCellDraw, TriggerOnCollide, TriggerOnProjectileHit, TriggerOnSpawn, UseDelay,
     UseDelayBlockMelee, UseDelayBlockShoot, UseDelayOnMeleeHit, UseDelayOnShoot, Vapor, WGCellGun, WGCellShot, WGChemicalGlob,
-    WGFlingOnHit, WGGunStamina, WGMeleeModes, WGMeleeStatModifiers, WGOniWeapon, WGShieldSpread, WGTwinLaser, WGWarBow, WeaponMeleeCharge,
+    WGFlingOnHit, WGGunStamina, WGGunStructural, WGMeleeModes, WGMeleeStatModifiers, WGOniWeapon, WGShieldSpread, WGTwinLaser, WGWarBow, WeaponMeleeCharge,
     WeaponRandom, Welder, WieldDelay, Wieldable, WolfmedDamageCause
   ]
   # A spear can carry a chemical but comes without one; a poisoned dart is another matter.
