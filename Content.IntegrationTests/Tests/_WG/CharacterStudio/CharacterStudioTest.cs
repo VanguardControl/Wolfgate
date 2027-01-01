@@ -4252,7 +4252,7 @@ public sealed class CharacterStudioTest : InteractionTest
             // Opened, it has all of each, to tell apart those that start the same.
             var entries = Descendants(attached.OptionsScroll).OfType<Button>().ToList();
             Assert.That(entries.Count(entry => entry.Text == name), Is.GreaterThan(1));
-            Assert.That(entries.Select(entry => entry.Text), Has.None.EndsWith("…"));
+            Assert.That(entries.Select(entry => entry.Text), Has.None.Matches<string>(text => text.EndsWith('…')));
             Assert.That(CharacterStudioWindow.TipText(StudioTools.Get("attached"), _window.ToolRows["attached"], attached), Does.StartWith(name));
         });
     }
