@@ -72,6 +72,7 @@ public sealed partial class WGDenSystem : EntitySystem
         SubscribeLocalEvent<WGShardReturnAttemptEvent>(OnReturnAttempt);
         SubscribeLocalEvent<WGBuildHereAttemptEvent>(OnBuildHere);
         InitializeStone();
+        InitializeGates();
     }
 
     public override void Shutdown()
@@ -189,12 +190,21 @@ public sealed partial class WGDenSystem : EntitySystem
     /// <summary>Puts somebody on the road around the stone. False while there is no hub.</summary>
     public bool Arrive(EntityUid who)
     {
-        if (HubMap is not { } map || !TryComp<WGDenHubComponent>(map, out var hub))
+        if (HubMap is not { } map || ArrivalIn(map) is not { } place)
             return false;
 
-        var tile = hub.Arrivals.Count > 0 ? _random.Pick(hub.Arrivals) : Vector2i.Zero;
-        _transform.SetCoordinates(who, new EntityCoordinates(map, tile + new Vector2(0.5f, 0.5f)));
+        _transform.SetCoordinates(who, place);
         return true;
+    }
+
+    /// <summary>A place on the road around the stone.</summary>
+    private EntityCoordinates? ArrivalIn(EntityUid map)
+    {
+        if (!TryComp<WGDenHubComponent>(map, out var hub))
+            return null;
+
+        var tile = hub.Arrivals.Count > 0 ? _random.Pick(hub.Arrivals) : Vector2i.Zero;
+        return new EntityCoordinates(map, tile + new Vector2(0.5f, 0.5f));
     }
 
     private void OnBuildHere(ref WGBuildHereAttemptEvent args)

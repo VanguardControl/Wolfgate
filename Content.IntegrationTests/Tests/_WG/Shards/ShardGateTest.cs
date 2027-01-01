@@ -1,0 +1,179 @@
+#nullable enable
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using Content.IntegrationTests.Pair;
+using Content.Server._WG.Shards;
+using Content.Server._WG.Shards.Gates;
+using Content.Shared._WG.Shards;
+using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Mind;
+using Robust.Server.Player;
+using Robust.Shared;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+
+namespace Content.IntegrationTests.Tests._WG.Shards;
+
+/// <summary>Gates stand where the numbers say, open for whoever comes near, and lead to the same place the next time.</summary>
+[TestFixture]
+public sealed class ShardGateTest
+{
+    private const string Wild = "WGShardWild";
+
+    private static async Task<TestPair> Pair()
+    {
+        var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true, Connected = true, DummyTicker = true });
+        await pair.Server.WaitPost(() =>
+        {
+            var cfg = pair.Server.CfgMan;
+            cfg.SetCVar(CVars.GameAutoPauseEmpty, false);
+            cfg.SetCVar(WGShardCVars.PracticeTrips, 0);
+            cfg.SetCVar(WGShardCVars.HalfSize, 32);
+            cfg.SetCVar(WGShardCVars.EmptySeconds, 100000f);
+            cfg.SetCVar(WGShardCVars.BlinkMinutes, 0f);
+            cfg.SetCVar(WGShardCVars.Enabled, true);
+        });
+        return pair;
+    }
+
+    private static async Task Return(TestPair pair)
+    {
+        var shards = pair.Server.System<WGShardSystem>();
+        await pair.Server.WaitPost(() =>
+        {
+            foreach (var shard in shards.Shards.ToList())
+            {
+                shards.Delete(shard);
+            }
+        });
+        await Until(pair, () => shards.Shards.Count == 0, "the zones are deleted");
+        await pair.CleanReturnAsync();
+    }
+
+    private static async Task Until(TestPair pair, Func<bool> done, string what)
+    {
+        for (var i = 0; i < 6000; i++)
+        {
+            if (done())
+                return;
+
+            await pair.RunTicksSync(3);
+        }
+
+        Assert.Fail($"Waited too long until {what}.");
+    }
+
+    private static List<Entity<WGGateComponent>> Gates(TestPair pair, WGShard shard)
+    {
+        var gates = new List<Entity<WGGateComponent>>();
+        var query = pair.Server.EntMan.AllEntityQueryEnumerator<WGGateComponent, TransformComponent>();
+        while (query.MoveNext(out var uid, out var gate, out var xform))
+        {
+            if (xform.MapUid == shard.Map)
+                gates.Add((uid, gate));
+        }
+
+        return gates.OrderBy(gate => gate.Comp.Index).ToList();
+    }
+
+    [Test]
+    public void GatesStandApart()
+    {
+        for (var seed = 0; seed < 2000; seed++)
+        {
+            var places = WGGatePlanner.Places(seed, seed % 7, 4);
+            Assert.That(places, Has.Count.EqualTo(4));
+            Assert.That(places, Is.EqualTo(WGGatePlanner.Places(seed, seed % 7, 4)), "the same numbers give the same places");
+            Assert.That(places.Select(place => place.Inward).Distinct().Count(), Is.EqualTo(4), "every edge gets one before any gets a second");
+            foreach (var place in places)
+            {
+                var tile = place.Tile(72);
+                Assert.That(Math.Max(Math.Abs(tile.X), Math.Abs(tile.Y)), Is.EqualTo(68), "it is on the edge");
+                Assert.That(place.Tile(72, 2), Is.EqualTo(tile + place.Inward.ToIntVec() * 2));
+                Assert.That(place.Opposite().Tile(72), Is.EqualTo(place.Inward.ToIntVec().X != 0 ? new Vector2i(-tile.X, tile.Y) : new Vector2i(tile.X, -tile.Y)));
+            }
+        }
+
+        var many = WGGatePlanner.Places(5, 0, 8);
+        foreach (var edge in many.GroupBy(place => place.Inward))
+        {
+            var shares = edge.Select(place => place.Share).Order().ToList();
+            Assert.That(shares.Zip(shares.Skip(1), (one, other) => other - one), Is.All.GreaterThanOrEqualTo(WGGatePlanner.Gap));
+        }
+    }
+
+    [Test]
+    public async Task AGateLeadsToTheSamePlaceAgain()
+    {
+        await using var pair = await Pair();
+        var server = pair.Server;
+        var ents = server.EntMan;
+        var shards = server.System<WGShardSystem>();
+        WGShard home = default!;
+        await server.WaitPost(() => home = shards.Create(Wild, 61));
+        await Until(pair, () => home is { State: WGShardState.Awake, Busy: false }, "the first zone is there");
+
+        EntityUid body = default;
+        List<Entity<WGGateComponent>> gates = default!;
+        await server.WaitAssertion(() =>
+        {
+            gates = Gates(pair, home);
+            Assert.That(gates, Has.Count.EqualTo(4));
+            Assert.That(gates.Count(gate => gate.Comp.Marked), Is.EqualTo(1));
+            Assert.That(gates.Select(gate => gate.Comp.State), Is.All.EqualTo(WGGateState.Dark));
+
+            body = ents.SpawnAttachedTo("MobHuman", new EntityCoordinates(home.Map!.Value, default(Vector2)));
+            var minds = server.System<SharedMindSystem>();
+            minds.TransferTo(minds.GetOrCreateMind(server.ResolveDependency<IPlayerManager>().Sessions.Single().UserId), body, ghostCheckOverride: true, createGhost: false);
+
+            var log = ents.SpawnEntity("Log", new EntityCoordinates(home.Map!.Value, default(Vector2)));
+            Assert.That(server.System<WGGateSystem>().ThoughtOf(body), Is.Null);
+            Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(body, log), Is.True);
+            Assert.That(server.System<WGGateSystem>().ThoughtOf(body)?.ID, Is.EqualTo("WGThoughtWood"));
+        });
+        await pair.RunTicksSync(30);
+        Assert.That(shards.Shards, Has.Count.EqualTo(1), "nothing is built before somebody comes near");
+
+        var first = gates.First(gate => !gate.Comp.Marked);
+        void StandBy(WGShard shard, WGGateSpot spot, int steps)
+        {
+            server.System<SharedTransformSystem>().SetCoordinates(body, new EntityCoordinates(shard.Map!.Value, spot.Tile(32, steps) + new Vector2(0.5f, 0.5f)));
+        }
+
+        await server.WaitPost(() => StandBy(home, first.Comp.Spot, 5));
+        await Until(pair, () => first.Comp.State == WGGateState.Open, "the gate is open");
+        var wild = shards.Shards.Single(shard => shard.Id == ents.GetComponent<WGGatesComponent>(home.Map!.Value).Behind[first.Comp.Index]);
+        Assert.That(ents.GetComponent<TransformComponent>(body).MapUid, Is.EqualTo(home.Map), "nobody is taken from five steps away");
+
+        await server.WaitPost(() => StandBy(home, first.Comp.Spot, 0));
+        await Until(pair, () => ents.GetComponent<TransformComponent>(body).MapUid == wild.Map, "they have gone through");
+        await server.WaitAssertion(() =>
+        {
+            var far = first.Comp.Spot.Opposite().Tile(32);
+            var at = ents.GetComponent<TransformComponent>(body).LocalPosition;
+            Assert.That((at - far).Length(), Is.LessThan(12), "they come out on the far side");
+            Assert.That(Gates(pair, wild).Count(gate => (ents.GetComponent<TransformComponent>(gate).LocalPosition - far).Length() < 1), Is.Zero, "the one they came by leads nowhere");
+        });
+
+        // The marked one leads nowhere without a game mode that says where.
+        var marked = Gates(pair, wild).Single(gate => gate.Comp.Marked);
+        await server.WaitPost(() => StandBy(wild, marked.Comp.Spot, 0));
+        await pair.RunTicksSync(30);
+        Assert.That(ents.GetComponent<TransformComponent>(body).MapUid, Is.EqualTo(wild.Map));
+        Assert.That(marked.Comp.State, Is.EqualTo(WGGateState.Dark));
+
+        // To disk and back: new arches in the same places, and the same zone behind them.
+        await server.WaitAssertion(() => Assert.That(shards.Store(home), Is.True));
+        await Until(pair, () => home is { State: WGShardState.Stored, Busy: false }, "the first zone is on disk");
+        await server.WaitPost(() => shards.Wake(home));
+        await Until(pair, () => home is { State: WGShardState.Awake, Busy: false }, "the first zone is back");
+        await server.WaitAssertion(() =>
+        {
+            var again = Gates(pair, home);
+            Assert.That(again.Select(gate => gate.Comp.Spot), Is.EqualTo(gates.Select(gate => gate.Comp.Spot)));
+            Assert.That(ents.GetComponent<WGGatesComponent>(home.Map!.Value).Behind[first.Comp.Index], Is.EqualTo(wild.Id));
+        });
+        await Return(pair);
+    }
+}

@@ -1,0 +1,42 @@
+# One thing that comes apart into two. Whoever has one half is led to whoever has the other.
+
+- type: entity
+  parent: ClothingNeckBase
+  id: WGDenTwin
+  components:
+  - type: Sprite
+    sprite: _WG/MeridianClothing/Neck/talisman.rsi
+    state: icon
+  - type: Clothing
+    sprite: _WG/MeridianClothing/Neck/talisman.rsi
+  - type: WGDenTwin
+  - type: StaticPrice
+    price: 0
+  - type: Construction
+    graph: WGDenTwinGraph
+    node: twin
+
+- type: constructionGraph
+  id: WGDenTwinGraph
+  start: start
+  graph:
+  - node: start
+    edges:
+    - to: twin
+      steps:
+      - material: WoodPlank
+        amount: 1
+        doAfter: 4
+  - node: twin
+    entity: WGDenTwin
+
+- type: construction
+  id: WGDenTwinRecipe
+  graph: WGDenTwinGraph
+  startNode: start
+  targetNode: twin
+  category: construction-category-misc
+  objectType: Item
+  icon:
+    sprite: _WG/MeridianClothing/Neck/talisman.rsi
+    state: icon
