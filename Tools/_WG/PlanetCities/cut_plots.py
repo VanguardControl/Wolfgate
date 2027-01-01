@@ -28,6 +28,11 @@ STEP, LEAST, MOST = 4, 8, 32
 TURNS = {"South": 0, "West": 1, "North": 2, "East": 3}
 # Pieces drawn for one side only. A quarter turn makes each the next one.
 TURNED = [("Left", "Bottom", "Right", "Top"), ("MiddleHorizontal", "MiddleVertical", "MiddleHorizontal", "MiddleVertical")]
+# Windows drawn for a wall that runs across, and what stands for each in one that runs up and down. Two have no such piece.
+SIDEWAYS = {"N14WindowHouse": "N14WindowHouseVertical", "N14WindowHouseBroken": "N14WindowHouseBrokenVertical",
+            "N14WindowRuins": "N14WindowRuinsVertical", "N14WindowRuinsBroken": "N14WindowRuinsVerticalBroken"}
+UPDOWN = {**SIDEWAYS, "N14WindowHouseWood": "N14WindowHouseVertical", "N14WindowHouseWoodBroken": "N14WindowHouseBrokenVertical",
+          "N14WindowRuinsDestroyed": "N14WindowRuinsVerticalBroken", **{v: k for k, v in SIDEWAYS.items()}}
 SHELL = re.compile(r"^(?!.*(Rock|Fence|Decor|Barricade|Scrap|Substation|Spawner|Frame))((N14|CE|RMC|WG|CM)?Wall(?!mount)|Coyote\w*Oldwood|Window|.*Window|Grille|Airlock|BlastDoor|.*Door)")
 DOOR = re.compile(r"^(?!.*(Mat|Bell|Decor))(Airlock|BlastDoor|.*Door)")
 # Links to things outside of a plot, and what a map keeps for itself.
@@ -133,7 +138,7 @@ def turn_name(proto: str, turns: int) -> str | None:
         for i, side in enumerate(ring):
             if "Window" in proto and proto.endswith(side):
                 return proto[:-len(side)] + ring[(i + turns) % 4]
-    return None
+    return UPDOWN.get(proto) if turns % 2 else None
 
 
 def cut(source: Source, plot: dict, rules: dict, still: set[str]) -> tuple[dict, list, list, tuple[int, int]]:
@@ -231,6 +236,29 @@ def faults(things: list, full: tuple[int, int]) -> list[str]:
     return found
 
 
+def saved(path: Path, rules: dict) -> list[str]:
+    """What is wrong with a plot as its file is now, whether it was cut or a mapper has worked on it."""
+    try:
+        source = read(path)
+    except Exception as e:  # Whatever is wrong with the file, the others are still to be checked.
+        return [f"can't be read: {type(e).__name__}: {e}"]
+    if not source.tiles or not source.things:
+        return ["there is nothing in it"]
+
+    full = max(x for x, _ in source.tiles) + 1, max(y for _, y in source.tiles) + 1
+    things = [[t.proto, (t.x, t.y), t.rot, t.uid, t.parts, None if t.parent == source.grid else t.parent]
+              for t in source.things.values() if not t.proto.startswith("WGCity")]
+    found = faults(things, full)
+    if any(side % STEP or not LEAST <= side <= MOST for side in full):
+        found.append(f"{full[0]}x{full[1]} is no size a plot can have")
+    for proto, count in sorted(Counter(t[0] for t in things).items()):
+        if proto in rules["replace"]:
+            found.append(f"{count} {proto}, which should be {rules['replace'][proto]}")
+        elif any(re.fullmatch(p, proto) for p in rules["drop"]):
+            found.append(f"{count} {proto}, which has no place in a plot")
+    return found
+
+
 def write(path: Path, tiles: dict, things: list, decals: list, full: tuple[int, int]) -> None:
     shell, doors, inside = walls(things, full)
     for x, y in sorted(doors):
@@ -309,10 +337,12 @@ def main() -> int:
         source = None
         for plot in origin["plots"]:
             path = ROOT / origin["to"] / plot["district"] / f"{plot['name']}_ground.yml"
-            if args.check or path.exists() and plot["name"] not in args.force:
-                if not path.exists():
-                    print(f"{plot['name']}: not cut yet")
-                    bad += 1
+            if args.check:
+                found = saved(path, rules) if path.exists() else ["not cut yet"]
+                bad += bool(found)
+                print(f"{plot['name']}: {'; '.join(found) or 'ok'}")
+                continue
+            if path.exists() and plot["name"] not in args.force:
                 continue
             source = source or read(ROOT / origin["map"])
             tiles, things, decals, full = cut(source, plot, rules, still)

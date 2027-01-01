@@ -17,9 +17,13 @@ replace:
   PoweredDimSmallLight: AlwaysPoweredWallLight
   PoweredLEDSmallLight: AlwaysPoweredLightLED
   PoweredWarmSmallLight: AlwaysPoweredLightSodium
+  NebulaLightFlamp: AlwaysPoweredWallLight
   SyndicateMicrowave: KitchenMicrowave
+  # What it fills itself with can be a rifle.
+  ClosetMaintenanceFilledRandomMono: ClosetMaintenance
 
-# What stays behind: wiring, stairs to floors a plot doesn't have, the ground war's spawns and marks, and weapons and money.
+# What stays behind: wiring, stairs to floors a plot doesn't have, the ground war's spawns and marks, people, and weapons
+# and money.
 drop:
 - Cable.*
 - (Large)?APC.*
@@ -39,6 +43,7 @@ drop:
 - (Portable|Scrap)Generator.*
 - WGPoi.*
 - Mob.*
+- WGMinigame.*
 - (PDV|TSF)ThiefBeacon
 - TSFNaniteCanister.*
 - CrocusBeacon.*

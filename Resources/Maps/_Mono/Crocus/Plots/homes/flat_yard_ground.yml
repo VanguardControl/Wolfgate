@@ -276,7 +276,7 @@ entities:
     - type: Transform
       pos: 3.5,3.5
       parent: 1
-- proto: N14WindowHouseWood
+- proto: N14WindowHouseVertical
   entities:
   - uid: 27
     components:

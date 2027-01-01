@@ -448,15 +448,13 @@ entities:
       rot: -1.570796326794897 rad
       pos: 2.5,4.5
       parent: 1
-- proto: N14WindowRuinsBroken
+- proto: N14WindowRuinsVerticalBroken
   entities:
   - uid: 45
     components:
     - type: Transform
       pos: 3.5,7.5
       parent: 1
-- proto: N14WindowRuinsDestroyed
-  entities:
   - uid: 46
     components:
     - type: Transform

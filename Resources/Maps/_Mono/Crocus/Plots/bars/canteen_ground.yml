@@ -127,7 +127,7 @@ entities:
       rot: -1.570796326794897 rad
       pos: 16.5,3.5
       parent: 1
-- proto: ClosetMaintenanceFilledRandomMono
+- proto: ClosetMaintenance
   entities:
   - uid: 6
     components:

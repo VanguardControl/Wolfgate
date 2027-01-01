@@ -5,7 +5,7 @@ meta:
   forkId: ""
   forkVersion: ""
   time: 01/01/2027 00:00:00
-  entityCount: 182
+  entityCount: 181
 maps: []
 grids:
 - 1
@@ -140,6 +140,18 @@ entities:
     - type: Transform
       rot: 3.141592653589793 rad
       pos: 12.5,11.5
+      parent: 1
+- proto: AlwaysPoweredWallLight
+  entities:
+  - uid: 121
+    components:
+    - type: Transform
+      pos: 10.5,9.5
+      parent: 1
+  - uid: 122
+    components:
+    - type: Transform
+      pos: 10.5,13.5
       parent: 1
 - proto: AuroraTableRackCafeTable
   entities:
@@ -806,18 +818,6 @@ entities:
     - type: Transform
       pos: 9.5,13.5
       parent: 1
-- proto: NebulaLightFlamp
-  entities:
-  - uid: 121
-    components:
-    - type: Transform
-      pos: 10.5,9.5
-      parent: 1
-  - uid: 122
-    components:
-    - type: Transform
-      pos: 10.5,13.5
-      parent: 1
 - proto: Paper
   entities:
   - uid: 123
@@ -931,26 +931,19 @@ entities:
       parent: 1
 - proto: WGCityFrontDoor
   entities:
-  - uid: 181
+  - uid: 180
     components:
     - type: Transform
       pos: 8.5,0.5
       parent: 1
-  - uid: 182
+  - uid: 181
     components:
     - type: Transform
       pos: 9.5,0.5
       parent: 1
-- proto: WGMinigameGambler
-  entities:
-  - uid: 155
-    components:
-    - type: Transform
-      pos: 9.5,4.5
-      parent: 1
 - proto: Window
   entities:
-  - uid: 156
+  - uid: 155
     components:
     - type: Transform
       rot: 3.141592653589793 rad
@@ -958,7 +951,7 @@ entities:
       parent: 1
     - type: DeltaPressure
       gridUid: 1
-  - uid: 157
+  - uid: 156
     components:
     - type: Transform
       rot: 3.141592653589793 rad
@@ -966,7 +959,7 @@ entities:
       parent: 1
     - type: DeltaPressure
       gridUid: 1
-  - uid: 158
+  - uid: 157
     components:
     - type: Transform
       rot: 3.141592653589793 rad
@@ -974,7 +967,7 @@ entities:
       parent: 1
     - type: DeltaPressure
       gridUid: 1
-  - uid: 159
+  - uid: 158
     components:
     - type: Transform
       rot: 3.141592653589793 rad
@@ -982,49 +975,49 @@ entities:
       parent: 1
     - type: DeltaPressure
       gridUid: 1
-  - uid: 160
+  - uid: 159
     components:
     - type: Transform
       pos: 19.5,3.5
       parent: 1
     - type: DeltaPressure
       gridUid: 1
-  - uid: 161
+  - uid: 160
     components:
     - type: Transform
       pos: 19.5,2.5
       parent: 1
     - type: DeltaPressure
       gridUid: 1
-  - uid: 162
+  - uid: 161
     components:
     - type: Transform
       pos: 15.5,0.5
       parent: 1
     - type: DeltaPressure
       gridUid: 1
-  - uid: 163
+  - uid: 162
     components:
     - type: Transform
       pos: 16.5,0.5
       parent: 1
     - type: DeltaPressure
       gridUid: 1
-  - uid: 164
+  - uid: 163
     components:
     - type: Transform
       pos: 11.5,0.5
       parent: 1
     - type: DeltaPressure
       gridUid: 1
-  - uid: 165
+  - uid: 164
     components:
     - type: Transform
       pos: 12.5,0.5
       parent: 1
     - type: DeltaPressure
       gridUid: 1
-  - uid: 166
+  - uid: 165
     components:
     - type: Transform
       rot: -1.570796326794897 rad
@@ -1032,7 +1025,7 @@ entities:
       parent: 1
     - type: DeltaPressure
       gridUid: 1
-  - uid: 167
+  - uid: 166
     components:
     - type: Transform
       rot: -1.570796326794897 rad
@@ -1040,7 +1033,7 @@ entities:
       parent: 1
     - type: DeltaPressure
       gridUid: 1
-  - uid: 168
+  - uid: 167
     components:
     - type: Transform
       rot: -1.570796326794897 rad
@@ -1048,7 +1041,7 @@ entities:
       parent: 1
     - type: DeltaPressure
       gridUid: 1
-  - uid: 169
+  - uid: 168
     components:
     - type: Transform
       rot: -1.570796326794897 rad
@@ -1056,7 +1049,7 @@ entities:
       parent: 1
     - type: DeltaPressure
       gridUid: 1
-  - uid: 170
+  - uid: 169
     components:
     - type: Transform
       rot: -1.570796326794897 rad
@@ -1064,7 +1057,7 @@ entities:
       parent: 1
     - type: DeltaPressure
       gridUid: 1
-  - uid: 171
+  - uid: 170
     components:
     - type: Transform
       rot: -1.570796326794897 rad
@@ -1072,7 +1065,7 @@ entities:
       parent: 1
     - type: DeltaPressure
       gridUid: 1
-  - uid: 172
+  - uid: 171
     components:
     - type: Transform
       rot: -1.570796326794897 rad
@@ -1080,7 +1073,7 @@ entities:
       parent: 1
     - type: DeltaPressure
       gridUid: 1
-  - uid: 173
+  - uid: 172
     components:
     - type: Transform
       rot: -1.570796326794897 rad
@@ -1088,7 +1081,7 @@ entities:
       parent: 1
     - type: DeltaPressure
       gridUid: 1
-  - uid: 174
+  - uid: 173
     components:
     - type: Transform
       rot: -1.570796326794897 rad
@@ -1096,7 +1089,7 @@ entities:
       parent: 1
     - type: DeltaPressure
       gridUid: 1
-  - uid: 175
+  - uid: 174
     components:
     - type: Transform
       rot: -1.570796326794897 rad
@@ -1106,29 +1099,29 @@ entities:
       gridUid: 1
 - proto: WoodDoor
   entities:
-  - uid: 176
+  - uid: 175
     components:
     - type: Transform
       rot: -1.570796326794897 rad
       pos: 16.5,12.5
       parent: 1
-  - uid: 177
+  - uid: 176
     components:
     - type: Transform
       rot: -1.570796326794897 rad
       pos: 16.5,8.5
       parent: 1
-  - uid: 178
+  - uid: 177
     components:
     - type: Transform
       pos: 6.5,2.5
       parent: 1
-  - uid: 179
+  - uid: 178
     components:
     - type: Transform
       pos: 8.5,0.5
       parent: 1
-  - uid: 180
+  - uid: 179
     components:
     - type: Transform
       pos: 9.5,0.5
