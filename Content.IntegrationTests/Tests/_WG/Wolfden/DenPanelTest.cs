@@ -165,7 +165,7 @@ public sealed class DenPanelTest
             var wish = new WGDenPanelWish(action) { Zone = zone?.Id, Confirmed = confirmed };
             with?.Invoke(wish);
             await server.WaitPost(() => panel.HandleMessage(wish));
-            await Until(pair, () => panel.LastAnswer != before, $"{action} is answered");
+            await Until(pair, () => !ReferenceEquals(panel.LastAnswer, before), $"{action} is answered");
             return panel.LastAnswer!;
         }
 
@@ -268,7 +268,7 @@ public sealed class DenPanelTest
             var before = panel.LastAnswer;
             wish.Confirmed = true;
             await server.WaitPost(() => panel.HandleMessage(wish));
-            await Until(pair, () => panel.LastAnswer != before, $"{wish.Action} is answered");
+            await Until(pair, () => !ReferenceEquals(panel.LastAnswer, before), $"{wish.Action} is answered");
             return panel.LastAnswer!;
         }
 
