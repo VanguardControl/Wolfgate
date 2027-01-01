@@ -169,6 +169,12 @@ the cost of every trip is written to `shard-trips.txt` beside the test binaries.
 ### Server
 
 - [`Content.Server/_WG/Shards/BodyRigSystem.Shards.cs`](BodyRigSystem.Shards.cs)
+- [`Content.Server/_WG/Shards/Gates/WGGateComponents.cs`](Gates/WGGateComponents.cs)
+- [`Content.Server/_WG/Shards/Gates/WGGatePlanner.cs`](Gates/WGGatePlanner.cs)
+- [`Content.Server/_WG/Shards/Gates/WGGatePrototypes.cs`](Gates/WGGatePrototypes.cs)
+- [`Content.Server/_WG/Shards/Gates/WGGateSystem.cs`](Gates/WGGateSystem.cs)
+- [`Content.Server/_WG/Shards/Load/WGShardLoadPlanner.cs`](Load/WGShardLoadPlanner.cs)
+- [`Content.Server/_WG/Shards/Load/WGShardLoadSystem.cs`](Load/WGShardLoadSystem.cs)
 - [`Content.Server/_WG/Shards/ServerDbBase.Shards.cs`](ServerDbBase.Shards.cs)
 - [`Content.Server/_WG/Shards/ServerDbManager.Shards.cs`](ServerDbManager.Shards.cs)
 - [`Content.Server/_WG/Shards/VocalSystem.Shards.cs`](VocalSystem.Shards.cs)
@@ -184,38 +190,49 @@ the cost of every trip is written to `shard-trips.txt` beside the test binaries.
 - [`Content.Server/_WG/Shards/WGShardSleeperComponent.cs`](WGShardSleeperComponent.cs)
 - [`Content.Server/_WG/Shards/WGShardStore.cs`](WGShardStore.cs)
 - [`Content.Server/_WG/Shards/WGShardSystem.Bodies.cs`](WGShardSystem.Bodies.cs)
+- [`Content.Server/_WG/Shards/WGShardSystem.Crossing.cs`](WGShardSystem.Crossing.cs)
 - [`Content.Server/_WG/Shards/WGShardSystem.cs`](WGShardSystem.cs)
 - [`Content.Server/_WG/Shards/WGShardSystem.Faults.cs`](WGShardSystem.Faults.cs)
 - [`Content.Server/_WG/Shards/WGShardSystem.Jobs.cs`](WGShardSystem.Jobs.cs)
 - [`Content.Server/_WG/Shards/WGShardSystem.Notes.cs`](WGShardSystem.Notes.cs)
 - [`Content.Server/_WG/Shards/WGShardSystem.Register.cs`](WGShardSystem.Register.cs)
 - [`Content.Server/_WG/Shards/WGShardSystem.Sleepers.cs`](WGShardSystem.Sleepers.cs)
+- [`Content.Server/_WG/Shards/WGShardSystem.Ties.cs`](WGShardSystem.Ties.cs)
 - [`Content.Server/_WG/Shards/WGShardSystem.Trips.cs`](WGShardSystem.Trips.cs)
+- [`Content.Server/_WG/Shards/WGShardTravellerComponent.cs`](WGShardTravellerComponent.cs)
 
 ### Shared
 
 - [`Content.Shared/_WG/Shards/HumanoidAppearanceComponent.Shards.cs`](../../../Content.Shared/_WG/Shards/HumanoidAppearanceComponent.Shards.cs)
 - [`Content.Shared/_WG/Shards/SharedHandsSystem.Shards.cs`](../../../Content.Shared/_WG/Shards/SharedHandsSystem.Shards.cs)
+- [`Content.Shared/_WG/Shards/WGGateVisuals.cs`](../../../Content.Shared/_WG/Shards/WGGateVisuals.cs)
 - [`Content.Shared/_WG/Shards/WGShardCVars.cs`](../../../Content.Shared/_WG/Shards/WGShardCVars.cs)
 
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/Shards/ShardColony.cs`](../../../Content.IntegrationTests/Tests/_WG/Shards/ShardColony.cs)
+- [`Content.IntegrationTests/Tests/_WG/Shards/ShardCrossingTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shards/ShardCrossingTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Shards/ShardGateTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shards/ShardGateTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Shards/ShardLoadTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shards/ShardLoadTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shards/ShardPeopleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shards/ShardPeopleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shards/ShardRegisterTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shards/ShardRegisterTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shards/ShardTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shards/ShardTest.cs)
 
 ### Prototypes
 
+- [`Resources/Prototypes/_WG/Shards/gates.yml`](../../../Resources/Prototypes/_WG/Shards/gates.yml)
 - [`Resources/Prototypes/_WG/Shards/kinds.yml`](../../../Resources/Prototypes/_WG/Shards/kinds.yml)
+- [`Resources/Prototypes/_WG/Shards/wild.yml`](../../../Resources/Prototypes/_WG/Shards/wild.yml)
 
 ### Localization
 
 - [`Resources/Locale/en-US/_WG/Shards/commands.ftl`](../../../Resources/Locale/en-US/_WG/Shards/commands.ftl)
+- [`Resources/Locale/en-US/_WG/Shards/gates.ftl`](../../../Resources/Locale/en-US/_WG/Shards/gates.ftl)
+- [`Resources/Locale/en-US/_WG/Shards/load.ftl`](../../../Resources/Locale/en-US/_WG/Shards/load.ftl)
 
 ## Non-modular edits
 
-- [`Content.Client/Entry/EntryPoint.cs`](../../../Content.Client/Entry/EntryPoint.cs): kinds of zones are server-only
+- [`Content.Client/Entry/EntryPoint.cs`](../../../Content.Client/Entry/EntryPoint.cs): zones, and where their gates lead, are server-only
 - [`Content.Server.Database/Model.cs`](../../../Content.Server.Database/Model.cs)
   - zones that live on disk, and which file of each counts
   - a server reads all of its own zones when it starts

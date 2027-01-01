@@ -60,7 +60,14 @@ public sealed partial class WGShardLoadSystem : EntitySystem
     {
         base.Update(frameTime);
         if (!_cfg.GetCVar(WGShardCVars.Enabled))
+        {
+            // Switched on again, it starts afresh.
+            Own = Asked = WGShardLoadStep.None;
+            _askedUntil = _strainUntil = TimeSpan.Zero;
+            TickMs = 0;
+            Hold(WGShardLoadStep.None);
             return;
+        }
 
         if (StrainMs is > 0 and var strain)
             Waste(strain);
@@ -113,7 +120,11 @@ public sealed partial class WGShardLoadSystem : EntitySystem
             Asked = WGShardLoadStep.None;
 
         Own = Settle(WGShardLoadPlanner.Step(Limits(), Own, TickMs, FreeGb));
-        var step = Own > Asked ? Own : Asked;
+        Hold(Own > Asked ? Own : Asked);
+    }
+
+    private void Hold(WGShardLoadStep step)
+    {
         if (step == Step)
             return;
 

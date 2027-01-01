@@ -89,7 +89,15 @@ public sealed class ShardLoadTest
         });
         await pair.RunTicksSync(pair.SecondsToTicks((float) WGShardLoadSystem.AskedLasts.TotalSeconds + 2));
         Assert.That(load.Step, Is.EqualTo(WGShardLoadStep.None), "it has stopped asking");
-        await server.WaitPost(() => server.CfgMan.SetCVar(WGShardCVars.Enabled, false));
+
+        // Without zones there is nothing to hold back, and nothing of it is left when they are back.
+        await server.WaitPost(() =>
+        {
+            load.Ask(WGShardLoadStep.Quiet);
+            server.CfgMan.SetCVar(WGShardCVars.Enabled, false);
+        });
+        await pair.RunTicksSync(2);
+        Assert.That(load.Step, Is.EqualTo(WGShardLoadStep.None), "zones are off");
         await pair.CleanReturnAsync();
     }
 
