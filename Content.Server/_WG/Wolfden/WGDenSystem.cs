@@ -246,13 +246,25 @@ public sealed partial class WGDenSystem : EntitySystem
         }
     }
 
+    /// <summary>What somebody is in or on, as far up as it goes.</summary>
+    private EntityUid Top(EntityUid uid, EntityUid map)
+    {
+        while (Transform(uid).ParentUid is var parent && parent != map && parent.IsValid())
+        {
+            uid = parent;
+        }
+
+        return uid;
+    }
+
     /// <summary>Takes everybody out of an old hub, also those who sleep there, along with what they sit in.</summary>
     private void BringOver(WGShard old)
     {
         if (old.Map is not { } map)
             return;
 
-        foreach (var uid in _shards.PeopleIn(map))
+        // Unlike at a gate, also with the chair they sit in.
+        foreach (var uid in _shards.PeopleIn(map).Select(uid => Top(uid, map)).ToHashSet())
         {
             Arrive(uid);
         }
