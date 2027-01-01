@@ -116,6 +116,12 @@ public sealed partial class ThavenMoodsSystem
     /// <summary>Gives new Moods their number, and has the mark of an emag come and go with a wild Mood.</summary>
     private void WgMoodsChanged(EntityUid uid, ThavenMoodsBoundComponent comp)
     {
+        // Moods that come back from disk may have numbers from before a restart.
+        foreach (var mood in comp.Moods)
+        {
+            _wgLastMoodId = Math.Max(_wgLastMoodId, mood.Id);
+        }
+
         foreach (var mood in comp.Moods)
         {
             if (mood.Id == 0)

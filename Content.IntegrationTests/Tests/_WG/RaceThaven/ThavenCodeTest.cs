@@ -104,7 +104,14 @@ public sealed class ThavenCodeTest
             var copy = server.ResolveDependency<ISerializationManager>()
                 .CreateCopy(entMan.GetComponent<ThavenMoodsBoundComponent>(odd), notNullableOverride: true);
             var clone = entMan.SpawnAttachedTo("MobThaven", map.GridCoords);
+            copy.Moods[0].Id += 1000; // as if it came from before a restart
             entMan.AddComponent(clone, copy, true);
+
+            var ownAction = entMan.GetComponent<ThavenMoodsBoundComponent>(odd).Action;
+            var cloneAction = entMan.GetComponent<ThavenMoodsBoundComponent>(clone).Action;
+            Assert.That(entMan.EntityExists(cloneAction), "the clone has no button for its Moods");
+            Assert.That(cloneAction, Is.Not.EqualTo(ownAction), "the clone took the button of the body it came from");
+            Assert.That(entMan.GetComponent<TransformComponent>(cloneAction!.Value).ParentUid, Is.EqualTo(clone));
             Assert.That(moods.GetMoods(clone, ThavenMoodSource.Chosen), Has.Count.EqualTo(2));
             Assert.That(moods.GetMoods(clone, ThavenMoodSource.Rolled).Single().GetLocDesc(), Is.EqualTo(words), "the clone's Mood lost its word");
 
@@ -115,6 +122,9 @@ public sealed class ThavenCodeTest
             Assert.That(emags.TryEmagEffect(emag, odd, clone), Is.False, "the clone takes a second wild Mood");
             Assert.That(emags.TryUnemagEffect(demag, odd, clone), Is.True, "the clone's wild Mood can't be undone");
             Assert.That(moods.GetMoods(clone, ThavenMoodSource.Wild), Is.Empty);
+
+            moods.AddMood(clone, moods.RollMood(server.ProtoMan.Index<ThavenMoodPrototype>("WGMoodStory")));
+            Assert.That(moods.GetMoods(clone, ThavenMoodSource.Rolled).Max(mood => mood.Id), Is.GreaterThan(copy.Moods[0].Id));
         });
 
         await pair.CleanReturnAsync();

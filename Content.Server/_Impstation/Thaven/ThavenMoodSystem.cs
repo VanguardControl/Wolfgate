@@ -441,7 +441,11 @@ public sealed partial class ThavenMoodsSystem : SharedThavenMoodSystem
             TryAddMood(uid, mood, comp, true, false);
         */
 
-        comp.Action = _actions.AddAction(uid, ActionViewMoods);
+        // WOLFGATE(RaceThaven) START: a clone is copied with the button of the body it came from, and needs its own
+        if (Exists(comp.Action) && Transform(comp.Action.Value).ParentUid != uid)
+            comp.Action = null;
+        // WOLFGATE END
+        _actions.AddAction(uid, ref comp.Action, ActionViewMoods); // WOLFGATE(Shards): one that comes back from disk has it already
         WgMoodsChanged(uid, comp); // WOLFGATE(RaceThaven): a clone with a wild Mood counts as emagged too
     }
 

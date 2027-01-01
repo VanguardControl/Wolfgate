@@ -108,6 +108,7 @@ painkillers and every other relief first, so it never adds to them. The same pla
 - [`Content.Server/_Impstation/Thaven/ThavenMoodSystem.cs`](../../_Impstation/Thaven/ThavenMoodSystem.cs)
   - source
   - no adult Mood without the player's opt-in
+  - a clone is copied with the button of the body it came from, and needs its own
   - a clone with a wild Mood counts as emagged too
   - the mark of an emag goes with the Moods
   - one wild Mood until it is undone; the checks are in the base, so the client agrees
