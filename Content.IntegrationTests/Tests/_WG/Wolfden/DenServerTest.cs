@@ -1,7 +1,7 @@
 #nullable enable
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
-using System.Numerics;
 using Content.IntegrationTests.Tests._WG.Shards;
 using Content.Server._WG.Shards;
 using Content.Server._WG.Wolfden;
@@ -10,11 +10,11 @@ using Content.Server._WG.Wolfden.Server;
 using Content.Server.GameTicking;
 using Content.Shared._WG.Shards;
 using Content.Shared._WG.Wolfden;
-using Content.Shared.CCVar;
 using Content.Shared.Humanoid;
 using Robust.Shared.Configuration;
 using Robust.Shared.ContentPack;
 using Robust.Shared.GameObjects;
+using Robust.UnitTesting;
 
 namespace Content.IntegrationTests.Tests._WG.Wolfden;
 
@@ -24,7 +24,33 @@ public sealed class DenServerTest
 {
     private const string File = "/ConfigPresets/_WG/Wolfden/wolfden.toml";
 
-    /// <summary>Every setting in the file is one the game has. A wrong name would be ignored without a word.</summary>
+    /// <summary>Sets what the file says. As a file of defaults it would change nothing that the test pool has set itself.</summary>
+    private static List<string> Apply(RobustIntegrationTest.ServerIntegrationInstance server)
+    {
+        var names = new List<string>();
+        var group = string.Empty;
+        using var file = new StreamReader(server.ResolveDependency<IResourceManager>().ContentFileRead(File));
+        while (file.ReadLine() is { } line)
+        {
+            if (line.StartsWith('['))
+            {
+                group = line.Trim('[', ']', ' ');
+                continue;
+            }
+
+            if (line.StartsWith('#') || line.Split('=', 2) is not [var key, var text])
+                continue;
+
+            var name = $"{group}.{key.Trim()}";
+            Assert.That(server.CfgMan.IsCVarRegistered(name), Is.True, $"{name} is a setting of the game");
+            server.CfgMan.SetCVar(name, CVarCommandUtil.ParseObject(server.CfgMan.GetCVarType(name), text.Trim().Trim('"')));
+            names.Add(name);
+        }
+
+        return names;
+    }
+
+    /// <summary>Every setting in the file is one the game has, and has a value of its kind.</summary>
     [Test]
     public async Task TheFileNamesRealSettings()
     {
@@ -32,11 +58,7 @@ public sealed class DenServerTest
         var server = pair.Server;
         await server.WaitAssertion(() =>
         {
-            var known = server.CfgMan.GetRegisteredCVars().ToHashSet();
-            using var file = server.ResolveDependency<IResourceManager>().ContentFileRead(File);
-            var named = server.CfgMan.LoadDefaultsFromTomlStream(file);
-            Assert.That(named, Has.Count.GreaterThan(20));
-            Assert.That(named.Where(name => !known.Contains(name)), Is.Empty);
+            Assert.That(Apply(server), Has.Count.GreaterThan(20));
             Assert.That(server.CfgMan.GetCVar(WGDenCVars.Enabled), Is.True);
             Assert.That(server.CfgMan.GetCVar(WGShardCVars.Enabled), Is.True);
         });
@@ -58,16 +80,12 @@ public sealed class DenServerTest
         var shards = server.System<WGShardSystem>();
         await server.WaitPost(() =>
         {
-            using var file = server.ResolveDependency<IResourceManager>().ContentFileRead(File);
-            server.CfgMan.LoadDefaultsFromTomlStream(file);
+            Apply(server);
             ShardLoadTest.NoLimits(server.CfgMan);
             server.CfgMan.SetCVar(WGShardCVars.PracticeTrips, 0);
             server.CfgMan.SetCVar(WGShardCVars.SliceMs, 50f);
             server.CfgMan.SetCVar(WGDenCVars.HubNumber, 4711);
             server.CfgMan.SetCVar(WGDenCVars.HubForm, "WGHubTentCamp");
-            // The test pool sets these itself, which a default can't change. A real server has them as the file says.
-            server.CfgMan.SetCVar(CCVars.GameMap, string.Empty);
-            server.CfgMan.SetCVar(CCVars.GameLobbyDefaultPreset, "WGWolfden");
         });
         ticker.ToggleReadyAll(true);
         await pair.WaitCommand("forcepreset WGWolfden");
