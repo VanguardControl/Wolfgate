@@ -8,6 +8,7 @@ using Content.Server._WG.Shards.Gates;
 using Content.Shared._WG.Shards;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid;
+using Content.Shared.Interaction.Events;
 using Content.Shared.Mind;
 using Robust.Server.Player;
 using Robust.Shared;
@@ -117,6 +118,59 @@ public sealed class ShardGateTest
             var shares = edge.Select(place => place.Share).Order().ToList();
             Assert.That(shares.Zip(shares.Skip(1), (one, other) => other - one), Is.All.GreaterThanOrEqualTo(WGGatePlanner.Gap));
         }
+    }
+
+    /// <summary>A twin charm comes apart, and whoever has one half comes out where somebody has the other.</summary>
+    [Test]
+    public async Task ATwinLeadsToTheOther()
+    {
+        await using var pair = await Pair();
+        var server = pair.Server;
+        var ents = server.EntMan;
+        var shards = server.System<WGShardSystem>();
+        var hands = server.System<SharedHandsSystem>();
+        var minds = server.System<SharedMindSystem>();
+        var user = server.ResolveDependency<IPlayerManager>().Sessions.Single().UserId;
+        var friend = await server.AddDummySession();
+        WGShard home = default!, away = default!;
+        await server.WaitPost(() =>
+        {
+            home = shards.Create(Wild, 61);
+            away = shards.Create(Wild, 62);
+        });
+        await Until(pair, () => home is { State: WGShardState.Awake, Busy: false } && away is { State: WGShardState.Awake, Busy: false }, "both zones are there");
+
+        EntityUid body = default, other = default;
+        await server.WaitAssertion(() =>
+        {
+            body = ents.SpawnAttachedTo("MobHuman", new EntityCoordinates(home.Map!.Value, default(Vector2)));
+            minds.TransferTo(minds.GetOrCreateMind(user), body, ghostCheckOverride: true, createGhost: false);
+            other = ents.SpawnAttachedTo("MobHuman", new EntityCoordinates(away.Map!.Value, default(Vector2)));
+            minds.TransferTo(minds.GetOrCreateMind(friend.UserId), other, ghostCheckOverride: true, createGhost: false);
+            Assert.That(shards.IsInhabited(away.Map!.Value), Is.True);
+
+            var twin = ents.SpawnAtPosition("WGDenTwin", new EntityCoordinates(home.Map!.Value, default(Vector2)));
+            Assert.That(hands.TryPickupAnyHand(body, twin), Is.True);
+            ents.EventBus.RaiseLocalEvent(twin, new UseInHandEvent(body));
+            var halves = hands.EnumerateHeld(body).ToList();
+            Assert.That(halves, Has.Count.EqualTo(2), "it has come apart");
+            ents.EventBus.RaiseLocalEvent(twin, new UseInHandEvent(body));
+            Assert.That(hands.EnumerateHeld(body).Count(), Is.EqualTo(2), "a half stays one");
+
+            Assert.That(hands.TryDrop(body, halves[1], checkActionBlocker: false), Is.True);
+            server.System<SharedTransformSystem>().SetCoordinates(halves[1], new EntityCoordinates(away.Map!.Value, default(Vector2)));
+            Assert.That(hands.TryPickupAnyHand(other, halves[1]), Is.True);
+        });
+
+        var gate = Gates(pair, home).First(gate => !gate.Comp.Marked);
+        void StandBy(int steps) => server.System<SharedTransformSystem>().SetCoordinates(body, new EntityCoordinates(home.Map!.Value, gate.Comp.Spot.Tile(32, steps) + new Vector2(0.5f, 0.5f)));
+        await server.WaitPost(() => StandBy(5));
+        await Until(pair, () => gate.Comp.State == WGGateState.Open, "the gate is open");
+        Assert.That(shards.Shards, Has.Count.EqualTo(2), "no new zone is made for it");
+        await server.WaitPost(() => StandBy(0));
+        await Until(pair, () => ents.GetComponent<TransformComponent>(body).MapUid == away.Map, "they are where the other one is");
+        await server.RemoveAllDummySessions();
+        await Return(pair);
     }
 
     [Test]
