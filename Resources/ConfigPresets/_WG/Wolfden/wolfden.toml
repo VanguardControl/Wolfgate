@@ -4,6 +4,8 @@
 # which has to be "side" here and "main" on the main server before the two share a database.
 
 [game]
+# Without a lobby the game starts in Sandbox, whatever the preset is.
+lobbyenabled = true
 defaultpreset = "WGWolfden"
 # If the round can't start, go back to the lobby; the usual fallback is another game mode.
 fallbackenabled = false
