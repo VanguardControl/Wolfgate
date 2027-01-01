@@ -61,6 +61,10 @@ public sealed class DenServerTest
             Assert.That(Apply(server), Has.Count.GreaterThan(20));
             Assert.That(server.CfgMan.GetCVar(WGDenCVars.Enabled), Is.True);
             Assert.That(server.CfgMan.GetCVar(WGShardCVars.Enabled), Is.True);
+
+            // Before the server begins to practise with a zone, which the next test would pull from under it.
+            server.CfgMan.SetCVar(WGDenCVars.Enabled, false);
+            server.CfgMan.SetCVar(WGShardCVars.Enabled, false);
         });
         await pair.CleanReturnAsync();
     }
