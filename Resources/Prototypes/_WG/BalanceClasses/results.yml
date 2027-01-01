@@ -175,15 +175,15 @@
   id: WGBalanceOfUllmanWeaponPulsePistol
   group: WGBalanceGuns
   items: [ UllmanWeaponPulsePistol ]
-  hash: "e78403d0f90a"
+  hash: "9210897d4056"
   seconds:
     WGBalanceClose: 2.2
-    WGBalanceLightArmor: 2.4
-    WGBalanceHeavyArmor: 3.9
+    WGBalanceLightArmor: 2.7
+    WGBalanceHeavyArmor: 4.2
     WGBalanceMedium: 2.2
     WGBalanceFar: 2.2
     WGBalanceSmallFoes: 3.2
-    WGBalanceWall: 51.2
+    WGBalanceWall: 76.9
   strength: 1.07
   class: 3
   bestAt: WGBalanceFar
@@ -193,16 +193,16 @@
   id: WGBalanceOfUllmanWeaponPulseRifle
   group: WGBalanceGuns
   items: [ UllmanWeaponPulseRifle ]
-  hash: "168090a754f6"
+  hash: "324042bbe7f9"
   seconds:
     WGBalanceClose: 1.6
-    WGBalanceLightArmor: 2.3
+    WGBalanceLightArmor: 1.7
     WGBalanceHeavyArmor: 3.5
     WGBalanceMedium: 1.6
     WGBalanceFar: 1.6
     WGBalanceSmallFoes: 2.5
-    WGBalanceWall: 29.5
-  strength: 1.49
+    WGBalanceWall: 44.4
+  strength: 1.47
   class: 3
   bestAt: WGBalanceFar
 
@@ -2339,7 +2339,7 @@
   strength: 1.16
   class: 3
   bestAt: WGBalanceClose
-  outclassedBy: WeaponLMGRatel
+  outclassedBy: UllmanWeaponPulseRifle
 
 - type: wgBalanceResult
   id: WGBalanceOfWeaponRifleM90
@@ -2775,37 +2775,38 @@
   id: WGBalanceOfWeaponShotgunDoubleBarreled
   group: WGBalanceGuns
   items: [ WeaponShotgunDoubleBarreled, WeaponShotgunDoubleBarreledExpedition ]
-  hash: "8b2d8ebb876a"
+  hash: "6c30d08d33cc"
   seconds:
-    WGBalanceClose: 1.0
-    WGBalanceLightArmor: 3.4
+    WGBalanceClose: 3.3
+    WGBalanceLightArmor: 3.3
     WGBalanceHeavyArmor: 6.1
     WGBalanceMedium: 1.7
     WGBalanceFar: 9.3
     WGBalanceSmallFoes: 3.3
     WGBalanceWall: 1250.0
-  strength: 1.65
-  class: 4
-  bestAt: WGBalanceClose
+  strength: 1.03
+  class: 3
+  bestAt: WGBalanceMedium
+  outclassedBy: UllmanWeaponPulseRifle
 
 - type: wgBalanceResult
   id: WGBalanceOfWeaponShotgunDoubleBarreledRubber
   group: WGBalanceGuns
   items: [ WeaponShotgunDoubleBarreledRubber ]
-  hash: "8c95be7b8b74"
+  hash: "a5cf50896dab"
   seconds:
     WGBalanceClose: 3.6
     WGBalanceLightArmor: 14.7
-    WGBalanceHeavyArmor: 60.2
+    WGBalanceHeavyArmor: 59.6
     WGBalanceMedium: 3.8
     WGBalanceFar: 4.1
     WGBalanceSmallFoes: 14.7
     WGBalanceWall: 1250.0
   injurySeconds:
-    WGBalanceClose: 14.4
-    WGBalanceLightArmor: 23.0
-    WGBalanceMedium: 14.8
-    WGBalanceFar: 17.6
+    WGBalanceClose: 11.9
+    WGBalanceLightArmor: 25.5
+    WGBalanceMedium: 17.6
+    WGBalanceFar: 17.9
     WGBalanceSmallFoes: 19.9
   stuns: true
   strength: 0.59
@@ -3096,7 +3097,7 @@
   strength: 1.00
   class: 3
   bestAt: WGBalanceLightArmor
-  outclassedBy: WeaponLMGRatel
+  outclassedBy: UllmanWeaponPulseRifle
 
 - type: wgBalanceResult
   id: WGBalanceOfWeaponSniperHristov
@@ -3169,7 +3170,7 @@
   strength: 1.00
   class: 3
   bestAt: WGBalanceClose
-  outclassedBy: WeaponLMGRatel
+  outclassedBy: UllmanWeaponPulseRifle
 
 - type: wgBalanceResult
   id: WGBalanceOfWeaponSniperMosinNonlethal
