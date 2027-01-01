@@ -81,7 +81,7 @@ public sealed partial class SymphonyZonesSystem : EntitySystem
     private async Task AskAsync(IStatusHandlerContext context)
     {
         var body = await ReadAsync<AskBody>(context);
-        if (body?.Step is not { } step || !Enum.IsDefined((WGShardLoadStep) step))
+        if (body?.Step is not { } step || step is < (int) WGShardLoadStep.None or > (int) WGShardLoadStep.Quiet)
         {
             await context.RespondAsync("expected {\"step\": 0 to 4}", HttpStatusCode.BadRequest);
             return;

@@ -159,6 +159,8 @@ public sealed partial class WGShardSystem : EntitySystem
         if (shard.Goal == WGShardGoal.Gone)
             return;
 
+        // Whoever asks is about to come in, so it isn't left alone yet.
+        shard.EmptySince = null;
         shard.Goal = WGShardGoal.Awake;
         Steer(shard);
     }

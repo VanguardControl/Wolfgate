@@ -191,7 +191,7 @@ public sealed partial class WGShardSystem
     /// <summary>How many people a zone is home to for the moment, on the server or not.</summary>
     public int CountPeople(WGShard shard)
     {
-        return shard.Map is { } map && !TerminatingOrDeleted(map) ? PeopleIn(map).Count : PeopleOnDisk(shard).Values.Count(user => user != Guid.Empty);
+        return shard.Map is { } map && !TerminatingOrDeleted(map) ? BodiesIn(map).Count : PeopleOnDisk(shard).Count(body => body.Value != Guid.Empty && !IsNewerElsewhere(shard, body.Key));
     }
 
     /// <summary>Whether another zone has a body in a file that was written after this zone's.</summary>
