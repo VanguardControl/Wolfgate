@@ -180,13 +180,13 @@ public sealed class DenHubTest
         });
 
         await Until(pair, () => den.Hub?.Number == 1234 && shards.Shards.Count == 1, "the second hub stands and the first is gone");
+        await Until(pair, () => entMan.HasComponent<WGDenVisitorComponent>(visitor), "they know what one makes here");
         await server.WaitAssertion(() =>
         {
             var second = den.HubMap!.Value;
             Assert.That(entMan.EntityExists(first), Is.False);
             Assert.That(entMan.EntityExists(crate), Is.False, "things stay behind");
             Assert.That(entMan.GetComponent<TransformComponent>(visitor).MapUid, Is.EqualTo(second), "people come over");
-            Assert.That(entMan.HasComponent<WGDenVisitorComponent>(visitor), Is.True, "they know what one makes here");
             Assert.That(entMan.GetComponent<TransformComponent>(seat).MapUid, Is.EqualTo(second), "and what they sit in");
             Assert.That(entMan.GetComponent<BuckleComponent>(visitor).BuckledTo, Is.EqualTo(seat), "still sitting in it");
             Assert.That(entMan.GetComponent<TransformComponent>(left).MapUid, Is.EqualTo(second), "also those whose players have left");
