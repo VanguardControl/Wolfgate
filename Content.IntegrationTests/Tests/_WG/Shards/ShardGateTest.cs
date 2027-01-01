@@ -170,6 +170,15 @@ public sealed class ShardGateTest
             var at = ents.GetComponent<TransformComponent>(body).LocalPosition;
             Assert.That((at - far).Length(), Is.LessThan(12), "they come out on the far side");
             Assert.That(Gates(pair, wild).Count(gate => (ents.GetComponent<TransformComponent>(gate).LocalPosition - far).Length() < 1), Is.Zero, "the one they came by leads nowhere");
+            var arches = ents.EntityQueryEnumerator<MetaDataComponent, TransformComponent>();
+            var standing = 0;
+            while (arches.MoveNext(out var meta, out var arch))
+            {
+                if (meta.EntityPrototype?.ID == "WGGateArrival" && arch.MapUid == wild.Map && (arch.LocalPosition - far).Length() < 1)
+                    standing++;
+            }
+
+            Assert.That(standing, Is.EqualTo(1), "but it stands there");
         });
 
         // The marked one leads nowhere without a game mode that says where.
