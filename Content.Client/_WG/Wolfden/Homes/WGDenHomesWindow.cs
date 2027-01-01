@@ -2,6 +2,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Client._WG.UserInterface.Controls;
 using Content.Shared._WG.Wolfden.Homes;
+using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.CustomControls;
 using static Robust.Client.UserInterface.Controls.BoxContainer;
