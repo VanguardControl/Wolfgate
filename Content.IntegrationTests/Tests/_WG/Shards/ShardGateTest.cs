@@ -163,7 +163,8 @@ public sealed class ShardGateTest
         });
 
         var gate = Gates(pair, home).First(gate => !gate.Comp.Marked);
-        void StandBy(int steps) => server.System<SharedTransformSystem>().SetCoordinates(body, new EntityCoordinates(home.Map!.Value, gate.Comp.Spot.Tile(32, steps) + new Vector2(0.5f, 0.5f)));
+        var spot = gate.Comp.Spot;
+        void StandBy(int steps) => server.System<SharedTransformSystem>().SetCoordinates(body, new EntityCoordinates(home.Map!.Value, spot.Tile(32, steps) + new Vector2(0.5f, 0.5f)));
         await server.WaitPost(() => StandBy(5));
         await Until(pair, () => gate.Comp.State == WGGateState.Open, "the gate is open");
         Assert.That(shards.Shards, Has.Count.EqualTo(2), "no new zone is made for it");
