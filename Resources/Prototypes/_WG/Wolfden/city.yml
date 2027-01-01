@@ -9,6 +9,7 @@
   lamp: WGDenStreetLamp
   lampOut: WGDenStreetLampOut
   lampsOut: 0.08
+  lampsApart: 11
   folk: !type:NestedSelector
     tableId: WGCityResidents
 
@@ -48,8 +49,8 @@
     - state: classic_lamp_light
       shader: unshaded
   - type: PointLight
-    radius: 9
-    energy: 1.2
+    radius: 12
+    energy: 2
     softness: 1
     color: "#FFE0A0"
 

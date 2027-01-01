@@ -33,7 +33,11 @@ public sealed partial class WGDenHubSource
                 yield return made;
             }
 
-            Settle(entMan, map, building, look, hub.Folk, random);
+            foreach (var made in Settle(entMan, map, building, look, hub.Folk, random))
+            {
+                yield return made;
+            }
+
             yield return map;
         }
 
@@ -80,11 +84,11 @@ public sealed partial class WGDenHubSource
         }
     }
 
-    /// <summary>Puts the people of a building into it, on floor that nothing stands on.</summary>
-    private static void Settle(IEntityManager entMan, EntityUid map, WGHubBuilding building, WGDenLookPrototype look, WGHubFolk folk, Random random)
+    /// <summary>Puts the people of a building into it, on floor that nothing stands on. To dress one takes a while, so they come one by one.</summary>
+    private static IEnumerable<EntityUid> Settle(IEntityManager entMan, EntityUid map, WGHubBuilding building, WGDenLookPrototype look, WGHubFolk folk, Random random)
     {
         if (look.Folk == null || folk == WGHubFolk.PlayersOnly || building.Use == WGHubLotUse.Shut || folk == WGHubFolk.Few && random.NextSingle() >= FewAtHome)
-            return;
+            yield break;
 
         var taken = building.Plot.Things.Select(thing => thing.At.Floored()).ToHashSet();
         var free = building.Plot.Roofed.Where(tile => !taken.Contains(tile)).OrderBy(tile => tile.X).ThenBy(tile => tile.Y).ToList();
@@ -96,6 +100,7 @@ public sealed partial class WGDenHubSource
             foreach (var id in entMan.System<EntityTableSystem>().GetSpawns(look.Folk, random))
             {
                 entMan.SpawnAttachedTo(id, Middle(map, building.Origin + tile));
+                yield return map;
             }
         }
     }
