@@ -51,8 +51,13 @@ Both `wg.shards.enabled` and `wg.den.enabled` have to be on. `wg.den.hub_form`, 
 ### Server
 
 - [`Content.Server/_WG/Wolfden/Homes/WGDenHome.cs`](Homes/WGDenHome.cs)
+- [`Content.Server/_WG/Wolfden/Homes/WGDenHomeRules.cs`](Homes/WGDenHomeRules.cs)
+- [`Content.Server/_WG/Wolfden/Homes/WGDenHomesEui.cs`](Homes/WGDenHomesEui.cs)
 - [`Content.Server/_WG/Wolfden/Homes/WGDenHomeSource.cs`](Homes/WGDenHomeSource.cs)
 - [`Content.Server/_WG/Wolfden/Homes/WGDenHomeSystem.cs`](Homes/WGDenHomeSystem.cs)
+- [`Content.Server/_WG/Wolfden/Homes/WGDenHomeSystem.People.cs`](Homes/WGDenHomeSystem.People.cs)
+- [`Content.Server/_WG/Wolfden/Homes/WGDenHomeSystem.Reset.cs`](Homes/WGDenHomeSystem.Reset.cs)
+- [`Content.Server/_WG/Wolfden/Homes/WGDenLandEui.cs`](Homes/WGDenLandEui.cs)
 - [`Content.Server/_WG/Wolfden/WGDenCommand.cs`](WGDenCommand.cs)
 - [`Content.Server/_WG/Wolfden/WGDenHubComponent.cs`](WGDenHubComponent.cs)
 - [`Content.Server/_WG/Wolfden/WGDenHubSource.City.cs`](WGDenHubSource.City.cs)
@@ -65,14 +70,24 @@ Both `wg.shards.enabled` and `wg.den.enabled` have to be on. `wg.den.hub_form`, 
 
 ### Shared
 
+- [`Content.Shared/_WG/Wolfden/Homes/WGDenDoor.cs`](../../../Content.Shared/_WG/Wolfden/Homes/WGDenDoor.cs)
+- [`Content.Shared/_WG/Wolfden/Homes/WGDenHomesMessages.cs`](../../../Content.Shared/_WG/Wolfden/Homes/WGDenHomesMessages.cs)
+- [`Content.Shared/_WG/Wolfden/Homes/WGDenLandMessages.cs`](../../../Content.Shared/_WG/Wolfden/Homes/WGDenLandMessages.cs)
 - [`Content.Shared/_WG/Wolfden/WGDenCVars.cs`](../../../Content.Shared/_WG/Wolfden/WGDenCVars.cs)
 - [`Content.Shared/_WG/Wolfden/WGDenRespectComponent.cs`](../../../Content.Shared/_WG/Wolfden/WGDenRespectComponent.cs)
 - [`Content.Shared/_WG/Wolfden/WGDenRespectSystem.cs`](../../../Content.Shared/_WG/Wolfden/WGDenRespectSystem.cs)
 - [`Content.Shared/_WG/Wolfden/WGDenStone.cs`](../../../Content.Shared/_WG/Wolfden/WGDenStone.cs)
 - [`Content.Shared/_WG/Wolfden/WGDenVisitorComponent.cs`](../../../Content.Shared/_WG/Wolfden/WGDenVisitorComponent.cs)
 
+### Client
+
+- [`Content.Client/_WG/Wolfden/Homes/WGDenHomesEui.cs`](../../../Content.Client/_WG/Wolfden/Homes/WGDenHomesEui.cs)
+- [`Content.Client/_WG/Wolfden/Homes/WGDenHomesWindow.cs`](../../../Content.Client/_WG/Wolfden/Homes/WGDenHomesWindow.cs)
+- [`Content.Client/_WG/Wolfden/Homes/WGDenLandEui.cs`](../../../Content.Client/_WG/Wolfden/Homes/WGDenLandEui.cs)
+
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/Wolfden/DenHomeRulesTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfden/DenHomeRulesTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfden/DenHomeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfden/DenHomeTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfden/DenHubTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfden/DenHubTest.cs)
 
