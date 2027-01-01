@@ -5,13 +5,13 @@ The colony server's game mode. So far it is the hub, the place everybody wakes u
 - **The hub** is a zone of a module `Shards` that is never saved (`WGShardDenHub`). `WGHubPlanner` (module `PlanetCities`) plans it from two numbers: the season's gives the middle, the
   hub's own everything beyond. After a restart it is another place. `WGDenHubSource` builds the plan over many ticks: ground first, then the planet's own growth, then the stone and what stands about.
 - **Another hub** while the server runs: `wgden renew`. The one there is stays until the new one is done. Then players find themselves on its road, with what they wear, carry and sit in. Anything
-  left lying about is gone.
+  left lying about is gone. `wgden renew` takes a random number; `wgden renew any any 1234` builds the hub of that one.
 - **The stone** (`WGDenScion`) stands in the exact middle. It can be hurt and never breaks, it heals slowly (`wg.den.stone_heals`), and what was done to it stays for the season, across restarts
-  (`data/wolfden/stone.json`). Each blow is in the admin log. Nobody can start a structure within seven tiles of it.
+  (`data/wolfden/stone.json`). Who strikes it is in the admin log, each at most once in 20 seconds, so that is no list of every blow. Nobody can start a structure within seven tiles of it, by hand or with an RCD.
 - **Its mood** is the sum of its causes, each with a name, a strength and an end: asleep, restless from 1, awake from 2. `wgden stir` and `wgden calm` set them; other systems call
   `WGDenSystem.Stir` and `Calm`.
 
-Both `wg.shards.enabled` and `wg.den.enabled` have to be on. `wg.den.hub_form`, `wg.den.hub_folk` and `wg.den.hub_number` fix what the next hub is; left alone, all three are random.
+Both `wg.shards.enabled` and `wg.den.enabled` have to be on. `wg.den.hub_form`, `wg.den.hub_folk` and `wg.den.hub_number` fix what the next hub is; left alone, all three are random. The number counts only for the hub the server builds by itself.
 
 ## Adding to it
 

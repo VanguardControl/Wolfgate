@@ -1,17 +1,18 @@
+using Robust.Shared.GameStates;
 using Robust.Shared.Map;
 
-namespace Content.Server._WG.Wolfden;
+namespace Content.Shared._WG.Wolfden;
 
 /// <summary>Nobody starts building this close to it.</summary>
-[RegisterComponent, Access(typeof(WGDenSystem))]
+[RegisterComponent, NetworkedComponent, AutoGenerateComponentState, Access(typeof(WGDenRespectSystem))]
 public sealed partial class WGDenRespectComponent : Component
 {
     /// <summary>In tiles from its middle.</summary>
-    [DataField]
+    [DataField, AutoNetworkedField]
     public float Radius = 7f;
 }
 
-/// <summary>Raised when somebody is about to start a structure.</summary>
+/// <summary>Raised when somebody is about to start a structure, or to put one up with an RCD.</summary>
 [ByRefEvent]
 public record struct WGBuildHereAttemptEvent(EntityUid User, EntityCoordinates Where)
 {

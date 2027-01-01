@@ -8,10 +8,15 @@ using Content.Server._WG.Shards;
 using Content.Server._WG.Wolfden;
 using Content.Shared._WG.Shards;
 using Content.Shared._WG.Wolfden;
+using Content.Shared.Buckle;
+using Content.Shared.Buckle.Components;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Humanoid;
 using Content.Shared.Light.Components;
+using Content.Shared.Mind;
+using Content.Shared.RCD.Components;
+using Content.Shared.RCD.Systems;
 using Robust.Shared;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -118,7 +123,9 @@ public sealed class DenHubTest
         await TestContext.Out.WriteLineAsync($"Hub: {den.Hub}. {shard.Things} things. {string.Join("; ", shard.Work.Select(work => $"{work.Key}: {work.Value}"))}");
 
         HashSet<(string, Vector2i)> middle = new(), camp = new();
-        EntityUid visitor = default, seat = default;
+        EntityUid visitor = default, seat = default, crate = default, left = default;
+        var minds = server.System<SharedMindSystem>();
+        var blow = new DamageSpecifier(server.ProtoMan.Index<DamageTypePrototype>("Blunt"), 100);
         await server.WaitAssertion(() =>
         {
             var stones = Stones(entMan, first);
@@ -142,20 +149,31 @@ public sealed class DenHubTest
             Assert.That(shards.Store(shard), Is.False, "a hub never goes to disk");
             Assert.That(shards.Blink(shard), Is.False, "a hub is never saved");
 
-            var blow = new DamageSpecifier(server.ProtoMan.Index<DamageTypePrototype>("Blunt"), 100);
             damage.TryChangeDamage(stones[0], blow, ignoreResistances: true);
         });
 
         await pair.RunTicksSync(5);
         await server.WaitAssertion(() =>
         {
-            // Somebody in a chair, which has to come along.
+            // Somebody in a chair, which has to come along, and somebody whose player has left.
             visitor = entMan.SpawnAtPosition("MobHuman", new EntityCoordinates(first, new Vector2(20.5f, 20.5f)));
             server.PlayerMan.SetAttachedEntity(server.PlayerMan.Sessions.Single(), visitor);
-            seat = entMan.SpawnAtPosition("CrateWood", new EntityCoordinates(first, new Vector2(21.5f, 20.5f)));
+            seat = entMan.SpawnAtPosition("ChairWood", new EntityCoordinates(first, new Vector2(20.5f, 20.5f)));
+            Assert.That(server.System<SharedBuckleSystem>().TryBuckle(visitor, visitor, seat), Is.True);
+            left = entMan.SpawnAtPosition("MobHuman", new EntityCoordinates(first, new Vector2(23.5f, 20.5f)));
+            minds.TransferTo(minds.CreateMind(null, "Somebody"), left);
+            crate = entMan.SpawnAtPosition("CrateWood", new EntityCoordinates(first, new Vector2(21.5f, 20.5f)));
             Assert.That(den.Renew(number: 1234), Is.True);
             Assert.That(den.Renew(number: 1235), Is.False, "one at a time");
             Assert.That(den.HubMap, Is.EqualTo(first), "the old one stays until the new one is done");
+        });
+
+        // It is struck once more while the next one is being built.
+        await pair.RunTicksSync(60);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(den.HubMap, Is.EqualTo(first));
+            damage.TryChangeDamage(Stones(entMan, first).Single(), blow, ignoreResistances: true);
         });
 
         await Until(pair, () => den.Hub?.Number == 1234 && shards.Shards.Count == 1, "the second hub stands and the first is gone");
@@ -163,11 +181,14 @@ public sealed class DenHubTest
         {
             var second = den.HubMap!.Value;
             Assert.That(entMan.EntityExists(first), Is.False);
-            Assert.That(entMan.EntityExists(seat), Is.False, "things stay behind");
+            Assert.That(entMan.EntityExists(crate), Is.False, "things stay behind");
             Assert.That(entMan.GetComponent<TransformComponent>(visitor).MapUid, Is.EqualTo(second), "people come over");
+            Assert.That(entMan.GetComponent<TransformComponent>(seat).MapUid, Is.EqualTo(second), "and what they sit in");
+            Assert.That(entMan.GetComponent<BuckleComponent>(visitor).BuckledTo, Is.EqualTo(seat), "still sitting in it");
+            Assert.That(entMan.GetComponent<TransformComponent>(left).MapUid, Is.EqualTo(second), "also those whose players have left");
 
             var stone = Stones(entMan, second).Single();
-            Assert.That(entMan.GetComponent<DamageableComponent>(stone).TotalDamage.Float(), Is.EqualTo(100).Within(5), "the stone is still hurt");
+            Assert.That(entMan.GetComponent<DamageableComponent>(stone).TotalDamage.Float(), Is.EqualTo(200).Within(5), "the stone is still hurt, by the last blow as well");
             Assert.That(Around(entMan, second, 0, 7.5f), Is.SupersetOf(middle.Where(thing => thing.Item1.StartsWith("Coyote") || thing.Item1.StartsWith("CitadelRP"))),
                 "the same things grow in the middle");
             Assert.That(Around(entMan, second, 12, 200).Intersect(camp).Count(), Is.LessThan(camp.Count / 2), "the rest is another place");
@@ -199,8 +220,40 @@ public sealed class DenHubTest
             Assert.That(den.Calm("another"), Is.False);
             den.Calm("a test");
             Assert.That(stone.Mood, Is.EqualTo(WGDenStoneMood.Asleep));
+            server.ConsoleHost.ExecuteCommand("wgden stir forever 1 1e20");
+            Assert.That(den.Causes, Is.Empty, "no such time");
         });
 
+        await Return(pair);
+    }
+
+    /// <summary>Nobody builds by the stone with an RCD either.</summary>
+    [Test]
+    public async Task AnRcdRespectsTheStone()
+    {
+        var pair = await Pair();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        await server.WaitAssertion(() =>
+        {
+            var maps = server.System<SharedMapSystem>();
+            for (var x = 0; x < 4; x++)
+            {
+                maps.SetTile(map.Grid.Owner, map.Grid.Comp, new Vector2i(x, 0), map.Tile.Tile);
+            }
+
+            var builder = entMan.SpawnAtPosition("MobHuman", map.GridCoords);
+            var rcd = entMan.SpawnAtPosition("RCD", map.GridCoords);
+            var system = server.System<RCDSystem>();
+            Assert.That(system.TryGetMapGridData(new EntityCoordinates(map.Grid.Owner, new Vector2(2.5f, 0.5f)), out var place), Is.True);
+            bool May() => system.IsRCDOperationStillValid(rcd, entMan.GetComponent<RCDComponent>(rcd), place!.Value, null, builder);
+            Assert.That(May(), Is.True);
+            var stone = entMan.SpawnAtPosition("WGDenScion", new EntityCoordinates(map.Grid.Owner, new Vector2(3.5f, 0.5f)));
+            Assert.That(May(), Is.False);
+            entMan.DeleteEntity(stone);
+            Assert.That(May(), Is.True);
+        });
         await Return(pair);
     }
 

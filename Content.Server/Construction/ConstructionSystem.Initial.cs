@@ -3,7 +3,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Content.Server.Construction.Components;
 using Content.Shared._Goobstation.Construction;
-using Content.Server._WG.Wolfden; // WOLFGATE(Wolfden)
+using Content.Shared._WG.Wolfden; // WOLFGATE(Wolfden)
 using Content.Shared._WG.Billiards; // WOLFGATE(Billiards)
 using Content.Shared.ActionBlocker;
 using Content.Shared.Construction;

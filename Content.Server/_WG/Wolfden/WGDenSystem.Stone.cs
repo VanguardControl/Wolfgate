@@ -88,19 +88,42 @@ public sealed partial class WGDenSystem
 
     private void OnStoneInit(Entity<WGDenStoneComponent> ent, ref MapInitEvent args)
     {
-        var season = _cfg.GetCVar(WGDenCVars.Season);
-        if (_memory.Season != season)
-            _memory = new WGDenStoneMemory { Season = season };
-        if (_memory.Wear > 0)
-            _damage.TryChangeDamage(ent, new DamageSpecifier(_proto.Index(Harm), _memory.Wear), ignoreResistances: true, interruptsDoAfters: false);
         ShowWear(ent);
         SetMood(ent);
     }
 
+    /// <summary>Has the stone of a hub that is the one from now on look the way the last one did.</summary>
+    private void TakeOver(EntityUid hub)
+    {
+        var season = _cfg.GetCVar(WGDenCVars.Season);
+        if (_memory.Season != season)
+        {
+            _memory = new WGDenStoneMemory { Season = season };
+            _forgotten = true;
+        }
+
+        var wear = _memory.Wear;
+        var query = EntityQueryEnumerator<WGDenStoneComponent, DamageableComponent, TransformComponent>();
+        while (query.MoveNext(out var uid, out _, out var damage, out var xform))
+        {
+            if (xform.MapUid != hub)
+                continue;
+
+            _damage.SetAllDamage(uid, damage, 0);
+            if (wear > 0)
+                _damage.TryChangeDamage(uid, new DamageSpecifier(_proto.Index(Harm), wear), ignoreResistances: true, interruptsDoAfters: false, ignoreGlobalModifiers: true);
+        }
+    }
+
     private void OnStoneHurt(Entity<WGDenStoneComponent> ent, ref DamageChangedEvent args)
     {
-        _memory.Wear = args.Damageable.TotalDamage.Float();
-        _forgotten = true;
+        // The next hub's stone stands already while the last one can still be struck.
+        if (HubMap is { } hub && Transform(ent).MapUid == hub)
+        {
+            _memory.Wear = args.Damageable.TotalDamage.Float();
+            _forgotten = true;
+        }
+
         ShowWear(ent);
         if (!args.DamageIncreased || args.Origin is not { } who)
             return;
@@ -114,7 +137,8 @@ public sealed partial class WGDenSystem
 
     private void ShowWear(Entity<WGDenStoneComponent> ent)
     {
-        var wear = _memory.Wear >= ent.Comp.Scarred ? WGDenStoneWear.Scarred : _memory.Wear >= ent.Comp.Marked ? WGDenStoneWear.Marked : WGDenStoneWear.Whole;
+        var taken = CompOrNull<DamageableComponent>(ent)?.TotalDamage.Float() ?? 0;
+        var wear = taken >= ent.Comp.Scarred ? WGDenStoneWear.Scarred : taken >= ent.Comp.Marked ? WGDenStoneWear.Marked : WGDenStoneWear.Whole;
         _appearance.SetData(ent, WGDenStoneVisuals.Wear, wear);
     }
 
@@ -139,7 +163,7 @@ public sealed partial class WGDenSystem
 
             // Evenly off whatever it has taken.
             var share = MathF.Min(1, heals.Float() / damage.TotalDamage.Float());
-            _damage.TryChangeDamage(uid, damage.Damage * -share, ignoreResistances: true, interruptsDoAfters: false);
+            _damage.TryChangeDamage(uid, damage.Damage * -share, ignoreResistances: true, interruptsDoAfters: false, ignoreGlobalModifiers: true);
         }
 
         WriteMemory();
@@ -191,7 +215,6 @@ public sealed partial class WGDenSystem
         if (!_forgotten)
             return;
 
-        _forgotten = false;
         try
         {
             var disk = _resources.UserData;
@@ -203,6 +226,7 @@ public sealed partial class WGDenSystem
 
             disk.Delete(MemoryFile);
             disk.Rename(NewMemoryFile, MemoryFile);
+            _forgotten = false;
         }
         catch (IOException e)
         {

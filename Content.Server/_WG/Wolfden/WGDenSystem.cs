@@ -3,6 +3,7 @@ using System.Numerics;
 using Content.Server._WG.PlanetCities;
 using Content.Server._WG.Shards;
 using Content.Shared._WG.Wolfden;
+using Content.Shared.Mind.Components;
 using Robust.Shared.Configuration;
 using Robust.Shared.Map;
 using Robust.Shared.Player;
@@ -69,7 +70,6 @@ public sealed partial class WGDenSystem : EntitySystem
         base.Initialize();
         Subs.CVar(_cfg, WGDenCVars.Enabled, value => _enabled = value, true);
         SubscribeLocalEvent<WGShardStateChangedEvent>(OnShard);
-        SubscribeLocalEvent<WGBuildHereAttemptEvent>(OnBuildHere);
         InitializeStone();
     }
 
@@ -175,17 +175,6 @@ public sealed partial class WGDenSystem : EntitySystem
         return true;
     }
 
-    private void OnBuildHere(ref WGBuildHereAttemptEvent args)
-    {
-        var where = _transform.ToMapCoordinates(args.Where);
-        var query = EntityQueryEnumerator<WGDenRespectComponent, TransformComponent>();
-        while (query.MoveNext(out var respect, out var xform))
-        {
-            if (xform.MapID == where.MapId && (_transform.GetWorldPosition(xform) - where.Position).Length() <= respect.Radius)
-                args.Refused = Loc.GetString("wg-den-respect");
-        }
-    }
-
     private void OnShard(ref WGShardStateChangedEvent args)
     {
         switch (args.Shard.State)
@@ -200,6 +189,7 @@ public sealed partial class WGDenSystem : EntitySystem
                     _shards.Delete(old);
                 }
 
+                TakeOver(args.Shard.Map!.Value);
                 var ev = new WGDenHubReadyEvent(args.Shard.Map!.Value, _nextIs);
                 RaiseLocalEvent(ref ev);
                 break;
@@ -214,17 +204,17 @@ public sealed partial class WGDenSystem : EntitySystem
         }
     }
 
-    /// <summary>Takes every player out of an old hub, along with what they sit in.</summary>
+    /// <summary>Takes everybody out of an old hub, also those whose players have left, along with what they sit in.</summary>
     private void BringOver(WGShard old)
     {
         if (old.Map is not { } map)
             return;
 
         var moving = new HashSet<EntityUid>();
-        var query = EntityQueryEnumerator<ActorComponent, TransformComponent>();
-        while (query.MoveNext(out var uid, out _, out var xform))
+        var query = EntityQueryEnumerator<MindContainerComponent, TransformComponent>();
+        while (query.MoveNext(out var uid, out var mind, out var xform))
         {
-            if (xform.MapUid != map || uid == map)
+            if (xform.MapUid != map || uid == map || !mind.HasMind && !HasComp<ActorComponent>(uid))
                 continue;
 
             var top = uid;
