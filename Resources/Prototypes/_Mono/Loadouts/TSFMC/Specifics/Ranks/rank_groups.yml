@@ -9,10 +9,6 @@
   - TsfmcRankE3
   - TsfmcRankE4
   - TsfmcRankE5Timelock20Hr
-  - TsfnCNRankE1
-  - TsfnCNRankE2
-  - TsfnCNRankE3
-  - TsfnCNRankE4
   fallbacks:
   - TsfmcRankE1
 
@@ -29,9 +25,6 @@
   - TsfmcRankE8FTL
   - WGTsfmcRankE8FTLFirstSergeant # WOLFGATE(StationRoles): a second E-8 choice
   - TsfmcRankO1
-  - TsfnCNRankE3
-  - TsfnCNRankE4
-  - TsfnCNRankE5
   fallbacks:
   - TsfmcRankE4FTL
 
@@ -44,9 +37,6 @@
   - TsfmcRankO2
   - TsfmcRankO3
   - TsfmcRankO4
-  - TsfnCNRankE5
-  - TsfnCNRankE6
-  - TsfnCNRankE7
   fallbacks:
   - TsfmcRankO3
 
@@ -58,8 +48,6 @@
   loadouts:
   - TsfmcRankO5
   - TsfmcRankO6
-  - TsfnCNRankE8
-  - TsfnCNRankE9
   fallbacks:
   - TsfmcRankO6
 

@@ -1,4 +1,24 @@
-# PDV chat ranks after the Ottoman army, gated by playtime on the job like the TSF ladder.
+# PDV chat ranks after the Ottoman army.
+
+# Kept for posterity's sake. An example of old timelocks and the way to implement them.
+#- type: loadout
+#  id: WGPdvRankMulazimEvvelDenasvar
+#  name: wg-pdv-rank-name-mulazim-i-evvel
+# effects:
+#  - !type:GroupLoadoutEffect
+#    proto: WGPdvDenasvar100h
+#  components:
+#  - type: ChatRank
+#    rank: wg-pdv-rank-mulazim-evvel
+
+#- type: loadoutEffectGroup
+#  id: WGPdvDenasvar100h
+#  effects:
+#  - !type:JobRequirementLoadoutEffect
+#    requirement:
+#      !type:RoleTimeRequirement
+#      role: JobPDVDenasvar
+#      time: 360000 # 100hr
 
 # Enlisted (Rakhshan and Artificer, whose hours count together)
 - type: loadout
@@ -11,9 +31,6 @@
 - type: loadout
   id: WGPdvRankOnbasi
   name: wg-pdv-rank-name-onbasi
-  effects:
-  - !type:GroupLoadoutEffect
-    proto: WGPdvRakhshan10h
   components:
   - type: ChatRank
     rank: wg-pdv-rank-onbasi
@@ -21,9 +38,6 @@
 - type: loadout
   id: WGPdvRankCavus
   name: wg-pdv-rank-name-cavus
-  effects:
-  - !type:GroupLoadoutEffect
-    proto: WGPdvRakhshan30h
   components:
   - type: ChatRank
     rank: wg-pdv-rank-cavus
@@ -31,9 +45,6 @@
 - type: loadout
   id: WGPdvRankBascavus
   name: wg-pdv-rank-name-bascavus
-  effects:
-  - !type:GroupLoadoutEffect
-    proto: WGPdvRakhshan75h
   components:
   - type: ChatRank
     rank: wg-pdv-rank-bascavus
@@ -49,9 +60,6 @@
 - type: loadout
   id: WGPdvRankBascavusDenasvar
   name: wg-pdv-rank-name-bascavus
-  effects:
-  - !type:GroupLoadoutEffect
-    proto: WGPdvDenasvar50h
   components:
   - type: ChatRank
     rank: wg-pdv-rank-bascavus
@@ -59,9 +67,6 @@
 - type: loadout
   id: WGPdvRankMulazimSani
   name: wg-pdv-rank-name-mulazim-i-sani
-  effects:
-  - !type:GroupLoadoutEffect
-    proto: WGPdvDenasvar50h
   components:
   - type: ChatRank
     rank: wg-pdv-rank-mulazim-sani
@@ -69,9 +74,6 @@
 - type: loadout
   id: WGPdvRankMulazimEvvelDenasvar
   name: wg-pdv-rank-name-mulazim-i-evvel
-  effects:
-  - !type:GroupLoadoutEffect
-    proto: WGPdvDenasvar100h
   components:
   - type: ChatRank
     rank: wg-pdv-rank-mulazim-evvel
@@ -94,9 +96,6 @@
 - type: loadout
   id: WGPdvRankKolagasi
   name: wg-pdv-rank-name-kolagasi
-  effects:
-  - !type:GroupLoadoutEffect
-    proto: WGPdvAsvaran100h
   components:
   - type: ChatRank
     rank: wg-pdv-rank-kolagasi
@@ -141,9 +140,6 @@
 - type: loadout
   id: WGPdvRankSihhiyeOnbasi
   name: wg-pdv-rank-name-sihhiye-onbasisi
-  effects:
-  - !type:GroupLoadoutEffect
-    proto: WGPdvJarrah10h
   components:
   - type: ChatRank
     rank: wg-pdv-rank-sihhiye-onbasi
@@ -151,9 +147,6 @@
 - type: loadout
   id: WGPdvRankSihhiyeCavus
   name: wg-pdv-rank-name-sihhiye-cavusu
-  effects:
-  - !type:GroupLoadoutEffect
-    proto: WGPdvJarrah30h
   components:
   - type: ChatRank
     rank: wg-pdv-rank-sihhiye-cavus
@@ -161,94 +154,9 @@
 - type: loadout
   id: WGPdvRankTabipMulazim
   name: wg-pdv-rank-name-tabip-mulazim
-  effects:
-  - !type:GroupLoadoutEffect
-    proto: WGPdvJarrah75h
   components:
   - type: ChatRank
     rank: wg-pdv-rank-tabip-mulazim
-
-# Playtime gates
-- type: loadoutEffectGroup
-  id: WGPdvRakhshan10h
-  effects:
-  - !type:JobRequirementLoadoutEffect
-    requirement:
-      !type:WGCombinedRoleTimeRequirement
-      roles: [ JobPirate, JobWGPdvArtificer ]
-      time: 36000 # 10hr
-
-- type: loadoutEffectGroup
-  id: WGPdvRakhshan30h
-  effects:
-  - !type:JobRequirementLoadoutEffect
-    requirement:
-      !type:WGCombinedRoleTimeRequirement
-      roles: [ JobPirate, JobWGPdvArtificer ]
-      time: 108000 # 30hr
-
-- type: loadoutEffectGroup
-  id: WGPdvRakhshan75h
-  effects:
-  - !type:JobRequirementLoadoutEffect
-    requirement:
-      !type:WGCombinedRoleTimeRequirement
-      roles: [ JobPirate, JobWGPdvArtificer ]
-      time: 270000 # 75hr
-
-- type: loadoutEffectGroup
-  id: WGPdvDenasvar50h
-  effects:
-  - !type:JobRequirementLoadoutEffect
-    requirement:
-      !type:RoleTimeRequirement
-      role: JobPDVDenasvar
-      time: 180000 # 50hr
-
-- type: loadoutEffectGroup
-  id: WGPdvDenasvar100h
-  effects:
-  - !type:JobRequirementLoadoutEffect
-    requirement:
-      !type:RoleTimeRequirement
-      role: JobPDVDenasvar
-      time: 360000 # 100hr
-
-- type: loadoutEffectGroup
-  id: WGPdvAsvaran100h
-  effects:
-  - !type:JobRequirementLoadoutEffect
-    requirement:
-      !type:RoleTimeRequirement
-      role: JobPirateFirstMate
-      time: 360000 # 100hr
-
-- type: loadoutEffectGroup
-  id: WGPdvJarrah10h
-  effects:
-  - !type:JobRequirementLoadoutEffect
-    requirement:
-      !type:RoleTimeRequirement
-      role: JobWGPdvJarrah
-      time: 36000 # 10hr
-
-- type: loadoutEffectGroup
-  id: WGPdvJarrah30h
-  effects:
-  - !type:JobRequirementLoadoutEffect
-    requirement:
-      !type:RoleTimeRequirement
-      role: JobWGPdvJarrah
-      time: 108000 # 30hr
-
-- type: loadoutEffectGroup
-  id: WGPdvJarrah75h
-  effects:
-  - !type:JobRequirementLoadoutEffect
-    requirement:
-      !type:RoleTimeRequirement
-      role: JobWGPdvJarrah
-      time: 270000 # 75hr
 
 # Groups
 - type: loadoutGroup
