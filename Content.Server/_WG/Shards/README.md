@@ -110,7 +110,9 @@ from one zone to another, the two are tied from then on until both are saved (`W
 
 - Tied zones are saved together, also by way of a third. All stand still, all files are written, and then one transaction changes all their
   rows. A server that dies at any moment has everybody and everything in one zone, and never in two or in none.
-- While they are saved nobody crosses between them (`IsOpen`).
+- While they are saved nobody crosses between them (`IsOpen`). If somebody does by other means, every save that is under way starts over.
+- A zone that is to be deleted is saved with those it is tied to first. If that fails, it stays and is tried again every 5 seconds.
+- A zone that is on disk already isn't tied to anything: it was saved after the last one had left it.
 - A zone that only keeps its people (`keeps: People`), such as a hub, decides when those tied to it are saved, as it has the most people
   who would notice.
 

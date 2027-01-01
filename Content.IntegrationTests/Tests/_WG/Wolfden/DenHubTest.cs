@@ -182,6 +182,7 @@ public sealed class DenHubTest
             Assert.That(entMan.EntityExists(first), Is.False);
             Assert.That(entMan.EntityExists(crate), Is.False, "things stay behind");
             Assert.That(entMan.GetComponent<TransformComponent>(visitor).MapUid, Is.EqualTo(second), "people come over");
+            Assert.That(entMan.HasComponent<WGDenVisitorComponent>(visitor), Is.True, "they know what one makes here");
             Assert.That(entMan.GetComponent<TransformComponent>(seat).MapUid, Is.EqualTo(second), "and what they sit in");
             Assert.That(entMan.GetComponent<BuckleComponent>(visitor).BuckledTo, Is.EqualTo(seat), "still sitting in it");
             Assert.That(entMan.GetComponent<TransformComponent>(left).MapUid, Is.EqualTo(second), "also those whose players have left");

@@ -6,6 +6,7 @@ using Content.Shared.Interaction.Events;
 using Content.Shared.Inventory;
 using Content.Shared.Popups;
 using Robust.Shared.Map;
+using Robust.Shared.Player;
 
 namespace Content.Server._WG.Wolfden;
 
@@ -71,7 +72,7 @@ public sealed partial class WGDenSystem
     }
 
     /// <summary>
-    /// The zone in which somebody has the other half of a pair. It has to be one that takes strangers in, and not the one
+    /// The zone in which somebody has the other half of a pair in hand or on them. It has to be one that takes strangers in, and not the one
     /// that is being left.
     /// </summary>
     private WGShard? Holder(Guid pair, WGShard from)
@@ -84,7 +85,8 @@ public sealed partial class WGDenSystem
                 && _shards.TryGetShard(map, out var there)
                 && there != from
                 && _proto.Index(there.Kind).Meet
-                && _shards.IsInhabited(map))
+                && HasComp<ActorComponent>(xform.ParentUid)
+                && Twin(xform.ParentUid) == pair)
                 return there;
         }
 

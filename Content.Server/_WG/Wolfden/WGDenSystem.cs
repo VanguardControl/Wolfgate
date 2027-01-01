@@ -93,6 +93,14 @@ public sealed partial class WGDenSystem : EntitySystem
             Renew(number: _cfg.GetCVar(WGDenCVars.HubNumber));
         if (HubMap != null)
             WakeOldHubs();
+
+        // What only makes sense here, such as some recipes, asks for this.
+        var visitors = EntityQueryEnumerator<ActorComponent, TransformComponent>();
+        while (visitors.MoveNext(out var uid, out _, out var xform))
+        {
+            if (HasComp<WGShardComponent>(xform.MapUid))
+                EnsureComp<WGDenVisitorComponent>(uid);
+        }
     }
 
     /// <summary>Hubs of a server that is no more: bare maps with the people on them who were there at the end.</summary>
@@ -102,15 +110,27 @@ public sealed partial class WGDenSystem : EntitySystem
         {
             if (old is { State: WGShardState.Stored, Fault: null })
                 _shards.Wake(old);
+            else if (old is { State: WGShardState.Awake, Goal: not WGShardGoal.Gone })
+                Leave(old);
         }
+    }
+
+    /// <summary>Everybody moves from an old hub to the one there is, and the old one goes.</summary>
+    private void Leave(WGShard old)
+    {
+        BringOver(old);
+        _shards.Delete(old);
     }
 
     private bool IsOldHub(WGShard shard) => shard.Kind == HubKind && shard != _hub && shard != _next;
 
-    /// <summary>Whoever was in the last hub is put into this one, so there has to be one first.</summary>
+    /// <summary>
+    /// Whoever was in the last hub is put into this one, so there has to be one first. If that one could not be loaded, it is
+    /// tried once more for each who comes back, and then they are told like with any other zone.
+    /// </summary>
     private void OnReturnAttempt(ref WGShardReturnAttemptEvent args)
     {
-        if (_enabled && IsOldHub(args.Shard))
+        if (_enabled && IsOldHub(args.Shard) && (args.Shard.Fault == null || HubMap == null))
             args.NotYet = true;
     }
 
@@ -226,8 +246,7 @@ public sealed partial class WGDenSystem : EntitySystem
                 RaiseLocalEvent(ref ev);
                 break;
             case WGShardState.Awake when _enabled && IsOldHub(args.Shard) && HubMap != null:
-                BringOver(args.Shard);
-                _shards.Delete(args.Shard);
+                Leave(args.Shard);
                 break;
             case WGShardState.Gone when args.Shard == _next:
                 if (args.Shard.Fault is { } fault)

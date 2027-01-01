@@ -87,8 +87,11 @@ public sealed class WGShard(Guid id, ProtoId<WGShardKindPrototype> kind, int see
     /// <summary>Set while its own job has it stand still and wait to be saved. Another zone's save may take it along then.</summary>
     internal bool Waiting;
 
-    /// <summary>Set once it was tried to save it with those it is tied to before it is deleted.</summary>
+    /// <summary>Set once it is saved with those it is tied to and can be deleted.</summary>
     internal bool Parted;
+
+    /// <summary>When that is tried again, if it failed.</summary>
+    internal TimeSpan PartAgain;
 
     /// <summary>The work being measured now.</summary>
     internal WGShardWork? Current;

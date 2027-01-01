@@ -48,6 +48,9 @@ public sealed partial class WGGateSystem : EntitySystem
 
     private const int StepsIn = 2;
 
+    /// <summary>How far to the side of that they may come out where something is in the way.</summary>
+    private const int Aside = 6;
+
     private static readonly TimeSpan LookEvery = TimeSpan.FromSeconds(0.2);
     private static readonly ProtoId<ContentTileDefinition> Ground = "FloorDirt";
 
@@ -219,32 +222,65 @@ public sealed partial class WGGateSystem : EntitySystem
 
     private void Pass(Entity<WGGateComponent> gate, EntityUid who)
     {
+        // Somebody who went through just now may have taken them along.
+        if (Transform(who).MapUid != Transform(gate).MapUid || (_transform.GetWorldPosition(who) - _transform.GetWorldPosition(gate)).Length() > Through)
+            return;
+
         if (!TryLead(gate, who, out var to, out var where) || !_shards.IsOpen(to))
             return;
 
+        if (where != null)
+        {
+            _shards.Cross(who, to, where.Value);
+            return;
+        }
+
         // The way out is found before anybody moves, and the gate there only put up once somebody has come.
-        var spot = gate.Comp.Spot.Opposite();
         var map = to.Map!.Value;
         var half = CompOrNull<WGGatesComponent>(map)?.Half ?? _shards.HalfSize(to);
-        var place = where ?? new EntityCoordinates(map, FreeTile(map, spot, half) + new Vector2(0.5f, 0.5f));
-        if (!_shards.Cross(who, to, place))
+        var spot = WGGatePlanner.Beside(gate.Comp.Spot.Opposite(), GatesOn(map), half);
+        if (FreeTile(map, spot, half) is not { } tile)
+        {
+            Log.Debug($"{ToPrettyString(who)} can't go through {ToPrettyString(gate)}: there is nowhere to stand in {to}.");
             return;
+        }
 
-        if (where == null && _proto.Index(to.Kind).Gates is { } layout)
+        if (_shards.Cross(who, to, new EntityCoordinates(map, tile + new Vector2(0.5f, 0.5f))) && _proto.Index(to.Kind).Gates is { } layout)
             PutUp(map, layout.Arrival, spot.Tile(half));
     }
 
-    /// <summary>The nearest tile inward of a gate that somebody can stand on.</summary>
-    private Vector2i FreeTile(EntityUid map, WGGateSpot spot, int half)
+    /// <summary>The tiles of a zone's gates that lead somewhere.</summary>
+    private List<Vector2i> GatesOn(EntityUid map)
     {
-        for (var steps = StepsIn; steps < half / 2; steps++)
+        var tiles = new List<Vector2i>();
+        var query = EntityQueryEnumerator<WGGateComponent, TransformComponent>();
+        while (query.MoveNext(out _, out var xform))
         {
-            var tile = spot.Tile(half, steps);
-            if (!_turf.IsTileBlocked(map, tile, CollisionGroup.MobMask))
-                return tile;
+            if (xform.MapUid == map)
+                tiles.Add(xform.LocalPosition.Floored());
         }
 
-        return spot.Tile(half, StepsIn);
+        return tiles;
+    }
+
+    /// <summary>The nearest tile inward of a gate that somebody can stand on, as far as the middle and a little to the sides.</summary>
+    private Vector2i? FreeTile(EntityUid map, WGGateSpot spot, int half)
+    {
+        var inward = spot.Inward.ToIntVec();
+        var across = new Vector2i(inward.Y, inward.X);
+        for (var steps = StepsIn; steps < half; steps++)
+        {
+            for (var side = 0; side <= Aside; side++)
+            {
+                foreach (var tile in new[] { spot.Tile(half, steps) + across * side, spot.Tile(half, steps) - across * side })
+                {
+                    if (!_turf.IsTileBlocked(map, tile, CollisionGroup.MobMask))
+                        return tile;
+                }
+            }
+        }
+
+        return null;
     }
 
     private void OnShard(ref WGShardStateChangedEvent args)

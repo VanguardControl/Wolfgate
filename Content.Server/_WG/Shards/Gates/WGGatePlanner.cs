@@ -27,12 +27,35 @@ public readonly record struct WGGateSpot(Direction Inward, float Share)
 /// <summary>Works out where the gates of a zone stand. The same numbers give the same places.</summary>
 public static class WGGatePlanner
 {
+    /// <summary>Tiles between the arch one comes out of and any gate that leads somewhere.</summary>
+    public const int Apart = 6;
+
     private static readonly Direction[] Sides = { Direction.North, Direction.East, Direction.South, Direction.West };
 
     /// <summary>The least share of an edge between two gates on it, and between a gate and a corner.</summary>
     public const float Gap = 0.2f;
 
     private const float Corner = 0.15f;
+
+    /// <summary>The place on the same edge nearest to one that is clear of all that is taken, or that one if there is none.</summary>
+    public static WGGateSpot Beside(WGGateSpot spot, IReadOnlyCollection<Vector2i> taken, int half)
+    {
+        for (var steps = 0; steps <= half; steps++)
+        {
+            foreach (var side in new[] { 1, -1 })
+            {
+                var moved = spot with { Share = spot.Share + side * steps / (2f * (half - 1)) };
+                if (moved.Share is < Corner or > 1 - Corner && steps > 0)
+                    continue;
+
+                var tile = moved.Tile(half);
+                if (taken.All(other => (other - tile).Length >= Apart))
+                    return moved;
+            }
+        }
+
+        return spot;
+    }
 
     public static List<WGGateSpot> Places(int seed, int number, int count)
     {
