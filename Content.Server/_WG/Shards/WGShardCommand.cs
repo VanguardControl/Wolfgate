@@ -161,7 +161,7 @@ public sealed partial class WGShardCommand : LocalizedEntityCommands
     private void Strain(IConsoleShell shell, float ms, float minutes)
     {
         var (most, lasts) = _load.Strain(ms, TimeSpan.FromMinutes(minutes));
-        _adminLogger.Add(LogType.AdminCommands, LogImpact.High, $"{shell.Player?.Name ?? "Server"} makes every tick take {most} ms longer for {lasts.TotalMinutes:0.#} minutes");
+        _adminLogger.Add(LogType.AdminCommands, LogImpact.High, $"{shell.Player?.Name ?? "Server"} makes every tick take {most} ms longer for {lasts.TotalMinutes:0.###} minutes");
         ShowLoad(shell);
     }
 

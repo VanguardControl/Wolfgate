@@ -123,6 +123,10 @@ public sealed partial class SymphonyZonesSystem : EntitySystem
         if (!_shards.TryGetShard(zone, out var shard))
             return null;
 
+        // Nothing is done to zones while they are off, so it would only wait.
+        if (!_cfg.GetCVar(WGShardCVars.Enabled))
+            return false;
+
         var done = action switch
         {
             "wake" => Wake(shard),
@@ -146,6 +150,7 @@ public sealed partial class SymphonyZonesSystem : EntitySystem
 
     public ZonesResponse Snapshot()
     {
+        var people = _shards.CountPeople();
         return new ZonesResponse
         {
             SymphonyModule = SharedSymphony.ModuleVersion,
@@ -160,18 +165,18 @@ public sealed partial class SymphonyZonesSystem : EntitySystem
                 StrainMs = Math.Round(_load.StrainMs, 1),
                 FreeGb = _load.FreeGb is { } free ? Math.Round(free, 2) : null,
             },
-            Zones = _shards.Shards.Select(Entry).ToList(),
+            Zones = _shards.Shards.Select(shard => Entry(shard, people.GetValueOrDefault(shard))).ToList(),
         };
     }
 
-    private ZoneEntry Entry(WGShard shard)
+    private ZoneEntry Entry(WGShard shard, int people)
     {
         return new ZoneEntry
         {
             Id = $"{shard.Id}",
             Kind = shard.Kind.Id,
             State = $"{shard.State}",
-            People = _shards.CountPeople(shard),
+            People = people,
             Things = shard.Things,
             Files = shard.Files.Count,
             SavedAt = shard.File is { } file ? WGShardStore.WrittenAt(file) : null,
@@ -180,7 +185,7 @@ public sealed partial class SymphonyZonesSystem : EntitySystem
             Work = shard.Work.ToDictionary(work => $"{work.Key}".ToLowerInvariant(), work => new WorkEntry
             {
                 Ms = Math.Round(work.Value.Ms, 1),
-                Longest = Math.Round(work.Value.LongestOwn, 1),
+                Longest = Math.Round(work.Value.Longest, 1),
                 Ticks = work.Value.Ticks,
             }),
         };
