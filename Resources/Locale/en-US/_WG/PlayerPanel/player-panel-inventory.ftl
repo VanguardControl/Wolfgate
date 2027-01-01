@@ -50,6 +50,7 @@ wg-player-panel-inventory-count = { $count } inside
 wg-player-panel-inventory-detail = { $place }, { $count } inside
 wg-player-panel-inventory-nothing = Nothing.
 wg-player-panel-inventory-more = Show more ({ $count } left)
+wg-player-panel-inventory-more-not-listed = { $count } more aren't listed. Search for them by name.
 wg-player-panel-inventory-no-hits = Nothing they carry matches.
 wg-player-panel-inventory-more-hits = { $count } more match. Type more of the name.
 wg-player-panel-inventory-path = { $outer } > { $inner }

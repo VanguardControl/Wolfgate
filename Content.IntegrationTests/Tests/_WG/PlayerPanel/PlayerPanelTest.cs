@@ -294,6 +294,17 @@ public sealed class PlayerPanelTest
             Assert.That(history.Timeline(user), Has.Count.EqualTo(WGPlayerPanelHistorySystem.MaxEntries));
             Assert.That(history.Timeline(user)[0].Text, Is.EqualTo("1"), "The oldest entry goes first.");
 
+            // The same work again is one line for as long as it counts as that, though the round's time stands still here.
+            var staff = new NetUserId(Guid.NewGuid());
+            history.Add(staff, WGPlayerPanelMoment.Staff, "Ines: Move");
+            history.Add(staff, WGPlayerPanelMoment.Staff, "Ines: Move");
+            Assert.That(history.Timeline(staff), Has.Count.EqualTo(1));
+            var same = history.SameWork;
+            history.SameWork = TimeSpan.Zero;
+            history.Add(staff, WGPlayerPanelMoment.Staff, "Ines: Move");
+            history.SameWork = same;
+            Assert.That(history.Timeline(staff), Has.Count.EqualTo(2));
+
             Assert.That(history.Handover(user), Is.Null);
             history.SetHandover(user, new string('a', WGPlayerPanelIds.MaxHandover + 50), "Staff");
             Assert.That(history.Handover(user)!.Text, Has.Length.EqualTo(WGPlayerPanelIds.MaxHandover));

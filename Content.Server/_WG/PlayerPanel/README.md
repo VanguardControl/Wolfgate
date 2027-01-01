@@ -206,7 +206,8 @@ Give Back Loadout opens the ticket panel's window, which asks for the price.
 The game's own rules decide what fits and what comes off (`InventorySystem.WGStaffCanEquip`, `WGStaffCanUnequip`, the
 storage, item slot and cyborg systems), and the window shows their reason. Only the wearer's cuffs, stuns and death don't
 count, nor how far away the staff member is. What hangs on a piece, such as an ID on a jumpsuit, goes back on it after a swap and
-falls to the floor when the piece is taken off. A module its character bought stays theirs when staff take it out.
+falls to the floor when the piece is taken off. An outfit's clothes that the body can't wear end up on the floor, and the
+result names them; what an outfit carries in its pockets stays, even if it is a little too big for them. A module its character bought stays theirs when staff take it out.
 
 The server sends the slots, and the contents of what the viewer has opened, 40 rows at a time; a closed bag is only
 counted. The list makes controls for the rows in view alone. `PlayerPanelInventoryTest.OnlyWhatIsOpenIsSent` measures it.

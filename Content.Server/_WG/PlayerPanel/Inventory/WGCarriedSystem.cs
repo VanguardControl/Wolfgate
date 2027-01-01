@@ -212,16 +212,26 @@ public sealed partial class WGCarriedSystem : EntitySystem
         }
     }
 
-    /// <summary>Whether a player is in something, or in anything inside it.</summary>
-    private bool HoldsSomebody(EntityUid uid, int depth = 0)
+    /// <summary>Whether a player is in something, or in anything inside it, however deep.</summary>
+    private bool HoldsSomebody(EntityUid uid)
     {
-        if (HasComp<ActorComponent>(uid) || TryComp<MindContainerComponent>(uid, out var mind) && mind.HasMind)
-            return true;
+        var open = new Stack<EntityUid>();
+        open.Push(uid);
+        while (open.TryPop(out var next))
+        {
+            if (HasComp<ActorComponent>(next) || TryComp<MindContainerComponent>(next, out var mind) && mind.HasMind)
+                return true;
 
-        if (depth > MaxDepth || !TryComp<ContainerManagerComponent>(uid, out var manager))
-            return false;
+            if (!TryComp<ContainerManagerComponent>(next, out var manager))
+                continue;
 
-        return manager.Containers.Values.Any(container => container.ContainedEntities.Any(inside => HoldsSomebody(inside, depth + 1)));
+            foreach (var inside in manager.Containers.Values.SelectMany(container => container.ContainedEntities))
+            {
+                open.Push(inside);
+            }
+        }
+
+        return false;
     }
 
     /// <summary>A place in words, for a sentence and for the log.</summary>

@@ -120,7 +120,9 @@ public sealed partial class WGCarriedSystem
 
         var log = $"{Named(item)} from {Words(body, from.Place)} to {ToPrettyString(taker)}";
         var hung = Detach(body, item, from);
-        var hand = _hands.TryPickupAnyHand(taker, item, checkActionBlocker: false, animate: false);
+        // Both hands for what needs both, or it lies beside them.
+        var hand = (!TryComp<HandsComponent>(taker, out var hands) || !TryComp<MultiHandedItemComponent>(item, out var big) || hands.CountFreeHands() >= big.HandsNeeded)
+                   && _hands.TryPickupAnyHand(taker, item, checkActionBlocker: false, animate: false);
         if (!hand)
             _transform.DropNextTo(item, taker);
 
@@ -293,7 +295,8 @@ public sealed partial class WGCarriedSystem
         var free = hands.Hands.Values.Count(held => held.HeldEntity is not { } what
                                                     || what == item
                                                     || held == hand
-                                                    || CompOrNull<VirtualItemComponent>(what)?.BlockingEntity == item);
+                                                    || CompOrNull<VirtualItemComponent>(what)?.BlockingEntity is { } blocks
+                                                    && (blocks == item || blocks == hand.HeldEntity));
         return free >= big.HandsNeeded ? null : Loc.GetString("wg-player-panel-inventory-why-hands", ("item", name), ("count", big.HandsNeeded));
     }
 
@@ -342,6 +345,7 @@ public sealed partial class WGCarriedSystem
                 break;
             case WGCarriedKind.Hand when TryComp<HandsComponent>(body, out var hands) && _hands.TryGetHand(body, from.Place.Id, out var hand, hands):
                 _hands.TryDrop(body, hand, checkActionBlocker: false, doDropInteraction: false, handsComp: hands);
+                FreeHands(item, hands);
                 break;
             case WGCarriedKind.Module:
                 // Staff took it, so the character goes on owning it.
@@ -353,6 +357,19 @@ public sealed partial class WGCarriedSystem
             _containers.Remove(item, container, force: true);
 
         return hung;
+    }
+
+    /// <summary>
+    /// Frees the other hands something big was held with. What blocks them would only be gone at the end of the tick, and
+    /// something else may need them now.
+    /// </summary>
+    private void FreeHands(EntityUid item, HandsComponent hands)
+    {
+        foreach (var hand in hands.Hands.Values)
+        {
+            if (hand.Container is { ContainedEntity: { } held } container && CompOrNull<VirtualItemComponent>(held)?.BlockingEntity == item)
+                _containers.Remove(held, container, force: true);
+        }
     }
 
     private void AddHanging(EntityUid body, string slot, List<(string Slot, EntityUid Item)> hung)

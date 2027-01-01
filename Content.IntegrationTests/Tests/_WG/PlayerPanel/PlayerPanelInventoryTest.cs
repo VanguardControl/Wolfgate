@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using Content.Client._WG.PlayerPanel;
 using Content.Client._WG.PlayerPanel.Sections;
+using Content.Client._WG.UserInterface.Controls;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.PlayerPanel;
 using Content.Server._WG.PlayerPanel.Inventory;
@@ -24,6 +25,8 @@ using Robust.Client.UserInterface;
 using Robust.Shared;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Input;
+using Robust.Shared.Map;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Serialization;
@@ -101,6 +104,30 @@ public sealed class PlayerPanelInventoryTest
   name: stuck test hat
   components:
   - type: UnremovableClothing
+
+- type: entity
+  id: WGTestCarriedVoxHat
+  parent: ClothingHeadHelmetBasic
+  name: vox test hat
+  components:
+  - type: WGSpeciesWear
+    species: [ Vox ]
+
+- type: entity
+  id: WGTestCarriedBig
+  parent: BaseItem
+  name: big test thing
+  components:
+  - type: Item
+    size: Huge
+  - type: MultiHandedItem
+
+- type: startingGear
+  id: WGTestCarriedGear
+  equipment:
+    head: WGTestCarriedVoxHat
+    jumpsuit: ClothingUniformJumpsuitColorBlack
+    pocket1: WGTestCarriedMiddle
 ";
 
     /// <summary>Everybody a test needs: a viewer who is a ghost on another map, and a player in a body.</summary>
@@ -388,6 +415,82 @@ public sealed class PlayerPanelInventoryTest
         });
     }
 
+    /// <summary>However deep somebody is, what they are in isn't deleted.</summary>
+    [Test]
+    public async Task DeletingLooksAllTheWayDown()
+    {
+        await WithScene(scene =>
+        {
+            var outer = scene.Put("WGTestCarriedCoin", scene.Wear("WGTestCarriedLarge", "back"));
+            var inner = outer;
+            for (var i = 0; i < 40; i++)
+            {
+                var next = scene.EntMan.SpawnNextToOrDrop("WGTestCarriedCoin", scene.Body);
+                Assert.That(scene.Containers.Insert(next, scene.Containers.EnsureContainer<Container>(inner, "test_nest")), "Precondition: one more layer.");
+                inner = next;
+            }
+
+            var minds = scene.EntMan.System<SharedMindSystem>();
+            var mind = minds.CreateMind(null, "Somebody Deep");
+            minds.TransferTo(mind, inner);
+            Assert.That(scene.On(WGCarriedIds.Delete, outer).Done, Is.False);
+            Assert.That(scene.EntMan.EntityExists(inner), Is.True);
+
+            minds.TransferTo(mind, null);
+            Check(scene.On(WGCarriedIds.Delete, outer));
+            Assert.That(scene.EntMan.EntityExists(inner), Is.False);
+        });
+    }
+
+    [Test]
+    public async Task BigThingsNeedBothHands()
+    {
+        await WithScene(scene =>
+        {
+            scene.Wear("WGTestCarriedLarge", "back");
+            Check(scene.Give("WGTestCarriedCoin", WGCarriedKind.Hand, scene.Hand(1)));
+            Assert.That(scene.Give("WGTestCarriedBig", WGCarriedKind.Hand, scene.Hand(0)).Done, Is.False, "The other hand holds something else.");
+            Check(scene.On(WGCarriedIds.Delete, scene.Held(scene.Hand(1))!.Value));
+
+            // One big thing in place of another: both hands are free by then, and both are taken again.
+            Check(scene.Give("WGTestCarriedBig", WGCarriedKind.Hand, scene.Hand(0)));
+            var first = scene.Held(scene.Hand(0))!.Value;
+            Assert.That(scene.Held(scene.Hand(1)), Is.Not.Null, "Precondition: it takes both.");
+            Check(scene.Give("WGTestCarriedBig", WGCarriedKind.Hand, scene.Hand(0)));
+            var second = scene.Held(scene.Hand(0))!.Value;
+            Assert.That(second, Is.Not.EqualTo(first));
+            Assert.That(scene.Held(scene.Hand(1)), Is.Not.Null.And.Not.EqualTo(first));
+            Assert.That(scene.HolderOf(first), Is.Null);
+
+            // A viewer with one hand free finds it beside them, and with both free holds it.
+            var hand = scene.EntMan.GetComponent<HandsComponent>(scene.Ghost).SortedHands[0];
+            var pen = scene.EntMan.SpawnNextToOrDrop("WGTestCarriedCoin", scene.Ghost);
+            Assert.That(scene.Hands.TryPickup(scene.Ghost, pen, hand, checkActionBlocker: false), "Precondition: one hand is full.");
+            Check(scene.On(WGCarriedIds.Take, second));
+            Assert.That(scene.HolderOf(second), Is.Null);
+            Assert.That(scene.EntMan.GetComponent<TransformComponent>(second).MapID, Is.EqualTo(scene.EntMan.GetComponent<TransformComponent>(scene.Ghost).MapID));
+            scene.EntMan.DeleteEntity(pen);
+            Check(scene.Give("WGTestCarriedBig", WGCarriedKind.Hand, scene.Hand(0)));
+            var third = scene.Held(scene.Hand(0))!.Value;
+            Check(scene.On(WGCarriedIds.Take, third));
+            Assert.That(scene.HolderOf(third), Is.EqualTo(scene.Ghost));
+        });
+    }
+
+    [Test]
+    public async Task AnOutfitPutsOnWhatFits()
+    {
+        await WithScene(scene =>
+        {
+            var result = scene.Run(WGCarriedIds.Dress, new WGPlayerPanelTextArgs("WGTestCarriedGear"));
+            Check(result);
+            Assert.That(result.Text, Does.Contain("vox test hat"));
+            Assert.That(scene.Worn("head"), Is.Null);
+            Assert.That(scene.Worn("jumpsuit"), Is.Not.Null);
+            Assert.That(scene.Worn("pocket1"), Is.Not.Null, "Too big for a pocket, but the outfit means it.");
+        });
+    }
+
     [Test]
     public async Task OutfitsKeepTheirOwnThingsInABag()
     {
@@ -611,6 +714,66 @@ public sealed class PlayerPanelInventoryTest
             await WaitFor(pair, () => tab!.List.Rows.Count == WGCarriedLook.MaxHits + 1, "The search never found the coins.");
             await client.WaitPost(() => tab!.Search(string.Empty));
             await WaitFor(pair, () => tab!.List.Rows.Any(row => row.Item?.Uid == bag && row.IsOpen), "The bag is open as it was.");
+
+            // Delete is pressed once on the picked pocket, and then something else is in there.
+            var window = ui.WindowRoot.Children.OfType<WGPlayerPanelWindow>().Single();
+            var sent = 0;
+            WGWarnButton delete = null!;
+            await client.WaitPost(() =>
+            {
+                window.OnMessage += message => sent += message is WGPlayerPanelActionMessage ? 1 : 0;
+                var pocket = tab!.Tiles.Single(tile => tile.Place.Id == "pocket1").Tile.Spot!;
+                tab.Pick(pocket.Place, pocket.Item!.Uid);
+                delete = tab.Picked.Offered.OfType<WGWarnButton>().Single();
+            });
+            await pair.RunTicksSync(5);
+            await Press(delete);
+            await client.WaitAssertion(() =>
+            {
+                Assert.That(delete.IsArmed, Is.True, "Precondition: the first press asks.");
+                tab!.SetData(Pocket("Crowbar", 4001));
+                Assert.That(delete.IsArmed, Is.False, "The press was meant for the coin.");
+            });
+            await Press(delete);
+            Assert.That(sent, Is.Zero, "Nothing was deleted.");
+            await client.WaitAssertion(() =>
+            {
+                Assert.That(delete.IsArmed, Is.True);
+                var empty = Pocket(null, 0);
+                tab!.SetData(empty);
+                Assert.That(delete.IsArmed, Is.False, "Nor for an empty pocket.");
+
+                // The server lists so many and no more.
+                var full = Pocket(null, 0);
+                full.Spots.Add(new WGCarriedSpot(new WGCarriedPlace(WGCarriedKind.Slot, "back"), "Back", string.Empty, default, default,
+                    new WGCarriedItem(bag, null, "WGTestCarriedLarge", 1, WGCarriedLook.MaxRows + 1, true, null, false)));
+                var rows = Enumerable.Range(0, WGCarriedLook.MaxRows).Select(i => new WGCarriedItem(new NetEntity(500000 + i), null, "Crowbar", 1, 0, false, null, false)).ToList();
+                full.Open.Add(new WGCarriedBranch(bag, rows, WGCarriedLook.MaxRows + 1));
+                tab.SetData(full);
+                Assert.That(tab.List.Rows.Any(row => row.More != null), Is.False);
+                full.Open[0] = new WGCarriedBranch(bag, rows.Take(40).ToList(), WGCarriedLook.MaxRows + 1);
+                tab.SetData(full);
+                Assert.That(tab.List.Rows.Count(row => row.More != null), Is.EqualTo(1));
+            });
+            return;
+
+            static WGCarriedData Pocket(string? prototype, int uid)
+            {
+                var data = new WGCarriedData();
+                data.Spots.Add(new WGCarriedSpot(new WGCarriedPlace(WGCarriedKind.Slot, "pocket1"), "Left Pocket", string.Empty, default, default,
+                    prototype == null ? null : new WGCarriedItem(new NetEntity(uid), null, prototype, 1, 0, false, null, false)));
+                return data;
+            }
+
+            async Task Press(Control button)
+            {
+                foreach (var state in new[] { BoundKeyState.Down, BoundKeyState.Up })
+                {
+                    var middle = button.PixelSize / 2;
+                    var place = new ScreenCoordinates(button.GlobalPixelPosition + middle, button.Window?.Id ?? default);
+                    await client.DoGuiEvent(button, new GUIBoundKeyEventArgs(EngineKeyFunctions.UIClick, state, place, default, middle / button.UIScale, middle));
+                }
+            }
         });
     }
 

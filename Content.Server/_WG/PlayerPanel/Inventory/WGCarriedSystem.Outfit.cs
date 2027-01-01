@@ -62,12 +62,43 @@ public sealed partial class WGCarriedSystem
             if (!_containers.IsEntityInContainer(item))
                 loose.Add(Name(item));
         });
+        // The command puts everything on by force, also what this body can't wear.
+        loose.AddRange(DropUnfit(body));
 
         return WGPlayerPanelResult.Ok(
             loose.Count == 0
                 ? Loc.GetString("wg-player-panel-inventory-dressed", ("outfit", gear), ("count", count))
                 : Loc.GetString("wg-player-panel-inventory-dressed-some", ("outfit", gear), ("count", count), ("items", Join(loose))),
             $"dressed as {gear}, {count} things of their own into a bag at their feet{(loose.Count > 0 ? $", on the floor: {Join(loose)}" : string.Empty)}");
+    }
+
+    /// <summary>
+    /// Takes off the clothes of an outfit that this body can't wear, and what hangs on them. What was never made for its slot
+    /// stays: many outfits have something a little too big in a pocket, and mean it.
+    /// </summary>
+    /// <returns>The names of what is on the floor now.</returns>
+    private List<string> DropUnfit(EntityUid body)
+    {
+        var worn = Slots(body);
+        foreach (var (slot, item, _) in worn.OrderBy(piece => DependsOnAnother(body, piece.Slot)))
+        {
+            if (!IsWorn(body, slot, item)
+                || !_inventory.TryGetSlot(body, slot, out var definition)
+                || !TryComp<ClothingComponent>(item, out var clothing) || (clothing.Slots & definition.SlotFlags) == 0
+                || definition.DependsOn is { } under && !_inventory.TryGetSlotEntity(body, under, out _)
+                || _inventory.WGStaffCanEquip(body, item, slot, out _))
+                continue;
+
+            _inventory.TryUnequip(body, body, slot, silent: true, force: true);
+            Drop(body, item);
+        }
+
+        return worn.Where(piece => !IsWorn(body, piece.Slot, piece.Item)).Select(piece => Name(piece.Item)).ToList();
+    }
+
+    private bool IsWorn(EntityUid body, string slot, EntityUid item)
+    {
+        return _inventory.TryGetSlotEntity(body, slot, out var worn) && worn == item;
     }
 
     /// <summary>Remembers what they wear until the end of the shift. One outfit for each player, the last one saved.</summary>

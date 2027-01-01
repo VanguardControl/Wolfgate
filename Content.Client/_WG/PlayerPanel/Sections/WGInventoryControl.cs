@@ -184,10 +184,15 @@ public sealed partial class WGInventoryControl : WGPlayerPanelSectionControl
         ShowTiles(carried);
         ShowOutfit();
         // A picked slot stays picked whatever is in it now, and a thing for as long as it is there.
+        var before = _thing;
         if (_place != null && _place.Kind != WGCarriedKind.Floor)
             _thing = SpotOf(_place)?.Item?.Uid;
         else if (_thing is { } thing && ItemOf(thing) == null)
             _thing = null;
+
+        // A first press was meant for what was there then.
+        if (_thing != before)
+            Disarm(_picked);
 
         ShowRows();
         ShowPicked();
@@ -366,6 +371,8 @@ public sealed partial class WGInventoryControl : WGPlayerPanelSectionControl
 
         if (branch.Total == 0)
             rows.Add(Words(depth, Loc.GetString("wg-player-panel-inventory-nothing")));
+        else if (branch.Total > branch.Items.Count && branch.Items.Count >= WGCarriedLook.MaxRows)
+            rows.Add(Words(depth, Loc.GetString("wg-player-panel-inventory-more-not-listed", ("count", branch.Total - branch.Items.Count))));
         else if (branch.Total > branch.Items.Count)
             rows.Add(new WGCarriedRow(depth, null, Loc.GetString("wg-player-panel-inventory-more", ("count", branch.Total - branch.Items.Count)), string.Empty, around, More: holder));
     }
@@ -450,7 +457,7 @@ public sealed partial class WGInventoryControl : WGPlayerPanelSectionControl
     #region Picked
 
     /// <summary>Picks a place, a thing in the list, or both.</summary>
-    private void Pick(WGCarriedPlace? place, NetEntity? thing)
+    public void Pick(WGCarriedPlace? place, NetEntity? thing)
     {
         if (_place != place || _thing != thing)
             Disarm(_picked);
