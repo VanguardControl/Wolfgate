@@ -59,7 +59,8 @@ Everything with a mob state, a vehicle or a mech goes along, although their prot
   (`people`). When the player is back, the zone wakes and they are in their body again, after a restart as well. Until then they get
   no second body (`PlayerBeforeSpawnEvent`), and nobody is spawned before the list is read (`HoldSpawn`). `WGShardSystem.Return` does the same for somebody who is on the server already.
 - **In two files at once:** somebody can go from one zone to another and the server die before both are saved. The newer file counts.
-  The older copy is taken out when its zone is loaded, with all it carries.
+  The older copy is taken out when its zone is loaded, with all it carries. It is known by its number (`WGShardSleeperComponent.Body`),
+  which a body keeps for good. One whose player lives on in quite another is no copy and is left alone.
 - **What no file carries** is noted before a save and put back after a load (`WGShardSystem.Notes.cs`): a body's hands, and which button or
   organ each of its abilities belongs to. That covers any component field that points at something in the same body, so a new ability
   needs nothing of its own.
