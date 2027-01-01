@@ -1,0 +1,38 @@
+#Author: SUI  (Discord)
+
+- type: vessel
+  id: WGMediator
+  parent: BaseVessel
+  name: 'CASC Mediator'
+  description: 'A rapid-deployment pursuit vessel, the "Mediator" is armed with two 250mm "Paladin" missile batteries and two "Rubricon" M220 EMP launchers, it features reinforced frontal armor and numerous thrusters, allowing it to quickly reach high speeds.'
+  price: 145648 # appraised at 121374
+  category: Small # 140 tiles
+  group: Sr
+  access: Caelestinus
+  shuttlePath: /SharedMaps/_WG/Shipyard/Shuttles/CASC/mediator.yml
+  guidebookPage: null
+  class:
+  - Detainment
+  - Fighter
+  - Patrol
+  - Pursuit
+  engine:
+  - Bananium
+
+- type: gameMap
+  id: WGMediator
+  mapName: 'Mediator'
+  mapPath: /SharedMaps/_WG/Shipyard/Shuttles/CASC/mediator.yml
+  minPlayers: 0
+  stations:
+    WGMediator:
+      stationProto: StandardFrontierVessel
+      components:
+      - type: StationNameSetup
+        mapNameTemplate: 'Mediator SEC {1}'
+        nameGenerator:
+          !type:NanotrasenNameGenerator
+          prefixCreator: '14'
+      - type: StationJobs
+        availableJobs:
+          Contractor: [ 0, 0 ]
