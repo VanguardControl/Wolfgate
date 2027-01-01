@@ -61,6 +61,9 @@ Everything with a mob state, a vehicle or a mech goes along, although their prot
 - **In two files at once:** somebody can go from one zone to another and the server die before both are saved. The newer file counts.
   The older copy is taken out when its zone is loaded, with all it carries. It is known by its number (`WGShardSleeperComponent.Body`),
   which a body keeps for good. One whose player lives on in quite another is no copy and is left alone.
+- **The crew of a scenario** is the exception: Crew Setup puts them in place there and then, in a new body, whether the list is read or
+  not. The old body stays in its zone with all it has. If the zone is loaded or saved while they live in the new one, the old one is
+  nobody's from then on.
 - **What no file carries** is noted before a save and put back after a load (`WGShardSystem.Notes.cs`): a body's hands, and which button or
   organ each of its abilities belongs to. That covers any component field that points at something in the same body, so a new ability
   needs nothing of its own.
@@ -149,6 +152,7 @@ the cost of every trip is written to `shard-trips.txt` beside the test binaries.
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/Shards/ChanceTrial.cs`](../../../Content.IntegrationTests/Tests/_WG/Shards/ChanceTrial.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shards/ShardColony.cs`](../../../Content.IntegrationTests/Tests/_WG/Shards/ShardColony.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shards/ShardPeopleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shards/ShardPeopleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shards/ShardRegisterTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shards/ShardRegisterTest.cs)
@@ -170,10 +174,13 @@ the cost of every trip is written to `shard-trips.txt` beside the test binaries.
   - a server reads all of its own zones when it starts
 - [`Content.Server/_CE/ZLevels/Core/CEZLevelsSystem.View.cs`](../../_CE/ZLevels/Core/CEZLevelsSystem.View.cs): or every return to a body leaves one more in it
 - [`Content.Server/_Impstation/Thaven/ThavenMoodSystem.cs`](../../_Impstation/Thaven/ThavenMoodSystem.cs): one that comes back from disk has it already
-- [`Content.Server/_Mono/GridPacifiedSystem.cs`](../../_Mono/GridPacifiedSystem.cs): a body saved with its player in it has it already
+- [`Content.Server/_Mono/GridPacifiedSystem.cs`](../../_Mono/GridPacifiedSystem.cs)
+  - a body saved with its player in it has it already
+  - one it was saved with is its own
 - [`Content.Server/Body/Components/RespiratorComponent.cs`](../../Body/Components/RespiratorComponent.cs): or a body breathes in again after every trip to disk
 - [`Content.Server/Entry/EntryPoint.cs`](../../Entry/EntryPoint.cs): saves the zones that are awake while they and the database are still there
 - [`Content.Shared/_HL/Silicons/Synths/Battery/SynthBatteryComponent.cs`](../../../Content.Shared/_HL/Silicons/Synths/Battery/SynthBatteryComponent.cs): or one that comes back from disk gets another battery
+- [`Content.Shared/_Mono/GridPacifiedComponent.cs`](../../../Content.Shared/_Mono/GridPacifiedComponent.cs): saved with the body, so that it isn't taken for a trait when the body is loaded
 - [`Content.Shared/Alert/AlertAutoRemoveComponent.cs`](../../../Content.Shared/Alert/AlertAutoRemoveComponent.cs): alerts aren't saved either, and an alert's key can't be written
 - [`Content.Shared/CartridgeLoader/CartridgeComponent.cs`](../../../Content.Shared/CartridgeLoader/CartridgeComponent.cs): what is installed stays installed on disk
 - [`Content.Shared/Humanoid/SharedHumanoidAppearanceSystem.cs`](../../../Content.Shared/Humanoid/SharedHumanoidAppearanceSystem.cs): a body loaded from disk has its looks already

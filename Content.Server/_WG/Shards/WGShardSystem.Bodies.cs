@@ -186,7 +186,8 @@ public sealed partial class WGShardSystem
 
     private void Refit(EntityUid uid, string hash, Task<BodyRigData?> reading)
     {
-        if (TerminatingOrDeleted(uid))
+        // By the time it is read, something may have given them another shape.
+        if (TerminatingOrDeleted(uid) || CompOrNull<HumanoidAppearanceComponent>(uid)?.BodyRig != hash)
             return;
 
         if (reading.IsCompletedSuccessfully && reading.GetAwaiter().GetResult() is { } rig)

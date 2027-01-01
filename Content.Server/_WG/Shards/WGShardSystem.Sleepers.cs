@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using Content.Server._WG.RoundSetup;
 using Content.Server.Database;
 using Content.Server.GameTicking;
 using Content.Shared.GameTicking;
@@ -27,6 +28,7 @@ public sealed partial class WGShardSystem
     [Dependency] private IPlayerManager _players = default!;
     [Dependency] private SharedMindSystem _minds = default!;
     [Dependency] private UserDbDataManager _userDb = default!;
+    [Dependency] private WGRoundSetupSystem _setup = default!;
 
     private static readonly Dictionary<Guid, Guid> NoPeople = new();
 
@@ -72,10 +74,13 @@ public sealed partial class WGShardSystem
         }
     }
 
-    /// <summary>Nobody gets a second body while their own sleeps in a zone.</summary>
+    /// <summary>
+    /// Nobody gets a second body while their own sleeps in a zone, but for the crew of a scenario. They were chosen and have
+    /// paid for it.
+    /// </summary>
     private void OnBeforeSpawn(PlayerBeforeSpawnEvent args)
     {
-        if (!args.Handled && Return(args.Player))
+        if (!args.Handled && !_setup.IsSpawning(args.Player) && Return(args.Player))
             args.Handled = true;
     }
 
@@ -142,6 +147,7 @@ public sealed partial class WGShardSystem
             var sleeper = Comp<WGShardSleeperComponent>(uid);
             if (sleeper.Body == Guid.Empty)
                 sleeper.Body = Guid.NewGuid();
+            sleeper.Settled = true;
             people[sleeper.Body] = sleeper.User;
         }
 
@@ -150,12 +156,13 @@ public sealed partial class WGShardSystem
 
     /// <summary>Brings the list of sleepers in line with the file of a zone that counts now.</summary>
     /// <param name="saved">Whether it was written just now, so that nobody can have been saved elsewhere since.</param>
-    private void ListSleepers(WGShard shard, bool saved)
+    /// <param name="before">The numbers of the bodies in the file that counted until now.</param>
+    private void ListSleepers(WGShard shard, bool saved, IEnumerable<Guid> before)
     {
         var here = PeopleOnDisk(shard).Values.Where(user => user != Guid.Empty).ToHashSet();
 
-        // Also those of whom another zone still has an older copy.
-        var touched = PeopleOnDisk(shard).Keys
+        // Also those of whom another zone still has an older copy. It may be the one that counts now, or no longer.
+        var touched = PeopleOnDisk(shard).Keys.Union(before)
             .SelectMany(number => _shards.Values.Select(other => PeopleOnDisk(other).GetValueOrDefault(number)))
             .Where(user => user != Guid.Empty)
             .Select(user => new NetUserId(user));
@@ -193,7 +200,8 @@ public sealed partial class WGShardSystem
         var query = AllEntityQuery<WGShardSleeperComponent>();
         while (query.MoveNext(out var uid, out var other))
         {
-            if (uid != body.Owner && other.Body == body.Comp.Body && !TerminatingOrDeleted(uid))
+            // Of two zones that are loaded at once, neither knows yet. Their files tell.
+            if (uid != body.Owner && other.Settled && other.Body == body.Comp.Body && !TerminatingOrDeleted(uid))
                 return true;
         }
 
@@ -224,6 +232,7 @@ public sealed partial class WGShardSystem
                 continue;
             }
 
+            sleeper.Settled = true;
             if (sleeper.User == Guid.Empty)
                 continue;
 
