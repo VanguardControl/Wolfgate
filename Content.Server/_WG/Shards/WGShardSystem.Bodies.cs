@@ -68,6 +68,10 @@ public sealed partial class WGShardSystem
     {
         foreach (var uid in things)
         {
+            // Whoever is in a vehicle or on somebody's shoulders is noted with them.
+            if (GoesAlong(uid) && !GoesAlong(Transform(uid).ParentUid))
+                Note(uid);
+
             if (TryComp<HumanoidAppearanceComponent>(uid, out var humanoid))
                 humanoid.WGKept = true;
 
@@ -110,6 +114,7 @@ public sealed partial class WGShardSystem
             if (TerminatingOrDeleted(uid))
                 continue;
 
+            Recall(uid);
             foreach (var wait in FitRig(uid))
             {
                 yield return wait;

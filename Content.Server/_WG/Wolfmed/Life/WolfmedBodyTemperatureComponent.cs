@@ -8,11 +8,11 @@ namespace Content.Server._WG.Wolfmed.Life;
 public sealed partial class WolfmedBodyTemperatureComponent : Component
 {
     /// <summary>Core temperature in kelvin. NaN until the first tick takes it from the surface.</summary>
-    [ViewVariables]
+    [DataField]
     public float Core = float.NaN;
 
     /// <summary>The surface temperature at the last tick.</summary>
-    [ViewVariables]
+    [DataField]
     public float Surface = float.NaN;
 
     /// <summary>The fire grace has been given this cooling cycle.</summary>
@@ -24,7 +24,7 @@ public sealed partial class WolfmedBodyTemperatureComponent : Component
     public float? GraceLeft;
 
     /// <summary>The body is in a heat cause it entered with no grace holding it off. A grace never clears it.</summary>
-    [ViewVariables]
+    [DataField]
     public bool HeatHeld;
 
     /// <summary>The inputs as consciousness reads them: past 1 is past the line.</summary>

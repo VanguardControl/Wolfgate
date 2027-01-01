@@ -12,6 +12,7 @@ using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Components;
 using Content.Shared.Damage.Prototypes;
+using Content.Shared.Hands.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid;
 using Content.Shared.Inventory;
@@ -20,6 +21,7 @@ using Content.Shared.Mobs.Components;
 using Content.Shared.Nutrition.Components;
 using Content.Shared.Nutrition.EntitySystems;
 using Content.Shared.Preferences;
+using Content.Shared.Speech.Components;
 using Content.Shared.Sprite;
 using Content.Shared.Storage.EntitySystems;
 using Robust.Server.GameObjects;
@@ -200,6 +202,13 @@ public sealed class ShardPeopleTest
             look["drawn at"] = $"{server.System<SharedScaleVisualsSystem>().GetSpriteScale(body)}";
         }
 
+        if (ents.TryGetComponent(body, out HandsComponent? hands))
+            look["hands"] = $"{string.Join(", ", hands.SortedHands)}, using {hands.ActiveHand?.Name}, holding {string.Join(", ", server.System<SharedHandsSystem>().EnumerateHeld(body, hands).Select(held => ents.GetComponent<MetaDataComponent>(held).EntityPrototype?.ID))}";
+        if (ents.TryGetComponent(body, out VocalComponent? voice))
+            look["voice"] = $"{voice.EmoteSounds?.ID}";
+        if (ents.TryGetComponent(body, out ThirstComponent? thirst))
+            look["thirst"] = $"{thirst.ActualDecayRate}";
+
         if (ents.TryGetComponent(body, out DamageableComponent? harm))
             look["hurt"] = string.Join(", ", harm.Damage.DamageDict.Where(pair => pair.Value > 0).OrderBy(pair => pair.Key).Select(pair => $"{pair.Key} {Round(pair.Value.Double())}"));
         if (ents.TryGetComponent(body, out StaminaComponent? stamina))
@@ -224,6 +233,9 @@ public sealed class ShardPeopleTest
     private static void Walk(RobustIntegrationTest.ServerIntegrationInstance server, EntityUid uid, string at, List<string> parts)
     {
         var ents = server.EntMan;
+        if (!ents.HasComponent<ContainerManagerComponent>(uid))
+            return;
+
         foreach (var container in server.System<SharedContainerSystem>().GetAllContainers(uid))
         {
             var slot = container.ID;
@@ -269,7 +281,7 @@ public sealed class ShardPeopleTest
         {
             foreach (var (species, width, height) in new[]
                      {
-                         ("Human", 1.15f, 1.15f), ("Human", 0.85f, 0.85f), ("SlimePerson", 1f, 1.1f), ("Vox", 1f, 1f), ("Diona", 1.1f, 1f), ("IPC", 1f, 0.9f),
+                         ("Human", 1.15f, 1.15f), ("Human", 0.85f, 0.85f), ("SlimePerson", 1f, 1.1f), ("Vox", 1f, 1f), ("Diona", 1.1f, 1f), ("IPC", 1f, 0.9f), ("Thaven", 1f, 1f),
                      })
             {
                 Person(pair, shard, species, x += 4, 6, width, height);
@@ -286,7 +298,8 @@ public sealed class ShardPeopleTest
         Dictionary<string, Dictionary<string, string>> Everybody() => Bodies(pair, shard).Select(body => Look(server, body)).ToDictionary(look => look["name"]);
         Dictionary<string, Dictionary<string, string>> before = default!;
         await server.WaitPost(() => before = Everybody());
-        Assert.That(before, Has.Count.EqualTo(11));
+        Assert.That(before, Has.Count.EqualTo(12));
+        Assert.That(before.Values.Count(look => look.GetValueOrDefault("hands")?.Contains("holding Screwdriver") == true), Is.EqualTo(7));
         for (var trip = 1; trip <= 3; trip++)
         {
             await Store(pair, shard);

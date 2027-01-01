@@ -182,6 +182,13 @@ public sealed partial class WGShardSystem
         if (serializer.ErroringEntities.Contains(map))
             throw new InvalidOperationException("Its ground could not be written.");
 
+        // A thing that can't be written is left out. Somebody's body never is: the zone rather stays as it is.
+        foreach (var uid in serializer.ErroringEntities)
+        {
+            if (HasComp<WGShardSleeperComponent>(uid))
+                throw new InvalidOperationException($"{ToPrettyString(uid)} could not be written.");
+        }
+
         foreach (var grid in ground)
         {
             _reinit.ForgetPipeGas(grid);

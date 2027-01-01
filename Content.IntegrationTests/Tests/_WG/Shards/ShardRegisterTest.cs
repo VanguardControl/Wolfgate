@@ -455,6 +455,9 @@ public sealed class ShardRegisterTest
         {
             var old = timing.TimeBase;
             server.System<WGShardSystem>().ReadClock();
+
+            // Another test may get the same server, and that would be days behind.
+            store.WriteClock(TimeSpan.Zero);
             var now = timing.CurTime;
             timing.TimeBase = old;
             var offset = server.CfgMan.GetCVar(CVars.NetTimeStartOffset);
