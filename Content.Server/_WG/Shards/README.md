@@ -65,7 +65,7 @@ Everything with a mob state, a vehicle or a mech goes along, although their prot
   needs nothing of its own.
 - **Any other value** that a body has to keep needs a `[DataField]`, or is worked out again on `WGShardBodyLoadedEvent`. What is set on map init
   and nowhere else is lost: a zone's things have been through that already.
-- **A thing that can't be written** is left out with an error in the log. A player's body never is: the save fails, and the zone stays awake
+- **A component that can't be written** is left out with an error in the log, and the rest of the thing goes along. **A thing that can't be written** at all is left out. A player's body never is: the save fails, and the zone stays awake
   with them in it.
 
 ## Files

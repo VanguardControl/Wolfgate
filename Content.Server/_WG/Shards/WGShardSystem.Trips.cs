@@ -244,7 +244,7 @@ public sealed partial class WGShardSystem
         Lift(lifted, true);
         try
         {
-            serializer.SerializeEntity(uid);
+            SerializeWhatCanBe(serializer, uid);
         }
         finally
         {
