@@ -123,6 +123,7 @@ public sealed partial class WGShardSystem : EntitySystem
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
+        RunParcels();
         if (!_enabled)
             return;
 

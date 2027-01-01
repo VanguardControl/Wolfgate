@@ -401,6 +401,78 @@ public sealed class ShardPeopleTest
         await Return(pair);
     }
 
+    /// <summary>Somebody is packed with all they have and unpacked on a server without zones, and is as they were.</summary>
+    [Test]
+    public async Task AreTheSameOutOfAParcel()
+    {
+        await using var pair = await Pair();
+        var server = pair.Server;
+        var ents = server.EntMan;
+        var shards = server.System<WGShardSystem>();
+        var shard = await Zone(pair, 32);
+        var there = await pair.CreateTestMap();
+        var people = new List<EntityUid>();
+        await server.WaitPost(() =>
+        {
+            people.Add(Person(pair, shard, "Human", 2, 2, 1.15f, 1.15f));
+            people.Add(Person(pair, shard, "Diona", 6, 2, 1f, 0.9f));
+        });
+        await pair.RunTicksSync(30);
+        foreach (var body in people)
+        {
+            Dictionary<string, string> before = default!;
+            System.Threading.Tasks.Task<byte[]> packing = default!;
+            await server.WaitPost(() =>
+            {
+                before = Look(server, body);
+                packing = shards.Pack(body);
+                ents.DeleteEntity(body);
+            });
+            await Until(pair, () => packing.IsCompleted, "they are packed");
+            var parcel = await packing;
+            Assert.That(parcel, Has.Length.InRange(1000, 200_000));
+
+            // Wolfgate has no zones, and nothing of this may wait for them.
+            EntityUid? back = null;
+            var over = false;
+            await server.WaitPost(() =>
+            {
+                server.CfgMan.SetCVar(WGShardCVars.Enabled, false);
+                shards.Unpack(parcel, "a parcel", () => there.GridCoords, made => (back, over) = (made, true));
+            });
+            await Until(pair, () => over, "they are unpacked");
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(back, Is.Not.Null);
+                Assert.That(ents.GetComponent<TransformComponent>(back!.Value).MapUid, Is.EqualTo(there.MapUid));
+                Assert.That(ents.GetComponent<MetaDataComponent>(back.Value).EntityPaused, Is.False);
+                var after = Look(server, back.Value);
+                Assert.Multiple(() =>
+                {
+                    foreach (var (what, value) in before)
+                    {
+                        Assert.That(after.GetValueOrDefault(what), Is.EqualTo(value), what);
+                    }
+                });
+                server.CfgMan.SetCVar(WGShardCVars.Enabled, true);
+            });
+
+            // No place for them, and nothing of them is left.
+            over = false;
+            var bodies = 0;
+            await server.WaitPost(() =>
+            {
+                bodies = ents.Count<HumanoidAppearanceComponent>();
+                shards.Unpack(parcel, "a parcel", () => null, made => (back, over) = (made, true));
+            });
+            await Until(pair, () => over, "it is given up");
+            await pair.RunTicksSync(5);
+            Assert.That((back, ents.Count<HumanoidAppearanceComponent>()), Is.EqualTo(((EntityUid?) null, bodies)));
+        }
+
+        await Return(pair);
+    }
+
     /// <summary>One component that can't be written must not cost the body it is on.</summary>
     [Test]
     public async Task ABrokenComponentCostsOnlyItself()
