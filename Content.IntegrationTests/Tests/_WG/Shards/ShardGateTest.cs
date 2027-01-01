@@ -128,7 +128,7 @@ public sealed class ShardGateTest
             var minds = server.System<SharedMindSystem>();
             minds.TransferTo(minds.GetOrCreateMind(server.ResolveDependency<IPlayerManager>().Sessions.Single().UserId), body, ghostCheckOverride: true, createGhost: false);
 
-            var log = ents.SpawnEntity("Log", new EntityCoordinates(home.Map!.Value, default(Vector2)));
+            var log = ents.SpawnAtPosition("Log", new EntityCoordinates(home.Map!.Value, default(Vector2)));
             Assert.That(server.System<WGGateSystem>().ThoughtOf(body), Is.Null);
             Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(body, log), Is.True);
             Assert.That(server.System<WGGateSystem>().ThoughtOf(body)?.ID, Is.EqualTo("WGThoughtWood"));

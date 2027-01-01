@@ -134,9 +134,9 @@ public sealed class DenHubTest
         await server.WaitAssertion(() =>
         {
             // Somebody in a chair, which has to come along.
-            visitor = entMan.SpawnEntity("MobHuman", new EntityCoordinates(first, new Vector2(20.5f, 20.5f)));
+            visitor = entMan.SpawnAtPosition("MobHuman", new EntityCoordinates(first, new Vector2(20.5f, 20.5f)));
             server.PlayerMan.SetAttachedEntity(server.PlayerMan.Sessions.Single(), visitor);
-            seat = entMan.SpawnEntity("CrateWood", new EntityCoordinates(first, new Vector2(21.5f, 20.5f)));
+            seat = entMan.SpawnAtPosition("CrateWood", new EntityCoordinates(first, new Vector2(21.5f, 20.5f)));
             Assert.That(den.Renew(number: 1234), Is.True);
             Assert.That(den.Renew(number: 1235), Is.False, "one at a time");
             Assert.That(den.HubMap, Is.EqualTo(first), "the old one stays until the new one is done");
@@ -171,7 +171,7 @@ public sealed class DenHubTest
 
         await server.WaitAssertion(() =>
         {
-            var stone = entMan.GetComponent<WGDenStoneComponent>(entMan.SpawnEntity("WGDenScion", map.GridCoords));
+            var stone = entMan.GetComponent<WGDenStoneComponent>(entMan.SpawnAtPosition("WGDenScion", map.GridCoords));
             Assert.That(stone.Mood, Is.EqualTo(WGDenStoneMood.Asleep));
             den.Stir("a test", 1);
             Assert.That(stone.Mood, Is.EqualTo(WGDenStoneMood.Restless));
