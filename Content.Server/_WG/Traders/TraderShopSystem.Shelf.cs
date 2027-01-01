@@ -48,6 +48,17 @@ public sealed partial class TraderShopSystem
         return shown;
     }
 
+    /// <summary>Fills a shop's shelves up at once.</summary>
+    public void FillShelves(Entity<TraderShopComponent> ent)
+    {
+        if (!TryComp<TraderShelfComponent>(ent, out var shelf))
+            return;
+
+        GetStock(ent);
+        shelf.FilledAt = _timing.CurTime - TimeSpan.FromHours(Math.Max(0, shelf.FillHours));
+        GetStock(ent);
+    }
+
     /// <summary>A machine that never runs out of something still has a shelf only so long.</summary>
     private static int Full(TraderStockEntry entry) => entry.Amount < FiniteAmount ? (int) entry.Amount : TraderShopComponent.MaxPerLine;
 }

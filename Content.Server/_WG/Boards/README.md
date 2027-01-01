@@ -1,0 +1,28 @@
+# Boards
+
+Pages for staff that the game describes and the panel draws. A board has facts, lists, and actions with fields to fill in.
+The panel knows none of them by name, so a new board or a new button needs no change to the panel.
+
+## Making a board
+
+Call `WGBoardSystem.Add` in `Initialize` with an ID, a function that gives the board as it is now, and one that does an
+action. Every string comes from Fluent.
+
+- An action with `OnRow` is done with a row. It is offered only for rows that list it in their `Actions`.
+- `Warning` says what is lost by an action. The panel asks before it sends one like that.
+- `Looks` is for an action that changes nothing, such as a preview. It may answer with a `Map`, a picture in squares.
+- What staff typed is checked against the fields before it gets to the board, and everything that changes something goes into the
+  admin log with who did it.
+
+Settings are no matter for a board. They are dials (module `Dials`).
+
+## The panel
+
+Contract version 32, behind the admin API token (`SymphonyBoardsSystem`).
+
+| Path | Method | Does |
+|---|---|---|
+| `/symphony/boards` | GET | `boards`: each with `id`, `name`, `help`, `facts` (`name`, `value`), `tables` (`id`, `name`, `columns`, `rows` with `id`, `cells` and `actions`) and `actions` (`id`, `name`, `help`, `on_row`, `warning`, `looks`, and `fields` with `id`, `name`, `kind` of `text`, `whole`, `number` or `choice`, `choices`, `optional`, `min`, `max`, `default`). |
+| `/symphony/boards/act` | POST | `{"actor", "board", "action", "row", "values"}`, values as text. Answers `ok` and `says`, and for a preview `map`: `width`, `cells` with a letter for each square from the top left, and `legend`. |
+
+Rollback: nothing is kept here.

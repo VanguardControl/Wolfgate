@@ -30,6 +30,8 @@ Both `wg.shards.enabled` and `wg.den.enabled` have to be on. `wg.den.hub_form`, 
   before and after (`WGShardSystem.Renew`).
 - **The server** (`Server`, `server.yml`): set `config.presets = "_WG/Wolfden/wolfden"` in its config and nothing else has to be changed. The preset `WGWolfden` lets players in once
   there is a hub. New ones wake up by the stone, those who have a home in a bed or on a bench in town. Rounds don't end by themselves: plan a restart a day.
+- **Pages for staff** (`Boards`): the hub with a preview of the next one, the shops, people and homes, and events to begin or plan. They are boards
+  (module `Boards`), so the panel draws them without knowing any of it.
 - **Events** (`Events`, `events.yml`): about every `wg.den.event_minutes` something calm or strange happens in a zone with people in it. A `wgDenEvent` lists what
   it does: things or animals that come, weather, a sound. What came with it goes again once nobody is near. Staff begin one with `wgden event`. A dangerous
   one never comes by itself: everybody there is asked first, and whoever doesn't say yes is led to the hub.

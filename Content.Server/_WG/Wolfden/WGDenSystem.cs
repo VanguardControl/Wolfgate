@@ -33,7 +33,7 @@ public sealed partial class WGDenSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGShardSystem _shards = default!;
 
-    private static readonly ProtoId<WGShardKindPrototype> HubKind = "WGShardDenHub";
+    public static readonly ProtoId<WGShardKindPrototype> HubKind = "WGShardDenHub";
 
     /// <summary>How likely each sort of crowd is.</summary>
     private static readonly (WGHubFolk Folk, float Weight)[] Crowds =
