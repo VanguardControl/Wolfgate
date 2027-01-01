@@ -26,7 +26,7 @@ public static class WGHubBuilder
     {
         [WGHubLotUse.Landmark] = new() { ["bars"] = 3, ["clinics"] = 2, ["industrial"] = 2, ["warehouses"] = 1, ["lots"] = 1, ["civic"] = 3, ["police"] = 2 },
         [WGHubLotUse.Shop] = new() { ["shops"] = 1 },
-        [WGHubLotUse.Home] = new() { ["homes"] = 1 },
+        [WGHubLotUse.Home] = new() { ["homes"] = 6, ["bars"] = 1, ["industrial"] = 1, ["warehouses"] = 1 },
         [WGHubLotUse.Shut] = new() { ["homes"] = 4, ["shops"] = 2, ["bars"] = 1, ["industrial"] = 1, ["warehouses"] = 1 },
     };
 

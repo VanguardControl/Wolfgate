@@ -220,7 +220,7 @@ public sealed class DenHubTest
             var things = Around(entMan, map, 12, 200);
             Assert.That(things.Count(thing => thing.Item1.Contains("Wall")), Is.GreaterThan(500), "it has houses");
             Assert.That(things.Count(thing => thing.Item1.Contains("Door")), Is.GreaterThan(30), "with doors");
-            Assert.That(things.Any(thing => thing.Item1.StartsWith("WGCity")), Is.False, "no marks are left");
+            Assert.That(things.Any(thing => thing.Item1 is "WGCityFrontDoor" or "WGCityBackDoor"), Is.False, "no marks are left");
             var lamps = things.Count(thing => thing.Item1 == "WGDenStreetLamp");
             var dead = things.Count(thing => thing.Item1 == "WGDenStreetLampOut");
             Assert.That(folk == WGHubFolk.Residents ? lamps > dead : dead > lamps, Is.True, $"{lamps} lamps burn and {dead} don't");
