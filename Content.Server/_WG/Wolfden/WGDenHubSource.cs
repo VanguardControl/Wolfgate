@@ -3,6 +3,7 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Content.Server._DV.Planet;
 using Content.Server._WG.PlanetCities;
+using Content.Server._WG.Planets;
 using Content.Server._WG.Planets.Atmosphere;
 using Content.Server._WG.Shards;
 using Content.Server.Decals;
@@ -107,6 +108,7 @@ public sealed partial class WGDenHubSource : WGShardSource
     public override void Dress(IEntityManager entMan, EntityUid map)
     {
         entMan.System<WGTerrainAtmosphereSystem>().AddTo(map, surface: true);
+        entMan.System<WGPlanetWeatherSystem>().LightNights(map);
     }
 
     /// <summary>

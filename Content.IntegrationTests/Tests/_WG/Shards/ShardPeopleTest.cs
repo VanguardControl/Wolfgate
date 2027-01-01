@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Content.IntegrationTests.Pair;
+using Content.Server._NF.CryoSleep;
 using Content.Server._WG.Shards;
 using Content.Server.Body.Systems;
 using Content.Server.GameTicking;
@@ -332,6 +333,7 @@ public sealed class ShardPeopleTest
         await using var pair = await Pair();
         var server = pair.Server;
         var shard = await Zone(pair, 31);
+        var elsewhere = await pair.CreateTestMap();
         var x = -14f;
         await server.WaitPost(() =>
         {
@@ -340,7 +342,8 @@ public sealed class ShardPeopleTest
                          ("Human", 1.15f, 1.15f), ("Human", 0.85f, 0.85f), ("SlimePerson", 1f, 1.1f), ("Vox", 1f, 1f), ("Diona", 1.1f, 1f), ("IPC", 1f, 0.9f), ("Thaven", 1f, 1f),
                      })
             {
-                Person(pair, shard, species, x += 4, 6, width, height);
+                // They first came to this world somewhere else, as anybody with a job does.
+                server.EntMan.AddComponent<PlayerJobComponent>(Person(pair, shard, species, x += 4, 6, width, height)).SpawnCoordinates = elsewhere.MapCoords;
             }
 
             x = -14f;
