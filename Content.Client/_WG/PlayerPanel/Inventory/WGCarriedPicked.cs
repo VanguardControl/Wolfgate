@@ -21,7 +21,7 @@ public enum WGCarriedButton : byte
 /// <summary>What is picked in the Inventory tab, and what can be done with it.</summary>
 public sealed class WGCarriedPicked : PanelContainer
 {
-    private const float Picture = 40;
+    private const float Picture = 48;
 
     private readonly WGCarriedLooks _looks;
     private readonly LayeredTextureRect _picture = new()
@@ -49,8 +49,8 @@ public sealed class WGCarriedPicked : PanelContainer
         _looks = looks;
         AddStyleClass(WGPanelStyle.Card);
         HorizontalExpand = true;
-        // High enough for two lines of buttons, so the list under it stays put.
-        MinHeight = 126;
+        // High enough for three lines of buttons, so the list under it stays put.
+        MinHeight = 162;
         _name.ClipText = true;
         _where.ClipText = true;
         var words = WGPlayerPanelParts.Stack(2);
@@ -62,6 +62,7 @@ public sealed class WGCarriedPicked : PanelContainer
         var wrap = new WrapContainer { SeparationOverride = 4, CrossSeparationOverride = 4, HorizontalExpand = true };
         foreach (var button in buttons)
         {
+            WGPanelToolTip.Use(button, false);
             var holder = new Control { Children = { button } };
             wrap.AddChild(holder);
             _buttons.Add((holder, button));

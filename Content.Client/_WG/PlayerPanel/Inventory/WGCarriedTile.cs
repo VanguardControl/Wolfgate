@@ -61,7 +61,14 @@ public sealed class WGCarriedTile : ContainerButton, IWGCarriedTarget
     public const float Side = 44;
     public const float Gap = 4;
 
-    private readonly TextureRect _empty = new() { Stretch = TextureRect.StretchMode.KeepAspectCentered, MouseFilter = MouseFilterMode.Ignore };
+    /// <summary>Fainter than what is worn, which is what staff look for.</summary>
+    private readonly TextureRect _empty = new()
+    {
+        Stretch = TextureRect.StretchMode.KeepAspectCentered,
+        MouseFilter = MouseFilterMode.Ignore,
+        Modulate = Color.White.WithAlpha(0.35f),
+    };
+
     private readonly WGPanelIcon _icon = new(null, WGPanelStyle.Muted, Side, 16) { HorizontalAlignment = HAlignment.Center };
     private readonly SpriteView _thing;
     private readonly Label _amount = WGPlayerPanelParts.Label(string.Empty, WGPanelStyle.Tiny, WGPanelStyle.Text);
@@ -88,8 +95,11 @@ public sealed class WGCarriedTile : ContainerButton, IWGCarriedTarget
         _thing = new SpriteView
         {
             OverrideDirection = Direction.South,
-            Stretch = SpriteView.StretchMode.Fit,
-            SetSize = new Vector2(Side - 8, Side - 8),
+            // Most things fill half of their picture, so its empty edge is cut off.
+            Scale = new Vector2(1.75f, 1.75f),
+            Stretch = SpriteView.StretchMode.None,
+            SetSize = new Vector2(Side - 4, Side - 4),
+            RectClipContent = true,
             HorizontalAlignment = HAlignment.Center,
             VerticalAlignment = VAlignment.Center,
             MouseFilter = MouseFilterMode.Ignore,

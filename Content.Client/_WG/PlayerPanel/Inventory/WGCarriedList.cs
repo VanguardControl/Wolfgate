@@ -165,7 +165,7 @@ public sealed class WGCarriedList : Control
 public sealed class WGCarriedRowControl : ContainerButton, IWGCarriedTarget
 {
     private const float Indent = 16;
-    private const float Picture = 24;
+    private const float Picture = 28;
 
     private readonly WGCarriedList _list;
     private readonly WGCarriedLooks _looks;

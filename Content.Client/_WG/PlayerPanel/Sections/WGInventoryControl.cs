@@ -111,6 +111,10 @@ public sealed partial class WGInventoryControl : WGPlayerPanelSectionControl
         outfits.AddChild(ActionButton(WGCarriedIds.Strip, "box-archive", toolTip: Loc.GetString("wg-player-panel-inventory-strip-tooltip"), wide: true));
         outfits.AddChild(ActionButton(WGCarriedIds.SaveOutfit, "floppy-disk", toolTip: Loc.GetString("wg-player-panel-inventory-save-tooltip"), wide: true));
         outfits.AddChild(_wearSaved);
+        foreach (var button in outfits.Children.OfType<Button>().Append(_wearSavedButton))
+        {
+            WGPanelToolTip.Use(button, false);
+        }
 
         _left = new BoxContainer { Orientation = LayoutOrientation.Vertical, SeparationOverride = 6, SetWidth = LeftWidth, VerticalAlignment = VAlignment.Top };
         foreach (var control in new Control[] { _figure, _partsCaption, _parts, _hands, outfits })

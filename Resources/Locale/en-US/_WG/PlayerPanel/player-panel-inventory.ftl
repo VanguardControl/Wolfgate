@@ -100,33 +100,33 @@ wg-player-panel-inventory-held-busy = This hand is busy with { $item }.
 
 ## Why something doesn't go there
 wg-player-panel-inventory-no-place = They have no such place any more.
-wg-player-panel-inventory-why-fit = { $item } doesn't go there: { $place }.
+wg-player-panel-inventory-why-fit = Can't put { $item } there: { $place }.
 wg-player-panel-inventory-why-wear = They can't wear { $item } there: { $place }. The part of the body for it may be missing.
-wg-player-panel-inventory-why-said = { $item } doesn't go there. { $reason }
-wg-player-panel-inventory-why-hangs = { $item } has nothing to hang on there while this is empty: { $place }.
+wg-player-panel-inventory-why-said = Can't put { $item } there. { $reason }
+wg-player-panel-inventory-why-hangs = Can't put { $item } there while this is empty: { $place }.
 wg-player-panel-inventory-why-busy = That hand is busy: { $place }.
-wg-player-panel-inventory-why-hands = { $item } needs { $count } free hands.
-wg-player-panel-inventory-why-itself = { $item } can't go into itself.
-wg-player-panel-inventory-why-inside = { $item } doesn't go into { $holder }.
-wg-player-panel-inventory-why-inside-said = { $item } doesn't go into { $holder }: { $reason }
-wg-player-panel-inventory-why-module = { $item } is no cyborg module.
+wg-player-panel-inventory-why-hands = It takes { $count } free hands to hold { $item }.
+wg-player-panel-inventory-why-itself = Can't put { $item } into itself.
+wg-player-panel-inventory-why-inside = Can't put { $item } into { $holder }.
+wg-player-panel-inventory-why-inside-said = Can't put { $item } into { $holder }. { $reason }
+wg-player-panel-inventory-why-module = Only cyborg modules go there, not { $item }.
 wg-player-panel-inventory-why-modules-full = All { $max } module slots are full.
 wg-player-panel-inventory-why-module-refused = This cyborg doesn't take { $item }. It may have one like it.
 
 ## Results
 wg-player-panel-inventory-gone = It isn't there any more.
-wg-player-panel-inventory-there = { $item } is there already.
+wg-player-panel-inventory-there = Nothing to move: { $item } already there.
 wg-player-panel-inventory-stuck = { $item } can't be taken away. { $reason }
 wg-player-panel-inventory-refused = The game refused to put { $item } there: { $place }.
 wg-player-panel-inventory-moved = { $item } moved to: { $place }.
 wg-player-panel-inventory-swapped = { $item } and { $other } changed places.
-wg-player-panel-inventory-replaced = { $item } is in place. { $other } is on the floor beside them.
+wg-player-panel-inventory-replaced = { $item } put in place of { $other }, now on the floor beside them.
 wg-player-panel-inventory-given = { $item } given to: { $place }.
 wg-player-panel-inventory-no-item = There is no such thing to give.
-wg-player-panel-inventory-taken = { $item } is in your hand.
-wg-player-panel-inventory-taken-beside = { $item } is beside you.
-wg-player-panel-inventory-forced = { $item } was forced off.
-wg-player-panel-inventory-deleted = { $item } is deleted.
+wg-player-panel-inventory-taken = You hold { $item } now.
+wg-player-panel-inventory-taken-beside = Put beside you: { $item }.
+wg-player-panel-inventory-forced = Forced off: { $item }.
+wg-player-panel-inventory-deleted = Deleted { $item }.
 wg-player-panel-inventory-somebody = There is a player in { $item }. Take them out first.
 wg-player-panel-inventory-fell = { $text } { $count ->
     [one] One thing that hung on it fell to the floor.
