@@ -104,7 +104,8 @@ public sealed class ThavenCodeTest
             var copy = server.ResolveDependency<ISerializationManager>()
                 .CreateCopy(entMan.GetComponent<ThavenMoodsBoundComponent>(odd), notNullableOverride: true);
             var clone = entMan.SpawnAttachedTo("MobThaven", map.GridCoords);
-            copy.Moods[0].Id += 1000; // as if it came from before a restart
+            var old = copy.Moods.First();
+            old.Id += 1000; // as if it came from before a restart
             entMan.AddComponent(clone, copy, true);
 
             var ownAction = entMan.GetComponent<ThavenMoodsBoundComponent>(odd).Action;
@@ -124,7 +125,7 @@ public sealed class ThavenCodeTest
             Assert.That(moods.GetMoods(clone, ThavenMoodSource.Wild), Is.Empty);
 
             moods.AddMood(clone, moods.RollMood(server.ProtoMan.Index<ThavenMoodPrototype>("WGMoodStory")));
-            Assert.That(moods.GetMoods(clone, ThavenMoodSource.Rolled).Max(mood => mood.Id), Is.GreaterThan(copy.Moods[0].Id));
+            Assert.That(moods.GetMoods(clone, ThavenMoodSource.Rolled).Max(mood => mood.Id), Is.GreaterThan(old.Id));
         });
 
         await pair.CleanReturnAsync();
