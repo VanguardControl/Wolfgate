@@ -1,0 +1,435 @@
+#nullable enable
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Content.IntegrationTests.Pair;
+using Content.Server._WG.Shards;
+using Content.Server.Body.Systems;
+using Content.Shared._WG.Shards;
+using Content.Shared.Body.Systems;
+using Content.Shared.Chemistry.Components;
+using Content.Shared.Chemistry.EntitySystems;
+using Content.Shared.Damage;
+using Content.Shared.Damage.Components;
+using Content.Shared.Damage.Prototypes;
+using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Humanoid;
+using Content.Shared.Inventory;
+using Content.Shared.Mind;
+using Content.Shared.Mobs.Components;
+using Content.Shared.Nutrition.Components;
+using Content.Shared.Nutrition.EntitySystems;
+using Content.Shared.Preferences;
+using Content.Shared.Sprite;
+using Content.Shared.Storage.EntitySystems;
+using Robust.Server.GameObjects;
+using Robust.Server.Player;
+using Robust.Shared;
+using Robust.Shared.Containers;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+using Robust.Shared.Network;
+using Robust.Shared.Physics;
+using Robust.Shared.Physics.Components;
+using Robust.Shared.Prototypes;
+using Robust.Shared.Serialization.Manager;
+using Robust.UnitTesting;
+
+namespace Content.IntegrationTests.Tests._WG.Shards;
+
+/// <summary>
+/// People and animals go to disk with their zone and come back as they were, and a player who left gets back into their
+/// body.
+/// </summary>
+[TestFixture]
+public sealed class ShardPeopleTest
+{
+    private const string Kind = "WGShardAsclepiu";
+
+    private static readonly (string Slot, string Item)[] Clothes =
+    {
+        ("jumpsuit", "ClothingUniformJumpsuitColorGrey"),
+        ("back", "ClothingBackpack"),
+        ("gloves", "ClothingHandsGlovesColorYellow"),
+    };
+
+    private static readonly string[] Packed = { "Wrench", "Crowbar", "FoodBreadPlain", "SheetSteel10" };
+
+    private static async Task<TestPair> Pair(bool connected = false)
+    {
+        var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true, Connected = connected, DummyTicker = true });
+        await pair.Server.WaitPost(() =>
+        {
+            var cfg = pair.Server.CfgMan;
+            cfg.SetCVar(CVars.GameAutoPauseEmpty, false);
+            cfg.SetCVar(WGShardCVars.PracticeTrips, 0);
+            cfg.SetCVar(WGShardCVars.HalfSize, 24);
+            cfg.SetCVar(WGShardCVars.EmptySeconds, 100000f);
+            cfg.SetCVar(WGShardCVars.BlinkMinutes, 0f);
+            cfg.SetCVar(WGShardCVars.Enabled, true);
+        });
+        return pair;
+    }
+
+    private static async Task Return(TestPair pair)
+    {
+        var shards = pair.Server.System<WGShardSystem>();
+        await pair.Server.WaitPost(() =>
+        {
+            foreach (var shard in shards.Shards.ToList())
+            {
+                shards.Delete(shard);
+            }
+        });
+        await Until(pair, () => shards.Shards.Count == 0, "the zones are deleted");
+        await pair.CleanReturnAsync();
+    }
+
+    private static async Task Until(TestPair pair, Func<bool> done, string what)
+    {
+        for (var i = 0; i < 6000; i++)
+        {
+            if (done())
+                return;
+
+            await pair.RunTicksSync(3);
+        }
+
+        Assert.Fail($"Waited too long until {what}.");
+    }
+
+    private static async Task Until(TestPair pair, WGShard shard, WGShardState state)
+    {
+        await Until(pair, () => shard.State == state && !shard.Busy || shard.Fault != null, $"the zone is {state}");
+        Assert.That(shard.Fault, Is.Null);
+    }
+
+    private static async Task<WGShard> Zone(TestPair pair, int seed)
+    {
+        WGShard shard = default!;
+        await pair.Server.WaitPost(() => shard = pair.Server.System<WGShardSystem>().Create(Kind, seed));
+        await Until(pair, shard, WGShardState.Awake);
+        return shard;
+    }
+
+    private static async Task Do(TestPair pair, WGShard shard, Func<WGShardSystem, WGShard, bool> what, WGShardState then)
+    {
+        await pair.Server.WaitAssertion(() => Assert.That(what(pair.Server.System<WGShardSystem>(), shard), Is.True));
+        await Until(pair, shard, then);
+    }
+
+    private static Task Store(TestPair pair, WGShard shard) => Do(pair, shard, (shards, zone) => shards.Store(zone), WGShardState.Stored);
+
+    private static Task Blink(TestPair pair, WGShard shard) => Do(pair, shard, (shards, zone) => shards.Blink(zone), WGShardState.Awake);
+
+    private static Task Wake(TestPair pair, WGShard shard)
+    {
+        return Do(pair, shard, (shards, zone) =>
+        {
+            shards.Wake(zone);
+            return true;
+        }, WGShardState.Awake);
+    }
+
+    /// <summary>The server dies and starts again.</summary>
+    private static async Task<Dictionary<Guid, WGShard>> Kill(TestPair pair)
+    {
+        var shards = pair.Server.System<WGShardSystem>();
+        await pair.Server.WaitPost(shards.Killed);
+        await Until(pair, () => shards.Listed, "the list is read");
+        return shards.Shards.ToDictionary(shard => shard.Id);
+    }
+
+    private static EntityUid Spawn(TestPair pair, WGShard shard, string proto, float x, float y)
+    {
+        return pair.Server.EntMan.SpawnAttachedTo(proto, new EntityCoordinates(shard.Map!.Value, x + 0.5f, y + 0.5f));
+    }
+
+    /// <summary>A person of a species, not of standard size, dressed, laden, hurt, short of blood, drugged and hungry.</summary>
+    private static EntityUid Person(TestPair pair, WGShard shard, string species, float x, float y, float width, float height)
+    {
+        var server = pair.Server;
+        var ents = server.EntMan;
+        var types = server.ResolveDependency<IPrototypeManager>();
+        var body = Spawn(pair, shard, types.Index<Content.Shared.Humanoid.Prototypes.SpeciesPrototype>(species).Prototype, x, y);
+        var profile = HumanoidCharacterProfile.RandomWithSpecies(species).WithName($"One of the {species}").WithAge(41);
+        profile = profile.WithCharacterAppearance(profile.Appearance.WithWidth(width).WithHeight(height));
+        server.System<SharedHumanoidAppearanceSystem>().LoadProfile(body, profile);
+        server.System<MetaDataSystem>().SetEntityName(body, profile.Name);
+
+        foreach (var (slot, item) in Clothes)
+        {
+            var worn = Spawn(pair, shard, item, x, y);
+            if (!server.System<InventorySystem>().TryEquip(body, worn, slot, silent: true, force: true) || slot != "back")
+                continue;
+
+            foreach (var packed in Packed)
+            {
+                server.System<SharedStorageSystem>().Insert(worn, Spawn(pair, shard, packed, x, y), out _, playSound: false);
+            }
+        }
+
+        server.System<SharedHandsSystem>().TryPickupAnyHand(body, Spawn(pair, shard, "Screwdriver", x, y));
+        var harm = server.System<DamageableSystem>();
+        harm.TryChangeDamage(body, new DamageSpecifier(types.Index<DamageTypePrototype>("Blunt"), 17), true);
+        harm.TryChangeDamage(body, new DamageSpecifier(types.Index<DamageTypePrototype>("Heat"), 9), true);
+        var blood = server.System<BloodstreamSystem>();
+        blood.TryModifyBloodLevel(body, -60);
+        blood.TryAddToChemicals(body, new Solution("Bicaridine", 7));
+        if (ents.TryGetComponent(body, out HungerComponent? hunger))
+            server.System<HungerSystem>().SetHunger(body, 61, hunger);
+        return body;
+    }
+
+    private static string Round(double number) => number.ToString("0.0", CultureInfo.InvariantCulture);
+
+    /// <summary>What a body is like, down to what is in its pockets. What moves on by itself is rounded or left out.</summary>
+    private static Dictionary<string, string> Look(RobustIntegrationTest.ServerIntegrationInstance server, EntityUid body)
+    {
+        var ents = server.EntMan;
+        var writer = server.ResolveDependency<ISerializationManager>();
+        var look = new Dictionary<string, string> { ["name"] = ents.GetComponent<MetaDataComponent>(body).EntityName };
+        var parts = new List<string>();
+        Walk(server, body, "", parts);
+        parts.Sort(StringComparer.Ordinal);
+        look["parts"] = string.Join("\n", parts);
+
+        if (ents.TryGetComponent(body, out HumanoidAppearanceComponent? humanoid))
+        {
+            look["looks"] = writer.WriteValue(humanoid, alwaysWrite: true).ToString()!.Replace("wGKept: False", "").Replace("wGKept: True", "");
+            look["drawn at"] = $"{server.System<ScaleVisualsSystem>().GetSpriteScale(body)}";
+        }
+
+        if (ents.TryGetComponent(body, out DamageableComponent? harm))
+            look["hurt"] = string.Join(", ", harm.Damage.DamageDict.Where(pair => pair.Value > 0).OrderBy(pair => pair.Key).Select(pair => $"{pair.Key} {Round(pair.Value.Double())}"));
+        if (ents.TryGetComponent(body, out StaminaComponent? stamina))
+            look["stamina"] = Round(stamina.CritThreshold);
+        if (ents.TryGetComponent(body, out HungerComponent? hunger))
+            look["hunger"] = $"{Math.Round(server.System<HungerSystem>().GetHunger(hunger) / 5)}";
+        if (ents.TryGetComponent(body, out FixturesComponent? fixtures))
+            look["weight"] = string.Join(", ", fixtures.Fixtures.OrderBy(pair => pair.Key).Select(pair => $"{pair.Key} {Round(pair.Value.Density)} {pair.Value.Shape.Radius:0.000}"));
+        look["alive"] = $"{ents.GetComponentOrNull<MobStateComponent>(body)?.CurrentState}";
+
+        var solutions = server.System<SharedSolutionContainerSystem>();
+        foreach (var name in new[] { "bloodstream", "chemicals" })
+        {
+            if (solutions.TryGetSolution(body, name, out _, out var solution))
+                look[name] = $"{Math.Round(solution.Volume.Double() / 5)} of {solution.MaxVolume}, {string.Join(", ", solution.Contents.Select(reagent => reagent.Reagent.Prototype).Distinct().Order())}";
+        }
+
+        return look;
+    }
+
+    /// <summary>Everything in and on a body by where it is, with how many of it and how hurt. Fluids are looked at apart.</summary>
+    private static void Walk(RobustIntegrationTest.ServerIntegrationInstance server, EntityUid uid, string at, List<string> parts)
+    {
+        var ents = server.EntMan;
+        foreach (var container in server.System<SharedContainerSystem>().GetAllContainers(uid))
+        {
+            if (container.ID.StartsWith("solution@"))
+                continue;
+
+            foreach (var inside in container.ContainedEntities)
+            {
+                var proto = ents.GetComponent<MetaDataComponent>(inside).EntityPrototype?.ID;
+                var count = ents.GetComponentOrNull<Content.Shared.Stacks.StackComponent>(inside)?.Count ?? 1;
+                var hurt = ents.GetComponentOrNull<DamageableComponent>(inside)?.TotalDamage.Double() ?? 0;
+                parts.Add($"{at}/{container.ID}: {count} {proto}, hurt {Round(hurt)}");
+                Walk(server, inside, $"{at}/{container.ID}", parts);
+            }
+        }
+    }
+
+    private static List<EntityUid> Bodies(TestPair pair, WGShard shard)
+    {
+        var bodies = new List<EntityUid>();
+        var query = pair.Server.EntMan.AllEntityQueryEnumerator<MobStateComponent, TransformComponent>();
+        while (query.MoveNext(out var uid, out _, out var xform))
+        {
+            if (xform.ParentUid == shard.Map)
+                bodies.Add(uid);
+        }
+
+        return bodies;
+    }
+
+    /// <summary>
+    /// Three trips, because what is worked out again on every load adds up: a large person must not weigh more and take
+    /// more after each.
+    /// </summary>
+    [Test]
+    public async Task ComeBackAsTheyWere()
+    {
+        await using var pair = await Pair();
+        var server = pair.Server;
+        var shard = await Zone(pair, 31);
+        var x = -14f;
+        await server.WaitPost(() =>
+        {
+            foreach (var (species, width, height) in new[]
+                     {
+                         ("Human", 1.15f, 1.15f), ("Human", 0.85f, 0.85f), ("SlimePerson", 1f, 1.1f), ("Vox", 1f, 1f), ("Diona", 1.1f, 1f), ("IPC", 1f, 0.9f),
+                     })
+            {
+                Person(pair, shard, species, x += 4, 6, width, height);
+            }
+
+            x = -14f;
+            foreach (var animal in new[] { "MobCow", "MobChicken", "MobMouse", "MobCorgi", "MobGoat" })
+            {
+                server.System<MetaDataSystem>().SetEntityName(Spawn(pair, shard, animal, x += 4, -6), $"Our {animal}");
+            }
+        });
+        await pair.RunTicksSync(30);
+
+        Dictionary<string, Dictionary<string, string>> Everybody() => Bodies(pair, shard).Select(body => Look(server, body)).ToDictionary(look => look["name"]);
+        Dictionary<string, Dictionary<string, string>> before = default!;
+        await server.WaitPost(() => before = Everybody());
+        Assert.That(before, Has.Count.EqualTo(11));
+        for (var trip = 1; trip <= 3; trip++)
+        {
+            await Store(pair, shard);
+            Assert.That(shard.Map, Is.Null);
+            await Wake(pair, shard);
+            await server.WaitAssertion(() =>
+            {
+                var after = Everybody();
+                Assert.Multiple(() =>
+                {
+                    Assert.That(after.Keys, Is.EquivalentTo(before.Keys));
+                    foreach (var (name, was) in before)
+                    {
+                        foreach (var (what, value) in was)
+                        {
+                            Assert.That(after.GetValueOrDefault(name)?.GetValueOrDefault(what), Is.EqualTo(value), $"{what} of {name} after trip {trip}");
+                        }
+                    }
+                });
+            });
+            await pair.RunTicksSync(30);
+        }
+
+        // They go on living.
+        await server.WaitAssertion(() =>
+        {
+            foreach (var body in Bodies(pair, shard))
+            {
+                Assert.That(server.EntMan.HasComponent<Content.Server.NPC.Components.ActiveNPCComponent>(body),
+                    Is.EqualTo(server.EntMan.HasComponent<Content.Server.NPC.HTN.HTNComponent>(body)), $"{server.EntMan.ToPrettyString(body)} thinks");
+            }
+        });
+        await Return(pair);
+    }
+
+    /// <summary>
+    /// Somebody leaves the server at home. Their zone goes to disk with them in it, the server dies, and when they are back
+    /// the zone wakes and they are in their body.
+    /// </summary>
+    [Test]
+    public async Task APlayerGetsBackIntoTheirBody()
+    {
+        await using var pair = await Pair(connected: true);
+        var server = pair.Server;
+        var ents = server.EntMan;
+        var minds = server.System<SharedMindSystem>();
+        var players = server.ResolveDependency<IPlayerManager>();
+        var net = pair.Client.ResolveDependency<IClientNetManager>();
+        var user = players.Sessions.Single().UserId;
+        var login = players.Sessions.Single().Name;
+        var shard = await Zone(pair, 32);
+        Dictionary<string, string> before = default!;
+        await server.WaitPost(() =>
+        {
+            var body = Person(pair, shard, "Human", 2, 2, 1.1f, 1.1f);
+            minds.TransferTo(minds.GetOrCreateMind(user), body, ghostCheckOverride: true, createGhost: false);
+        });
+        await pair.RunTicksSync(30);
+        Assert.That(server.System<WGShardSystem>().Store(shard), Is.False, "Somebody is at home.");
+
+        await pair.Client.WaitPost(() => net.ClientDisconnect("For testing"));
+        await pair.RunTicksSync(10);
+        await server.WaitPost(() => before = Look(server, Bodies(pair, shard).Single()));
+
+        // By itself, once nobody has been there for a while.
+        await server.WaitPost(() => server.CfgMan.SetCVar(WGShardCVars.EmptySeconds, 1f));
+        await Until(pair, shard, WGShardState.Stored);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(server.System<WGShardSystem>().TryGetSleeper(user, out var there), Is.True);
+            Assert.That(there, Is.EqualTo(shard));
+            Assert.That(minds.TryGetMind(user, out _, out var mind) && mind.OwnedEntity == null, Is.True, "The mind is without a body and no ghost was made of it.");
+        });
+
+        // The next server has never heard of this player.
+        await server.WaitPost(() =>
+        {
+            server.CfgMan.SetCVar(WGShardCVars.EmptySeconds, 100000f);
+            minds.WipeMind(minds.GetMind(user));
+        });
+        shard = (await Kill(pair))[shard.Id];
+        Assert.That(shard.State, Is.EqualTo(WGShardState.Stored));
+
+        pair.Client.SetConnectTarget(server);
+        await pair.Client.WaitPost(() => net.ClientConnect(null!, 0, login));
+        await Until(pair, () => shard.State == WGShardState.Awake && players.Sessions.SingleOrDefault()?.AttachedEntity is { } at && ents.GetComponent<TransformComponent>(at).MapUid == shard.Map, "the player is back in the zone");
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(players.Sessions.Single().UserId, Is.EqualTo(user));
+            var after = Look(server, players.Sessions.Single().AttachedEntity!.Value);
+            Assert.Multiple(() =>
+            {
+                foreach (var (what, value) in before)
+                {
+                    Assert.That(after.GetValueOrDefault(what), Is.EqualTo(value), what);
+                }
+            });
+        });
+        await pair.RunTicksSync(30);
+        await Return(pair);
+    }
+
+    /// <summary>
+    /// Somebody went from one zone to the other, and the server died with them in the files of both. They are only in the
+    /// one they were seen in last, with what they carry.
+    /// </summary>
+    [Test]
+    public async Task NobodyIsInTwoZones()
+    {
+        await using var pair = await Pair(connected: true);
+        var server = pair.Server;
+        var minds = server.System<SharedMindSystem>();
+        var players = server.ResolveDependency<IPlayerManager>();
+        var net = pair.Client.ResolveDependency<IClientNetManager>();
+        var user = players.Sessions.Single().UserId;
+        var from = await Zone(pair, 33);
+        var to = await Zone(pair, 34);
+        EntityUid body = default;
+        await server.WaitPost(() =>
+        {
+            body = Person(pair, from, "Human", 2, 2, 1f, 1f);
+            Spawn(pair, from, "MobCow", 8, 8);
+            minds.TransferTo(minds.GetOrCreateMind(user), body, ghostCheckOverride: true, createGhost: false);
+        });
+        await Blink(pair, from);
+        await server.WaitPost(() => server.System<SharedTransformSystem>().SetCoordinates(body, new EntityCoordinates(to.Map!.Value, 2.5f, 2.5f)));
+        await Blink(pair, to);
+        await pair.Client.WaitPost(() => net.ClientDisconnect("For testing"));
+        await pair.RunTicksSync(10);
+        await server.WaitPost(() => minds.WipeMind(minds.GetMind(user)));
+
+        var zones = await Kill(pair);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(server.System<WGShardSystem>().TryGetSleeper(user, out var there), Is.True);
+            Assert.That(there?.Id, Is.EqualTo(to.Id));
+        });
+        await Wake(pair, zones[from.Id]);
+        await Wake(pair, zones[to.Id]);
+        Assert.Multiple(() =>
+        {
+            Assert.That(Bodies(pair, zones[from.Id]).Select(uid => server.EntMan.HasComponent<HumanoidAppearanceComponent>(uid)), Is.EqualTo(new[] { false }), "Only the cow is left.");
+            Assert.That(Bodies(pair, zones[to.Id]), Has.Count.EqualTo(1));
+        });
+        await Return(pair);
+    }
+}

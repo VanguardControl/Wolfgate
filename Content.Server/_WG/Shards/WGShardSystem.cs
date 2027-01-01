@@ -77,6 +77,7 @@ public sealed partial class WGShardSystem : EntitySystem
         SubscribeLocalEvent<GameRunLevelChangedEvent>(OnRunLevel);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
         WriteRow = row => _db.SetShardAsync(row);
+        InitializeSleepers();
         if (_enabled)
             ReadClock();
     }
@@ -103,6 +104,7 @@ public sealed partial class WGShardSystem : EntitySystem
     {
         base.Shutdown();
         DropJobs();
+        _players.PlayerStatusChanged -= OnPlayerStatus;
     }
 
     public override void Update(float frameTime)
@@ -115,6 +117,7 @@ public sealed partial class WGShardSystem : EntitySystem
             _reading ??= ReadRegister();
 
         RunJobs();
+        LetReturn();
         if (_timing.CurTime >= _nextClock)
             WriteClock();
 
@@ -185,7 +188,8 @@ public sealed partial class WGShardSystem : EntitySystem
     }
 
     /// <summary>
-    /// Whether anybody is on a map: somebody at the keys, or a body its owner will come back to. Ghosts don't count.
+    /// Whether anybody is on a map: somebody at the keys, or the body of a player who is on the server. Ghosts don't
+    /// count, nor do bodies whose players have left: those go to disk with their zone.
     /// </summary>
     public bool IsInhabited(EntityUid map)
     {
@@ -199,7 +203,7 @@ public sealed partial class WGShardSystem : EntitySystem
         var minds = AllEntityQuery<MindContainerComponent, TransformComponent>();
         while (minds.MoveNext(out var uid, out var mind, out var xform))
         {
-            if (mind.HasMind && xform.MapUid is { } map && !HasComp<GhostComponent>(uid))
+            if (xform.MapUid is { } map && IsConnected(mind.Mind, out _) && !HasComp<GhostComponent>(uid))
                 _inhabited.Add(map);
         }
 
@@ -306,6 +310,7 @@ public sealed partial class WGShardSystem : EntitySystem
             Unlist(shard);
 
         shard.Files.Clear();
+        ListSleepers(shard, false);
         SetState(shard, WGShardState.Gone);
         _shards.Remove(shard.Id);
     }
@@ -342,6 +347,7 @@ public sealed partial class WGShardSystem : EntitySystem
     {
         DropJobs();
         _nextLook = TimeSpan.Zero;
+        _returning.Clear();
         _looked.Clear();
         _looked.AddRange(_shards.Values);
         foreach (var shard in _looked)
@@ -350,5 +356,12 @@ public sealed partial class WGShardSystem : EntitySystem
         }
 
         NoteRound();
+
+        // Those who stay for the next round didn't connect again.
+        foreach (var player in _players.Sessions)
+        {
+            if (_enabled && _sleepers.ContainsKey(player.UserId))
+                _returning.TryAdd(player.UserId, false);
+        }
     }
 }

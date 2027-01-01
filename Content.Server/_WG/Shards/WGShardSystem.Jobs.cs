@@ -118,7 +118,7 @@ public sealed partial class WGShardSystem
 
         if (shard.Map is { } rest)
         {
-            Evacuate(rest);
+            Evacuate(rest, false);
             QueueDel(rest);
         }
 

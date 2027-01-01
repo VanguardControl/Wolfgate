@@ -92,7 +92,13 @@ public sealed partial class WGShardSystem
             shard.Files.AddRange(Names(row.Files).Where(name => name != row.File && there.Contains(name)));
             shard.Files.Add(row.File);
             shard.Rounds.AddRange(Names(row.Rounds).Where(there.Contains));
+            foreach (var (file, people) in JsonSerializer.Deserialize<Dictionary<string, HashSet<Guid>>>(row.People) ?? new())
+            {
+                shard.People[file] = people;
+            }
+
             _shards[row.Id] = shard;
+            ListSleepers(shard, false);
 
             if (!there.Contains(row.File))
             {
@@ -120,6 +126,11 @@ public sealed partial class WGShardSystem
     /// <summary>What the list says of a zone that has these files, of which the last one counts.</summary>
     private WolfgateShard Row(WGShard shard, List<string> files, DateTime? deleted = null)
     {
+        foreach (var name in shard.People.Keys.Where(name => !files.Contains(name) && !shard.Rounds.Contains(name)).ToList())
+        {
+            shard.People.Remove(name);
+        }
+
         return new WolfgateShard
         {
             Id = shard.Id,
@@ -129,6 +140,7 @@ public sealed partial class WGShardSystem
             File = files[^1],
             Files = JsonSerializer.Serialize(files),
             Rounds = JsonSerializer.Serialize(shard.Rounds),
+            People = JsonSerializer.Serialize(shard.People),
             Things = shard.Things,
             ChangedAt = DateTime.UtcNow,
             DeletedAt = deleted,
@@ -199,8 +211,11 @@ public sealed partial class WGShardSystem
                 throw new InvalidOperationException("The list of zones could not be changed, so its last file still counts.", listing.Exception);
         }
 
+        var isNew = !shard.Files.Contains(file);
         shard.Files.Clear();
         shard.Files.AddRange(files);
+        if (_shards.ContainsKey(shard.Id))
+            ListSleepers(shard, isNew);
         foreach (var name in spare)
         {
             _store.Remove(shard.Id, name);
@@ -368,6 +383,8 @@ public sealed partial class WGShardSystem
         }
 
         _shards.Clear();
+        _sleepers.Clear();
+        _returning.Clear();
         _reading = null;
         Listed = false;
     }
