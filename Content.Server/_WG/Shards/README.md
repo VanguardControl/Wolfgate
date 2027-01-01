@@ -95,8 +95,8 @@ snapshots. Its rollback changes the row back; the next start of the server reads
 
 ## Practice
 
-The first loads on a fresh server run code that isn't compiled yet and stop everything for up to 0.4 seconds. So the server
-sends a zone nobody sees to disk and back `wg.shards.practice_trips` (12) times before it does anything else. Zones asked for
+The first loads on a fresh server run code that isn't compiled yet and stop everything for up to 0.4 seconds, and for up to 1.5 if there are bodies in it. So the server
+sends a zone nobody sees, with a body of each species in it, to disk and back `wg.shards.practice_trips` (12) times before it does anything else. Zones asked for
 earlier wait.
 
 ## Not here yet
