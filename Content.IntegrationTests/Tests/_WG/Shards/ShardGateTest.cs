@@ -237,12 +237,12 @@ public sealed class ShardGateTest
         WGShard home = default!;
         await server.WaitPost(() => home = shards.Create(Wild, 61));
         await Until(pair, () => home is { State: WGShardState.Awake, Busy: false }, "the first zone is there");
-        Entity<WGGateComponent> gate = default;
+        var gate = Gates(pair, home).First(one => !one.Comp.Marked);
+        var spot = gate.Comp.Spot;
         await server.WaitPost(() =>
         {
-            gate = Gates(pair, home).First(one => !one.Comp.Marked);
             load.Ask(WGShardLoadStep.NoWild);
-            var body = ents.SpawnAttachedTo("MobHuman", new EntityCoordinates(home.Map!.Value, gate.Comp.Spot.Tile(32, 5) + new Vector2(0.5f, 0.5f)));
+            var body = ents.SpawnAttachedTo("MobHuman", new EntityCoordinates(home.Map!.Value, spot.Tile(32, 5) + new Vector2(0.5f, 0.5f)));
             var minds = server.System<SharedMindSystem>();
             minds.TransferTo(minds.GetOrCreateMind(server.ResolveDependency<IPlayerManager>().Sessions.Single().UserId), body, ghostCheckOverride: true, createGhost: false);
         });
