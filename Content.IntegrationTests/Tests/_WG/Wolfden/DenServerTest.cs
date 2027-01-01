@@ -91,8 +91,9 @@ public sealed class DenServerTest
 
             // Somebody who has a home is no stranger any more.
             var rule = server.System<WGDenRuleSystem>();
-            Assert.That(server.System<WGDenHomeSystem>().Settle(pair.Player.UserId), Is.Not.Null);
-            var spots = Enumerable.Range(0, 20).Select(_ => rule.WakeSpot(pair.Player.UserId)!.Value.Position).ToList();
+            var user = pair.Player!.UserId;
+            Assert.That(server.System<WGDenHomeSystem>().Settle(user), Is.Not.Null);
+            var spots = Enumerable.Range(0, 20).Select(_ => rule.WakeSpot(user)!.Value.Position).ToList();
             Assert.That(spots.Count(spot => spot.Length() > 9), Is.GreaterThan(10), "they wake up all over town");
         });
 
