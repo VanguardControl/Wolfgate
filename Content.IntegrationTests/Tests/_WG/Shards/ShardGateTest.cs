@@ -5,6 +5,7 @@ using System.Numerics;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.Shards;
 using Content.Server._WG.Shards.Gates;
+using Content.Server._WG.Shards.Load;
 using Content.Shared._WG.Shards;
 using Content.Shared._WG.Wolfden;
 using Content.Shared.Construction.Prototypes;
@@ -221,6 +222,40 @@ public sealed class ShardGateTest
         await server.WaitPost(() => StandBy(0));
         await Until(pair, () => ents.GetComponent<TransformComponent>(body).MapUid == away.Map, "they are where the other one is");
         await server.RemoveAllDummySessions();
+        await Return(pair);
+    }
+
+    /// <summary>On a busy server a gate nobody has been through stays dark, and what somebody waits for isn't sent away.</summary>
+    [Test]
+    public async Task ABusyServerLeavesNewGatesDark()
+    {
+        await using var pair = await Pair();
+        var server = pair.Server;
+        var ents = server.EntMan;
+        var shards = server.System<WGShardSystem>();
+        var load = server.System<WGShardLoadSystem>();
+        WGShard home = default!;
+        await server.WaitPost(() => home = shards.Create(Wild, 61));
+        await Until(pair, () => home is { State: WGShardState.Awake, Busy: false }, "the first zone is there");
+        Entity<WGGateComponent> gate = default;
+        await server.WaitPost(() =>
+        {
+            gate = Gates(pair, home).First(one => !one.Comp.Marked);
+            load.Ask(WGShardLoadStep.NoWild);
+            var body = ents.SpawnAttachedTo("MobHuman", new EntityCoordinates(home.Map!.Value, gate.Comp.Spot.Tile(32, 5) + new Vector2(0.5f, 0.5f)));
+            var minds = server.System<SharedMindSystem>();
+            minds.TransferTo(minds.GetOrCreateMind(server.ResolveDependency<IPlayerManager>().Sessions.Single().UserId), body, ghostCheckOverride: true, createGhost: false);
+        });
+        await pair.RunTicksSync(90);
+        Assert.That((gate.Comp.State, shards.Shards.Count), Is.EqualTo((WGGateState.Dark, 1)));
+
+        await server.WaitPost(() => load.Ask(WGShardLoadStep.None));
+        await Until(pair, () => gate.Comp.State == WGGateState.Open, "the same gate opens");
+        var wild = shards.Shards.Single(shard => shard != home);
+
+        await server.WaitPost(() => server.CfgMan.SetCVar(WGShardCVars.EmptySeconds, 1f));
+        await pair.RunTicksSync(150);
+        Assert.That((wild.State, wild.Files.Count, gate.Comp.State), Is.EqualTo((WGShardState.Awake, 0, WGGateState.Open)), "it waits for them");
         await Return(pair);
     }
 
