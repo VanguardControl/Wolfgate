@@ -139,7 +139,7 @@ operation) and the kit replacement crates (shown only to a player who drew that 
 | SecurityWeapons | VCD QBH-12 Pulse Carbine (`WeaponPulseCarbine`) | 250 |
 | SecuritySupplies | water bottle (`DrinkWaterBottleFull`) | 1 |
 | SecuritySupplies | seclite (`FlashlightSeclite`) | 1 |
-| SecuritySupplies | M.R.E. (`MonoMRE`) | 2 |
+| SecuritySupplies | MRE (`MonoMRE`) | 2 |
 | SecuritySupplies | flare box (`BoxFlare`) | 2 |
 | SecuritySupplies | global positioning system (`HandheldGPSBasic`) | 2 |
 | SecuritySupplies | handicomms (`RadioHandheldNF`) | 2 |
@@ -269,7 +269,7 @@ operation) and the kit replacement crates (shown only to a player who drew that 
 | PirateWeapons | China-Lake bundle (`ClothingBackpackDuffelPDVFilledGrenadeLauncher`) | 150 |
 | PdvSupplies | water bottle (`DrinkWaterBottleFull`) | 1 |
 | PdvSupplies | seclite (`FlashlightSeclite`) | 1 |
-| PdvSupplies | M.R.E. (`MonoMRE`) | 2 |
+| PdvSupplies | MRE (`MonoMRE`) | 2 |
 | PdvSupplies | flare box (`BoxFlare`) | 2 |
 | PdvSupplies | global positioning system (`HandheldGPSBasic`) | 2 |
 | PdvSupplies | handicomms (`RadioHandheldNF`) | 2 |
