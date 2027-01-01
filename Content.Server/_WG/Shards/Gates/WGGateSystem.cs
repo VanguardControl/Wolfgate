@@ -133,7 +133,8 @@ public sealed partial class WGGateSystem : EntitySystem
     {
         to = null;
         where = null;
-        if (Transform(gate).MapUid is not { } map || !_shards.TryGetShard(map, out var from))
+        // Out of a zone that is going away no gate leads, and nothing new is made behind one.
+        if (Transform(gate).MapUid is not { } map || !_shards.TryGetShard(map, out var from) || from.Goal == WGShardGoal.Gone)
             return false;
 
         var ev = new WGGateLeadsEvent(who, from, gate.Comp.Marked);
