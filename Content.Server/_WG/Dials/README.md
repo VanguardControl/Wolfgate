@@ -79,5 +79,6 @@ Contract version 30, behind the admin API token (`SymphonyDialsSystem`).
   - what staff changed about a server's settings
   - one value for each dial of a server, and its history by server
   - what staff changed about a server's settings, and the history of it
+- [`Content.Server/Database/ServerDbEntryManager.cs`](../../Database/ServerDbEntryManager.cs): a lookup that failed is made again, or whoever tries later gets the same failure for good
 
 <!-- WOLFGATE-GENERATED END -->

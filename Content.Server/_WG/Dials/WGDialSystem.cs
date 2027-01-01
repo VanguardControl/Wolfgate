@@ -46,6 +46,9 @@ public sealed partial class WGDialSystem : EntitySystem
 
     private readonly SortedDictionary<string, WGDial> _dials = new(StringComparer.Ordinal);
 
+    /// <summary>What staff set on dials that aren't there now, such as those of a prototype that was taken out.</summary>
+    private readonly Dictionary<string, WGDialSetting> _absent = new();
+
     /// <summary>One request at a time, so each sees what the one before it left.</summary>
     private readonly SemaphoreSlim _one = new(1, 1);
 
@@ -150,6 +153,13 @@ public sealed partial class WGDialSystem : EntitySystem
             if (before.Setting is { } setting && _dials.GetValueOrDefault(id) != before)
                 PutBack(id, setting);
         }
+
+        // Some are back that were gone, or are there for the first time since the start.
+        foreach (var (id, setting) in _absent.ToList())
+        {
+            if (_dials.ContainsKey(id) && _absent.Remove(id))
+                PutBack(id, setting);
+        }
     }
 
     private async Task Start()
@@ -189,13 +199,14 @@ public sealed partial class WGDialSystem : EntitySystem
 
     /// <summary>
     /// A change to something this build no longer has, or no longer allows, stays in the database and does nothing: an
-    /// older build may be put back. Staff can still see and reset the second kind.
+    /// older build may be put back, or an uploaded prototype may return. Staff can still see and reset the second kind.
     /// </summary>
     private void PutBack(string id, WGDialSetting setting)
     {
         if (!_dials.TryGetValue(id, out var dial))
         {
-            Log.Warning($"There is no dial {id} any more. {setting.By} had set it to \"{setting.Value}\".");
+            _absent[id] = setting;
+            Log.Info($"There is no dial {id} now. {setting.By} had set it to \"{setting.Value}\".");
             return;
         }
 
@@ -285,8 +296,13 @@ public sealed partial class WGDialSystem : EntitySystem
             foreach (var change in changes)
             {
                 // A reload of the prototypes in the meantime may have taken the dial away.
+                var setting = change.NewValue == null ? null : new WGDialSetting(change.NewValue, change.ChangedBy, change.ChangedAt);
                 if (_dials.TryGetValue(change.Dial, out var dial))
-                    Turn(dial, change.NewValue == null ? null : new WGDialSetting(change.NewValue, change.ChangedBy, change.ChangedAt));
+                    Turn(dial, setting);
+                else if (setting == null)
+                    _absent.Remove(change.Dial);
+                else
+                    _absent[change.Dial] = setting;
 
                 _adminLog.Add(LogType.AdminCommands, LogImpact.High,
                     $"{by} set the dial {change.Dial} to {change.NewValue ?? "its default"} (was {change.OldValue ?? "its default"})");

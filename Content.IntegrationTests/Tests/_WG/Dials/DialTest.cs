@@ -92,6 +92,7 @@ public sealed class DialTest
     public async Task EveryDialSaysWhatItIs()
     {
         var (pair, dials) = await Start();
+        await using var owned = pair;
         var loc = pair.Server.ResolveDependency<ILocalizationManager>();
         await pair.Server.WaitAssertion(() =>
         {
@@ -123,6 +124,7 @@ public sealed class DialTest
     public async Task ChangesAreKeptWrittenDownAndUndone()
     {
         var (pair, dials) = await Start();
+        await using var owned = pair;
         var server = pair.Server;
         var wallet = WGSideServerCVars.WalletStart;
         var one = server.ProtoMan.Index<WGDialTestPrototype>("WGDialTestOne");
@@ -187,6 +189,7 @@ public sealed class DialTest
     public async Task ADefaultOutsideOfTheRangeComesBack()
     {
         var (pair, dials) = await Start();
+        await using var owned = pair;
         const string wild = "wgDialTest/WGDialTestWild/weight";
         var prototype = pair.Server.ProtoMan.Index<WGDialTestPrototype>("WGDialTestWild");
         await Change(pair, dials, (wild, "3"));
@@ -201,6 +204,7 @@ public sealed class DialTest
     public async Task TheSameAgainPutsItBack()
     {
         var (pair, dials) = await Start();
+        await using var owned = pair;
         var cfg = pair.Server.CfgMan;
         var wallet = WGSideServerCVars.WalletStart;
         var standard = cfg.GetCVar(wallet);
@@ -222,6 +226,7 @@ public sealed class DialTest
     public async Task ASettingNoLongerAllowedCanBeReset()
     {
         var (pair, dials) = await Start();
+        await using var owned = pair;
         var one = pair.Server.ProtoMan.Index<WGDialTestPrototype>("WGDialTestOne");
         var db = pair.Server.ResolveDependency<IServerDbManager>();
         var server = (await pair.Server.ResolveDependency<ServerDbEntryManager>().ServerEntity).Id;
@@ -249,6 +254,7 @@ public sealed class DialTest
     public async Task ADialGivenTwiceIsRefused(string? first, string? second)
     {
         var (pair, dials) = await Start();
+        await using var owned = pair;
         var result = await Change(pair, dials, (Weight, first), (Weight, second));
         Assert.That(result.Refusals.Keys, Is.EquivalentTo(new[] { Weight }));
         Assert.That(dials.Dials[Weight].Setting, Is.Null);
@@ -267,6 +273,7 @@ public sealed class DialTest
     public async Task OneRefusalStopsAll(string dial, string value)
     {
         var (pair, dials) = await Start();
+        await using var owned = pair;
         var result = await Change(pair, dials, ("wgDialTest/WGDialTestTwo/weight", "3"), (dial, value));
         Assert.Multiple(() =>
         {
@@ -282,32 +289,76 @@ public sealed class DialTest
     public async Task AReloadKeepsWhatStaffSet()
     {
         var (pair, dials) = await Start();
+        await using var owned = pair;
         var server = pair.Server;
         await Change(pair, dials, (Tone, "Strange"), (Weight, "4.5"));
-        await server.WaitPost(() =>
+        try
         {
-            var changed = new Dictionary<Type, HashSet<string>>();
-            server.ProtoMan.LoadString("- type: wgDialTest\n  id: WGDialTestTwo\n  weight: 5\n", overwrite: true, changed);
-            server.ProtoMan.ReloadPrototypes(changed);
-        });
-        var two = server.ProtoMan.Index<WGDialTestPrototype>("WGDialTestTwo");
-        Assert.Multiple(() =>
-        {
-            Assert.That(two.Weight, Is.EqualTo(5f));
-            Assert.That(two.Tone, Is.EqualTo("strange"));
-            Assert.That(dials.Dials[Tone].Default, Is.EqualTo("calm"));
-            Assert.That(dials.Dials["wgDialTest/WGDialTestTwo/weight"].Default, Is.EqualTo("5"));
+            await server.WaitPost(() => Upload(pair, "- type: wgDialTest\n  id: WGDialTestTwo\n  weight: 5\n"));
+            var two = server.ProtoMan.Index<WGDialTestPrototype>("WGDialTestTwo");
+            Assert.Multiple(() =>
+            {
+                Assert.That(two.Weight, Is.EqualTo(5f));
+                Assert.That(two.Tone, Is.EqualTo("strange"));
+                Assert.That(dials.Dials[Tone].Default, Is.EqualTo("calm"));
+                Assert.That(dials.Dials["wgDialTest/WGDialTestTwo/weight"].Default, Is.EqualTo("5"));
 
-            // The other one was not reloaded, so what staff set is not its default now.
-            Assert.That(dials.Dials[Weight].Default, Is.EqualTo("2"));
-            Assert.That(dials.Dials[Weight].Setting?.Value, Is.EqualTo("4.5"));
-        });
-        await server.WaitPost(() =>
+                // The other one was not reloaded, so what staff set is not its default now.
+                Assert.That(dials.Dials[Weight].Default, Is.EqualTo("2"));
+                Assert.That(dials.Dials[Weight].Setting?.Value, Is.EqualTo("4.5"));
+            });
+        }
+        finally
         {
-            var changed = new Dictionary<Type, HashSet<string>>();
-            server.ProtoMan.LoadString("- type: wgDialTest\n  id: WGDialTestTwo\n", overwrite: true, changed);
-            server.ProtoMan.ReloadPrototypes(changed);
-        });
+            await server.WaitPost(() => Upload(pair, "- type: wgDialTest\n  id: WGDialTestTwo\n"));
+        }
+
         await Return(pair, dials);
+    }
+
+    /// <summary>A prototype is taken out and comes back. What staff set on it is in force again, and can be reset for good.</summary>
+    [Test]
+    public async Task ADialThatComesBackIsStillSet()
+    {
+        var (pair, dials) = await Start();
+        await using var owned = pair;
+        var server = pair.Server;
+        const string file = "- type: wgDialTest\n  id: WGDialTestThree\n  weight: 6\n";
+        const string weight = "wgDialTest/WGDialTestThree/weight";
+        void Remove()
+        {
+            server.ProtoMan.RemoveString(file);
+            server.ProtoMan.ReloadPrototypes(new(), new() { [typeof(WGDialTestPrototype)] = new() { "WGDialTestThree" } });
+        }
+
+        await server.WaitPost(() => Upload(pair, file));
+        try
+        {
+            await Change(pair, dials, (weight, "7.5"));
+            await server.WaitPost(Remove);
+            Assert.That(dials.Dials.Keys, Has.None.EqualTo(weight));
+
+            await server.WaitPost(() => Upload(pair, file));
+            Assert.That(server.ProtoMan.Index<WGDialTestPrototype>("WGDialTestThree").Weight, Is.EqualTo(7.5f));
+            Assert.That(dials.Dials[weight].Default, Is.EqualTo("6"));
+
+            Assert.That((await Change(pair, dials, (weight, null))).Changes, Has.Count.EqualTo(1));
+            await server.WaitPost(Remove);
+            await server.WaitPost(() => Upload(pair, file));
+            Assert.That(server.ProtoMan.Index<WGDialTestPrototype>("WGDialTestThree").Weight, Is.EqualTo(6f));
+        }
+        finally
+        {
+            await server.WaitPost(Remove);
+        }
+
+        await Return(pair, dials);
+    }
+
+    private static void Upload(TestPair pair, string file)
+    {
+        var changed = new Dictionary<Type, HashSet<string>>();
+        pair.Server.ProtoMan.LoadString(file, overwrite: true, changed);
+        pair.Server.ProtoMan.ReloadPrototypes(changed);
     }
 }
