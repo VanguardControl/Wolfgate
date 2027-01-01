@@ -53,6 +53,7 @@ public sealed class WGCarriedPicked : PanelContainer
         MinHeight = 162;
         _name.ClipText = true;
         _where.ClipText = true;
+        _where.MouseFilter = MouseFilterMode.Pass;
         var words = WGPlayerPanelParts.Stack(2);
         words.VerticalAlignment = VAlignment.Center;
         words.AddChild(_name);
@@ -93,6 +94,7 @@ public sealed class WGCarriedPicked : PanelContainer
         _where.Text = item == null ? without
             : where.Length > 0 ? where
             : item.Prototype;
+        _where.ToolTip = _where.Text;
         var held = item?.Held;
         _held.Visible = held != null;
         if (HeldText == held)
