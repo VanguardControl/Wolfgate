@@ -786,7 +786,7 @@ public sealed class BodyRigVariant
     /// <summary>What a run of parts over a depth's composite shows in a step of what loops in it; 0 for rest.</summary>
     public static string SliceState(BodyRigSlice slice, int step)
     {
-        return $"{WGMadeSprites.SlicePrefix}{slice.Index}-{slice.Depth}-{step}";
+        return $"{slice.Depth}-{slice.Index}-{step}";
     }
 
     /// <summary>The map of a warped slot for garments too short to wrap around parts.</summary>

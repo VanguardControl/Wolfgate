@@ -72,7 +72,7 @@ def main() -> None:
     write("body", ["behind", "body", "front"])
     write("maps", [*SLOTS, *(f"{slot}-short" for slot in SLOTS), "fire"])
     for run in range(RUNS):
-        write(f"slice-{run}", [f"slice-{run}-{depth}-{step}" for depth in ("Behind", "Body", "Front") for step in range(STEPS)])
+        write(f"slice-{run}", [f"{depth}-{run}-{step}" for depth in ("Behind", "Body", "Front") for step in range(STEPS)])
     for frames in range(1, MAX_FRAMES + 1):
         write(f"one-{frames}", SINGLE, frames)
     write("rank", ["icon"], size=ICON, facings=1)

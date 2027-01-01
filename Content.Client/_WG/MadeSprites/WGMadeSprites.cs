@@ -28,8 +28,6 @@ public sealed partial class WGMadeSprites
     /// <summary>The most frames there are blank states for. An animation with more is shown with fewer.</summary>
     public const int MaxFrames = 32;
 
-    /// <summary>The start of the names of a custom body's runs of parts; what follows up to the next dash says which file they are in.</summary>
-    public const string SlicePrefix = "slice-";
 
     private const int Facings = 4;
 
@@ -184,8 +182,9 @@ public sealed partial class WGMadeSprites
             if (name is "jumpsuit" or "outerClothing" or "gloves" or "shoes" or "fire" || name.EndsWith("-short"))
                 return "maps";
 
-            if (name.StartsWith(SlicePrefix) && name.IndexOf('-', SlicePrefix.Length) is > 0 and var end)
-                return name[..end];
+            // A run of a custom body's parts, such as Behind-1-0: its depth, its place there and the step of its loop.
+            if (name.Split('-') is [_, var run, _])
+                return $"slice-{run}";
         }
 
         return $"one-{frames}";
