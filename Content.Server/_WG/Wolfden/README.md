@@ -42,6 +42,9 @@ Both `wg.shards.enabled` and `wg.den.enabled` have to be on. `wg.den.hub_form`, 
 
 ### Server
 
+- [`Content.Server/_WG/Wolfden/Homes/WGDenHome.cs`](Homes/WGDenHome.cs)
+- [`Content.Server/_WG/Wolfden/Homes/WGDenHomeSource.cs`](Homes/WGDenHomeSource.cs)
+- [`Content.Server/_WG/Wolfden/Homes/WGDenHomeSystem.cs`](Homes/WGDenHomeSystem.cs)
 - [`Content.Server/_WG/Wolfden/WGDenCommand.cs`](WGDenCommand.cs)
 - [`Content.Server/_WG/Wolfden/WGDenHubComponent.cs`](WGDenHubComponent.cs)
 - [`Content.Server/_WG/Wolfden/WGDenHubSource.City.cs`](WGDenHubSource.City.cs)
@@ -62,12 +65,14 @@ Both `wg.shards.enabled` and `wg.den.enabled` have to be on. `wg.den.hub_form`, 
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/Wolfden/DenHomeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfden/DenHomeTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfden/DenHubTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfden/DenHubTest.cs)
 
 ### Prototypes
 
 - [`Resources/Prototypes/_WG/Wolfden/camp.yml`](../../../Resources/Prototypes/_WG/Wolfden/camp.yml)
 - [`Resources/Prototypes/_WG/Wolfden/city.yml`](../../../Resources/Prototypes/_WG/Wolfden/city.yml)
+- [`Resources/Prototypes/_WG/Wolfden/homes.yml`](../../../Resources/Prototypes/_WG/Wolfden/homes.yml)
 - [`Resources/Prototypes/_WG/Wolfden/hub.yml`](../../../Resources/Prototypes/_WG/Wolfden/hub.yml)
 - [`Resources/Prototypes/_WG/Wolfden/shops.yml`](../../../Resources/Prototypes/_WG/Wolfden/shops.yml)
 - [`Resources/Prototypes/_WG/Wolfden/twin.yml`](../../../Resources/Prototypes/_WG/Wolfden/twin.yml)
@@ -75,6 +80,7 @@ Both `wg.shards.enabled` and `wg.den.enabled` have to be on. `wg.den.hub_form`, 
 ### Localization
 
 - [`Resources/Locale/en-US/_WG/Wolfden/commands.ftl`](../../../Resources/Locale/en-US/_WG/Wolfden/commands.ftl)
+- [`Resources/Locale/en-US/_WG/Wolfden/homes.ftl`](../../../Resources/Locale/en-US/_WG/Wolfden/homes.ftl)
 - [`Resources/Locale/en-US/_WG/Wolfden/hub.ftl`](../../../Resources/Locale/en-US/_WG/Wolfden/hub.ftl)
 - [`Resources/Locale/en-US/_WG/Wolfden/shops.ftl`](../../../Resources/Locale/en-US/_WG/Wolfden/shops.ftl)
 - [`Resources/Locale/en-US/_WG/Wolfden/twin.ftl`](../../../Resources/Locale/en-US/_WG/Wolfden/twin.ftl)
