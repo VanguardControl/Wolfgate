@@ -5,6 +5,7 @@ using Content.Server.EUI;
 using Content.Shared._WG.Wolfden;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Random;
 
 namespace Content.Server._WG.Wolfden.Homes;
 
