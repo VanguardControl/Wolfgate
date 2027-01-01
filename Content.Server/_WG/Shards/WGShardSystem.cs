@@ -169,6 +169,9 @@ public sealed partial class WGShardSystem : EntitySystem
         return true;
     }
 
+    /// <summary>Tiles from the middle to the edge of a zone that is made now.</summary>
+    public int HalfSize(WGShard shard) => _proto.Index(shard.Kind).HalfSize ?? _halfSize;
+
     /// <summary>What of a zone is saved. One of which that isn't everything stays awake with nobody in it.</summary>
     public WGShardKeep Keeps(WGShard shard) => _proto.Index(shard.Kind).Keeps;
 
@@ -237,6 +240,13 @@ public sealed partial class WGShardSystem : EntitySystem
         _looked.AddRange(_shards.Values);
         foreach (var shard in _looked)
         {
+            if (IsOver(shard))
+            {
+                Log.Info($"Nobody has been in {shard} for {_proto.Index(shard.Kind).LastsHours:0.#} hours. Deleted.");
+                Delete(shard);
+                continue;
+            }
+
             if (shard.State != WGShardState.Awake || shard.Busy || shard.Map is not { } map)
                 continue;
 
@@ -269,6 +279,16 @@ public sealed partial class WGShardSystem : EntitySystem
             if (_timing.CurTime >= shard.NextBlink && !WaitsItsTurn(shard))
                 Blink(shard);
         }
+    }
+
+    /// <summary>Whether a zone on disk has lasted as long as its kind does. Nobody's body is deleted with one.</summary>
+    private bool IsOver(WGShard shard)
+    {
+        return shard is { State: WGShardState.Stored, Busy: false, Goal: WGShardGoal.Stored, File: { } file }
+               && _proto.TryIndex(shard.Kind, out var kind)
+               && kind.LastsHours is { } hours
+               && !(shard.People.TryGetValue(file, out var people) && people.Count > 0)
+               && WGShardStore.Age(file, DateTime.UtcNow) >= TimeSpan.FromHours(hours);
     }
 
     /// <summary>Starts whatever takes a zone nearer to what it should be, unless something is being done to it already.</summary>

@@ -1,3 +1,4 @@
+using Content.Server._WG.Shards.Gates;
 using JetBrains.Annotations;
 using Robust.Shared.Prototypes;
 
@@ -13,6 +14,18 @@ public sealed partial class WGShardKindPrototype : IPrototype
     /// <summary>What a new zone of this kind is made of.</summary>
     [DataField(required: true)]
     public WGShardSource Source = default!;
+
+    /// <summary>The gates on its edges, if it has any.</summary>
+    [DataField]
+    public WGGateLayout? Gates;
+
+    /// <summary>Whether somebody who thinks of people can be led here while others are in it.</summary>
+    [DataField]
+    public bool Meet;
+
+    /// <summary>Hours after which one that nobody has been in is deleted. Left empty, it stays.</summary>
+    [DataField]
+    public float? LastsHours;
 
     /// <summary>What of it is saved.</summary>
     [DataField]
