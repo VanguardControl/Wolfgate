@@ -50,6 +50,9 @@ Both `wg.shards.enabled` and `wg.den.enabled` have to be on. `wg.den.hub_form`, 
 
 ### Server
 
+- [`Content.Server/_WG/Wolfden/Events/WGDenEventPrototype.cs`](Events/WGDenEventPrototype.cs)
+- [`Content.Server/_WG/Wolfden/Events/WGDenEventSystem.cs`](Events/WGDenEventSystem.cs)
+- [`Content.Server/_WG/Wolfden/Events/WGDenEventThingComponent.cs`](Events/WGDenEventThingComponent.cs)
 - [`Content.Server/_WG/Wolfden/Homes/WGDenHome.cs`](Homes/WGDenHome.cs)
 - [`Content.Server/_WG/Wolfden/Homes/WGDenHomeRules.cs`](Homes/WGDenHomeRules.cs)
 - [`Content.Server/_WG/Wolfden/Homes/WGDenHomesEui.cs`](Homes/WGDenHomesEui.cs)
@@ -87,6 +90,7 @@ Both `wg.shards.enabled` and `wg.den.enabled` have to be on. `wg.den.hub_form`, 
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/Wolfden/DenEventTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfden/DenEventTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfden/DenHomeRulesTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfden/DenHomeRulesTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfden/DenHomeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfden/DenHomeTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Wolfden/DenHubTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Wolfden/DenHubTest.cs)
@@ -95,6 +99,7 @@ Both `wg.shards.enabled` and `wg.den.enabled` have to be on. `wg.den.hub_form`, 
 
 - [`Resources/Prototypes/_WG/Wolfden/camp.yml`](../../../Resources/Prototypes/_WG/Wolfden/camp.yml)
 - [`Resources/Prototypes/_WG/Wolfden/city.yml`](../../../Resources/Prototypes/_WG/Wolfden/city.yml)
+- [`Resources/Prototypes/_WG/Wolfden/events.yml`](../../../Resources/Prototypes/_WG/Wolfden/events.yml)
 - [`Resources/Prototypes/_WG/Wolfden/homes.yml`](../../../Resources/Prototypes/_WG/Wolfden/homes.yml)
 - [`Resources/Prototypes/_WG/Wolfden/hub.yml`](../../../Resources/Prototypes/_WG/Wolfden/hub.yml)
 - [`Resources/Prototypes/_WG/Wolfden/shops.yml`](../../../Resources/Prototypes/_WG/Wolfden/shops.yml)
@@ -103,6 +108,7 @@ Both `wg.shards.enabled` and `wg.den.enabled` have to be on. `wg.den.hub_form`, 
 ### Localization
 
 - [`Resources/Locale/en-US/_WG/Wolfden/commands.ftl`](../../../Resources/Locale/en-US/_WG/Wolfden/commands.ftl)
+- [`Resources/Locale/en-US/_WG/Wolfden/events.ftl`](../../../Resources/Locale/en-US/_WG/Wolfden/events.ftl)
 - [`Resources/Locale/en-US/_WG/Wolfden/homes.ftl`](../../../Resources/Locale/en-US/_WG/Wolfden/homes.ftl)
 - [`Resources/Locale/en-US/_WG/Wolfden/hub.ftl`](../../../Resources/Locale/en-US/_WG/Wolfden/hub.ftl)
 - [`Resources/Locale/en-US/_WG/Wolfden/shops.ftl`](../../../Resources/Locale/en-US/_WG/Wolfden/shops.ftl)
