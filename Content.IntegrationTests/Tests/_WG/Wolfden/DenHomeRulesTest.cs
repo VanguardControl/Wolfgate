@@ -65,6 +65,7 @@ public sealed class DenHomeRulesTest
         var let = WGDenHomeRules.Accept(asked, Keeper, Other)!;
         Assert.That(let.Members[Other], Is.EqualTo(new WGDenMember("Other", WGDenRank.Member)));
         Assert.That(let.Asked, Is.Empty);
+        Assert.That(WGDenHomeRules.Accept(asked with { Invited = new() { [Other] = "Other" } }, Keeper, Other)!.Invited, Is.Empty, "whoever lives there is no guest any more");
         Assert.That(WGDenHomeRules.Refuse(asked, Keeper, Other)!.Asked, Is.Empty);
 
         Assert.That(WGDenHomeRules.Remove(Home(), Keeper, Member)!.Members.ContainsKey(Member), Is.False);

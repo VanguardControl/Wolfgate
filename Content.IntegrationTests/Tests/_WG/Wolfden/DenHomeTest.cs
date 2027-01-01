@@ -525,8 +525,37 @@ public sealed class DenHomeTest
             Assert.That(homes.HeadOf(friend.UserId), Is.Null);
             Assert.That(Act(friend, WGDenHomeAction.Head, mill.Id), Is.True);
             Assert.That(homes.HeadOf(friend.UserId), Is.EqualTo(mill));
-            Assert.That(Act(owner, WGDenHomeAction.Remove, mill.Id, friend.UserId), Is.True);
+        });
+
+        // The edge of the hub takes them there, and to a home of their own once they may no longer enter.
+        var den = server.System<WGDenSystem>();
+        var minds = server.System<SharedMindSystem>();
+        var place = homes.SharedHomeOf(owner.UserId)!;
+        await Until(pair, () => den.HubMap != null && place is { State: WGShardState.Awake, Busy: false }, "the hub and the home are there");
+        EntityUid body = default;
+        EntityUid? MapOf(EntityUid who) => server.EntMan.GetComponent<TransformComponent>(who).MapUid;
+        await server.WaitPost(() =>
+        {
+            body = server.EntMan.SpawnAtPosition("MobHuman", new EntityCoordinates(den.HubMap!.Value, new Vector2(102.5f, 0.5f)));
+            minds.TransferTo(minds.GetOrCreateMind(friend.UserId), body, ghostCheckOverride: true, createGhost: false);
+        });
+        await Until(pair, () => MapOf(body) == place.Map, "they are in the home they think of");
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Act(owner, WGDenHomeAction.Remove, place.Id, friend.UserId), Is.True);
             Assert.That(homes.HeadOf(friend.UserId), Is.Null, "nobody is led where they may not go");
+            server.System<SharedTransformSystem>().SetCoordinates(body, new EntityCoordinates(den.HubMap!.Value, new Vector2(102.5f, 0.5f)));
+        });
+        await Until(pair, () => homes.HomeOf(friend.UserId) is { Map: { } own } && MapOf(body) == own, "they are in a home of their own");
+
+        // Somebody who is invited in one place and types the code of another joins the other. A name that is missing comes back.
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(homes.TryGetHome(place, out var known), Is.True);
+            shards.SetNote(place, (known! with { OwnerName = "", Invited = new() { [friend.UserId] = friend.Name } }).Write());
+            Assert.That(homes.Seen(friend.UserId).Homes.Single(home => home.Id == place.Id).Owner, Is.EqualTo(owner.Name));
+            Assert.That(Act(friend, WGDenHomeAction.JoinByCode, text: "wrong"), Is.False, "an invitation isn't a code");
+            Assert.That(homes.SharedHomeOf(friend.UserId), Is.Null);
         });
         await server.RemoveAllDummySessions();
         await Until(pair, () => shards.Shards.All(shard => shard is { State: WGShardState.Awake, Busy: false }), "the home is there");

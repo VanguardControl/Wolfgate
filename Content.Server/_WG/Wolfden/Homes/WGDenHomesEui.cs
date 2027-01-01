@@ -19,7 +19,7 @@ public sealed class WGDenHomesEui(WGDenHomeSystem homes) : BaseEui
     {
         base.HandleMessage(msg);
         if (msg is WGDenHomesMessage wish)
-            homes.Act(Player, wish);
+            SendMessage(new WGDenHomesAnswer(homes.Act(Player, wish)));
     }
 
     public override void Closed()

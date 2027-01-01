@@ -119,8 +119,11 @@ public sealed partial class WGDenHomeSystem : EntitySystem
 
     private void OnCrossed(ref WGShardCrossedEvent args)
     {
-        if (TryGetHome(args.To, out var home))
-            _shards.SetNote(args.To, (home with { Visited = DateTime.UtcNow }).Write());
+        if (!TryGetHome(args.To, out var home))
+            return;
+
+        var name = TryComp<ActorComponent>(args.Who, out var actor) && actor.PlayerSession.UserId == home.Owner ? actor.PlayerSession.Name : home.OwnerName;
+        _shards.SetNote(args.To, (home with { Visited = DateTime.UtcNow, OwnerName = name }).Write());
     }
 
     public override void Update(float frameTime)
