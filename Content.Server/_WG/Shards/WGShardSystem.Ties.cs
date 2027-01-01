@@ -112,7 +112,14 @@ public sealed partial class WGShardSystem
     private bool WaitsItsTurn(WGShard shard)
     {
         return shard.Tied.Count > 0
-               && Group(shard).Exists(other => other != shard && Keeps(other) == WGShardKeep.People && other.NextBlink is { } due && _timing.CurTime < due);
+               && Group(shard).Exists(other => other != shard && Keeps(other) == WGShardKeep.People && other.NextBlink is { } due && _timing.CurTime < due - Early(other));
+    }
+
+    /// <summary>How long before its time a zone is saved when empty zones have to go soon: once a minute at most.</summary>
+    private TimeSpan Early(WGShard shard)
+    {
+        var minutes = (_proto.Index(shard.Kind).BlinkMinutes ?? _blinkMinutes) - 1f;
+        return _load.Step >= WGShardLoadStep.StoreSoon && minutes > 0 ? TimeSpan.FromMinutes(minutes) : TimeSpan.Zero;
     }
 
     /// <summary>
