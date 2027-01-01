@@ -122,6 +122,7 @@ wg-den-board-players = Players
 wg-den-board-next = Next by Itself
 wg-den-board-could = What Could Come
 wg-den-board-planned = Planned
+wg-den-board-missed = It didn't happen: nobody was there, or it couldn't
 wg-den-board-event = Event
 wg-den-board-in = Begins
 wg-den-board-all-events = All Events

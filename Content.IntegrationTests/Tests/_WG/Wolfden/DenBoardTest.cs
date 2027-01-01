@@ -1,6 +1,7 @@
 #nullable enable
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.Shards;
 using Content.Server._WG.Boards;
@@ -13,8 +14,10 @@ using Content.Shared._WG.Shards;
 using Content.Shared._WG.Wolfden;
 using Content.Shared.Humanoid;
 using Content.Shared.Mind;
+using Content.Shared.Storage.EntitySystems;
 using Robust.Shared;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
 using Robust.Shared.Network;
 
 namespace Content.IntegrationTests.Tests._WG.Wolfden;
@@ -152,9 +155,35 @@ public sealed class DenBoardTest
         Assert.That((await Act("den-4-events", "forget", Table("planned").Rows.Single().Id)).Ok, Is.True);
         Assert.That(events.Planned, Is.Empty);
 
+        // Nobody is in the hub, so what is planned there can't begin. That stays to be seen.
+        await server.WaitAssertion(() =>
+        {
+            shards.TryGetShard(den.HubMap!.Value, out var hub);
+            var danger = server.ProtoMan.EnumeratePrototypes<WGDenEventPrototype>().FirstOrDefault(one => one.Tone == WGDenTone.Dangerous);
+            Assert.That(danger == null || !events.Plan(danger, hub, TimeSpan.Zero), "nothing dangerous is planned for the hub");
+            Assert.That(events.Plan(calm, hub, TimeSpan.Zero), Is.True);
+        });
+        await Until(pair, () => events.Planned.Single().Missed, "its time has come");
+        Assert.That(events.Forget(events.Planned.Single().Id), Is.True);
+
         await Until(pair, () => shards.IsOpen(home), "the home has been saved");
         Assert.That((await Act("den-3-people", "to-hub", me)).Ok, Is.True);
         await Until(pair, () => Map() == den.HubMap, "they are back in the hub");
+
+        // To somebody who sits in a locker is beside the locker. Within a zone it works as well.
+        EntityUid guest = default;
+        EntityUid locker = default;
+        await server.WaitAssertion(() =>
+        {
+            var at = new EntityCoordinates(den.HubMap!.Value, new Vector2(20.5f, 0.5f));
+            locker = ents.SpawnAtPosition("LockerSteel", at);
+            guest = ents.SpawnAtPosition("MobHuman", at);
+            Assert.That(server.System<SharedEntityStorageSystem>().Insert(guest, locker), Is.True);
+            Assert.That(homes.BringTo(player.AttachedEntity!.Value, guest), Is.True);
+            var me2 = ents.GetComponent<TransformComponent>(player.AttachedEntity!.Value);
+            Assert.That(me2.ParentUid, Is.EqualTo(den.HubMap));
+            Assert.That((me2.LocalPosition - at.Position).Length(), Is.LessThan(1));
+        });
 
         // A home changes hands, and can be deleted once it is empty.
         var friend = new NetUserId(Guid.NewGuid());

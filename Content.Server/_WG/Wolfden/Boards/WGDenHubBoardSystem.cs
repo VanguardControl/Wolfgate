@@ -115,10 +115,9 @@ public sealed partial class WGDenHubBoardSystem : EntitySystem
     private WGDenHub Wanted(WGBoardWish wish)
     {
         var number = wish.Whole("number");
-        var hub = _den.Describe(number > 0 ? number : _random.Next(1, int.MaxValue));
-        if (wish.Text("form") is { Length: > 0 } form)
-            hub = hub with { Form = form };
-        return WGDenSystem.TryParseFolk(wish.Text("folk"), out var folk) ? hub with { Folk = folk } : hub;
+        ProtoId<WGHubFormPrototype>? form = wish.Text("form") is { Length: > 0 } id ? id : null;
+        WGHubFolk? folk = WGDenSystem.TryParseFolk(wish.Text("folk"), out var who) ? who : null;
+        return _den.Describe(number > 0 ? number : _random.Next(1, int.MaxValue), form, folk);
     }
 
     /// <summary>Draws the plan of a hub without building it.</summary>

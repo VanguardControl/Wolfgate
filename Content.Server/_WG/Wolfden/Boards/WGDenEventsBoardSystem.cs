@@ -64,8 +64,8 @@ public sealed partial class WGDenEventsBoardSystem : EntitySystem
             new List<string> { Loc.GetString("wg-den-board-event"), Loc.GetString("wg-den-board-where"), Loc.GetString("wg-den-board-in") });
         foreach (var one in _events.Planned)
         {
-            var where = one.Shard is { } shard ? _homes.NameOf(shard) : Loc.GetString("wg-den-board-everywhere");
-            planned.Rows.Add(new WGBoardRow($"{one.Id}", new List<string> { Loc.GetString(one.Event.Name), where, Minutes(one.At) }, new List<string> { Forget }));
+            var where = one.InHub ? Loc.GetString("wg-den-board-hub") : one.Shard is { } shard ? _homes.NameOf(shard) : Loc.GetString("wg-den-board-everywhere");
+            planned.Rows.Add(new WGBoardRow($"{one.Id}", new List<string> { Loc.GetString(one.Event.Name), where, one.Missed ? Loc.GetString("wg-den-board-missed") : Minutes(one.At) }, new List<string> { Forget }));
         }
 
         var list = new WGBoardTable("events", Loc.GetString("wg-den-board-all-events"),
@@ -126,8 +126,7 @@ public sealed partial class WGDenEventsBoardSystem : EntitySystem
                 var one = _proto.Index<WGDenEventPrototype>(wish.Text("event"));
                 if (wish.Number("minutes") is var minutes and > 0)
                 {
-                    _events.Plan(one, shard, TimeSpan.FromMinutes(minutes));
-                    return Answer(true, "wg-den-board-is-planned");
+                    return Answer(_events.Plan(one, shard, TimeSpan.FromMinutes(minutes)), "wg-den-board-is-planned");
                 }
 
                 var begun = _events.BeginIn(one, shard);

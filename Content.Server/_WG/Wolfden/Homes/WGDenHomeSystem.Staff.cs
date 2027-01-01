@@ -27,7 +27,30 @@ public sealed partial class WGDenHomeSystem
         if (home is { State: WGShardState.Stored, Fault: null })
             _shards.Wake(home);
 
-        return home.Map is { } map && _shards.IsOpen(home) && _shards.Cross(who, home, new EntityCoordinates(map, Arrival));
+        return Bring(who, home, map => new EntityCoordinates(map, Arrival));
+    }
+
+    /// <summary>Takes somebody to the road around the stone, also from elsewhere in the hub.</summary>
+    public bool BringToHub(EntityUid who)
+    {
+        return _den.HubMap is { } hub && _shards.TryGetShard(hub, out var shard) && Bring(who, shard, map => _den.ArrivalIn(map));
+    }
+
+    /// <summary>Takes somebody to where somebody else stands. Beside them, and not into the chair or the locker they are in.</summary>
+    public bool BringTo(EntityUid who, EntityUid other)
+    {
+        return Transform(other).MapUid is { } there && _shards.TryGetShard(there, out var shard) && Bring(who, shard, map => new EntityCoordinates(map, _transform.GetWorldPosition(other)));
+    }
+
+    private bool Bring(EntityUid who, WGShard shard, Func<EntityUid, EntityCoordinates?> place)
+    {
+        if (shard.Map is not { } map || !_shards.IsOpen(shard) || place(map) is not { } at)
+            return false;
+        if (Transform(who).MapUid != map)
+            return _shards.Cross(who, shard, at);
+
+        _transform.SetCoordinates(_shards.Carrier(who, map), at);
+        return true;
     }
 
     /// <summary>

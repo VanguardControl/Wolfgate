@@ -5,8 +5,10 @@ using Content.Shared.Popups;
 namespace Content.Server._WG.Wolfden.Events;
 
 /// <summary>An event that staff have set down for later.</summary>
-/// <param name="Shard">Null for every zone with people in it by then.</param>
-public sealed record WGDenPlannedEvent(Guid Id, WGDenEventPrototype Event, WGShard? Shard, TimeSpan At);
+/// <param name="Shard">Null for every zone with people in it by then, or for the hub.</param>
+/// <param name="InHub">Whether it is for the hub, whichever that is by then.</param>
+/// <param name="Missed">Its time came and it could not begin. It stays on the list for staff to see.</param>
+public sealed record WGDenPlannedEvent(Guid Id, WGDenEventPrototype Event, WGShard? Shard, TimeSpan At, bool InHub = false, bool Missed = false);
 
 /// <summary>What gamemasters plan ahead, and what they say into a zone.</summary>
 public sealed partial class WGDenEventSystem
@@ -16,10 +18,16 @@ public sealed partial class WGDenEventSystem
     /// <summary>What is set down for later, until the server stops.</summary>
     public IReadOnlyList<WGDenPlannedEvent> Planned => _planned;
 
-    public void Plan(WGDenEventPrototype one, WGShard? shard, TimeSpan after)
+    /// <summary>False if it can never happen there.</summary>
+    public bool Plan(WGDenEventPrototype one, WGShard? shard, TimeSpan after)
     {
-        _planned.Add(new WGDenPlannedEvent(Guid.NewGuid(), one, shard, _timing.CurTime + after));
+        var inHub = shard?.Map is { } map && map == _den.HubMap;
+        if (shard != null && (!CanBe(one, shard) || inHub && one.Tone == WGDenTone.Dangerous))
+            return false;
+
+        _planned.Add(new WGDenPlannedEvent(Guid.NewGuid(), one, inHub ? null : shard, _timing.CurTime + after, inHub));
         _planned.Sort((a, b) => a.At.CompareTo(b.At));
+        return true;
     }
 
     /// <summary>False if it is over or was never planned.</summary>
@@ -50,11 +58,16 @@ public sealed partial class WGDenEventSystem
 
     private void BeginPlanned()
     {
-        foreach (var planned in _planned.Where(planned => planned.At <= _timing.CurTime).ToList())
+        foreach (var planned in _planned.Where(planned => !planned.Missed && planned.At <= _timing.CurTime).ToList())
         {
-            _planned.Remove(planned);
-            var zones = BeginIn(planned.Event, planned.Shard);
+            var shard = planned.Shard;
+            var gone = planned.InHub && !(_den.HubMap is { } hub && _shards.TryGetShard(hub, out shard));
+            var zones = gone ? 0 : BeginIn(planned.Event, shard);
             Log.Info($"The planned {planned.Event.ID} begins in {zones} zones.");
+            if (zones > 0)
+                _planned.Remove(planned);
+            else
+                _planned[_planned.IndexOf(planned)] = planned with { Missed = true };
         }
     }
 }

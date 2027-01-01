@@ -104,13 +104,13 @@ public sealed partial class WGDenPeopleBoardSystem : EntitySystem
         switch (wish.Action)
         {
             case ToHub:
-                return _den.LeadToHub(body) ? "wg-den-board-done" : "wg-den-board-not-now";
+                return _homes.BringToHub(body) ? "wg-den-board-done" : "wg-den-board-not-now";
             case ToHome:
                 return _homes.BringHome(body, player.UserId) ? "wg-den-board-done" : "wg-den-board-home-waits";
             default:
                 if (!_players.TryGetSessionByUsername(wish.Text("player"), out var other) || other.AttachedEntity is not { } there || there == body)
                     return "wg-den-board-no-player";
-                return Transform(there).MapUid is { } map && _shards.TryGetShard(map, out var shard) && _shards.Cross(body, shard, Transform(there).Coordinates) ? "wg-den-board-done" : "wg-den-board-not-now";
+                return _homes.BringTo(body, there) ? "wg-den-board-done" : "wg-den-board-not-now";
         }
     }
 
