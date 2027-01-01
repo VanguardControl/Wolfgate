@@ -14,6 +14,7 @@ using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
+using Robust.Shared.Utility;
 
 namespace Content.Server._WG.Shards.Gates;
 
@@ -192,7 +193,7 @@ public sealed partial class WGGateSystem : EntitySystem
                 return kind;
         }
 
-        return choices.Count > 0 ? choices[^1].Kind : null;
+        return choices.Count > 0 ? choices[^1].Kind : (ProtoId<WGShardKindPrototype>?) null;
     }
 
     /// <summary>What somebody thinks of: what they hold, the active hand first.</summary>

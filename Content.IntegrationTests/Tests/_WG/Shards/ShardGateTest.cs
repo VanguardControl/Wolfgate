@@ -12,6 +12,7 @@ using Robust.Server.Player;
 using Robust.Shared;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Maths;
 
 namespace Content.IntegrationTests.Tests._WG.Shards;
 
@@ -150,7 +151,8 @@ public sealed class ShardGateTest
         await Until(pair, () => ents.GetComponent<TransformComponent>(body).MapUid == wild.Map, "they have gone through");
         await server.WaitAssertion(() =>
         {
-            var far = first.Comp.Spot.Opposite().Tile(32);
+            var spot = first.Comp.Spot;
+            var far = spot.Opposite().Tile(32);
             var at = ents.GetComponent<TransformComponent>(body).LocalPosition;
             Assert.That((at - far).Length(), Is.LessThan(12), "they come out on the far side");
             Assert.That(Gates(pair, wild).Count(gate => (ents.GetComponent<TransformComponent>(gate).LocalPosition - far).Length() < 1), Is.Zero, "the one they came by leads nowhere");

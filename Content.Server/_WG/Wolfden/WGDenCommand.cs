@@ -107,7 +107,7 @@ public sealed partial class WGDenCommand : LocalizedEntityCommands
             who = wanted;
         }
 
-        if (!_den.Renew(form == Any ? null : new ProtoId<WGHubFormPrototype>(form), who, number))
+        if (!_den.Renew(form == Any ? (ProtoId<WGHubFormPrototype>?) null : new ProtoId<WGHubFormPrototype>(form), who, number))
         {
             shell.WriteError(Loc.GetString("cmd-wgden-refused"));
             return;
