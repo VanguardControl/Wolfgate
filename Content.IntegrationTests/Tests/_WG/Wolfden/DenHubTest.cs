@@ -230,10 +230,13 @@ public sealed class DenHubTest
             if (minds.TryGetMind(player.UserId, out var mind))
                 minds.WipeMind(mind.Value);
             shards.Killed();
+
+            // From here on the last hub is only woken once there is another.
+            server.CfgMan.SetCVar(WGDenCVars.Enabled, true);
         });
         await Until(pair, () => shards.Listed, "the list is read");
-        old = shards.Shards.Single();
-        Assert.That(shards.TryGetSleeper(player.UserId, out var there) && there == old, Is.True);
+        Assert.That(shards.TryGetSleeper(player.UserId, out var last), Is.True);
+        old = last!;
 
         var disk = server.ResolveDependency<IResourceManager>().UserData;
         var path = new ResPath("/shards") / old.Id.ToString("N") / old.File!;
@@ -254,7 +257,7 @@ public sealed class DenHubTest
         var failure = pair.ServerLogHandler.FailureLevel;
         pair.ServerLogHandler.FailureLevel = LogLevel.Fatal;
         await Write(whole.AsMemory(0, whole.Length / 2));
-        await server.WaitPost(() => server.CfgMan.SetCVar(WGDenCVars.Enabled, true));
+        Assert.That(old.State, Is.EqualTo(WGShardState.Stored), "it waits for the next hub");
         await Until(pair, () => den.HubMap != null && old is { Busy: false, Fault: not null }, "the next hub stands and the last can't be read");
         await server.WaitAssertion(() => Assert.That(shards.Return(player), Is.True));
         await Until(pair, () => !shards.IsReturning(player.UserId), "they no longer wait");
