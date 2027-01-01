@@ -23,6 +23,8 @@ Both `wg.shards.enabled` and `wg.den.enabled` have to be on. `wg.den.hub_form`, 
 - **Homes** (`Homes`, `homes.yml`): a zone for each player, made the first time they walk up to the edge of the hub. Whoever walks over the edge comes home. The
   land has the outline of a `wgLandShape`; a `wgDenOutside` says what lies around it. Whose it is stands in the zone's note. Rollback: a home goes back
   with its zone.
+- **Shared homes**: everybody can live in one beside their own, with up to 12 people. The owner sets the door (`WGDenDoor`) and who is a keeper; keepers let
+  people in. `WGDenHomeRules` has all the rules. The window opens at the stone in the hub, and there one picks the home the edge leads to.
 - **The reset**: after `wg.den.reset_hours` the land around the core of a home (36 by 36 tiles) is made anew, when somebody comes home and nobody is there.
   They choose its shape. The core stays where it is; whoever sleeps outside of it is laid at its edge, and everything else there goes. The home is saved
   before and after (`WGShardSystem.Renew`).

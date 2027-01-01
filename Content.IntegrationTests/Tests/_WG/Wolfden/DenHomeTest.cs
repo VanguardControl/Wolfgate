@@ -14,6 +14,7 @@ using Content.Server._WG.Wolfden.Homes;
 using Content.Server.Database;
 using Content.Shared._WG.Shards;
 using Content.Shared._WG.Wolfden;
+using Content.Shared._WG.Wolfden.Homes;
 using Content.Shared.Humanoid;
 using Content.Shared.Mind;
 using Robust.Shared;
@@ -22,6 +23,7 @@ using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
 using Robust.Shared.Network;
+using Robust.Shared.Player;
 
 namespace Content.IntegrationTests.Tests._WG.Wolfden;
 
@@ -386,6 +388,52 @@ public sealed class DenHomeTest
         });
         await Until(pair, () => home is { State: WGShardState.Awake, Busy: false }, "it is made all the same");
         await server.WaitPost(() => load.Ask(WGShardLoadStep.None));
+        await Return(pair);
+    }
+
+    /// <summary>One founds a home, another joins with its code, and the edge of the hub leads each where they want to go.</summary>
+    [Test]
+    public async Task AHomeCanBeShared()
+    {
+        var pair = await Pair();
+        var server = pair.Server;
+        var homes = server.System<WGDenHomeSystem>();
+        var shards = server.System<WGShardSystem>();
+        var owner = server.PlayerMan.Sessions.Single();
+        var friend = await server.AddDummySession();
+        await Until(pair, () => shards is { Listed: true, Ready: true }, "zones can be made");
+        bool Act(ICommonSession who, WGDenHomeAction action, Guid home = default, Guid user = default, string text = "", byte number = 0) =>
+            homes.Act(who, new WGDenHomesMessage(action, home, user, text, number));
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Act(owner, WGDenHomeAction.Found, text: " "), Is.False, "it needs a name");
+            Assert.That(Act(owner, WGDenHomeAction.Found, text: "The Mill"), Is.True);
+            Assert.That(Act(owner, WGDenHomeAction.Found, text: "Another"), Is.False, "one is enough");
+            var mill = homes.SharedHomeOf(owner.UserId)!;
+            Assert.That(homes.HomeOf(owner.UserId), Is.Null, "it isn't their own");
+            Assert.That(homes.Seen(friend.UserId).Homes, Is.Empty, "a closed home is on nobody's list");
+            Assert.That(homes.MayEnter(mill, friend.UserId), Is.False);
+
+            Assert.That(Act(friend, WGDenHomeAction.Door, mill.Id, number: (byte) WGDenDoor.Public), Is.False);
+            Assert.That(Act(owner, WGDenHomeAction.Door, mill.Id, number: (byte) WGDenDoor.Code), Is.True);
+            var code = homes.Seen(owner.UserId).Homes.Single().Code;
+            Assert.That(code, Has.Length.EqualTo(6));
+            Assert.That(homes.Seen(friend.UserId).Homes, Is.Empty, "nobody is shown where a code would help");
+            Assert.That(Act(friend, WGDenHomeAction.JoinByCode, text: "wrong"), Is.False);
+            Assert.That(Act(friend, WGDenHomeAction.JoinByCode, text: code.ToLowerInvariant()), Is.True);
+            Assert.That(homes.SharedHomeOf(friend.UserId), Is.EqualTo(mill));
+            Assert.That(homes.Seen(friend.UserId).Homes.Single().Code, Is.Empty, "a member doesn't see the code");
+
+            // Each is led to their own home until they think of the other.
+            Assert.That(homes.HeadOf(friend.UserId), Is.Null);
+            Assert.That(Act(friend, WGDenHomeAction.Head, mill.Id), Is.True);
+            Assert.That(homes.HeadOf(friend.UserId), Is.EqualTo(mill));
+            Assert.That(Act(owner, WGDenHomeAction.Remove, mill.Id, friend.UserId), Is.True);
+            Assert.That(homes.HeadOf(friend.UserId), Is.Null, "nobody is led where they may not go");
+        });
+        await server.RemoveAllDummySessions();
+        await Until(pair, () => shards.Shards.All(shard => shard is { State: WGShardState.Awake, Busy: false }), "the home is there");
         await Return(pair);
     }
 
