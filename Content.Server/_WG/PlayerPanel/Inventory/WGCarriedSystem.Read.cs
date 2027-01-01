@@ -64,7 +64,7 @@ public sealed partial class WGCarriedSystem
             // As they are on screen, not the active one first.
             foreach (var name in hands.SortedHands)
             {
-                if (hands.Hands.TryGetValue(name, out var hand))
+                if (_hands.TryGetHand(body, name, out var hand, hands))
                     data.Spots.Add(Spot(body, new WGCarriedPlace(WGCarriedKind.Hand, name), HandName(hand), hand.Container));
             }
         }

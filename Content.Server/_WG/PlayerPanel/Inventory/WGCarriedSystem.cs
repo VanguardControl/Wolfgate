@@ -123,7 +123,7 @@ public sealed partial class WGCarriedSystem : EntitySystem
                 return new WGCarriedPlace(WGCarriedKind.Cell);
         }
 
-        if (TryComp<HandsComponent>(body, out var hands) && hands.Hands.ContainsKey(container.ID))
+        if (TryComp<HandsComponent>(body, out var hands) && _hands.TryGetHand(body, container.ID, out _, hands))
             return new WGCarriedPlace(WGCarriedKind.Hand, container.ID);
 
         if (TryComp<ImplantedComponent>(body, out var implanted) && container == implanted.ImplantContainer)
@@ -232,7 +232,7 @@ public sealed partial class WGCarriedSystem : EntitySystem
             case WGCarriedKind.Slot:
                 return _inventory.TryGetSlot(body, place.Id, out var slot) ? SlotName(slot) : place.Id;
             case WGCarriedKind.Hand:
-                return TryComp<HandsComponent>(body, out var hands) && hands.Hands.TryGetValue(place.Id, out var hand) ? HandName(hand) : place.Id;
+                return TryComp<HandsComponent>(body, out var hands) && _hands.TryGetHand(body, place.Id, out var hand, hands) ? HandName(hand) : place.Id;
             case WGCarriedKind.Inside:
                 return TryGetEntity(place.Holder, out var holder) ? Name(holder.Value) : string.Empty;
             default:

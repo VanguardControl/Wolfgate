@@ -276,7 +276,7 @@ public sealed partial class WGCarriedSystem
     private string? WhyNotHeld(EntityUid body, EntityUid item, string name, WGCarriedPlace to, out EntityUid? other)
     {
         other = null;
-        if (!TryComp<HandsComponent>(body, out var hands) || !hands.Hands.TryGetValue(to.Id, out var hand) || hand.Container is not { } container)
+        if (!TryComp<HandsComponent>(body, out var hands) || !_hands.TryGetHand(body, to.Id, out var hand, hands) || hand.Container is not { } container)
             return Loc.GetString("wg-player-panel-inventory-no-place");
 
         other = container.ContainedEntity;
@@ -340,7 +340,7 @@ public sealed partial class WGCarriedSystem
                 AddHanging(body, from.Place.Id, hung);
                 _inventory.TryUnequip(body, body, from.Place.Id, silent: true, force: true);
                 break;
-            case WGCarriedKind.Hand when TryComp<HandsComponent>(body, out var hands) && hands.Hands.TryGetValue(from.Place.Id, out var hand):
+            case WGCarriedKind.Hand when TryComp<HandsComponent>(body, out var hands) && _hands.TryGetHand(body, from.Place.Id, out var hand, hands):
                 _hands.TryDrop(body, hand, checkActionBlocker: false, doDropInteraction: false, handsComp: hands);
                 break;
             case WGCarriedKind.Module:
@@ -408,7 +408,7 @@ public sealed partial class WGCarriedSystem
                 return _hands.TryPickup(body, item, to.Id, checkActionBlocker: false, animate: false);
             case WGCarriedKind.Module when TryComp<BorgChassisComponent>(body, out var chassis):
                 _borg.InsertModule((body, chassis), item);
-                return chassis.ModuleContainer.Contains(item);
+                return _containers.TryGetContainingContainer((item, null, null), out var bay) && bay.Owner == body;
             case WGCarriedKind.Cell when CellSlot(body)?.ContainerSlot is { } cell:
                 return _containers.Insert(item, cell);
             case WGCarriedKind.Inside when TryGetEntity(to.Holder, out var holder):
