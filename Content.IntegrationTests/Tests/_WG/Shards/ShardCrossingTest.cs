@@ -62,6 +62,19 @@ public sealed class ShardCrossingTest
             }
         });
         await Until(pair, () => shards.Shards.Count == 0, "the zones are deleted");
+
+        // The next test clears the server thing by thing, and a body doesn't take that well.
+        await pair.Server.WaitPost(() =>
+        {
+            var bodies = new List<EntityUid>();
+            var query = pair.Server.EntMan.AllEntityQueryEnumerator<HumanoidAppearanceComponent>();
+            while (query.MoveNext(out var body, out _))
+            {
+                bodies.Add(body);
+            }
+
+            bodies.ForEach(body => pair.Server.EntMan.DeleteEntity(body));
+        });
         await pair.CleanReturnAsync();
     }
 

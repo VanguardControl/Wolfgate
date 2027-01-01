@@ -7,6 +7,7 @@ using Content.Server._WG.Shards;
 using Content.Server._WG.Shards.Gates;
 using Content.Shared._WG.Shards;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Humanoid;
 using Content.Shared.Mind;
 using Robust.Server.Player;
 using Robust.Shared;
@@ -49,6 +50,19 @@ public sealed class ShardGateTest
             }
         });
         await Until(pair, () => shards.Shards.Count == 0, "the zones are deleted");
+
+        // The next test clears the server thing by thing, and a body doesn't take that well.
+        await pair.Server.WaitPost(() =>
+        {
+            var bodies = new List<EntityUid>();
+            var query = pair.Server.EntMan.AllEntityQueryEnumerator<HumanoidAppearanceComponent>();
+            while (query.MoveNext(out var body, out _))
+            {
+                bodies.Add(body);
+            }
+
+            bodies.ForEach(body => pair.Server.EntMan.DeleteEntity(body));
+        });
         await pair.CleanReturnAsync();
     }
 
