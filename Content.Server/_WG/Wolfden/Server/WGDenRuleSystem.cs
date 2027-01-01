@@ -7,6 +7,7 @@ using Content.Server.GameTicking.Rules;
 using Content.Shared._WG.Shards;
 using Content.Shared._WG.Wolfden;
 using Content.Shared.Buckle.Components;
+using Content.Shared.GameTicking;
 using Content.Shared.GameTicking.Components;
 using Content.Shared.Maps;
 using Content.Shared.Physics;
