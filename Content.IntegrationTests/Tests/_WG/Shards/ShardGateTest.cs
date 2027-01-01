@@ -132,10 +132,16 @@ public sealed class ShardGateTest
             foreach (var from in WGGatePlanner.Places(seed + 1, 0, 4))
             {
                 var spot = WGGatePlanner.Beside(from.Opposite(), taken, 72);
-                Assert.That(spot.Inward, Is.EqualTo(from.Opposite().Inward));
-                Assert.That(taken.Min(tile => (tile - spot.Tile(72)).Length), Is.GreaterThanOrEqualTo(WGGatePlanner.Apart), $"seed {seed}");
+                Assert.That(spot, Is.Not.Null, $"seed {seed}");
+                Assert.That(spot!.Value.Inward, Is.EqualTo(from.Opposite().Inward));
+                Assert.That(taken.Min(tile => (tile - spot.Value.Tile(72)).Length), Is.GreaterThanOrEqualTo(WGGatePlanner.Apart), $"seed {seed}");
             }
         }
+
+        // An edge this short has no room beside a gate in its middle.
+        var middle = new WGGateSpot(Direction.North, 0.5f);
+        Assert.That(WGGatePlanner.Beside(middle, new[] { middle.Tile(8) }, 8), Is.Null);
+        Assert.That(WGGatePlanner.Beside(middle, Array.Empty<Vector2i>(), 8), Is.EqualTo(middle));
     }
 
     /// <summary>A twin charm comes apart, and whoever has one half comes out where somebody has the other.</summary>
@@ -255,20 +261,21 @@ public sealed class ShardGateTest
         await Until(pair, () => ents.GetComponent<TransformComponent>(body).MapUid == wild.Map, "they have gone through");
         await server.WaitAssertion(() =>
         {
-            var spot = first.Comp.Spot;
-            var far = spot.Opposite().Tile(32);
+            var working = Gates(pair, wild).Select(gate => ents.GetComponent<TransformComponent>(gate).LocalPosition.Floored()).ToList();
+            var far = WGGatePlanner.Beside(first.Comp.Spot.Opposite(), working, 32)!.Value.Tile(32);
             var at = ents.GetComponent<TransformComponent>(body).LocalPosition;
             Assert.That((at - far).Length(), Is.LessThan(12), "they come out on the far side");
-            Assert.That(Gates(pair, wild).Count(gate => (ents.GetComponent<TransformComponent>(gate).LocalPosition - far).Length() < 1), Is.Zero, "the one they came by leads nowhere");
+            Assert.That(working.Min(gate => (gate - at.Floored()).Length), Is.GreaterThan(2), "and not right by a gate that leads on");
             var arches = ents.EntityQueryEnumerator<MetaDataComponent, TransformComponent>();
-            var standing = 0;
+            var standing = new List<Vector2i>();
             while (arches.MoveNext(out var meta, out var arch))
             {
-                if (meta.EntityPrototype?.ID == "WGGateArrival" && arch.MapUid == wild.Map && (arch.LocalPosition - far).Length() < 1)
-                    standing++;
+                if (meta.EntityPrototype?.ID == "WGGateArrival" && arch.MapUid == wild.Map)
+                    standing.Add(arch.LocalPosition.Floored());
             }
 
-            Assert.That(standing, Is.EqualTo(1), "but it stands there");
+            Assert.That(standing, Is.EqualTo(new[] { far }), "a dark arch stands there");
+            Assert.That(working.Min(gate => (gate - far).Length), Is.GreaterThanOrEqualTo(WGGatePlanner.Apart), "away from those that lead on");
         });
 
         // The marked one leads nowhere without a game mode that says where.

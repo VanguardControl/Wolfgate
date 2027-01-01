@@ -235,17 +235,19 @@ public sealed partial class WGGateSystem : EntitySystem
             return;
         }
 
-        // The way out is found before anybody moves, and the gate there only put up once somebody has come.
+        // The way out is found before anybody moves, and the arch there only put up once somebody has come. Where the edge has
+        // no room for one beside the gates, there is none.
         var map = to.Map!.Value;
         var half = CompOrNull<WGGatesComponent>(map)?.Half ?? _shards.HalfSize(to);
-        var spot = WGGatePlanner.Beside(gate.Comp.Spot.Opposite(), GatesOn(map), half);
-        if (FreeTile(map, spot, half) is not { } tile)
+        var gates = GatesOn(map);
+        var arch = WGGatePlanner.Beside(gate.Comp.Spot.Opposite(), gates, half);
+        if (FreeTile(map, arch ?? gate.Comp.Spot.Opposite(), half, gates) is not { } tile)
         {
             Log.Debug($"{ToPrettyString(who)} can't go through {ToPrettyString(gate)}: there is nowhere to stand in {to}.");
             return;
         }
 
-        if (_shards.Cross(who, to, new EntityCoordinates(map, tile + new Vector2(0.5f, 0.5f))) && _proto.Index(to.Kind).Gates is { } layout)
+        if (_shards.Cross(who, to, new EntityCoordinates(map, tile + new Vector2(0.5f, 0.5f))) && arch is { } spot && _proto.Index(to.Kind).Gates is { } layout)
             PutUp(map, layout.Arrival, spot.Tile(half));
     }
 
@@ -263,8 +265,11 @@ public sealed partial class WGGateSystem : EntitySystem
         return tiles;
     }
 
-    /// <summary>The nearest tile inward of a gate that somebody can stand on, as far as the middle and a little to the sides.</summary>
-    private Vector2i? FreeTile(EntityUid map, WGGateSpot spot, int half)
+    /// <summary>
+    /// The nearest tile inward of a gate that somebody can stand on, as far as the middle and a little to the sides, and not
+    /// right by a gate that leads somewhere.
+    /// </summary>
+    private Vector2i? FreeTile(EntityUid map, WGGateSpot spot, int half, List<Vector2i> gates)
     {
         var inward = spot.Inward.ToIntVec();
         var across = new Vector2i(inward.Y, inward.X);
@@ -274,7 +279,7 @@ public sealed partial class WGGateSystem : EntitySystem
             {
                 foreach (var tile in new[] { spot.Tile(half, steps) + across * side, spot.Tile(half, steps) - across * side })
                 {
-                    if (!_turf.IsTileBlocked(map, tile, CollisionGroup.MobMask))
+                    if (!gates.Exists(gate => (gate - tile).Length <= Clear) && !_turf.IsTileBlocked(map, tile, CollisionGroup.MobMask))
                         return tile;
                 }
             }

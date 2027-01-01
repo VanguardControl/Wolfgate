@@ -1,4 +1,5 @@
 #nullable enable
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -284,8 +285,18 @@ public sealed class ShardCrossingTest
         await server.WaitPost(() => body = Person(pair, home));
         await Blink(pair, home);
         await Blink(pair, wild);
+
+        // Every change to the list from here on, by the zones it is about.
+        var write = shards.WriteRows;
+        var written = new ConcurrentQueue<HashSet<Guid>>();
+        var (homeFile, wildFile) = (home.File, wild.File);
         await server.WaitAssertion(() =>
         {
+            shards.WriteRows = rows =>
+            {
+                written.Enqueue(rows.Select(row => row.Id).ToHashSet());
+                return write(rows);
+            };
             Assert.That(shards.Blink(home), Is.True);
             Assert.That(shards.Blink(wild), Is.True);
         });
@@ -293,11 +304,19 @@ public sealed class ShardCrossingTest
         await server.WaitAssertion(() =>
         {
             Assert.That(home.Joint, Is.Not.SameAs(wild.Joint));
+            Assert.That(written, Is.Empty, "neither of the two saves counts yet");
             server.System<SharedTransformSystem>().SetCoordinates(body, At(wild, 0, 0));
             Assert.That(home.Joint!.Late, Has.Count.EqualTo(1));
             Assert.That(wild.Joint!.Late, Has.Count.EqualTo(1));
         });
-        await Until(pair, () => home is { State: WGShardState.Awake, Joint: null, Busy: false } && wild is { State: WGShardState.Awake, Joint: null, Busy: false }, "both are saved");
+        await Until(pair, () =>
+        {
+            Assert.That(home.File == homeFile, Is.EqualTo(wild.File == wildFile), "the new file of one counts without that of the other");
+            return home is { State: WGShardState.Awake, Joint: null, Busy: false } && wild is { State: WGShardState.Awake, Joint: null, Busy: false };
+        }, "both are saved");
+        Assert.That(home.File, Is.Not.EqualTo(homeFile));
+        Assert.That(written, Is.Not.Empty.And.All.EquivalentTo(new[] { home.Id, wild.Id }), "the first change to the list is the one they make together");
+        shards.WriteRows = write;
 
         var zones = await KillAndWake(pair);
         Assert.That(Count(pair, zones).People, Is.EqualTo(1));
