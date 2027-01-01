@@ -20,6 +20,9 @@ Both `wg.shards.enabled` and `wg.den.enabled` have to be on. `wg.den.hub_form`, 
 
 - A kind of place is a `wgHubForm` (module `PlanetCities`). One with things that stand about, such as the tent camp, can be built once there is a `wgDenSite` for each kind of thing. One with building lots, such as the
   dense and the empty city, needs a `wgDenLook` (road, pavement, lamps, who lives there) and a `wgDenSite` for each use without a building, such as `Park`. Its houses are the plots of `PlanetCities`.
+- **Homes** (`Homes`, `homes.yml`): a zone for each player, made the first time they walk up to the edge of the hub. Whoever walks over the edge comes home. The
+  land has the outline of a `wgLandShape`; a `wgDenOutside` says what lies around it. Whose it is stands in the zone's note. Rollback: a home goes back
+  with its zone.
 - **City shops** (`shops.yml`): where people live, each shop building, tent or truck marked as a shop gets one of the `keepers` of the hub, behind a counter.
   They are traders with shelves and wants (module `Traders`). Nothing costs less than twice what it appraises for, and nobody pays more than
   half of that.

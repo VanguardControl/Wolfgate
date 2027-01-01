@@ -105,6 +105,13 @@ public sealed partial class WGShardSystem
                 shard.People[file] = people;
             }
 
+            foreach (var (file, note) in JsonSerializer.Deserialize<Dictionary<string, string>>(row.Notes) ?? new())
+            {
+                shard.Notes[file] = note;
+            }
+
+            // After a rollback this is what was noted at that time.
+            shard.Note = shard.Notes.GetValueOrDefault(row.File, "");
             _shards[row.Id] = shard;
 
             if (!there.Contains(row.File))
@@ -151,6 +158,7 @@ public sealed partial class WGShardSystem
             Files = JsonSerializer.Serialize(files),
             Rounds = JsonSerializer.Serialize(shard.Rounds),
             People = JsonSerializer.Serialize(people),
+            Notes = JsonSerializer.Serialize(shard.Notes.Where(pair => files.Contains(pair.Key) || shard.Rounds.Contains(pair.Key)).ToDictionary()),
             Things = shard.Things,
             ChangedAt = DateTime.UtcNow,
             DeletedAt = deleted,
@@ -197,6 +205,35 @@ public sealed partial class WGShardSystem
             await WriteRows(rows).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// Notes something of a zone. It goes with the file that counts now and with those after it, so a zone that is put back to an
+    /// older file has its older note too.
+    /// </summary>
+    public void SetNote(WGShard shard, string note)
+    {
+        shard.Note = note;
+        WriteNotes(new[] { shard });
+    }
+
+    /// <summary>
+    /// Puts new notes on the list. Not while a zone is being saved: its row would go back to the old file. It gets the note
+    /// with the new one, or the next time this is looked at.
+    /// </summary>
+    private void WriteNotes(IEnumerable<WGShard> shards)
+    {
+        var changed = shards.Where(shard => shard is { Joint: null, File: { } file } && _shards.ContainsKey(shard.Id) && shard.Notes.GetValueOrDefault(file, "") != shard.Note).ToList();
+        if (changed.Count == 0 || !Listed)
+            return;
+
+        foreach (var shard in changed)
+        {
+            shard.Notes[shard.File!] = shard.Note;
+        }
+
+        List(changed).ContinueWith(task => Log.Error($"Could not write down what was noted of {string.Join(", ", changed)}: {task.Exception}"),
+            CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+    }
+
     /// <summary>Makes the files of a joint save the ones that count, and loosens the ties between its zones.</summary>
     private IEnumerable<NextTick> MakeCount(WGJointSave joint)
     {
@@ -206,6 +243,7 @@ public sealed partial class WGShardSystem
             _store.Commit(made.Shard.Id, made.Name);
             made.Shard.Things = made.Things;
             made.Shard.People[made.Name] = made.People;
+            made.Shard.Notes[made.Name] = made.Shard.Note;
             Log.Debug($"Saved {made.Shard}, {made.Things} things, {size / 1024} KB: {made.Shard.Work[WGShardPhase.Save]}");
         }
 
@@ -263,6 +301,11 @@ public sealed partial class WGShardSystem
             foreach (var name in shard.People.Keys.Where(name => !files.Contains(name) && !shard.Rounds.Contains(name)).ToList())
             {
                 shard.People.Remove(name);
+            }
+
+            foreach (var name in shard.Notes.Keys.Where(name => !files.Contains(name) && !shard.Rounds.Contains(name)).ToList())
+            {
+                shard.Notes.Remove(name);
             }
 
             if (_shards.ContainsKey(shard.Id))
@@ -355,6 +398,7 @@ public sealed partial class WGShardSystem
     private void SaveAll()
     {
         DropJobs();
+        WriteNotes(_shards.Values);
 
         // One that was being deleted is deleted, though its map is still there in part. If somebody left it since it was saved,
         // they have to be in another file first.
