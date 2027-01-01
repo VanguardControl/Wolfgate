@@ -1,5 +1,6 @@
 using Content.Server._WG.BodyRig;
 using Content.Server._WG.RoundSetup;
+using Content.Server._WG.Shards;
 using Content.Shared.Preferences;
 using Robust.Shared.Enums;
 using Robust.Shared.Network;
@@ -19,11 +20,15 @@ public sealed partial class GameTicker
     private bool WGWaitForBody(ICommonSession player, HumanoidCharacterProfile character, Action spawn)
     {
         // A scenario spawns its crew there and then.
-        if (EntityManager.System<BodyRigSystem>().IsReady(character)
-            || EntityManager.System<WGRoundSetupSystem>().IsSpawning(player))
-        {
+        if (EntityManager.System<WGRoundSetupSystem>().IsSpawning(player))
             return false;
-        }
+
+        // Nor is anybody spawned while it isn't known whether a body of theirs sleeps in a zone.
+        if (EntityManager.System<WGShardSystem>().HoldSpawn(player, spawn))
+            return true;
+
+        if (EntityManager.System<BodyRigSystem>().IsReady(character))
+            return false;
 
         if (_wgAwaitingBody.Add(player.UserId))
         {
