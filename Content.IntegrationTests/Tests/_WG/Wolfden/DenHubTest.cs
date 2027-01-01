@@ -11,6 +11,7 @@ using Content.Shared._WG.Wolfden;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Humanoid;
+using Content.Shared.Light.Components;
 using Robust.Shared;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -124,6 +125,7 @@ public sealed class DenHubTest
             Assert.That(stones, Has.Count.EqualTo(1), "one stone stands in the hub");
             Assert.That(entMan.GetComponent<TransformComponent>(stones[0]).LocalPosition.Floored(), Is.EqualTo(Vector2i.Zero), "it stands in the exact middle");
             Assert.That(entMan.GetComponent<MapComponent>(first).MapPaused, Is.False);
+            Assert.That(entMan.GetComponent<LightCycleComponent>(first).MinLightLevel, Is.GreaterThan(0), "its nights aren't pitch black");
 
             middle = Around(entMan, first, 0, 7.5f);
             camp = Around(entMan, first, 12, 200);

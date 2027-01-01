@@ -28,7 +28,7 @@ public sealed partial class PlayerJobComponent : Component
     /// <summary>
     ///  Mono: The spawn point of the player
     /// </summary>
-    [DataField("spawnCoordinates")]
+    [ViewVariables] // WOLFGATE(Shards): no DataField, as the number of a map means nothing in the file of another
 
     public MapCoordinates? SpawnCoordinates;
 }
