@@ -75,6 +75,11 @@ namespace Content.Server.Database
 
         public DbSet<WolfgateGameScore> WolfgateGameScore { get; set; } = null!; // WOLFGATE(GameHub): best level scores
         public DbSet<WolfgateGhostHide> WolfgateGhostHide { get; set; } = null!; // WOLFGATE(GhostHide): whom players hid from their own ghost
+        public DbSet<WolfgateShard> WolfgateShard { get; set; } = null!; // WOLFGATE(Shards): zones that live on disk, and which file of each counts
+        // WOLFGATE(Dials) START: what staff changed about a server's settings
+        public DbSet<WolfgateDial> WolfgateDial { get; set; } = null!;
+        public DbSet<WolfgateDialChange> WolfgateDialChange { get; set; } = null!;
+        // WOLFGATE END
         public DbSet<WolfgateBalanceFight> WolfgateBalanceFight { get; set; } = null!; // WOLFGATE(BalanceStats): what each weapon did in each round
         public DbSet<WolfgateBankLedger> WolfgateBankLedger { get; set; } = null!; // WOLFGATE(BankLedger): each character's bank history
         // WOLFGATE(SideServer) START: two game servers on one database
@@ -667,6 +672,20 @@ namespace Content.Server.Database
                 .WithMany()
                 .HasForeignKey(n => n.CompanyId)
                 .OnDelete(DeleteBehavior.Cascade);
+            // WOLFGATE END
+
+            // WOLFGATE(Shards) START: a server reads all of its own zones when it starts
+            modelBuilder.Entity<WolfgateShard>()
+                .HasIndex(s => s.ServerId);
+            // WOLFGATE END
+
+            // WOLFGATE(Dials) START: one value for each dial of a server, and its history by server
+            modelBuilder.Entity<WolfgateDial>()
+                .HasIndex(d => new { d.ServerId, d.Dial })
+                .IsUnique();
+
+            modelBuilder.Entity<WolfgateDialChange>()
+                .HasIndex(c => new { c.ServerId, c.Dial });
             // WOLFGATE END
 
             // WOLFGATE(GhostHide) START: a player hides another once
@@ -2562,6 +2581,98 @@ namespace Content.Server.Database
         public string Note { get; set; } = "";
     }
 
+    // WOLFGATE END
+
+    // WOLFGATE(Shards) START: zones that live on disk, and which file of each counts
+    /// <summary>One zone. What is in it is a file in the server's data folder.</summary>
+    public class WolfgateShard
+    {
+        [Key, DatabaseGenerated(DatabaseGeneratedOption.None)]
+        public Guid Id { get; set; }
+
+        /// <summary>The server's row in the server table. The files are on that server's disk.</summary>
+        public int ServerId { get; set; }
+
+        /// <summary>The wgShardKind it was made as.</summary>
+        [Required, MaxLength(128)]
+        public string Kind { get; set; } = "";
+
+        /// <summary>The number its ground was made from.</summary>
+        public int Seed { get; set; }
+
+        /// <summary>The file that counts. Every other one is an older state of the zone.</summary>
+        [Required, MaxLength(64)]
+        public string File { get; set; } = "";
+
+        /// <summary>All of its files as a JSON list. The last one counts.</summary>
+        [Required]
+        public string Files { get; set; } = "[]";
+
+        /// <summary>
+        /// The files that counted when the last rounds began, as a JSON list, oldest first. They stay on disk so that a round
+        /// rollback can go back to them.
+        /// </summary>
+        [Required]
+        public string Rounds { get; set; } = "[]";
+
+        /// <summary>How many things were in it when it was last saved.</summary>
+        public int Things { get; set; }
+
+        public DateTime ChangedAt { get; set; }
+
+        /// <summary>When it was deleted, or null. The row and the files go a week later.</summary>
+        public DateTime? DeletedAt { get; set; }
+    }
+    // WOLFGATE END
+
+    // WOLFGATE(Dials) START: what staff changed about a server's settings, and the history of it
+    /// <summary>What staff set one dial of one server to. A dial at its default has no row.</summary>
+    public class WolfgateDial
+    {
+        [Key]
+        public int Id { get; set; }
+
+        /// <summary>The server's row in the server table. Two servers on one database each have settings of their own.</summary>
+        public int ServerId { get; set; }
+
+        [Required, MaxLength(200)]
+        public string Dial { get; set; } = "";
+
+        [Required, MaxLength(500)]
+        public string Value { get; set; } = "";
+
+        [Required, MaxLength(128)]
+        public string ChangedBy { get; set; } = "";
+
+        public DateTime ChangedAt { get; set; }
+    }
+
+    /// <summary>One change of a dial. Null stands for the default.</summary>
+    public class WolfgateDialChange
+    {
+        [Key]
+        public int Id { get; set; }
+
+        public int ServerId { get; set; }
+
+        [Required, MaxLength(200)]
+        public string Dial { get; set; } = "";
+
+        [MaxLength(500)]
+        public string? OldValue { get; set; }
+
+        [MaxLength(500)]
+        public string? NewValue { get; set; }
+
+        [Required, MaxLength(128)]
+        public string ChangedBy { get; set; } = "";
+
+        public DateTime ChangedAt { get; set; }
+
+        /// <summary>Why, in the words of whoever changed it, or empty.</summary>
+        [Required, MaxLength(300)]
+        public string Note { get; set; } = "";
+    }
     // WOLFGATE END
 
     // WOLFGATE(GhostHide) START: whom players hid from their own ghost
