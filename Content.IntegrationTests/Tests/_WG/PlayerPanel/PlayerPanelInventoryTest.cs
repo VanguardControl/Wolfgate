@@ -21,6 +21,7 @@ using Content.Shared.Silicons.Borgs.Components;
 using Content.Shared.Storage;
 using Content.Shared.Storage.EntitySystems;
 using Robust.Client.UserInterface;
+using Robust.Shared;
 using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Network;
@@ -251,12 +252,13 @@ public sealed class PlayerPanelInventoryTest
             var large = scene.Wear("WGTestCarriedLarge", "back");
             var small = scene.Put("WGTestCarriedSmall", large);
             var helmet = scene.Put(Helmet, large);
+            var middle = scene.Put("WGTestCarriedMiddle", large);
 
             foreach (var refused in new[]
                      {
                          scene.Move(helmet, WGCarriedKind.Slot, "shoes"),
-                         scene.Move(helmet, WGCarriedKind.Slot, "pocket1"),
-                         scene.Move(helmet, WGCarriedKind.Inside, into: small),
+                         scene.Move(large, WGCarriedKind.Slot, "pocket1"),
+                         scene.Move(middle, WGCarriedKind.Inside, into: small),
                          scene.Move(large, WGCarriedKind.Inside, into: small),
                          scene.Move(large, WGCarriedKind.Inside, into: large),
                          scene.Move(helmet, WGCarriedKind.Slot, "nosuchslot"),
@@ -483,6 +485,10 @@ public sealed class PlayerPanelInventoryTest
             var serializer = server.ResolveDependency<IRobustSerializer>();
             EntityUid large = default, middle = default, worn = default;
             var inside = new List<NetEntity>();
+            // Test servers send every client everything unless told otherwise.
+            var pvs = server.CfgMan.GetCVar(CVars.NetPVS);
+            await server.WaitPost(() => server.CfgMan.SetCVar(CVars.NetPVS, true));
+            await pair.RunTicksSync(5);
             await server.WaitAssertion(() =>
             {
                 worn = scene.Wear(Jumpsuit, "jumpsuit");
@@ -546,6 +552,7 @@ public sealed class PlayerPanelInventoryTest
                 TestContext.Out.WriteLine($"Things in the bags sent as entities: {sent} of {inside.Count}");
                 Assert.That(sent, Is.Zero, "The header's picture needs none of what is in the bags.");
             });
+            await server.WaitPost(() => server.CfgMan.SetCVar(CVars.NetPVS, pvs));
         });
     }
 
