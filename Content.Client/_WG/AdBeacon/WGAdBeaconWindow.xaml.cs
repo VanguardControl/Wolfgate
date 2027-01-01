@@ -29,6 +29,10 @@ public sealed partial class WGAdBeaconWindow : FancyWindow
     public event Action? OnWithdraw;
 
     private WGAdBeaconState? _state;
+
+    /// <summary>Settings sent to the server and not yet answered. Edits are measured against them.</summary>
+    private WGAdBeaconSettings? _sent;
+
     private bool _edited;
     private int? _shownCash;
 
@@ -56,8 +60,12 @@ public sealed partial class WGAdBeaconWindow : FancyWindow
     /// <summary>Shows the server's state, leaving unsaved edits alone.</summary>
     public void UpdateState(WGAdBeaconState state)
     {
+        // A state from before the save arrived still has the old settings.
+        if (state.Saves != _state?.Saves)
+            _sent = null;
+
         _state = state;
-        if (!_edited && state.Settings != ReadSettings())
+        if (!_edited && _sent == null && state.Settings != ReadSettings())
             ShowSettings(state.Settings);
 
         Refresh();
@@ -107,14 +115,16 @@ public sealed partial class WGAdBeaconWindow : FancyWindow
 
     private void OnEdited()
     {
-        _edited = _state != null && ReadSettings() != _state.Settings;
+        _edited = _state != null && ReadSettings() != (_sent ?? _state.Settings);
         Refresh();
     }
 
     private void Save()
     {
-        OnSave?.Invoke(ReadSettings());
+        var settings = ReadSettings();
+        _sent = settings;
         _edited = false;
+        OnSave?.Invoke(settings);
         RefreshButtons();
     }
 

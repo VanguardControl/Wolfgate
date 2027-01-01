@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using System.Reflection;
 using Content.Client._WG.AdBeacon;
 using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.Drydock;
@@ -25,6 +26,7 @@ using Robust.Client.GameObjects;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Input;
 using Robust.Shared.Map;
 using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
@@ -319,6 +321,43 @@ public sealed class WGAdBeaconMachineTest
     }
 
     [Test]
+    public async Task AChangeMadeWhileASaveIsOnItsWayStays()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+
+        await pair.Client.WaitAssertion(() =>
+        {
+            var window = new WGAdBeaconWindow();
+            var saved = new List<WGAdBeaconSettings>();
+            window.OnSave += saved.Add;
+
+            var range = window.FindControl<SpinBox>("ShipRangeInput");
+            var save = window.FindControl<Button>("SaveButton");
+            var before = new WGAdBeaconSettings("Burgers! 500 thay each", 500, false);
+            window.UpdateState(new WGAdBeaconState(before, false, WGAdBeaconStatus.Off));
+
+            range.Value = 3000;
+            Press(save);
+            Assert.That(saved, Is.EqualTo(new[] { before with { ShipRange = 3000 } }));
+
+            // Changed back before the server answers, with an older state arriving first.
+            range.Value = 500;
+            window.UpdateState(new WGAdBeaconState(before, false, WGAdBeaconStatus.NoPower));
+            window.UpdateState(new WGAdBeaconState(saved[0], false, WGAdBeaconStatus.Off, 1));
+            Assert.That(range.Value, Is.EqualTo(500), "the answer to the save threw away a later change.");
+            Assert.That(save.Disabled, Is.False, "the later change could not be saved.");
+
+            // The server's own version shows once a save is answered, even if it is the old one.
+            Press(save);
+            window.UpdateState(new WGAdBeaconState(saved[0], false, WGAdBeaconStatus.Off, 2));
+            Assert.That(range.Value, Is.EqualTo(3000), "the window kept settings the server did not take.");
+            window.Orphan();
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
     [TestCase(WGAdBeaconScreen.NoPower, null)]
     [TestCase(WGAdBeaconScreen.Off, "off-unshaded")]
     [TestCase(WGAdBeaconScreen.On, "on-unshaded")]
@@ -376,6 +415,14 @@ public sealed class WGAdBeaconMachineTest
         });
 
         await pair.CleanReturnAsync();
+    }
+
+    private static void Press(BaseButton button)
+    {
+        var args = new BaseButton.ButtonEventArgs(button,
+            new GUIBoundKeyEventArgs(EngineKeyFunctions.UIClick, BoundKeyState.Up, default, true, default, default));
+        var field = typeof(BaseButton).GetField("OnPressed", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        ((Action<BaseButton.ButtonEventArgs>) field.GetValue(button)!).Invoke(args);
     }
 
     private static Entity<WGAdBeaconComponent> SpawnBeacon(IEntityManager entMan, TestMapData map)

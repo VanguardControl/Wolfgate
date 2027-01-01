@@ -27,12 +27,15 @@ public readonly record struct WGAdBeaconSettings(
 
 /// <summary>What the window shows, apart from the cash, which the client reads from the machine.</summary>
 [Serializable, NetSerializable]
-public sealed class WGAdBeaconState(WGAdBeaconSettings settings, bool enabled, WGAdBeaconStatus status)
+public sealed class WGAdBeaconState(WGAdBeaconSettings settings, bool enabled, WGAdBeaconStatus status, int saves = 0)
     : BoundUserInterfaceState
 {
     public readonly WGAdBeaconSettings Settings = settings;
     public readonly bool Enabled = enabled;
     public readonly WGAdBeaconStatus Status = status;
+
+    /// <summary>How many saves the beacon has taken, so a window can tell that its own has arrived.</summary>
+    public readonly int Saves = saves;
 }
 
 /// <summary>Replaces the beacon's settings.</summary>

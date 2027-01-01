@@ -45,6 +45,7 @@ public sealed partial class WGAdBeaconSystem
         beacon.Comp.Text = settings.Text;
         beacon.Comp.ShipRange = settings.ShipRange;
         beacon.Comp.ShowShip = settings.ShowShip;
+        beacon.Comp.Saves++;
 
         if (settings.Text.Length == 0)
             TrySetEnabled(beacon, false);
@@ -132,7 +133,7 @@ public sealed partial class WGAdBeaconSystem
             (int) beacon.Comp.ShipRange,
             beacon.Comp.ShowShip));
 
-        var state = new WGAdBeaconState(settings, beacon.Comp.Enabled, GetStatus(beacon));
+        var state = new WGAdBeaconState(settings, beacon.Comp.Enabled, GetStatus(beacon), beacon.Comp.Saves);
         _ui.SetUiState(beacon.Owner, WGAdBeaconUiKey.Key, state);
     }
 

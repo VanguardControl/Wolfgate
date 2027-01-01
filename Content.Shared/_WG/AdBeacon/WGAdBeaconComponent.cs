@@ -19,4 +19,7 @@ public sealed partial class WGAdBeaconComponent : Component
     /// <summary>Whether the beacon is switched on. Set it through <c>WGAdBeaconSystem.TrySetEnabled</c>.</summary>
     [DataField]
     public bool Enabled;
+
+    /// <summary>Saves taken from windows, for <see cref="WGAdBeaconState.Saves"/>.</summary>
+    public int Saves;
 }
