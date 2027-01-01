@@ -232,7 +232,7 @@ public sealed class DenHomeTest
     }
 
     /// <summary>A home on an island, with a hut's corner and a crate in the core, and another crate and a sleeper outside of it.</summary>
-    private static async Task<(WGShard Home, EntityUid Sleeper)> Furnished(TestPair pair)
+    private static async Task<(WGShard Home, EntityUid Sleeper)> Furnished(TestPair pair, NetUserId? who = null)
     {
         var server = pair.Server;
         var ents = server.EntMan;
@@ -252,7 +252,7 @@ public sealed class DenHomeTest
             ents.SpawnAtPosition("CrateWood", new EntityCoordinates(map, new Vector2(20.5f, 0.5f)));
             sleeper = ents.SpawnAtPosition("MobHuman", new EntityCoordinates(map, new Vector2(20.5f, 2.5f)));
             var minds = server.System<SharedMindSystem>();
-            minds.TransferTo(minds.CreateMind(null, "Somebody"), sleeper);
+            minds.TransferTo(minds.CreateMind(who, "Somebody"), sleeper);
         });
         await pair.RunTicksSync(5);
         return (home, sleeper);
@@ -380,7 +380,10 @@ public sealed class DenHomeTest
         var server = pair.Server;
         var ents = server.EntMan;
         var shards = server.System<WGShardSystem>();
-        var (home, _) = await Furnished(pair);
+        var left = await server.AddDummySession();
+        var who = left.UserId;
+        var (home, _) = await Furnished(pair, who);
+        await server.RemoveDummySession(left);
         var failure = pair.ServerLogHandler.FailureLevel;
         await server.WaitAssertion(() =>
         {
@@ -394,14 +397,16 @@ public sealed class DenHomeTest
         await Until(pair, () => home is { State: WGShardState.Awake, Busy: false }, "it is back");
         await server.WaitAssertion(() =>
         {
-            var bodies = new List<EntityUid?>();
+            var bodies = new List<(EntityUid, EntityUid?)>();
             var query = ents.AllEntityQueryEnumerator<HumanoidAppearanceComponent, TransformComponent>();
-            while (query.MoveNext(out _, out _, out var xform))
+            while (query.MoveNext(out var uid, out _, out var xform))
             {
-                bodies.Add(xform.MapUid);
+                bodies.Add((uid, xform.MapUid));
             }
 
-            Assert.That(bodies, Is.EqualTo(new[] { home.Map }), "one body, and it is at home");
+            Assert.That(bodies, Has.Count.EqualTo(1), "one body");
+            Assert.That(bodies[0].Item2, Is.EqualTo(home.Map), "and it is at home");
+            Assert.That(server.System<SharedMindSystem>().TryGetMind(who, out _, out var mind) ? mind.OwnedEntity : null, Is.EqualTo(bodies[0].Item1), "its player comes back to it");
             Assert.That(Crates(ents, home.Map!.Value), Is.EqualTo(2));
         });
         await Return(pair);
