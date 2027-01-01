@@ -1,5 +1,6 @@
 using Content.Server._WG.Shards;
 using Content.Server._WG.Shards.Gates;
+using Content.Shared.Clothing.EntitySystems;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Inventory;
@@ -31,7 +32,7 @@ public sealed partial class WGDenSystem
     private void InitializeGates()
     {
         SubscribeLocalEvent<WGGateLeadsEvent>(OnGateLeads);
-        SubscribeLocalEvent<WGDenTwinComponent, UseInHandEvent>(OnTwinUsed);
+        SubscribeLocalEvent<WGDenTwinComponent, UseInHandEvent>(OnTwinUsed, before: new[] { typeof(ClothingSystem) });
     }
 
     private void OnGateLeads(ref WGGateLeadsEvent args)
@@ -90,7 +91,7 @@ public sealed partial class WGDenSystem
         return null;
     }
 
-    /// <summary>Two pull at it, and it comes apart.</summary>
+    /// <summary>Two pull at it, and it comes apart. A half is put on when it is used, like anything to wear.</summary>
     private void OnTwinUsed(Entity<WGDenTwinComponent> ent, ref UseInHandEvent args)
     {
         if (args.Handled || ent.Comp.Pair != null)
