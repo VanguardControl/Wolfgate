@@ -196,8 +196,8 @@ public sealed class ShardPeopleTest
 
         if (ents.TryGetComponent(body, out HumanoidAppearanceComponent? humanoid))
         {
-            look["looks"] = writer.WriteValue(humanoid, alwaysWrite: true).ToString()!.Replace("wGKept: False", "").Replace("wGKept: True", "");
-            look["drawn at"] = $"{server.System<ScaleVisualsSystem>().GetSpriteScale(body)}";
+            look["looks"] = writer.WriteValue(humanoid, alwaysWrite: true, notNullableOverride: true).ToString()!.Replace("wGKept: False", "").Replace("wGKept: True", "");
+            look["drawn at"] = $"{server.System<SharedScaleVisualsSystem>().GetSpriteScale(body)}";
         }
 
         if (ents.TryGetComponent(body, out DamageableComponent? harm))
@@ -226,7 +226,8 @@ public sealed class ShardPeopleTest
         var ents = server.EntMan;
         foreach (var container in server.System<SharedContainerSystem>().GetAllContainers(uid))
         {
-            if (container.ID.StartsWith("solution@"))
+            var slot = container.ID;
+            if (slot.StartsWith("solution@"))
                 continue;
 
             foreach (var inside in container.ContainedEntities)
@@ -234,8 +235,8 @@ public sealed class ShardPeopleTest
                 var proto = ents.GetComponent<MetaDataComponent>(inside).EntityPrototype?.ID;
                 var count = ents.GetComponentOrNull<Content.Shared.Stacks.StackComponent>(inside)?.Count ?? 1;
                 var hurt = ents.GetComponentOrNull<DamageableComponent>(inside)?.TotalDamage.Double() ?? 0;
-                parts.Add($"{at}/{container.ID}: {count} {proto}, hurt {Round(hurt)}");
-                Walk(server, inside, $"{at}/{container.ID}", parts);
+                parts.Add($"{at}/{slot}: {count} {proto}, hurt {Round(hurt)}");
+                Walk(server, inside, $"{at}/{slot}", parts);
             }
         }
     }
@@ -314,7 +315,7 @@ public sealed class ShardPeopleTest
         {
             foreach (var body in Bodies(pair, shard))
             {
-                Assert.That(server.EntMan.HasComponent<Content.Server.NPC.Components.ActiveNPCComponent>(body),
+                Assert.That(server.EntMan.HasComponent<Content.Shared.NPC.ActiveNPCComponent>(body),
                     Is.EqualTo(server.EntMan.HasComponent<Content.Server.NPC.HTN.HTNComponent>(body)), $"{server.EntMan.ToPrettyString(body)} thinks");
             }
         });

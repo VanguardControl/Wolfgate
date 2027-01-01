@@ -4288,6 +4288,11 @@ namespace Content.Server.Database.Migrations.Postgres
                         .HasColumnType("character varying(128)")
                         .HasColumnName("kind");
 
+                    b.Property<string>("People")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("people");
+
                     b.Property<string>("Rounds")
                         .IsRequired()
                         .HasColumnType("text")

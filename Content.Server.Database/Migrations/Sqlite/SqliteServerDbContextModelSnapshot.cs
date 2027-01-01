@@ -4130,6 +4130,11 @@ namespace Content.Server.Database.Migrations.Sqlite
                         .HasColumnType("TEXT")
                         .HasColumnName("kind");
 
+                    b.Property<string>("People")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("people");
+
                     b.Property<string>("Rounds")
                         .IsRequired()
                         .HasColumnType("TEXT")
