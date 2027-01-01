@@ -241,8 +241,10 @@ public sealed class DenHubTest
                 maps.SetTile(map.Grid.Owner, map.Grid.Comp, new Vector2i(x, 0), map.Tile.Tile);
             }
 
-            var builder = entMan.SpawnAtPosition("MobHuman", map.GridCoords);
-            var rcd = entMan.SpawnAtPosition("RCD", map.GridCoords);
+            // An arm's length from where the wall would be.
+            var stand = new EntityCoordinates(map.Grid.Owner, new Vector2(0.5f, 0.5f));
+            var builder = entMan.SpawnAtPosition("MobHuman", stand);
+            var rcd = entMan.SpawnAtPosition("RCD", stand);
             var system = server.System<RCDSystem>();
             Assert.That(system.TryGetMapGridData(new EntityCoordinates(map.Grid.Owner, new Vector2(1.5f, 0.5f)), out var place), Is.True);
             bool May() => system.IsRCDOperationStillValid(rcd, entMan.GetComponent<RCDComponent>(rcd), place!.Value, null, builder);
