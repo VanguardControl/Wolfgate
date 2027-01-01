@@ -30,6 +30,13 @@ public sealed class WGDenHomesEui : BaseEui
             _window.Show(homes);
     }
 
+    public override void HandleMessage(EuiMessageBase msg)
+    {
+        base.HandleMessage(msg);
+        if (msg is WGDenHomesAnswer answer)
+            _window.Answer(answer.Done);
+    }
+
     public override void Closed()
     {
         base.Closed();
