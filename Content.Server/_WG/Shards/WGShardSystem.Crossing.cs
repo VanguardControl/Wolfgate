@@ -4,6 +4,7 @@ using Content.Shared.Mind.Components;
 using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Movement.Pulling.Systems;
 using Robust.Shared.Map;
+using Robust.Shared.Player;
 
 namespace Content.Server._WG.Shards;
 
@@ -78,8 +79,8 @@ public sealed partial class WGShardSystem
     }
 
     /// <summary>
-    /// Everybody a zone is home to for the moment: bodies with somebody in them, and those whose players have left. In a
-    /// vehicle or on somebody's shoulders it is the one that carries them.
+    /// Everybody a zone is home to for the moment: bodies with somebody in them or at their controls, and those whose players
+    /// have left. In a vehicle or on somebody's shoulders it is the one that carries them.
     /// </summary>
     public HashSet<EntityUid> PeopleIn(EntityUid map)
     {
@@ -88,6 +89,13 @@ public sealed partial class WGShardSystem
         while (minds.MoveNext(out var uid, out var mind, out var xform))
         {
             if (xform.MapUid == map && mind.HasMind && !HasComp<GhostComponent>(uid))
+                people.Add(Carrier(uid, map));
+        }
+
+        var players = AllEntityQuery<ActorComponent, TransformComponent>();
+        while (players.MoveNext(out var uid, out _, out var xform))
+        {
+            if (xform.MapUid == map && !HasComp<GhostComponent>(uid))
                 people.Add(Carrier(uid, map));
         }
 

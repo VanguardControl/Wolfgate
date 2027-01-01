@@ -81,14 +81,14 @@ public sealed class DenHubTest
         await pair.CleanReturnAsync();
     }
 
-    private static async Task Until(TestPair pair, Func<bool> done, string what)
+    private static async Task Until(TestPair pair, Func<bool> done, string what, int ticks = 3)
     {
-        for (var i = 0; i < 6000; i++)
+        for (var i = 0; i < 18000 / ticks; i++)
         {
             if (done())
                 return;
 
-            await pair.RunTicksSync(3);
+            await pair.RunTicksSync(ticks);
         }
 
         Assert.Fail($"Waited too long until {what}.");
@@ -169,8 +169,8 @@ public sealed class DenHubTest
             Assert.That(den.HubMap, Is.EqualTo(first), "the old one stays until the new one is done");
         });
 
-        // It is struck once more when the next one stands already, but isn't the hub yet.
-        await Until(pair, () => entMan.Count<WGDenStoneComponent>() == 2, "the next stone stands");
+        // It is struck once more when the next one stands already, but isn't the hub yet. That is a tick at least.
+        await Until(pair, () => entMan.Count<WGDenStoneComponent>() == 2, "the next stone stands", ticks: 1);
         await server.WaitAssertion(() =>
         {
             Assert.That(den.HubMap, Is.EqualTo(first));
