@@ -35,6 +35,9 @@ public sealed partial class WGShardSystem
     /// <summary>Players who are back and wait for their zone, and whether it has been asked for.</summary>
     private readonly Dictionary<NetUserId, bool> _returning = new();
 
+    /// <summary>Players who were to get a body before the list of zones was read, and the spawn they were to get.</summary>
+    private readonly Dictionary<NetUserId, PlayerBeforeSpawnEvent> _early = new();
+
     private void InitializeSleepers()
     {
         _players.PlayerStatusChanged += OnPlayerStatus;
@@ -62,14 +65,48 @@ public sealed partial class WGShardSystem
         if (args.NewStatus == SessionStatus.InGame)
             Return(args.Session);
         else if (args.NewStatus == SessionStatus.Disconnected)
+        {
             _returning.Remove(args.Session.UserId);
+            _early.Remove(args.Session.UserId);
+        }
     }
 
     /// <summary>Nobody gets a second body while their own sleeps in a zone.</summary>
     private void OnBeforeSpawn(PlayerBeforeSpawnEvent args)
     {
-        if (!args.Handled && Return(args.Player))
+        if (args.Handled)
+            return;
+
+        if (Return(args.Player))
+        {
             args.Handled = true;
+            return;
+        }
+
+        // Nobody knows yet whether they have one.
+        if (!_enabled || Listed)
+            return;
+
+        args.Handled = true;
+        _early[args.Player.UserId] = args;
+    }
+
+    /// <summary>Once the list is read: back into their bodies with those who have one, and a new one for the others.</summary>
+    private void LetIn()
+    {
+        foreach (var player in _players.Sessions)
+        {
+            if (player.Status == SessionStatus.InGame)
+                Return(player);
+        }
+
+        var early = _early.Values.ToList();
+        _early.Clear();
+        foreach (var spawn in early)
+        {
+            if (!_returning.ContainsKey(spawn.Player.UserId) && !HasBody(spawn.Player.UserId))
+                _ticker.MakeJoinGame(spawn.Player, spawn.Station, spawn.JobId);
+        }
     }
 
     /// <summary>Whether a player's mind is in anything but a ghost.</summary>
@@ -115,22 +152,22 @@ public sealed partial class WGShardSystem
     /// <param name="saved">Whether it was written just now, so that nobody can have been saved elsewhere since.</param>
     private void ListSleepers(WGShard shard, bool saved)
     {
-        var here = shard.File is { } file ? shard.People.GetValueOrDefault(file) : null;
-        foreach (var user in _sleepers.Where(pair => pair.Value == shard && here?.Contains(pair.Key.UserId) != true).Select(pair => pair.Key).ToList())
+        var here = SleepersIn(shard) ?? new HashSet<Guid>();
+        foreach (var user in _sleepers.Where(pair => pair.Value == shard).Select(pair => pair.Key).Union(here.Select(id => new NetUserId(id))).ToList())
         {
-            _sleepers.Remove(user);
-        }
-
-        if (here == null)
-            return;
-
-        foreach (var id in here)
-        {
-            var user = new NetUserId(id);
-            if (saved || !_sleepers.TryGetValue(user, out var other) || string.CompareOrdinal(other.File, shard.File) < 0)
-                _sleepers[user] = shard;
+            // Its file may have got older, so that somebody's newest is another zone's now.
+            var at = saved && here.Contains(user.UserId)
+                ? shard
+                : _shards.Values.Where(other => SleepersIn(other)?.Contains(user.UserId) == true).MaxBy(other => other.File, StringComparer.Ordinal);
+            if (at != null)
+                _sleepers[user] = at;
+            else
+                _sleepers.Remove(user);
         }
     }
+
+    /// <summary>Whose bodies are in the file of a zone that counts.</summary>
+    private static HashSet<Guid>? SleepersIn(WGShard shard) => shard.File is { } file ? shard.People.GetValueOrDefault(file) : null;
 
     /// <summary>
     /// Goes over the people a zone was loaded with. Whoever is somewhere else by now is taken out, and whoever is on the

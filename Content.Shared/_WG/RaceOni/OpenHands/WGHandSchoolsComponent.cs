@@ -32,7 +32,7 @@ public sealed partial class WGHandSchoolsComponent : Component, ITransferredByCl
     [DataField]
     public ProtoId<WGMeleeModePrototype> Hidden = "WGMeleeModeDrunk";
 
-    [ViewVariables]
+    [DataField]
     public bool Drunk;
 
     /// <summary>The round as it stands.</summary>

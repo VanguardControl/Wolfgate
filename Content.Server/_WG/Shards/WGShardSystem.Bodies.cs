@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Threading.Tasks;
 using Content.Server._WG.BodyRig;
 using Content.Shared._WG.BodyRig;
 using Content.Shared.Ghost;
@@ -24,6 +25,9 @@ public sealed partial class WGShardSystem
 
     /// <summary>Ticks to wait for the database to hand over a custom body.</summary>
     private const int RigTicks = 300;
+
+    /// <summary>Custom bodies the database hasn't handed over yet.</summary>
+    private readonly List<(EntityUid Uid, string Hash, Task<BodyRigData?> Reading)> _lateRigs = new();
 
     /// <summary>Whether something goes along although it says that it isn't saved with maps.</summary>
     private bool GoesAlong(EntityUid uid)
@@ -63,13 +67,25 @@ public sealed partial class WGShardSystem
         }
     }
 
+    /// <summary>Whether something is in or on anything else that goes along, however deep.</summary>
+    private bool IsCarried(EntityUid uid)
+    {
+        for (var at = Transform(uid).ParentUid; at.IsValid(); at = Transform(at).ParentUid)
+        {
+            if (GoesAlong(at))
+                return true;
+        }
+
+        return false;
+    }
+
     /// <summary>Notes on the bodies in a zone what would be lost on the way.</summary>
     private void Prepare(HashSet<EntityUid> things)
     {
         foreach (var uid in things)
         {
             // Whoever is in a vehicle or on somebody's shoulders is noted with them.
-            if (GoesAlong(uid) && !GoesAlong(Transform(uid).ParentUid))
+            if (GoesAlong(uid) && !IsCarried(uid))
                 Note(uid);
 
             if (TryComp<HumanoidAppearanceComponent>(uid, out var humanoid))
@@ -101,6 +117,23 @@ public sealed partial class WGShardSystem
 
         yield return default;
 
+        // An empty mech is no body, and has notes all the same.
+        var noted = new List<Entity<WGShardNotesComponent>>();
+        var notes = AllEntityQuery<WGShardNotesComponent, TransformComponent>();
+        while (notes.MoveNext(out var uid, out var comp, out var xform))
+        {
+            if (xform.MapUid == map)
+                noted.Add((uid, comp));
+        }
+
+        foreach (var ent in noted)
+        {
+            if (!TerminatingOrDeleted(ent))
+                Recall(ent);
+            if (Spent)
+                yield return default;
+        }
+
         var bodies = new List<EntityUid>();
         var mobs = AllEntityQuery<MobStateComponent, TransformComponent>();
         while (mobs.MoveNext(out var uid, out _, out var xform))
@@ -114,7 +147,7 @@ public sealed partial class WGShardSystem
             if (TerminatingOrDeleted(uid))
                 continue;
 
-            Recall(uid);
+            Refresh(uid);
             foreach (var wait in FitRig(uid))
             {
                 yield return wait;
@@ -139,16 +172,40 @@ public sealed partial class WGShardSystem
             yield return default;
         }
 
-        if (TerminatingOrDeleted(uid))
-            yield break;
-
-        if (!reading.IsCompletedSuccessfully || reading.GetAwaiter().GetResult() is not { } rig)
+        // The zone doesn't wait for ever, but the body still gets it.
+        if (!reading.IsCompleted)
         {
-            Log.Error($"Could not get the custom body of {ToPrettyString(uid)}, so it has its species' limbs for now.");
+            Log.Warning($"The custom body of {ToPrettyString(uid)} takes long to come from the database, so it has its species' limbs until then.");
+            _lateRigs.Add((uid, hash, reading));
             yield break;
         }
 
-        _rigs.WGRefit(uid, hash, rig);
+        Refit(uid, hash, reading);
         yield return default;
+    }
+
+    private void Refit(EntityUid uid, string hash, Task<BodyRigData?> reading)
+    {
+        if (TerminatingOrDeleted(uid))
+            return;
+
+        if (reading.IsCompletedSuccessfully && reading.GetAwaiter().GetResult() is { } rig)
+            _rigs.WGRefit(uid, hash, rig);
+        else
+            Log.Error($"Could not get the custom body of {ToPrettyString(uid)}, so it has its species' limbs for now.");
+    }
+
+    /// <summary>Fits the bodies whose zones were awake before the database had answered.</summary>
+    private void RefitLate()
+    {
+        for (var i = _lateRigs.Count - 1; i >= 0; i--)
+        {
+            var (uid, hash, reading) = _lateRigs[i];
+            if (!reading.IsCompleted)
+                continue;
+
+            _lateRigs.RemoveAt(i);
+            Refit(uid, hash, reading);
+        }
     }
 }

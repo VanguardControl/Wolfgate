@@ -127,6 +127,7 @@ public sealed partial class WGShardSystem : EntitySystem
 
         UnlistAgain();
         RunJobs();
+        RefitLate();
         LetReturn();
         if (_timing.CurTime >= _nextClock)
             WriteClock();
@@ -358,6 +359,7 @@ public sealed partial class WGShardSystem : EntitySystem
         DropJobs();
         _nextLook = TimeSpan.Zero;
         _returning.Clear();
+        _early.Clear();
         _looked.Clear();
         _looked.AddRange(_shards.Values);
         foreach (var shard in _looked)
