@@ -72,7 +72,7 @@ public sealed partial class WGDenHubSource
         yield return map;
         foreach (var thing in plot.Things)
         {
-            if (!lit && protos.Index<EntityPrototype>(thing.Id).HasComponent<PointLightComponent>(entMan.ComponentFactory))
+            if (!lit && protos.Index<EntityPrototype>(thing.Id).Components.ContainsKey("PointLight"))
                 continue;
 
             entMan.SpawnAttachedTo(thing.Id, new EntityCoordinates(map, origin + thing.At), rotation: thing.Turn);
