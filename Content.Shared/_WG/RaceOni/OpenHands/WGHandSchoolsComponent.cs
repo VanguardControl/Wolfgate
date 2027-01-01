@@ -36,7 +36,7 @@ public sealed partial class WGHandSchoolsComponent : Component, ITransferredByCl
     public bool Drunk;
 
     /// <summary>The round as it stands.</summary>
-    [ViewVariables, AutoNetworkedField]
+    [DataField, AutoNetworkedField]
     public List<ProtoId<WGMeleeModePrototype>> Modes = new();
 
     /// <summary>How long a change of stance takes.</summary>
