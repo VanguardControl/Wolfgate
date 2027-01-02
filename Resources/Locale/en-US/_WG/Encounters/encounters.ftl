@@ -257,8 +257,8 @@ wg-salvage-claim-done = {$ship} is registered to you.
 # Encounter ship deeds
 wg-encounter-deed-name = deed to {$ship}
 wg-encounter-deed-gone = The ship this deed names is gone.
-wg-encounter-deed-already = {$ship} is already permanent.
-wg-encounter-deed-done = {$ship} is now permanent. It will never despawn.
+wg-encounter-deed-already = {$ship} already has an owner.
+wg-encounter-deed-done = {$ship} is registered to you. It won't despawn while you're in the round.
 wg-encounter-ambush-sprung-1 = Kind of you to come. There never was a mayday. Cut your engines and open your holds, our friends are already on their way in.
 wg-encounter-ambush-sprung-2 = That's close enough. Drive's fine, by the way. Shut down and stand by to be boarded, or the ships behind you open fire.
 wg-encounter-ambush-sprung-3 = Thanks for answering. Nobody here needs rescuing but you. Kill your engines, we're taking the ship.

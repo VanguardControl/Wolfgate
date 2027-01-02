@@ -25,6 +25,7 @@ using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.Cleanup;
 using Content.Shared._WG.Companies;
 using Content.Shared._WG.SafetyDepositBox.Components;
+using Content.Shared._WG.ShipAccess;
 using Content.Shared._WG.ShipRepair;
 using Content.Shared._WG.TradeGoods;
 using Content.Shared._WG.Vehicles.Core;
@@ -128,6 +129,7 @@ public sealed partial class WGHullSweepSystem : EntitySystem
     {
         return HasComp<ShuttleDeedComponent>(grid)
                || HasComp<ShipOwnershipComponent>(grid)
+               || TryComp<WGShipAccessComponent>(grid, out var access) && access.OwnerUsers.Count > 0
                || HasComp<WGCompanyShipComponent>(grid)
                || HasComp<WGCompanyHangarShipComponent>(grid)
                || HasComp<WGContractLoanerComponent>(grid);

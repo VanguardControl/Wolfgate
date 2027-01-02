@@ -1,4 +1,3 @@
-using Content.Server._Mono.Cleanup;
 using Content.Server._WG.Encounters.Components;
 using Content.Server._WG.NpcCrew.Components;
 using Content.Shared._WG.Encounters;
@@ -45,8 +44,9 @@ public sealed partial class WGEncounterSystem
     }
 
     /// <summary>
-    /// Cuts a ship loose from its encounter for good: the encounter forgets it and its passengers, its crew drop their
-    /// orders, and no cleanup ever removes it. False if it belongs to no encounter.
+    /// Cuts a ship loose from its encounter for good: the encounter forgets it and its passengers, and its crew drop their
+    /// orders. Cleanup then treats it like any other ship, so whoever claims it has to be made its owner. False if it
+    /// belongs to no encounter.
     /// </summary>
     public bool Free(EntityUid grid)
     {
@@ -63,7 +63,6 @@ public sealed partial class WGEncounterSystem
             EntityManager.System<WGDockingClampSystem>().Release((grid, clamps), null);
             RemComp(grid, clamps);
         }
-        EnsureComp<CleanupImmuneComponent>(grid);
 
         var passengers = EntityQueryEnumerator<WGEncounterPassengerComponent>();
         var freed = new List<EntityUid>();

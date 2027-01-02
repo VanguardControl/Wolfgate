@@ -12,6 +12,7 @@ using Content.Server._WG.Companies;
 using Content.Server._WG.Contracts;
 using Content.Server._WG.Encounters.Components;
 using Content.Server._WG.EngineCompat;
+using Content.Server._WG.ShipAccess;
 using Content.Server._WG.TractorBeam;
 using Content.Server.Shuttles.Components;
 using Content.Server.Shuttles.Systems;
@@ -30,6 +31,7 @@ using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
+using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._WG.Cleanup;
@@ -49,13 +51,15 @@ public sealed class HullSweepTest
         var sweep = server.System<WGHullSweepSystem>();
         var map = await pair.CreateTestMap();
         var swept = sweep.Swept;
-        EntityUid nobodys = default, touched = default, deeded = default, bought = default, docked = default, dockedTo = default;
+        EntityUid nobodys = default, touched = default, deeded = default, registered = default, bought = default, docked = default, dockedTo = default;
 
         await server.WaitPost(() =>
         {
             TurnOnStasis(pair);
 
             nobodys = BuildHull(pair, map.MapId, new Vector2(300f, 0f), out _);
+            registered = BuildHull(pair, map.MapId, new Vector2(1800f, 0f), out _);
+            server.System<WGShipAccessServerSystem>().SetupRegisteredShip(registered, "Test", new[] { new NetUserId(Guid.NewGuid()) });
             touched = BuildHull(pair, map.MapId, new Vector2(600f, 0f), out _);
             entMan.EnsureComponent<WGHullTouchedComponent>(touched);
             deeded = BuildHull(pair, map.MapId, new Vector2(900f, 0f), out _);
@@ -75,6 +79,7 @@ public sealed class HullSweepTest
             await server.WaitAssertion(() =>
             {
                 Assert.That(stasis.IsInStasis(nobodys), Is.True, "Precondition: the wreck is asleep.");
+                Assert.That(stasis.IsInStasis(registered), Is.True, "Precondition: the registered hull is asleep.");
                 Assert.That(stasis.IsInStasis(docked) && stasis.IsInStasis(dockedTo), Is.True, "Precondition: the docked wrecks are asleep.");
                 Assert.That(entMan.HasComponent<WGHullTouchedComponent>(docked), Is.False, "Two wrecks docking marked one of them.");
             });
@@ -120,6 +125,7 @@ public sealed class HullSweepTest
                     Assert.That(entMan.Deleted(nobodys), Is.True, "A wreck that is nobody's was kept.");
                     Assert.That(entMan.Deleted(touched), Is.False, "A hull a player had been at was deleted.");
                     Assert.That(entMan.Deleted(deeded), Is.False, "A deeded hull was deleted.");
+                    Assert.That(entMan.Deleted(registered), Is.False, "A hull registered to an account was deleted.");
                     Assert.That(entMan.Deleted(bought), Is.False, "A hull with something bought aboard was deleted.");
                     Assert.That(entMan.Deleted(docked) || entMan.Deleted(dockedTo), Is.False, "A docked hull was deleted.");
                 });

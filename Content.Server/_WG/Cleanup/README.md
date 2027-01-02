@@ -12,13 +12,20 @@ Keeps Mono's cleanup systems (`Content.Server/_Mono/Cleanup`) safe and cheap at 
 - Wall-stuck means stuck in a wall or window, with the centre at least 0.15 m inside it; a door, machine or table, or
   a crate resting against a wall, doesn't count (`SpaceCleanupSystem.Walls.cs`). Cyberware and parts with paid-for
   augments are never swept up, nor is a severed limb with either anywhere on it, such as a flesh leg on a bought foot.
-- `GridCleanupSystem` leaves a deeded ship alone while one of its owners is in the round
+- The space walk (`SpaceCleanupSystem.Walk.cs`) leaves planets out. A planet's map is a grid itself, so whatever lies on
+  its ground is near a grid and is never deleted. Keep it that way: the same check is what protects a planet's trees,
+  camps and machines.
+- `GridCleanupSystem` leaves an owned ship alone while one of its owners is in the round
   (`GridCleanupSystem.Owners.cs`). Without that, a bought ship worth 30,000 or less with its IFF label hidden, no
-  charged APC and nobody within 628 m was deleted after half an hour. An owner is any account in
-  `WGShipAdminSystem.OwnerAccounts` that is connected and has joined, or is disconnected with a living body, and
-  anyone connected who carries the deed. Each check that finds one starts the wait over, so an
+  charged APC and nobody within 628 m was deleted after half an hour. A ship is owned if it has a deed or is registered
+  to an account, as one claimed with an encounter deed is. An owner is any account in
+  `WGShipAdminSystem.OwnerAccounts` that is connected and has joined, or has left a living body, and
+  anyone connected who carries the deed. Somebody who has been a ghost for `wg.cleanup.owner_ghost_minutes` (10) no
+  longer counts. Each check that finds an owner starts the wait over, so an
   abandoned hull goes `wg.cleanup.owned_ship_duration` (half an hour) later, however short the wait for other grids is.
   A ship kept for as long as cleanup waits is logged: `Kept owned ship ... from cleanup`.
+- When a bluespace event ends, a grid somebody has claimed with a banner stays and the event's other grids and maps go
+  (`BluespaceErrorRule.Ended`).
 
 - `GridCleanupSystem` leaves alone the asteroids and wrecks a world chunk owns (`GridCleanupSystem.Fields.cs`,
   `wg.cleanup.keep_field_debris`). The chunk queues them for deletion when it unloads. Before, a short cleanup wait
@@ -30,7 +37,7 @@ Keeps Mono's cleanup systems (`Content.Server/_Mono/Cleanup`) safe and cheap at 
 - `WGHullSweepSystem` deletes the wrecks and derelicts grid stasis (ColdStorage) has kept asleep for
   `wg.cleanup.hull_sweep_minutes` with nobody within `wg.cleanup.hull_sweep_range`. Grid cleanup keeps a hull for its worth,
   its power or a shown label, so these stayed all round. It takes only a hull that is nobody's: never one marked with
-  `WGHullTouchedComponent`, nor one with a deed, a
+  `WGHullTouchedComponent`, nor one with a deed, an account it is registered to, a
   banner, a dock in use, a living NPC crew, a body someone played, a cryo pod, a ghost role, a warp point, or anything
   bought, traded, lent or deeded aboard, nor a station, a point of interest, a world chunk's own wreck or part of a
   running encounter, contract, event or game rule. When somebody is in range as it looks, the hull's whole wait starts
@@ -50,13 +57,14 @@ Keeps Mono's cleanup systems (`Content.Server/_Mono/Cleanup`) safe and cheap at 
   something on it or stays on it for 20 s; and when it breaks off a marked, deeded, company, lent or station hull. An NPC
   ship docking to a hull doesn't mark it. Code that makes a hull for somebody calls `MarkTouched`.
 
-`CleanupRadiusTest`, `CleanupPlayerSnapshotTest`, `GridCleanupOwnerTest`, `GridCleanupFieldTest`, `HullSweepTest` and `CleanupCVarTest` cover it.
+`CleanupRadiusTest`, `CleanupPlayerSnapshotTest`, `SpaceCleanupWalkTest`, `GridCleanupOwnerTest`, `GridCleanupFieldTest`, `BluespaceClaimTest`,
+`HullSweepTest` and `CleanupCVarTest` cover it.
 
 ## CVars
 
 Distances are metres, times seconds, values spesos. Every one applies as soon as it is set: a shorter interval brings the
 next pass forward, and zero drops the pass in progress. Only a grid pass already running still counts as the interval it
-started with.
+started with. The two about owned ships are dials (`Dials`), so staff can change them on the panel.
 
 | CVar | Default | What it does |
 |---|---|---|
@@ -72,7 +80,8 @@ started with.
 | `mono.cleanup.log` | true | An info line per deleted entity; for space junk, only with `wg.cleanup.space_log` on too. The count at the end of a pass is always logged. |
 | `wg.cleanup.space_log` | false | A line per piece of space junk deleted. A pass deletes hundreds, and each line can make the game wait for the console. |
 | `mono.grid_cleanup_duration` | 1800 | How long a grid must be free of players, power, a shown IFF label and value before it goes. It goes on the first pass after the timer is full, one interval later. Not a number: never. |
-| `wg.cleanup.owned_ship_duration` | 1800 | A deeded ship's wait in place of `grid_cleanup_duration`, from when its last owner left the round. It goes by the clock: `mono.cleanup.debug` and the ship's size don't shorten it. Zero or less: the same wait as any grid. Not a number: never. |
+| `wg.cleanup.owned_ship_duration` | 1800 | An owned ship's wait in place of `grid_cleanup_duration`, from when its last owner left the round. It goes by the clock: `mono.cleanup.debug` and the ship's size don't shorten it. Zero or less: the same wait as any grid. Not a number: never. |
+| `wg.cleanup.owner_ghost_minutes` | 10 | Minutes an owner can be a ghost and still count as in the round. Zero or less: as long as they watch. |
 | `mono.grid_cleanup_aggressive_tiles` | 10 | A grid with fewer tiles (mass, so dense rock counts for more) has its timer sped up by `tiles / this` and its player distance cut by the square of that. Zero switches the scaling off; negative keeps every grid. |
 | `mono.cleanup.grid.distance` | 628 | A player this close restarts a grid's timer. Zero or less keeps every grid. |
 | `mono.cleanup.grid.max_value` | 30000 | A grid appraised above this is kept. Not a number keeps every grid. |
@@ -114,6 +123,7 @@ the ramming was, wherever the ship is by then.
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/Cleanup/BluespaceClaimTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cleanup/BluespaceClaimTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cleanup/CleanupCVarTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cleanup/CleanupCVarTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cleanup/CleanupPlayerSnapshotTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cleanup/CleanupPlayerSnapshotTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cleanup/CleanupRadiusTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cleanup/CleanupRadiusTest.cs)
@@ -121,6 +131,11 @@ the ramming was, wherever the ship is by then.
 - [`Content.IntegrationTests/Tests/_WG/Cleanup/GridCleanupFieldTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cleanup/GridCleanupFieldTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cleanup/GridCleanupOwnerTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cleanup/GridCleanupOwnerTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Cleanup/HullSweepTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cleanup/HullSweepTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Cleanup/SpaceCleanupWalkTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Cleanup/SpaceCleanupWalkTest.cs)
+
+### Localization
+
+- [`Resources/Locale/en-US/_WG/Cleanup/cleanup.ftl`](../../../Resources/Locale/en-US/_WG/Cleanup/cleanup.ftl)
 
 ## Non-modular edits
 
@@ -142,6 +157,7 @@ the ramming was, wherever the ship is by then.
 - [`Content.Server/_Mono/Cleanup/GridCleanupSystem.cs`](../../_Mono/Cleanup/GridCleanupSystem.cs)
   - a duration that isn't a number never ends, where it left the old one running
   - an owned ship's own wait
+  - an owner who only watches stops keeping their ship
   - the hard-coded 300 s as a cvar
   - world chunks' debris is left to its chunk
   - a world chunk's asteroid or wreck goes when its chunk unloads
@@ -150,7 +166,7 @@ the ramming was, wherever the ship is by then.
   - no tiles or a negative tile cvar would divide the timer step by zero or run it backwards
   - a max value that isn't a number keeps the grid
   - nothing to keep it from
-  - a deeded ship is kept, its timer held at zero, while an owner is in the round
+  - an owned ship is kept, its timer held at zero, while an owner is in the round
   - an owned ship waits its own time on the clock
   - by the interval this pass started with, without overflowing
 - [`Content.Server/_Mono/Cleanup/MobCleanupSystem.cs`](../../_Mono/Cleanup/MobCleanupSystem.cs): the hard-coded 300 s as a cvar
@@ -165,6 +181,9 @@ the ramming was, wherever the ship is by then.
   - only a wall or window counts, not a door, machine or table, and only with the centre well inside it
   - compiled call instead of a boxing reflection Invoke per contact
   - the caller passes a delay, which read as a time on the clock ran every sweep at once
+- [`Content.Server/_NF/StationEvents/Events/BluespaceErrorRule.cs`](../../_NF/StationEvents/Events/BluespaceErrorRule.cs)
+  - was a return, which left the event's other grids and its maps behind
+  - a claimed grid stays, and the rest of its event still goes; was a return
 - [`Content.Server/Shuttles/Systems/DockingSystem.cs`](../../Shuttles/Systems/DockingSystem.cs): the hull sweep leaves alone what a player docked to
 - [`Content.Server/Shuttles/Systems/ShuttleSystem.Impact.cs`](../../Shuttles/Systems/ShuttleSystem.Impact.cs): a delay that isn't a number threw in every impact
 

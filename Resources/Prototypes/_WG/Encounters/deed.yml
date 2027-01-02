@@ -1,9 +1,9 @@
-# Dropped by the highest in command of an encounter ship. Used in hand, it makes the ship permanent.
+# Dropped by the highest in command of an encounter ship. Used in hand, it registers the ship to whoever used it.
 - type: entity
   parent: BaseItem
   id: WGEncounterShipDeed
   name: ship's deed
-  description: The deed to a ship, signed by her late commander. Use it to keep her for good.
+  description: The deed to a ship, signed by her late commander. Use it to make her yours.
   components:
   - type: Sprite
     sprite: Objects/Misc/bureaucracy.rsi
