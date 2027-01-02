@@ -13,9 +13,9 @@ bodies they left, and ask for no seat. Where there are no seats, or `wg.join_que
 number of players who may be connected, and the rest wait on the queue screen. `wg.join_queue.enabled` turns off all of
 it: everyone waiting is let in, and a full server refuses players.
 
-`net.max_connections` must be at least the seats, the waiting room and `wg.join_queue.max_size` together, 290 with the
-defaults. The engine allows 256 unless it is set, and turns the rest away before they can wait. The server logs a
-warning at start when it is too low.
+`net.max_connections` must be at least the seats, the waiting room and `wg.join_queue.max_size` together: 290 with the
+defaults, and 350 with the 200 seats there may be when they follow the load. The engine allows 256 unless it is set, and
+turns the rest away before they can wait. The server logs a warning at start when it is too low.
 
 ## Seats
 
@@ -52,6 +52,34 @@ campaigns, events, contracts and trade.
 `WGSeatBook` holds the rules and knows nothing of the game; `WGSeatSystem` tells it once a second who is where, and sends
 each player a `WGSeatStateEvent` when their place changes. The client's `WGSeatClientSystem` keeps the last one, and
 `WGSeatPanel` and `LobbyState.Seats.cs` show it.
+
+## Seats by the load
+
+With `wg.join_queue.load_seats` on, more seats open while the server has time to spare. It is off by default: the server
+then works out how many seats there would be, and only logs them and puts them on its gauges.
+
+Every five seconds `WGSeatLoadSystem` takes the limit, `wg.join_queue.load_limit_ms` (28), and subtracts three things:
+
+- The work in a tick, averaged over `wg.join_queue.load_average_seconds` (300).
+- What the round will still add by itself. That is `wg.join_queue.load_growth_ms` (11) at its start, 55% of it after an
+  hour, 27% after two, 12% after three and nothing after four.
+- What new players will still add. Each one costs `wg.join_queue.load_later_ms` (0.145) more half an hour after they join
+  than at first, as the world grows around them. Players who leave are subtracted from those who join, and the ones who
+  are there when a round starts are part of its own growth.
+
+What is left, divided by `wg.join_queue.load_seat_ms` (0.19) a player, is how many more players fit. Seats for them open
+at `wg.join_queue.load_seats_a_minute` (3). There are never fewer seats than `wg.join_queue.seats`, and never more than
+`wg.join_queue.load_most_seats` (200) or `game.soft_max_players`.
+
+When the server gets busier, seats nobody has close at once. Nobody loses a seat they have or were offered, but the seat
+of someone who leaves closes too while there are more than `wg.join_queue.seats`. Each round starts with that number.
+
+`WGSeatPlanner` holds the rules. The gauge `wg_seats` has the seats that are open and taken, those there would be by the
+load, and the players in line. `wg_seats_load_ms` has the limit and the three parts above. At most every five minutes the
+log says how many seats there are by the load, and why.
+
+The growth and the costs were measured on WUFF between 26 December 2026 and 2 January 2027, with up to 137 players in the
+round. Set `wg.join_queue.load_growth_ms` lower once a round grows less.
 
 ## Queue screen
 
@@ -121,6 +149,9 @@ the player was let in: the screen says so until the lobby or the game takes over
 - [`Content.Server/_WG/JoinQueue/LobbyIdleList.cs`](LobbyIdleList.cs)
 - [`Content.Server/_WG/JoinQueue/LobbyIdleSystem.cs`](LobbyIdleSystem.cs)
 - [`Content.Server/_WG/JoinQueue/WGSeatBook.cs`](WGSeatBook.cs)
+- [`Content.Server/_WG/JoinQueue/WGSeatLoadCVars.cs`](WGSeatLoadCVars.cs)
+- [`Content.Server/_WG/JoinQueue/WGSeatLoadSystem.cs`](WGSeatLoadSystem.cs)
+- [`Content.Server/_WG/JoinQueue/WGSeatPlanner.cs`](WGSeatPlanner.cs)
 - [`Content.Server/_WG/JoinQueue/WGSeatSystem.cs`](WGSeatSystem.cs)
 
 ### Shared
@@ -153,10 +184,12 @@ the player was let in: the screen says so until the lobby or the game takes over
 - [`Content.Tests/_WG/JoinQueue/JoinQueueLineTest.cs`](../../../Content.Tests/_WG/JoinQueue/JoinQueueLineTest.cs)
 - [`Content.Tests/_WG/JoinQueue/LobbyIdleListTest.cs`](../../../Content.Tests/_WG/JoinQueue/LobbyIdleListTest.cs)
 - [`Content.Tests/_WG/JoinQueue/WGSeatBookTest.cs`](../../../Content.Tests/_WG/JoinQueue/WGSeatBookTest.cs)
+- [`Content.Tests/_WG/JoinQueue/WGSeatPlannerTest.cs`](../../../Content.Tests/_WG/JoinQueue/WGSeatPlannerTest.cs)
 
 ### Localization
 
 - [`Resources/Locale/en-US/_WG/JoinQueue/join-queue.ftl`](../../../Resources/Locale/en-US/_WG/JoinQueue/join-queue.ftl)
+- [`Resources/Locale/en-US/_WG/JoinQueue/seat-load.ftl`](../../../Resources/Locale/en-US/_WG/JoinQueue/seat-load.ftl)
 - [`Resources/Locale/en-US/_WG/JoinQueue/seats.ftl`](../../../Resources/Locale/en-US/_WG/JoinQueue/seats.ftl)
 
 ## Non-modular edits
