@@ -558,6 +558,7 @@ public sealed partial class WGGridStasisSystem : EntitySystem
         rec.State = WGGridStasisState.Pausing;
         rec.PausedSince = _timing.CurTime;
         rec.Far = _far.Contains(rec.Grid);
+        KeepGoals(rec);
         rec.Cycles++;
         PausesCounter.Inc();
         rec.Map = _xformQuery.TryComp(rec.Grid, out var xform) ? xform.MapUid : null;

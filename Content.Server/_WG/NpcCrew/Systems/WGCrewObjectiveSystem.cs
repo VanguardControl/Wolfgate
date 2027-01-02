@@ -126,7 +126,10 @@ public sealed partial class WGCrewObjectiveSystem : EntitySystem
         return false;
     }
 
-    /// <summary>Whether any crew of a ship still has an order other than to hold, and isn't paused.</summary>
+    /// <summary>
+    /// Whether any crew of a ship still has an order other than to hold: in its queue, unless that is paused, or given
+    /// to its pilot outright.
+    /// </summary>
     public bool IsUnderWay(EntityUid grid)
     {
         foreach (var (key, state) in _queues)
@@ -141,7 +144,22 @@ public sealed partial class WGCrewObjectiveSystem : EntitySystem
             }
         }
 
+        var pilots = EntityQueryEnumerator<WGPilotDutyComponent, WGCrewComponent, TransformComponent>();
+        while (pilots.MoveNext(out var uid, out var duty, out var crew, out var xform))
+        {
+            if (xform.GridUid == grid && crew.Duty == WGCrewDuties.Pilot && duty.Orders != WGPilotOrder.Hold
+                && !_queues.ContainsKey((grid, crew.Group)) && Able(uid))
+                return true;
+        }
+
         return false;
+    }
+
+    /// <summary>Whether a crew's running order is to go to a point.</summary>
+    public bool IsTravelling(EntityUid grid, string group)
+    {
+        return _queues.TryGetValue((grid, group), out var state) && !state.Paused && state.Items.Count > 0
+            && state.Items[0].Kind == WGCrewObjectiveKind.GoTo;
     }
 
     /// <summary>Removes every attack on a target without resetting the queue's pause or elapsed state.</summary>

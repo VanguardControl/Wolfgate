@@ -30,8 +30,8 @@ within 128 m of for five minutes.
   `wg.stasis.far_idle` (60 s). Its hull is stopped, and gets its speed back when it wakes, which is once someone is within
   `wg.stasis.far_wake_range` (3,000 m; weapons lock on from up to 2,560 m) or plots a jump to there.
 - Such a ship flies on with nobody near while it steers for or fires at a ship with people aboard, or while a handler of
-  `WGFarShipEvent` asks for it, as `Encounters` does for ships with something left to do. What two of them do to each
-  other out of everyone's sight wakes neither.
+  `WGFarShipEvent` asks for it, as `Encounters` does for ships with something left to do. Asleep, it wakes once people are
+  aboard the ship it was after. What two of them do to each other out of everyone's sight wakes neither.
 - A system that acts on a grid from afar calls `Wake`, or holds it with `Pin` and `Unpin`: ropes, tractor beams, the
   drydock, the hack harpoon, autopilot docking and orbits, hailing, armed warheads and nukes, salvage magnets, ship sales, deeds
   and the ship admin and Crew Setup panels do.

@@ -122,8 +122,8 @@ public sealed partial class GridStasisHooksTest
     }
 
     /// <summary>
-    /// A ship flown for a player, on its way to people or with orders left stays awake with nobody near. With the switch
-    /// off so does any ship an NPC flies.
+    /// A ship flown for a player, on its way to people or with orders left stays awake with nobody near. One asleep on
+    /// its way to an empty ship wakes once people are aboard that. With the switch off any ship an NPC flies stays awake.
     /// </summary>
     [Test]
     public async Task ShipsFlownForPeopleStayAwake()
@@ -136,6 +136,7 @@ public sealed partial class GridStasisHooksTest
         var map = await pair.CreateTestMap();
         Wreck crewed = default!, adrift = default!, autopilot = default!, drone = default!, owned = default!;
         Wreck hunter = default!, chaser = default!, ordered = default!, alone = default!;
+        EntityUid body = default;
 
         await Enable(pair);
         await server.WaitPost(() =>
@@ -146,7 +147,7 @@ public sealed partial class GridStasisHooksTest
             // Someone asleep aboard: awake itself, and no viewer for anything around it.
             crewed = Build(0f);
             var minds = entMan.System<SharedMindSystem>();
-            var body = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(crewed.Grid, new Vector2(1.5f, 1.5f)));
+            body = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(crewed.Grid, new Vector2(1.5f, 1.5f)));
             minds.TransferTo(minds.CreateMind(null), body);
             adrift = Build(400f);
 
@@ -197,12 +198,15 @@ public sealed partial class GridStasisHooksTest
                 });
 
                 objectives.Cancel(ordered.Grid, "test");
+                MoveBody(adrift);
             });
 
             await Look(pair, 4);
             await server.WaitAssertion(() =>
             {
                 Assert.That(stasis.IsFarAsleep(ordered.Grid), Is.True, "A ship with no orders left stayed awake.");
+                Assert.That(stasis.IsInStasis(chaser.Grid), Is.False, "A ship slept on once people were aboard the one it is after.");
+                MoveBody(crewed);
                 server.CfgMan.SetCVar(WGStasisCVars.FarShips, false);
             });
 
@@ -227,6 +231,11 @@ public sealed partial class GridStasisHooksTest
         return;
 
         Wreck Build(float x) => BuildWreck(pair, map.MapId, new Vector2(x, 1000f));
+
+        void MoveBody(Wreck to)
+        {
+            entMan.System<SharedTransformSystem>().SetCoordinates(body, new EntityCoordinates(to.Grid, new Vector2(1.5f, 1.5f)));
+        }
     }
 
     /// <summary>Two ships NPCs fly that shoot at each other with nobody near sleep through it; a hit by anyone else wakes one.</summary>

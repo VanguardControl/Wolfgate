@@ -161,8 +161,9 @@ public sealed partial class WGEncounterSystem
                 break;
         }
 
-        if (order != WGEncounterAdminOrder.SpawnNow)
-            ship.Ordered = needsTarget || order == WGEncounterAdminOrder.ComeToMe;
+        // Hold and Resume take a ship off an admin's orders, unless it has none of its own to resume.
+        if (needsTarget || order == WGEncounterAdminOrder.ComeToMe)
+            ship.Ordered = true;
         return null;
     }
 }

@@ -88,12 +88,13 @@ public sealed class OrbitDecayTest
         await MapInitHull(pair, hull);
         var thrusters = await AddLandingThrusters(pair, hull, 1);
 
-        await server.WaitPost(() =>
+        // Its own engines are awake, and would keep its station.
+        await RemoveOrdinaryThrusters(pair, hull);
+        await server.WaitAssertion(() =>
         {
-            foreach (var thruster in thrusters)
-            {
-                server.System<MetaDataSystem>().SetEntityPaused(thruster, true);
-            }
+            Assert.That(thrusters, Has.Count.EqualTo(1), "Precondition: the hull was given a landing thruster.");
+            server.System<MetaDataSystem>().SetEntityPaused(thrusters[0], true);
+            Assert.That(entMan.GetComponent<ThrusterComponent>(thrusters[0]).IsOn, Is.True, "Precondition: its engine is on.");
         });
         await server.WaitRunTicks(pair.SecondsToTicks(StampWait));
 
@@ -101,7 +102,6 @@ public sealed class OrbitDecayTest
         {
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(thrusters, Is.Not.Empty, "Precondition: the hull was given a landing thruster.");
                 Assert.That(entMan.HasComponent<WGOrbitDecayComponent>(hull), Is.False, "A sleeping hull with its engines on is decaying.");
                 Assert.That(entMan.GetComponent<TransformComponent>(hull).MapUid, Is.EqualTo(orbit), "The sleeping hull left its orbit.");
             }

@@ -260,7 +260,7 @@ public sealed partial class WGEncounterShipState
     /// <summary>Whether this real ship may go back to simulation once it is left alone, as of the last poll.</summary>
     public bool Simulable;
 
-    /// <summary>Whether the orders it flies are an admin's.</summary>
+    /// <summary>Whether the orders it flies are an admin's, from the encounter window or Crew Setup.</summary>
     public bool Ordered;
 
     /// <summary>Its hull is spawned but not yet refitted, crewed and powered; it is left alone until it is.</summary>

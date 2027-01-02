@@ -93,6 +93,9 @@ public sealed class WGStasisGrid
     /// <summary>It went into stasis with an NPC at the helm: it wakes from further off, and its hull is stopped meanwhile.</summary>
     public bool Far;
 
+    /// <summary>What it steered for and fired at as it went into stasis with an NPC at the helm.</summary>
+    public readonly List<EntityUid> Goals = new();
+
     /// <summary>The speed and spin its hull was stopped from, given back when it wakes.</summary>
     public (Vector2 Linear, float Angular)? Way;
 

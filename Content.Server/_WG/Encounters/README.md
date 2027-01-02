@@ -73,7 +73,7 @@ A real ship that can't go back to simulation sleeps as it stands once nobody is 
 `WGEncounterSystem.FarShips.cs`), with its damage and its crew as they were. It flies on instead while:
 
 - a ship of its encounter has someone near, or fought players within `combat_grace` (600 s);
-- it is soon to be simulated, pinned, or carrying out an admin's orders;
+- it is soon to be simulated, pinned, or carrying out an admin's orders from the encounter window or Crew Setup;
 - it has goods for a station, an order for a ship with players near it, or a distress call out;
 - it is an extorter or abductor looking for its mark, or escorts a ship that is simulated;
 - whoever runs the encounter asks for it with `WGEncounterLeftAloneEvent`, as campaigns and contracts do.

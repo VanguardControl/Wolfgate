@@ -510,6 +510,7 @@ public sealed partial class WGEncounterSystem : EntitySystem
 
         state.HasOrders = true;
         state.Flown = false;
+        state.Ordered = false;
         return true;
     }
 
@@ -522,6 +523,7 @@ public sealed partial class WGEncounterSystem : EntitySystem
 
         state.HasOrders = true;
         state.Flown = false;
+        state.Ordered = false;
         return true;
     }
 

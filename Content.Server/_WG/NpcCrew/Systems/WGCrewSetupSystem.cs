@@ -589,7 +589,10 @@ public sealed partial class WGCrewSetupSystem : EntitySystem
             if (!_objectives.SetQueue(grid, group, request.Objectives, action == WGCrewSetupAction.AppendObjective))
                 response.Message = Loc.GetString("wg-crew-setup-invalid");
             else
+            {
+                RaiseOrdered(grid);
                 Audit(session, grid, group, $"{(action == WGCrewSetupAction.AppendObjective ? "appended" : "replaced")} {request.Objectives.Count} objectives for");
+            }
         }
         else if (action is WGCrewSetupAction.Pause or WGCrewSetupAction.Resume or WGCrewSetupAction.Skip)
         {
@@ -637,7 +640,10 @@ public sealed partial class WGCrewSetupSystem : EntitySystem
             else if (!TryApplyMission(grid, request.Mission))
                 response.Message = Loc.GetString("wg-crew-setup-invalid");
             else
+            {
+                RaiseOrdered(grid);
                 Audit(session, grid, group, $"gave {request.Mission.Order} orders to");
+            }
         }
         else if (action is WGCrewSetupAction.Spawn && IsTooLarge(grid))
             response.Message = Loc.GetString("wg-crew-setup-grid-too-large");
@@ -665,6 +671,12 @@ public sealed partial class WGCrewSetupSystem : EntitySystem
             }
         }
         return false;
+    }
+
+    private void RaiseOrdered(EntityUid grid)
+    {
+        var ev = new WGCrewOrderedEvent(grid);
+        RaiseLocalEvent(grid, ref ev, true);
     }
 
     private void Audit(ICommonSession session, EntityUid grid, string group, string what)

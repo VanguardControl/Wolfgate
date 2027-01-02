@@ -82,8 +82,8 @@ for the round: nothing more is founded or launched, and what still stands fights
 activates one by hand.
 
 Ships nobody is near may sleep (`Encounters`, `ColdStorage`). `.FarShips` keeps the campaign's encounters from ending for
-it, and has deployments, sweeps, interdictors on their way, sentinels off their rounds and a dreadnought with a target
-fly on.
+it, and has deployments, sweeps, interdictors on their way, sentinels off their rounds or on the way back to them, and a
+dreadnought with a target or on the way to its node fly on.
 
 Each storyteller preset has its own `wgAdsCampaign` (`Resources/Prototypes/_WG/AdsIncursion/campaigns.yml`). It runs
 only while `wg.encounters.enabled` and `wg.sector.enabled` are on, the round is in progress and rule

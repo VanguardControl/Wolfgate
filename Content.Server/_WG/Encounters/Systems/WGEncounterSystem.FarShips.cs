@@ -1,6 +1,8 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Content.Server._WG.ColdStorage;
 using Content.Server._WG.Encounters.Components;
+using Content.Server._WG.NpcCrew;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.CCVar;
 using Robust.Shared.Player;
@@ -20,6 +22,13 @@ public sealed partial class WGEncounterSystem
     {
         Subs.CVar(_config, EncountersCVars.SleepMinutes, value => _sleepLimit = TimeSpan.FromMinutes(value), true);
         SubscribeLocalEvent<WGFarShipEvent>(OnFarShip);
+        SubscribeLocalEvent<WGCrewOrderedEvent>(OnCrewOrdered);
+    }
+
+    private void OnCrewOrdered(ref WGCrewOrderedEvent args)
+    {
+        if (TryGetShip(args.Grid, out _, out var ship))
+            ship.Ordered = true;
     }
 
     private void OnFarShip(ref WGFarShipEvent args)
@@ -27,12 +36,23 @@ public sealed partial class WGEncounterSystem
         if (args.FliesOn)
             return;
 
-        if (TryComp<WGEncounterGridComponent>(args.Grid, out var marker)
-            && TryComp<WGEncounterComponent>(marker.Encounter, out var encounter)
-            && encounter.Ships.TryGetValue(marker.Key, out var ship))
-            args.FliesOn = FliesOn((marker.Encounter, encounter), ship);
-        else // A ship an admin crewed carries out its orders first.
-            args.FliesOn = _objectives.IsUnderWay(args.Grid);
+        // A ship an admin crewed is in no encounter, and carries out its orders first.
+        args.FliesOn = TryGetShip(args.Grid, out var encounter, out var ship)
+            ? FliesOn(encounter, ship)
+            : _objectives.IsUnderWay(args.Grid);
+    }
+
+    /// <summary>The encounter a grid is a ship of, and what it knows of that ship.</summary>
+    private bool TryGetShip(EntityUid grid, out Entity<WGEncounterComponent> encounter, [NotNullWhen(true)] out WGEncounterShipState? ship)
+    {
+        encounter = default;
+        ship = null;
+        if (!TryComp<WGEncounterGridComponent>(grid, out var marker) || !TryComp<WGEncounterComponent>(marker.Encounter, out var comp)
+            || !comp.Ships.TryGetValue(marker.Key, out ship))
+            return false;
+
+        encounter = (marker.Encounter, comp);
+        return true;
     }
 
     /// <summary>

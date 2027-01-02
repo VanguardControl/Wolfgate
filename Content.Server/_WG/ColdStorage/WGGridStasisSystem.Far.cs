@@ -127,8 +127,28 @@ public sealed partial class WGGridStasisSystem
         // In stasis the crew is paused, so the queries above pass it over.
         foreach (var rec in _grids.Values)
         {
-            if (rec.Far)
-                NoteShip(rec);
+            if (!rec.Far)
+                continue;
+
+            NoteShip(rec);
+            foreach (var goal in rec.Goals)
+            {
+                _goals.Add((rec, goal));
+            }
+        }
+    }
+
+    /// <summary>Keeps what a ship going into stasis is after, so that it still wakes once people are aboard it.</summary>
+    private void KeepGoals(WGStasisGrid rec)
+    {
+        rec.Goals.Clear();
+        if (!rec.Far)
+            return;
+
+        foreach (var (ship, goal) in _goals)
+        {
+            if (ship == rec && !rec.Goals.Contains(goal))
+                rec.Goals.Add(goal);
         }
     }
 

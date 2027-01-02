@@ -6,6 +6,7 @@ using Content.Server._WG.ColdStorage;
 using Content.Server._WG.Encounters.Components;
 using Content.Server._WG.Encounters.Systems;
 using Content.Server._WG.NpcCrew;
+using Content.Server._WG.NpcCrew.Systems;
 using Content.Server._WG.Remade.Sector;
 using Content.Shared._WG.CCVar;
 using Content.Shared._WG.Encounters;
@@ -20,6 +21,19 @@ namespace Content.IntegrationTests.Tests._WG.Encounters;
 
 public sealed partial class WGEncounterTest
 {
+    [TestPrototypes]
+    private const string FarShipsPrototypes = @"
+- type: wgEncounter
+  id: WGTestFarIdler
+  name: wg-encounter-name-convoy
+  start: Manual
+  ships:
+  - key: ship
+    vessel: WGDredger
+    side: freight
+    company: PDV
+";
+
     /// <summary>Lets ships NPCs fly sleep a second after everyone has left them, and puts stasis back after.</summary>
     private async Task WithStasis(Func<Task> body)
     {
@@ -238,6 +252,71 @@ public sealed partial class WGEncounterTest
                     end();
                 });
                 await Until(() => stasis.IsFarAsleep(ship.Grid), 15, $"{when}, and that over, it sleeps again.");
+            }
+        });
+    }
+
+    /// <summary>
+    /// A ship carries out an admin's orders with nobody near, from the encounter window or Crew Setup, until it is given
+    /// orders of its own. Told to resume with none of its own, it stays on the admin's.
+    /// </summary>
+    [Test]
+    public async Task AnAdminsOrdersAreCarriedOutWithNobodyNear()
+    {
+        EntityUid encounter = default;
+        await Server.WaitPost(() => encounter = SpawnBountyEncounter("WGTestFarIdler", new Vector2(30000, -10000)));
+        await Until(() => !Ship(encounter).Virtual && !Ship(encounter).Building, 30, "The ship is spawned.");
+
+        await Server.WaitAssertion(() =>
+        {
+            var encounters = Server.System<WGEncounterSystem>();
+            var comp = SEntMan.GetComponent<WGEncounterComponent>(encounter);
+            var ship = comp.Ships["ship"];
+            var away = PositionOf(ship.Grid) + new Vector2(20000f, 0f);
+            var goTo = new WGCrewObjective { Kind = WGCrewObjectiveKind.GoTo, Position = away, Range = 300f };
+            Assert.That(FliesOn(), Is.False, "Precondition: with nothing to do it may sleep.");
+
+            Assert.Multiple(() =>
+            {
+                Window(WGEncounterAdminOrder.ComeToMe);
+                Assert.That(FliesOn(), Is.True, "Called by an admin it may sleep on its way.");
+                Assert.That(encounters.SetOrders((encounter, comp), "ship", new List<WGCrewObjective> { goTo }), Is.True);
+                Assert.That(FliesOn(), Is.False, "On orders of its own it still counts as on an admin's.");
+
+                Window(WGEncounterAdminOrder.ComeToMe);
+                Window(WGEncounterAdminOrder.Resume);
+                Assert.That(FliesOn(), Is.True, "With no orders of its own to resume, it may sleep on its way to the admin.");
+                Window(WGEncounterAdminOrder.Hold);
+                Assert.That(FliesOn(), Is.False, "Told to hold it flies on.");
+
+                CrewSetup(new WGCrewSetupRequest { Action = WGCrewSetupAction.Objectives, Objectives = { goTo } });
+                Assert.That(FliesOn(), Is.True, "Given objectives in Crew Setup it may sleep on its way.");
+                Window(WGEncounterAdminOrder.Hold);
+                CrewSetup(new WGCrewSetupRequest { Action = WGCrewSetupAction.Orders, Mission = { Order = WGPilotOrder.GoTo, Destination = away } });
+                Assert.That(FliesOn(), Is.True, "Sent off at once in Crew Setup it may sleep on its way.");
+                CrewSetup(new WGCrewSetupRequest { Action = WGCrewSetupAction.Orders, Mission = { Order = WGPilotOrder.Hold } });
+                Assert.That(FliesOn(), Is.False, "Told to hold in Crew Setup it flies on.");
+            });
+            encounters.End(encounter);
+            return;
+
+            bool FliesOn()
+            {
+                var ev = new WGFarShipEvent(ship.Grid);
+                SEntMan.EventBus.RaiseLocalEvent(ship.Grid, ref ev, true);
+                return ev.FliesOn;
+            }
+
+            void Window(WGEncounterAdminOrder order)
+            {
+                Assert.That(encounters.AdminOrder((encounter, comp), "ship", order, null, new MapCoordinates(away, MapData.MapId)), Is.Null);
+            }
+
+            void CrewSetup(WGCrewSetupRequest request)
+            {
+                request.Grid = SEntMan.GetNetEntity(ship.Grid);
+                request.Mission.Group = ship.Group;
+                Assert.That(Server.System<WGCrewSetupSystem>().Handle(request, ServerSession)?.Message, Is.Empty);
             }
         });
     }
