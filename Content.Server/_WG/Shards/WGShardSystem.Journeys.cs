@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Threading.Tasks;
 using Content.Server._WG.SideServer;
+using Content.Server.Database;
 using Robust.Shared.Network;
 
 namespace Content.Server._WG.Shards;
@@ -15,7 +16,7 @@ public sealed partial class WGShardSystem
 
     /// <summary>Reads and writes the record of journeys. Tests put their own in its place.</summary>
     internal Func<Task<HashSet<Guid>>> ReadInNoFile = default!;
-    internal Func<IReadOnlyDictionary<Guid, bool>, Task> WriteArrivals = default!;
+    internal Func<IReadOnlyDictionary<Guid, WGJourneyEnd>, Task> WriteArrivals = default!;
 
     /// <summary>Whether this server has zones, and with them files that outlast a round.</summary>
     public bool Enabled => _enabled;
@@ -23,13 +24,13 @@ public sealed partial class WGShardSystem
     /// <summary>Bodies that no file of this server counts for.</summary>
     private HashSet<Guid> _inNoFile = new();
 
-    /// <summary>Bodies that came on this run and are in no file yet.</summary>
-    private readonly Dictionary<Guid, EntityUid> _arrived = new();
+    /// <summary>Journeys that led here on this run, with the body and its number, until a file has them.</summary>
+    private readonly Dictionary<Guid, (Guid Number, EntityUid Body)> _arrived = new();
 
-    /// <summary>What the record doesn't say yet: whether those who came are in a file by now, or no more.</summary>
-    private readonly Dictionary<Guid, bool> _unsettled = new();
+    /// <summary>What the record doesn't say yet: how journeys ended.</summary>
+    private readonly Dictionary<Guid, WGJourneyEnd> _unsettled = new();
 
-    private List<Guid> _settling = new();
+    private Dictionary<Guid, WGJourneyEnd> _settling = new();
     private Task _settlingTask = Task.CompletedTask;
     private TimeSpan _nextSettle;
 
@@ -48,39 +49,56 @@ public sealed partial class WGShardSystem
     public void Gone(NetUserId user, Guid body)
     {
         _inNoFile.Add(body);
-        _arrived.Remove(body);
-        _unsettled.Remove(body);
+        foreach (var journey in _arrived.Where(came => came.Value.Number == body).Select(came => came.Key).ToList())
+        {
+            _arrived.Remove(journey);
+        }
+
         _sleepers.Remove(user);
         _returning.Remove(user);
     }
 
     /// <summary>Somebody has come from another server. Until their zone is saved, the record is all there is of them.</summary>
-    public void Came(EntityUid body)
+    public void Came(EntityUid body, Guid journey)
     {
         if (!_enabled || !TryComp<WGShardSleeperComponent>(body, out var sleeper) || sleeper.Body == Guid.Empty)
             return;
 
         _inNoFile.Add(sleeper.Body);
-        _arrived[sleeper.Body] = body;
+        _arrived[journey] = (sleeper.Body, body);
     }
 
     /// <summary>Goes over those who came, with everybody who is in the files that count since just now.</summary>
     private void Settle(HashSet<Guid> saved)
     {
-        foreach (var (number, body) in _arrived.ToList())
+        foreach (var (journey, (number, body)) in _arrived.ToList())
         {
             var kept = saved.Contains(number);
             if (!kept && !TerminatingOrDeleted(body))
                 continue;
 
             // What they left behind is in the files. Without them it would be there twice after a crash.
-            _arrived.Remove(number);
-            _unsettled[number] = kept;
+            _arrived.Remove(journey);
+            _unsettled[journey] = kept ? WGJourneyEnd.InFile : WGJourneyEnd.NoMore;
             if (kept)
                 _inNoFile.Remove(number);
         }
 
         WriteSettled(true);
+    }
+
+    /// <summary>
+    /// The round is over, and with it goes whoever came and could not be saved. The record still has them as they came, so
+    /// they are unpacked again.
+    /// </summary>
+    private void SendBack()
+    {
+        foreach (var (journey, (_, body)) in _arrived)
+        {
+            _unsettled[journey] = TerminatingOrDeleted(body) ? WGJourneyEnd.NoMore : WGJourneyEnd.Again;
+        }
+
+        _arrived.Clear();
     }
 
     /// <summary>Puts that on the record. What the database didn't take is tried again after a while.</summary>
@@ -91,9 +109,17 @@ public sealed partial class WGShardSystem
 
         if (_settlingTask.IsCompletedSuccessfully)
         {
-            foreach (var number in _settling)
+            foreach (var (journey, end) in _settling)
             {
-                _unsettled.Remove(number);
+                // It may have ended in another way since.
+                if (_unsettled.GetValueOrDefault(journey) == end)
+                    _unsettled.Remove(journey);
+            }
+
+            if (_settling.ContainsValue(WGJourneyEnd.Again))
+            {
+                var ev = new WGJourneysOpenEvent();
+                RaiseLocalEvent(ref ev);
             }
         }
         else
@@ -107,9 +133,9 @@ public sealed partial class WGShardSystem
             return;
 
         _nextSettle = _timing.CurTime + AskAgain;
-        var bodies = _unsettled.ToDictionary();
-        _settling = bodies.Keys.ToList();
-        _settlingTask = Task.Run(() => WriteArrivals(bodies));
+        var journeys = _unsettled.ToDictionary();
+        _settling = journeys;
+        _settlingTask = Task.Run(() => WriteArrivals(journeys));
     }
 
     /// <summary>Waits for that at the end, when there is no later.</summary>
@@ -125,3 +151,7 @@ public sealed partial class WGShardSystem
         WriteSettled();
     }
 }
+
+/// <summary>Some who came from another server have to be unpacked again, as the round ended before they were saved.</summary>
+[ByRefEvent]
+public readonly record struct WGJourneysOpenEvent;

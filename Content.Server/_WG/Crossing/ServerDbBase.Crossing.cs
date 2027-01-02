@@ -14,6 +14,19 @@ public readonly record struct WGOtherSide(bool Up, int Players, int Cap, int Com
     public bool HasRoom => Up && Players + Coming < Cap;
 }
 
+/// <summary>How a journey to this server ended.</summary>
+public enum WGJourneyEnd : byte
+{
+    /// <summary>A file of this server has them.</summary>
+    InFile,
+
+    /// <summary>They died or were deleted before one did.</summary>
+    NoMore,
+
+    /// <summary>The round ended and no file could be written. They are unpacked again.</summary>
+    Again,
+}
+
 // People who walk from one server to the other.
 public abstract partial class ServerDbBase
 {
@@ -66,8 +79,11 @@ public abstract partial class ServerDbBase
         await using var db = await GetDb(cancel);
         var ctx = db.DbContext;
         await using var tx = await ctx.Database.BeginTransactionAsync(cancel);
-        var (user, instance, id) = (crossing.UserId, side.Instance, crossing.Id);
-        if (!await ctx.WolfgateAccountLease.AnyAsync(l => l.UserId == user && l.Instance == instance, cancel))
+        var (user, server, instance, id) = (crossing.UserId, side.ServerId, side.Instance, crossing.Id);
+
+        // A write and not a look, so that the other server can't take the account before this is done.
+        if (await ctx.WolfgateAccountLease.Where(l => l.UserId == user && l.Instance == instance)
+                .ExecuteUpdateAsync(set => set.SetProperty(l => l.ServerId, server), cancel) != 1)
             return false;
 
         // Nobody is on their way twice. What is still open of a journey to here ended with this one.
@@ -85,6 +101,13 @@ public abstract partial class ServerDbBase
             .ExecuteUpdateAsync(set => set.SetProperty(c => c.LeftAt, c => DateTime.UtcNow), cancel);
         await tx.CommitAsync(cancel);
         return true;
+    }
+
+    /// <summary>Whether a journey is on the record, whatever has become of it since.</summary>
+    public async Task<bool> WGHasLeft(Guid crossing, CancellationToken cancel = default)
+    {
+        await using var db = await GetDb(cancel);
+        return await db.DbContext.WolfgateCrossing.AnyAsync(c => c.Id == crossing, cancel);
     }
 
     /// <summary>
@@ -110,7 +133,7 @@ public abstract partial class ServerDbBase
 
     /// <summary>
     /// Notes that somebody has been unpacked here. False if another run has done that since, and then the body that was
-    /// unpacked is one too many.
+    /// unpacked is one too many. Asked again by the same run, the answer is the same.
     /// </summary>
     /// <param name="settled">Whether nothing more has to be kept of them, as on a server whose rounds end.</param>
     public async Task<bool> WGArrive(Guid crossing, bool settled, CancellationToken cancel = default)
@@ -118,38 +141,41 @@ public abstract partial class ServerDbBase
         var side = WGSide ?? throw new InvalidOperationException("This server shares its database with nobody.");
         await using var db = await GetDb(cancel);
         var (server, instance) = (side.ServerId, side.Instance);
-        return await db.DbContext.WolfgateCrossing
+        if (await db.DbContext.WolfgateCrossing
             .Where(c => c.Id == crossing && c.SettledAt == null
                         && (c.ArrivedAt == null || c.ArrivedServerId == server && c.ArrivedInstance != instance))
             .ExecuteUpdateAsync(set => set
                 .SetProperty(c => c.ArrivedAt, c => DateTime.UtcNow)
                 .SetProperty(c => c.ArrivedServerId, server)
                 .SetProperty(c => c.ArrivedInstance, instance)
-                .SetProperty(c => c.SettledAt, c => settled ? (DateTime?) DateTime.UtcNow : null), cancel) == 1;
+                .SetProperty(c => c.SettledAt, c => settled ? (DateTime?) DateTime.UtcNow : null), cancel) == 1)
+            return true;
+
+        return await db.DbContext.WolfgateCrossing
+            .AnyAsync(c => c.Id == crossing && c.ArrivedServerId == server && c.ArrivedInstance == instance, cancel);
     }
 
     /// <summary>
-    /// Notes what became of bodies that were unpacked on this run: whether each is in a file now, or is no more. Either way
-    /// nobody is unpacked from the record again.
+    /// Notes how journeys ended that led to this run. Nobody is unpacked from the record again, unless the round ended before
+    /// a file had them.
     /// </summary>
-    public async Task WGSettle(IReadOnlyDictionary<Guid, bool> bodies, CancellationToken cancel = default)
+    public async Task WGSettle(IReadOnlyDictionary<Guid, WGJourneyEnd> journeys, CancellationToken cancel = default)
     {
-        if (WGSide is not { } side || bodies.Count == 0)
+        if (WGSide is not { } side || journeys.Count == 0)
             return;
 
         await using var db = await GetDb(cancel);
         var instance = side.Instance;
-        foreach (var kept in bodies.GroupBy(pair => pair.Value, pair => pair.Key))
+        foreach (var ended in journeys.GroupBy(pair => pair.Value, pair => pair.Key))
         {
-            var (inFile, numbers) = (kept.Key, kept.ToList());
+            var (inFile, over, ids) = (ended.Key == WGJourneyEnd.InFile, ended.Key != WGJourneyEnd.Again, ended.ToList());
             await db.DbContext.WolfgateCrossing
-                .Where(c => numbers.Contains(c.Body) && c.ArrivedInstance == instance && c.SettledAt == null)
+                .Where(c => ids.Contains(c.Id) && c.ArrivedInstance == instance && c.SettledAt == null)
                 .ExecuteUpdateAsync(set => set
-                    .SetProperty(c => c.SettledAt, c => DateTime.UtcNow)
+                    .SetProperty(c => c.SettledAt, c => over ? (DateTime?) DateTime.UtcNow : null)
                     .SetProperty(c => c.ArrivedInstance, c => inFile ? c.ArrivedInstance : null), cancel);
         }
     }
-
     /// <summary>
     /// The bodies that are in no file of this server that counts for them, whatever the files say. The last journey of each
     /// tells: it led away from here, or they arrived and were not saved since, or they are no more.

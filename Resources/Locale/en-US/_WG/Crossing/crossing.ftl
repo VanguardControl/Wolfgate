@@ -15,6 +15,7 @@ wg-crossing-no-body = This body isn't yours to take along.
 wg-crossing-no-alive = Only the living get through.
 wg-crossing-no-bound = Not while you are carried or cuffed.
 wg-crossing-no-foot = You have to go on foot.
+wg-crossing-no-carrying = Not with somebody on you. Set them down first.
 wg-crossing-no-busy = Not at the moment. Try again shortly.
 wg-crossing-stay = Stay
 

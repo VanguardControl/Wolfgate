@@ -2,7 +2,6 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Content.Server._NF.CryoSleep;
-using Content.Server._WG.RoundSetup;
 using Content.Server._WG.Shards;
 using Content.Server._WG.SideServer;
 using Content.Server.Administration.Logs;
@@ -52,13 +51,15 @@ public sealed partial class WGCrossingSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private UserDbDataManager _userDb = default!;
-    [Dependency] private WGRoundSetupSystem _setup = default!;
     [Dependency] private WGShardSystem _shards = default!;
     [Dependency] private WGSideServerManager _side = default!;
 
     private static readonly TimeSpan LookEvery = TimeSpan.FromSeconds(0.5);
     private static readonly TimeSpan RoomEvery = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan AskAgain = TimeSpan.FromSeconds(1);
+
+    /// <summary>How long somebody who is unpacked waits for the place where they come out, before they are packed up again.</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
 
     /// <summary>People on the record who are to be unpacked here.</summary>
     private readonly Dictionary<NetUserId, WolfgateCrossing> _expected = new();
@@ -87,6 +88,7 @@ public sealed partial class WGCrossingSystem : EntitySystem
         base.Initialize();
         Subs.CVar(_cfg, WGCrossingCVars.Enabled, value => _enabled = value, true);
         SubscribeLocalEvent<PlayerBeforeSpawnEvent>(OnBeforeSpawn);
+        SubscribeLocalEvent<WGJourneysOpenEvent>(OnJourneysOpen);
         _userDb.AddOnLoadPlayer(Find);
         _players.PlayerStatusChanged += OnPlayerStatus;
     }
@@ -181,7 +183,7 @@ public sealed partial class WGCrossingSystem : EntitySystem
         var profiles = await _db.GetProfileIdsAsync(user.UserId);
         // That took a moment, in which anything can have happened to them.
         _leaving.Remove(user);
-        if (TerminatingOrDeleted(who) || WhyNot(who) != null || !profiles.TryGetValue(slot, out var profile))
+        if (TerminatingOrDeleted(who) || WhyNot(who) != null || !profiles.TryGetValue(slot, out var profile) || There.Address is not { } address)
             return false;
 
         _leaving.Add(user);
@@ -189,9 +191,11 @@ public sealed partial class WGCrossingSystem : EntitySystem
         // For all that looks after a body, such as its augments, this is what cryo sleep is. A body that only vanished would count as dead.
         RaiseLocalEvent(who, new CryosleepBeforeMindRemovedEvent(who, user), true);
         var left = StaysBehind(who);
-        if (TerminatingOrDeleted(who) || !PutDown(who, left))
+        if (TerminatingOrDeleted(who) || !PutDown(who, left) || HasOthers(who))
         {
             StayAfterAll(who, user);
+            if (!TerminatingOrDeleted(who))
+                _popup.PopupEntity(Loc.GetString("wg-crossing-no-carrying"), who, who);
             return false;
         }
 
@@ -202,6 +206,8 @@ public sealed partial class WGCrossingSystem : EntitySystem
 
         var at = Transform(who).Coordinates;
         var from = _transform.ToMapCoordinates(at);
+        var leaving = new WGCrossingLeavingEvent(who, from);
+        RaiseLocalEvent(ref leaving);
         Task<byte[]> packing;
         try
         {
@@ -233,7 +239,7 @@ public sealed partial class WGCrossingSystem : EntitySystem
             _justLeft.Add(user);
             var ev = new WGCrossingLeftEvent(who, user, planet, from);
             RaiseLocalEvent(ref ev);
-            Send(player);
+            Send(player, address);
             return true;
         }
         finally
@@ -272,7 +278,7 @@ public sealed partial class WGCrossingSystem : EntitySystem
             await Task.Delay(AskAgain);
             try
             {
-                return (await _db.FindArrival(new NetUserId(crossing.UserId)))?.Id == crossing.Id;
+                return await _db.HasLeft(crossing.Id);
             }
             catch (Exception e)
             {
@@ -282,13 +288,13 @@ public sealed partial class WGCrossingSystem : EntitySystem
     }
 
     /// <summary>Has a player's game go on at the other server. They wait in the lobby until it does.</summary>
-    private void Send(ICommonSession player)
+    /// <param name="address">Where that is. Asked for before they left, as it may not be known by now.</param>
+    private void Send(ICommonSession player, string address)
     {
         if (player.Status == SessionStatus.Disconnected)
             return;
 
-        if (There.Address is { } address)
-            RaiseNetworkEvent(new WGCrossingGoEvent(address), player);
+        RaiseNetworkEvent(new WGCrossingGoEvent(address), player);
 
         // Without a lobby they would be back at once.
         if (_ticker is { LobbyEnabled: true, DummyTicker: false })
@@ -311,6 +317,25 @@ public sealed partial class WGCrossingSystem : EntitySystem
             _expected[player.UserId] = crossing;
     }
 
+    /// <summary>Some are still here whose bodies went with the last round. Their journeys are open again.</summary>
+    private void OnJourneysOpen(ref WGJourneysOpenEvent args) => FindAgain();
+
+    private async void FindAgain()
+    {
+        try
+        {
+            foreach (var player in _players.Sessions.Where(player => player.Status == SessionStatus.InGame && !_expected.ContainsKey(player.UserId)).ToList())
+            {
+                if (await _db.FindArrival(player.UserId) is { } crossing && player.Status == SessionStatus.InGame)
+                    _expected.TryAdd(player.UserId, crossing);
+            }
+        }
+        catch (Exception e)
+        {
+            Log.Error($"Could not ask who has to be unpacked again. They are found when they connect: {e.Message}");
+        }
+    }
+
     private void OnPlayerStatus(object? sender, SessionStatusEventArgs args)
     {
         if (args.NewStatus != SessionStatus.Disconnected)
@@ -325,11 +350,18 @@ public sealed partial class WGCrossingSystem : EntitySystem
     /// <summary>Nobody gets a new body while theirs is on the record.</summary>
     private void OnBeforeSpawn(PlayerBeforeSpawnEvent args)
     {
-        if (args.Handled || _setup.IsSpawning(args.Player) || !_expected.ContainsKey(args.Player.UserId))
-            return;
+        if (!args.Handled && TakesBack(args.Player.UserId))
+            args.Handled = true;
+    }
 
-        _justLeft.Remove(args.Player.UserId);
-        args.Handled = true;
+    /// <summary>Whether somebody who asks for a body gets the one on the record. Whoever has only just left is taken back in with that.</summary>
+    public bool TakesBack(NetUserId user)
+    {
+        if (!_expected.ContainsKey(user))
+            return false;
+
+        _justLeft.Remove(user);
+        return true;
     }
 
     private void TryTakeIn(ICommonSession player, WolfgateCrossing crossing)
@@ -338,83 +370,100 @@ public sealed partial class WGCrossingSystem : EntitySystem
             || _ticker is { DummyTicker: false, RunLevel: not GameRunLevel.InRound })
             return;
 
+        // Where somebody was who never got over, only their body knows.
         var home = crossing.FromServerId == _side.ServerId;
-        if (WhereTo(player, crossing, home) == null)
-        {
-            if (_told.Add(player.UserId))
-                _chat.DispatchServerMessage(player, Loc.GetString("wg-crossing-wait"));
+        if (!home && WhereTo(player, crossing, home, default) == null)
             return;
-        }
 
         _unpacking.Add(player.UserId);
-        _shards.Unpack(crossing.Data, $"{player}, who comes from the other server", () => WhereTo(player, crossing, home), body => OnUnpacked(player, crossing, home, body));
+        _shards.Unpack(crossing.Data,
+            $"{player}, who comes from the other server",
+            body => WhereTo(player, crossing, home, body),
+            _ => Claim(player, crossing),
+            Patience,
+            (how, body) => OnUnpacked(player, crossing, home, how, body));
     }
 
-    private EntityCoordinates? WhereTo(ICommonSession player, WolfgateCrossing crossing, bool home)
+    private EntityCoordinates? WhereTo(ICommonSession player, WolfgateCrossing crossing, bool home, EntityUid body)
     {
-        var ev = new WGCrossingArrivalEvent(player, crossing.Planet, home);
+        var ev = new WGCrossingArrivalEvent(player, crossing.Planet, home, body);
         RaiseLocalEvent(ref ev);
+        if (ev.Where == null && player.Status != SessionStatus.Disconnected && _told.Add(player.UserId))
+            _chat.DispatchServerMessage(player, Loc.GetString("wg-crossing-wait"));
         return ev.Where;
     }
 
-    private async void OnUnpacked(ICommonSession player, WolfgateCrossing crossing, bool home, EntityUid? unpacked)
+    private void OnUnpacked(ICommonSession player, WolfgateCrossing crossing, bool home, WGUnpacked how, EntityUid? unpacked)
     {
-        var user = player.UserId;
+        _unpacking.Remove(player.UserId);
+
+        // It is tried again as long as they are connected. If they aren't, it was given up with that.
+        if (how == WGUnpacked.NoPlace || how != WGUnpacked.Here && player.Status == SessionStatus.Disconnected)
+            return;
+
+        _expected.Remove(player.UserId);
+        if (how == WGUnpacked.Elsewhere)
+        {
+            Log.Warning($"{player} has been unpacked elsewhere since.");
+            return;
+        }
+
+        if (unpacked is not { } body)
+        {
+            Log.Error($"{player} can't be unpacked. The record {crossing.Id} keeps what they have.");
+            if (player.Status != SessionStatus.Disconnected)
+                _chat.DispatchServerMessage(player, Loc.GetString("wg-crossing-lost"));
+            return;
+        }
+
+        _shards.Came(body, crossing.Id);
+
+        // That job was on the other server, or they have given it back.
+        RemComp<PlayerJobComponent>(body);
         try
         {
-            if (unpacked is not { } body)
-            {
-                Log.Error($"{player} can't be unpacked. The record {crossing.Id} keeps what they have.");
-                _expected.Remove(user);
-                if (player.Status != SessionStatus.Disconnected)
-                    _chat.DispatchServerMessage(player, Loc.GetString("wg-crossing-lost"));
-                return;
-            }
-
-            var theirs = await Arrive(crossing);
-            _expected.Remove(user);
-            if (TerminatingOrDeleted(body))
-                return;
-
-            if (!theirs)
-            {
-                Log.Warning($"{player} has been unpacked elsewhere since, so this body goes.");
-                Del(body);
-                return;
-            }
-
-            _shards.Came(body);
-
-            // That job was on the other server, or they have given it back.
-            RemComp<PlayerJobComponent>(body);
-            await Select(player, crossing.ProfileId);
-            if (!TerminatingOrDeleted(body))
-                Wake(player, crossing, home, body);
+            Wake(player, crossing, home, body);
         }
         catch (Exception e)
         {
             Log.Error($"{player} came from the other server, but could not be put into their body: {e}");
         }
-        finally
-        {
-            _unpacking.Remove(user);
-        }
     }
 
-    /// <summary>Notes that somebody is here now. False if they are somewhere else.</summary>
-    private async Task<bool> Arrive(WolfgateCrossing crossing)
+    /// <summary>
+    /// Notes that somebody is here now, and selects their character. False if they are somewhere else. Until there is an
+    /// answer they stay out of reach, as what somebody took off them would be there twice.
+    /// </summary>
+    private async Task<bool> Claim(ICommonSession player, WolfgateCrossing crossing)
     {
-        for (var asked = false; ; asked = true)
+        // They have gone again, perhaps to the other server.
+        if (player.Status == SessionStatus.Disconnected)
+            return false;
+
+        // Where rounds end there is no file that could have them.
+        if (!await Insist(() => _db.Arrive(crossing.Id, !_shards.Enabled), $"note the arrival of {player}"))
+            return false;
+
+        return await Insist(async () =>
+            {
+                await Select(player, crossing.ProfileId);
+                return true;
+            },
+            $"select the character of {player}");
+    }
+
+    /// <summary>Asks the database until it answers.</summary>
+    private async Task<bool> Insist(Func<Task<bool>> ask, string what)
+    {
+        while (true)
         {
             try
             {
-                // Where rounds end there is no file that could have them.
-                // If an answer got lost, the one that says no is about what that did.
-                return await _db.Arrive(crossing.Id, !_shards.Enabled) || asked;
+                return await ask();
             }
             catch (Exception e)
             {
-                Log.Error($"Could not note the arrival of {crossing.UserId}: {e.Message}");
+                Log.Error($"Could not {what}: {e.Message}");
             }
 
             await Task.Delay(AskAgain);
@@ -430,7 +479,6 @@ public sealed partial class WGCrossingSystem : EntitySystem
                 await _prefs.WGSelect(player, slot);
         }
     }
-
     private void Wake(ICommonSession player, WolfgateCrossing crossing, bool home, EntityUid body)
     {
         // Also if they have left again: then they sleep here like anybody who leaves.

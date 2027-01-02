@@ -13,7 +13,6 @@ using Robust.Shared.Configuration;
 using Robust.Shared.Enums;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
-using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
@@ -49,8 +48,6 @@ public sealed partial class WGDenLandingSystem : EntitySystem
     /// <summary>Players on their way, and where to.</summary>
     private readonly Dictionary<ICommonSession, ProtoId<WGDenLandingPrototype>> _bound = new();
 
-    /// <summary>Where those were who left for Wolfgate on this run. Whoever never gets there comes back to the same spot.</summary>
-    private readonly Dictionary<NetUserId, (WGShard Zone, Vector2 At)> _left = new();
 
     private TimeSpan _nextLook;
     private bool _enabled;
@@ -63,9 +60,8 @@ public sealed partial class WGDenLandingSystem : EntitySystem
         {
             _now.Clear();
             _bound.Clear();
-            _left.Clear();
         });
-        SubscribeLocalEvent<WGCrossingLeftEvent>(OnLeft);
+        SubscribeLocalEvent<WGCrossingLeavingEvent>(OnLeaving);
         SubscribeLocalEvent<WGCrossingArrivalEvent>(OnArrival);
         SubscribeLocalEvent<WGCrossingCameEvent>(OnCame);
     }
@@ -90,10 +86,15 @@ public sealed partial class WGDenLandingSystem : EntitySystem
         return _now[landing] = _shards.Create(kind, _random.Next(1, int.MaxValue));
     }
 
-    private void OnLeft(ref WGCrossingLeftEvent args)
+    /// <summary>Their body keeps where they were, as the server may have restarted before they turn round.</summary>
+    private void OnLeaving(ref WGCrossingLeavingEvent args)
     {
-        if (_enabled && _maps.TryGetMap(args.From.MapId, out var map) && _shards.TryGetShard(map.Value, out var zone))
-            _left[args.User] = (zone, args.From.Position);
+        if (!_enabled || !_maps.TryGetMap(args.From.MapId, out var map) || !_shards.TryGetShard(map.Value, out var zone))
+            return;
+
+        var spot = EnsureComp<WGDenSpotComponent>(args.Body);
+        spot.Zone = zone.Id;
+        spot.At = args.From.Position;
     }
 
     /// <summary>Whoever comes from Wolfgate comes out in the landing zone of the planet they left.</summary>
@@ -102,12 +103,16 @@ public sealed partial class WGDenLandingSystem : EntitySystem
         if (!_enabled || args.Where != null)
             return;
 
-        if (args.Home && _left.TryGetValue(args.Player.UserId, out var left) && _shards.TryGetShard(left.Zone.Id, out var zone)
+        // Right after a start nobody knows yet which zones there are.
+        if (!_shards.Ready || !_shards.Listed)
+            return;
+
+        if (args.Home && TryComp<WGDenSpotComponent>(args.Body, out var spot) && _shards.TryGetShard(spot.Zone, out var zone)
             && zone is { Goal: not WGShardGoal.Gone } and not { State: WGShardState.Stored, Fault: not null })
         {
             _shards.Wake(zone);
             if (_shards.IsOpen(zone))
-                args.Where = new EntityCoordinates(zone.Map!.Value, left.At);
+                args.Where = new EntityCoordinates(zone.Map!.Value, spot.At);
             return;
         }
 
@@ -121,7 +126,7 @@ public sealed partial class WGDenLandingSystem : EntitySystem
 
     private void OnCame(ref WGCrossingCameEvent args)
     {
-        _left.Remove(args.User);
+        RemComp<WGDenSpotComponent>(args.Body);
         if (!args.Home && Transform(args.Body).MapUid is { } map && TryComp<WGDenLandingComponent>(map, out var landing))
             Welcome(args.Body, landing.Landing);
     }

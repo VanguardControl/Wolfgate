@@ -300,7 +300,7 @@ public sealed class CrossingGameTest
             await server.WaitAssertion(() =>
             {
                 Assert.That(ents.GetComponent<TransformComponent>(things[1]).ParentUid, Is.EqualTo(field.Grid.Owner), "it lies on the ground");
-                var ev = new WGCrossingArrivalEvent(pair.Player!, Planet, false);
+                var ev = new WGCrossingArrivalEvent(pair.Player!, Planet, false, default);
                 ents.EventBus.RaiseEvent(EventSource.Local, ref ev);
                 Assert.That(ev.Where, Is.Not.Null);
                 var far = (transform.ToMapCoordinates(ev.Where!.Value).Position - transform.GetWorldPosition(arch)).Length();
@@ -372,6 +372,13 @@ public sealed class CrossingGameTest
                 minds.Visit(mind, borrowed);
                 Assert.That(crossing.WhyNot(borrowed), Is.Not.Null, "a body they only visit stays");
                 minds.UnVisit(mind);
+
+                // Somebody on their shoulders would be packed along.
+                var transform = pair.Server.System<SharedTransformSystem>();
+                transform.SetCoordinates(borrowed, new EntityCoordinates(body, default));
+                Assert.That(crossing.WhyNot(body)?.Id, Is.EqualTo("wg-crossing-no-carrying"));
+                transform.SetCoordinates(borrowed, pair.Server.EntMan.GetComponent<TransformComponent>(body).Coordinates);
+                Assert.That(crossing.WhyNot(body), Is.Null);
             });
 
             await role.AsOther(() => role.Db.WGSetRoom(80, 80, "ss14://example.com:1212"));

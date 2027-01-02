@@ -13,6 +13,21 @@ using Robust.Shared.Utility;
 
 namespace Content.Server._WG.Shards;
 
+/// <summary>What came of unpacking somebody.</summary>
+public enum WGUnpacked : byte
+{
+    Here,
+
+    /// <summary>There was no place for them in time. It can be tried again.</summary>
+    NoPlace,
+
+    /// <summary>Another server has them.</summary>
+    Elsewhere,
+
+    /// <summary>What was packed can't be read.</summary>
+    Broken,
+}
+
 /// <summary>
 /// One person with all they wear and carry, packed for another server and unpacked there. It is what a hub saves of a
 /// person, in memory in place of a file. Works whether this server has zones or not.
@@ -85,18 +100,29 @@ public sealed partial class WGShardSystem
         }
     }
 
-    /// <summary>Unpacks somebody over the next ticks.</summary>
-    /// <param name="where">Asked once they are whole. Null if there is no place for them after all.</param>
-    /// <param name="done">Gets their body, or null if nothing came of it. Then nothing is left of them here.</param>
-    public void Unpack(byte[] data, string name, Func<EntityCoordinates?> where, Action<EntityUid?> done)
+    /// <summary>Unpacks somebody over the next ticks. Nobody gets at them before they stand where they come out.</summary>
+    /// <param name="where">Asked with their body once they are whole. Null if there is no place for them yet.</param>
+    /// <param name="claim">Asked last, whether they belong here. Null if nobody else could have them.</param>
+    /// <param name="patience">How long they wait for a place.</param>
+    /// <param name="done">Gets what came of it. Unless they are here, nothing is left of them.</param>
+    public void Unpack(byte[] data,
+        string name,
+        Func<EntityUid, EntityCoordinates?> where,
+        Func<EntityUid, Task<bool>>? claim,
+        TimeSpan patience,
+        Action<WGUnpacked, EntityUid?> done)
     {
-        EntityUid? body = null;
-        _parcels.Add(new Parcel(UnpackSlowly(data, name, where, made => body = made).GetEnumerator(), _ => done(body)));
+        var (end, body) = (WGUnpacked.Broken, (EntityUid?) null);
+        _parcels.Add(new Parcel(UnpackSlowly(data, name, where, claim, patience, (how, made) => (end, body) = (how, made)).GetEnumerator(), _ => done(end, body)));
     }
 
-    private IEnumerable<NextTick> UnpackSlowly(byte[] data, string name, Func<EntityCoordinates?> where, Action<EntityUid> made)
-    {
-        var cleaner = Cleaner();
+    private IEnumerable<NextTick> UnpackSlowly(byte[] data,
+        string name,
+        Func<EntityUid, EntityCoordinates?> where,
+        Func<EntityUid, Task<bool>>? claim,
+        TimeSpan patience,
+        Action<WGUnpacked, EntityUid?> ended)
+    {        var cleaner = Cleaner();
         var reading = Task.Run(() =>
         {
             var read = WGShardWriter.Read(new MemoryStream(data));
@@ -147,13 +173,46 @@ public sealed partial class WGShardSystem
                 yield return wait;
             }
 
-            if (where() is not { } place)
-                yield break;
+            var body = people[0];
+            var until = _timing.RealTime + patience;
+            EntityCoordinates? place;
+            while ((place = where(body)) == null)
+            {
+                if (_timing.RealTime >= until)
+                {
+                    ended(WGUnpacked.NoPlace, null);
+                    yield break;
+                }
 
-            if (TryComp<WGShardSleeperComponent>(people[0], out var sleeper))
+                yield return default;
+            }
+
+            if (claim != null)
+            {
+                var asked = claim(body);
+                while (!asked.IsCompleted)
+                {
+                    yield return default;
+                }
+
+                if (!asked.GetAwaiter().GetResult())
+                {
+                    ended(WGUnpacked.Elsewhere, null);
+                    yield break;
+                }
+
+                // They are this server's now, so if that place is gone they wait for another, however long it takes.
+                while (!place.Value.IsValid(EntityManager))
+                {
+                    yield return default;
+                    place = where(body) ?? place;
+                }
+            }
+
+            if (TryComp<WGShardSleeperComponent>(body, out var sleeper))
                 sleeper.Settled = true;
-            _transform.SetCoordinates(people[0], place);
-            made(people[0]);
+            _transform.SetCoordinates(body, place.Value);
+            ended(WGUnpacked.Here, body);
         }
         finally
         {

@@ -6,6 +6,7 @@ using Content.IntegrationTests.Pair;
 using Content.Server._NF.CryoSleep;
 using Content.Server._WG.Shards;
 using Content.Server.Body.Systems;
+using Content.Server.Database;
 using Content.Server.GameTicking;
 using Content.Shared._Mono;
 using Content.Shared._WG.Shards;
@@ -438,7 +439,7 @@ public sealed class ShardPeopleTest
             await server.WaitPost(() =>
             {
                 server.CfgMan.SetCVar(WGShardCVars.Enabled, false);
-                shards.Unpack(parcel, "a parcel", () => there.GridCoords, made => (back, over) = (made, true));
+                shards.Unpack(parcel, "a parcel", _ => there.GridCoords, null, TimeSpan.Zero, (_, made) => (back, over) = (made, true));
             });
             await Until(pair, () => over, "they are unpacked");
             await server.WaitAssertion(() =>
@@ -459,15 +460,37 @@ public sealed class ShardPeopleTest
 
             // No place for them, and nothing of them is left.
             over = false;
+            var end = WGUnpacked.Here;
             var bodies = 0;
             await server.WaitPost(() =>
             {
                 bodies = ents.Count<HumanoidAppearanceComponent>();
-                shards.Unpack(parcel, "a parcel", () => null, made => (back, over) = (made, true));
+                shards.Unpack(parcel, "a parcel", _ => null, null, TimeSpan.Zero, (how, made) => (end, back, over) = (how, made, true));
             });
             await Until(pair, () => over, "it is given up");
             await pair.RunTicksSync(5);
-            Assert.That((back, ents.Count<HumanoidAppearanceComponent>()), Is.EqualTo(((EntityUid?) null, bodies)));
+            Assert.That((end, back, ents.Count<HumanoidAppearanceComponent>()), Is.EqualTo((WGUnpacked.NoPlace, (EntityUid?) null, bodies)));
+
+            // Until it is known whose they are, nobody can get at them. They turn out to be another server's.
+            over = false;
+            var whose = new System.Threading.Tasks.TaskCompletionSource<bool>();
+            EntityUid? waiting = null;
+            await server.WaitPost(() => shards.Unpack(parcel, "a parcel", _ => there.GridCoords, body =>
+            {
+                waiting = body;
+                return whose.Task;
+            }, TimeSpan.Zero, (how, made) => (end, back, over) = (how, made, true)));
+            await Until(pair, () => waiting != null, "they are whole");
+            await pair.RunTicksSync(5);
+            await server.WaitAssertion(() =>
+            {
+                Assert.That((over, ents.GetComponent<MetaDataComponent>(waiting!.Value).EntityPaused), Is.EqualTo((false, true)));
+                Assert.That(ents.GetComponent<TransformComponent>(waiting.Value).MapUid, Is.Not.EqualTo(there.MapUid));
+            });
+            whose.SetResult(false);
+            await Until(pair, () => over, "they are elsewhere");
+            await pair.RunTicksSync(5);
+            Assert.That((end, back, ents.Count<HumanoidAppearanceComponent>()), Is.EqualTo((WGUnpacked.Elsewhere, (EntityUid?) null, bodies)));
         }
 
         await Return(pair);
@@ -746,15 +769,15 @@ public sealed class ShardPeopleTest
         var minds = server.System<SharedMindSystem>();
         var (read, write) = (shards.ReadInNoFile, shards.WriteArrivals);
         var away = new HashSet<Guid>();
-        var settled = new Dictionary<Guid, bool>();
+        var settled = new Dictionary<Guid, WGJourneyEnd>();
         shards.ReadInNoFile = () => System.Threading.Tasks.Task.FromResult(away.ToHashSet());
-        shards.WriteArrivals = bodies =>
+        shards.WriteArrivals = journeys =>
         {
             lock (settled)
             {
-                foreach (var (number, kept) in bodies)
+                foreach (var (ended, how) in journeys)
                 {
-                    settled[number] = kept;
+                    settled[ended] = how;
                 }
             }
 
@@ -789,15 +812,17 @@ public sealed class ShardPeopleTest
             });
         }
 
+        var journey = Guid.Empty;
         async System.Threading.Tasks.Task Come()
         {
+            journey = Guid.NewGuid();
             EntityUid? back = null;
             var over = false;
-            await server.WaitPost(() => shards.Unpack(parcel, "a parcel", () => new EntityCoordinates(zone.Map!.Value, 2.5f, 2.5f), made => (back, over) = (made, true)));
+            await server.WaitPost(() => shards.Unpack(parcel, "a parcel", _ => new EntityCoordinates(zone.Map!.Value, 2.5f, 2.5f), null, TimeSpan.Zero, (_, made) => (back, over) = (made, true)));
             await Until(pair, () => over, "they are unpacked");
             body = back!.Value;
             Assert.That(ents.GetComponent<WGShardSleeperComponent>(body).Body, Is.EqualTo(number), "the number is theirs for good");
-            await server.WaitPost(() => shards.Came(body));
+            await server.WaitPost(() => shards.Came(body, journey));
         }
 
         async System.Threading.Tasks.Task Crash(int bodies, string why)
@@ -818,7 +843,7 @@ public sealed class ShardPeopleTest
         await Come();
         await Blink(pair, zone);
         await Until(pair, () => settled.Count > 0, "it is written down");
-        Assert.That(settled, Is.EqualTo(new Dictionary<Guid, bool> { [number] = true }));
+        Assert.That(settled, Is.EqualTo(new Dictionary<Guid, WGJourneyEnd> { [journey] = WGJourneyEnd.InFile }));
         away.Clear();
         await Crash(1, "the file has them now");
 
@@ -829,7 +854,7 @@ public sealed class ShardPeopleTest
         await server.WaitPost(() => ents.DeleteEntity(body));
         await Blink(pair, zone);
         await Until(pair, () => settled.Count > 0, "it is written down");
-        Assert.That(settled, Is.EqualTo(new Dictionary<Guid, bool> { [number] = false }), "they are no more");
+        Assert.That(settled, Is.EqualTo(new Dictionary<Guid, WGJourneyEnd> { [journey] = WGJourneyEnd.NoMore }), "they are no more");
         await Crash(0, "and an older file doesn't bring them back");
         (shards.ReadInNoFile, shards.WriteArrivals) = (read, write);
         await Return(pair);

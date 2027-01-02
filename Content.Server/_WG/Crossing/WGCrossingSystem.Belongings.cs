@@ -9,6 +9,7 @@ using Content.Shared.Ghost;
 using Content.Shared.Inventory;
 using Content.Shared.Inventory.VirtualItem;
 using Content.Shared.Mind.Components;
+using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Storage;
 using Content.Shared.Whitelist;
@@ -47,12 +48,41 @@ public sealed partial class WGCrossingSystem
         if (HasComp<BeingCarriedComponent>(who) || TryComp<CuffableComponent>(who, out var cuffs) && !cuffs.CanStillInteract)
             return "wg-crossing-no-bound";
 
+        if (HasComp<CarryingComponent>(who) || HasRider(who))
+            return "wg-crossing-no-carrying";
+
         var xform = Transform(who);
         if (xform.MapUid is not { } map || _containers.IsEntityInContainer(who) || _shards.Carrier(who, map) != who)
             return "wg-crossing-no-foot";
 
         // While a zone is saved nobody gets out of it.
         return _shards.TryGetShard(map, out var shard) && !_shards.IsOpen(shard) ? "wg-crossing-no-busy" : (LocId?) null;
+    }
+
+    /// <summary>Whether anybody is on them, such as on their shoulders. They would be packed along.</summary>
+    private bool HasRider(EntityUid who)
+    {
+        var children = Transform(who).ChildEnumerator;
+        while (children.MoveNext(out var child))
+        {
+            if (HasComp<MobStateComponent>(child) && !_containers.IsEntityInContainer(child))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Whether there is still a player in or on them besides themselves, wherever that is.</summary>
+    private bool HasOthers(EntityUid who)
+    {
+        var children = Transform(who).ChildEnumerator;
+        while (children.MoveNext(out var child))
+        {
+            if (HasComp<ActorComponent>(child) || TryComp<MindContainerComponent>(child, out var mind) && mind.HasMind || HasOthers(child))
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>

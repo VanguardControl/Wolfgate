@@ -512,6 +512,7 @@ public sealed partial class WGShardSystem
             Log.Error($"{shard} is still on the list and will be back if the server stops now: {shard.Listing.Exception?.GetBaseException().Message}");
         }
 
+        SendBack();
         FinishSettling();
         if (_enabled)
             WriteClock();

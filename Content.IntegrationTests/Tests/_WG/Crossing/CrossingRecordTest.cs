@@ -37,7 +37,9 @@ public sealed class CrossingRecordTest
 
         // Rounds end there, so there is nothing more to keep of them.
         Assert.That(await db.Main.WGArrive(left.Id, settled: true), Is.True);
-        Assert.That(await db.Main.WGArrive(left.Id, settled: true), Is.False, "once");
+        Assert.That(await db.Main.WGArrive(left.Id, settled: true), Is.True, "whoever missed the answer gets it again");
+        Assert.That(await db.Side.WGArrive(left.Id, settled: true), Is.False, "once");
+        Assert.That((await db.Side.WGHasLeft(left.Id), await db.Side.WGHasLeft(Guid.NewGuid())), Is.EqualTo((true, false)), "they have left, though they have arrived since");
         Assert.That(await db.Main.WGFindArrival(user), Is.Null);
         await pair.CleanReturnAsync();
     }
@@ -61,7 +63,7 @@ public sealed class CrossingRecordTest
         Assert.That(await db.Main.WGFindArrival(user), Is.Null, "they have left the first server for good");
         Assert.That(await next.WGArrive(left.Id, settled: false), Is.True);
         Assert.That(await next.WGInNoFile(), Does.Contain(left.Body), "not yet");
-        await next.WGSettle(new Dictionary<Guid, bool> { [left.Body] = true });
+        await next.WGSettle(new Dictionary<Guid, WGJourneyEnd> { [left.Id] = WGJourneyEnd.InFile });
         Assert.That(await next.WGInNoFile(), Is.Empty);
         await db.Crash(next);
         var last = await db.Open("side", WGSideRole.Side);
@@ -81,12 +83,54 @@ public sealed class CrossingRecordTest
         var left = Crossing(user, Guid.NewGuid());
         Assert.That(await db.Main.WGLeaveFor(left), Is.True);
         Assert.That(await db.Side.WGArrive(left.Id, settled: false), Is.True);
-        await db.Side.WGSettle(new Dictionary<Guid, bool> { [left.Body] = false });
+        await db.Side.WGSettle(new Dictionary<Guid, WGJourneyEnd> { [left.Id] = WGJourneyEnd.NoMore });
 
         await db.Crash(db.Side);
         var next = await db.Open("side", WGSideRole.Side);
         Assert.That(await next.WGFindArrival(user), Is.Null);
         Assert.That(await next.WGInNoFile(), Does.Contain(left.Body));
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The round ends on the server they came to, and no file of it could be written.</summary>
+    [Test]
+    public async Task WhoeverTheRoundTookIsUnpackedAgain()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        await using var db = await SideDatabase.Create(pair.Server);
+        var user = await db.Account(0);
+        await db.Main.WGClaimAccount(user);
+        var left = Crossing(user, Guid.NewGuid());
+        Assert.That(await db.Main.WGLeaveFor(left), Is.True);
+        Assert.That(await db.Side.WGArrive(left.Id, settled: false), Is.True);
+        await db.Side.WGSettle(new Dictionary<Guid, WGJourneyEnd> { [left.Id] = WGJourneyEnd.Again });
+        Assert.That((await db.Side.WGFindArrival(user))?.Id, Is.EqualTo(left.Id), "on the same run");
+        Assert.That(await db.Main.WGFindArrival(user), Is.Null, "and not where they came from");
+        Assert.That(await db.Side.WGInNoFile(), Does.Contain(left.Body));
+        Assert.That(await db.Side.WGArrive(left.Id, settled: false), Is.True);
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>What is written down late about one journey says nothing about the next one of the same body.</summary>
+    [Test]
+    public async Task ALateNoteIsAboutItsOwnJourney()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        await using var db = await SideDatabase.Create(pair.Server);
+        var user = await db.Account(0);
+        await db.Side.WGClaimAccount(user);
+        var (first, second) = (Crossing(user, Guid.NewGuid()), Crossing(user, Guid.NewGuid()));
+        second.Body = first.Body;
+        Assert.That(await db.Side.WGLeaveFor(first), Is.True);
+        Assert.That(await db.Side.WGArrive(first.Id, settled: false), Is.True, "they turned round");
+        Assert.That(await db.Side.WGLeaveFor(second), Is.True);
+        Assert.That(await db.Side.WGArrive(second.Id, settled: false), Is.True, "and once more");
+        await db.Side.WGSettle(new Dictionary<Guid, WGJourneyEnd> { [first.Id] = WGJourneyEnd.InFile });
+        Assert.That(await db.Side.WGInNoFile(), Does.Contain(first.Body), "no file has them since");
+
+        await db.Crash(db.Side);
+        var next = await db.Open("side", WGSideRole.Side);
+        Assert.That((await next.WGFindArrival(user))?.Id, Is.EqualTo(second.Id));
         await pair.CleanReturnAsync();
     }
 

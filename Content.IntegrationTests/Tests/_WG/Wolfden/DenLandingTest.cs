@@ -126,7 +126,7 @@ public sealed class DenLandingTest
         {
             EntityCoordinates? Where(string planet, bool home)
             {
-                var ev = new WGCrossingArrivalEvent(one, planet, home);
+                var ev = new WGCrossingArrivalEvent(one, planet, home, first);
                 ents.EventBus.RaiseEvent(EventSource.Local, ref ev);
                 return ev.Where;
             }
@@ -137,7 +137,7 @@ public sealed class DenLandingTest
             Assert.That(Where("WGSurfaceAsclepiu", false)?.EntityId, Is.Not.Null.And.Not.EqualTo(map));
 
             var spot = new MapCoordinates(5.5f, 6.5f, ents.GetComponent<TransformComponent>(first).MapID);
-            var left = new WGCrossingLeftEvent(first, one.UserId, "WGSurfaceAsclepiu", spot);
+            var left = new WGCrossingLeavingEvent(first, spot);
             ents.EventBus.RaiseEvent(EventSource.Local, ref left);
             Assert.That(Where("WGSurfaceAsclepiu", true), Is.EqualTo((EntityCoordinates?) new EntityCoordinates(map, spot.Position)));
         });

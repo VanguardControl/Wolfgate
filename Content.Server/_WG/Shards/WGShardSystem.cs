@@ -82,7 +82,7 @@ public sealed partial class WGShardSystem : EntitySystem
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
         WriteRows = rows => _db.SetShardsAsync(rows);
         ReadInNoFile = () => _db.InNoFile();
-        WriteArrivals = bodies => _db.SettleArrivals(bodies);
+        WriteArrivals = journeys => _db.SettleArrivals(journeys);
         InitializeSleepers();
         InitializeTies();
         if (_enabled)
