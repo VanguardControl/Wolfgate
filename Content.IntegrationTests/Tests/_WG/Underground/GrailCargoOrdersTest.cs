@@ -8,6 +8,7 @@ using Content.Shared._NF.Bank.Components;
 using Content.Shared.Cargo;
 using Content.Shared.Cargo.Components;
 using Content.Shared.Cargo.Events;
+using Content.Shared.DeviceLinking;
 using Content.Shared.Maps;
 using Content.Shared.Mind;
 using Content.Shared.Players;
@@ -54,8 +55,15 @@ public sealed class GrailCargoOrdersTest
             var telepads = em.EntityQueryEnumerator<CargoTelepadComponent, TransformComponent>();
             while (telepads.MoveNext(out var uid, out _, out var xform))
             {
-                if (xform.GridUid == grid)
-                    telepad = uid;
+                if (xform.GridUid != grid ||
+                    !em.TryGetComponent<DeviceLinkSinkComponent>(uid, out var sink))
+                    continue;
+                var linkedSources = sink.LinkedSources;
+                foreach (var source in linkedSources)
+                {
+                    if (source == console)
+                        telepad = uid;
+                }
             }
 
             Assert.That(console, Is.Not.EqualTo(EntityUid.Invalid), "The Grail has no order console.");
