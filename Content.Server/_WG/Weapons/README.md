@@ -62,6 +62,26 @@ the technologies that needed it now need Material Research 2. A saved round, mag
 the ordinary one (`Resources/migration.yml`). A few guns keep an ordinary round that happens to pierce: the 8x65mm SKR,
 the 14.5x114mm Hristov and the Shenzhen. `ArmorPiercingRoundsTest` lists those and fails on any other.
 
+The musket and the flintlock pistol fire a lead ball (`WGLeadBall`, `lead_ball.yml`), not the 14.5 mm round. It wounds and
+doesn't knock out: Piercing 55 and Structural 200, times the gun's own multiplier. Every ammunition lathe prints a box of
+ten, and the mail, the musket's case and the ammunition loot carry it.
+
+`WGGunStamina` on a gun multiplies the stamina damage of the projectiles it fires, which `damageModifier` doesn't touch
+(`WGGunStaminaSystem`). The Argenti, Drozd, Lecter and Novalite use it to put rubber a little behind their live rounds
+against someone without armor. In the Mk-58 and the Gestio it is about as fast as live rounds there, the least at which it still
+brings down somebody in light armor: a step lower and they catch their breath between the hits. The energy gun uses it to need a
+fourth disabler shot. A gun without it is as before.
+
+    - type: WGGunStamina
+      modifier: 0.5
+
+`damageModifier` scales everything a shot does, Structural too. `WGGunStructural` gives Structural a multiplier of its own
+(`GunSystem.Structural.cs`, projectiles and beams). The Ullman DP-17 and DP-27 and the double-barreled shotgun keep what
+they do to walls and doors that way, though they hit people harder or softer than they did.
+
+    - type: WGGunStructural
+      modifier: 1
+
 One-handed guns fire beside a raised shield: every pistol, revolver and SMG, ballistic or energy, and the energy gun.
 None of them needs both hands; an SMG with a two-handed grip fires without its bonus, since the shield has the other
 hand. Rifles, shotguns (sawn-off ones too), machine guns and launchers are still refused, all but the one-handed "Dignity"
@@ -180,7 +200,9 @@ The chips and rounds are defined in `lawbringer_upgrades.yml`.
 - [`Content.Server/_WG/Weapons/Projectiles/WGSweepHoldComponent.cs`](Projectiles/WGSweepHoldComponent.cs)
 - [`Content.Server/_WG/Weapons/Ranged/Components/WGGunshotAudioThrottleComponent.cs`](Ranged/Components/WGGunshotAudioThrottleComponent.cs)
 - [`Content.Server/_WG/Weapons/Ranged/Systems/GunSystem.Prediction.cs`](Ranged/Systems/GunSystem.Prediction.cs)
+- [`Content.Server/_WG/Weapons/Ranged/Systems/GunSystem.Structural.cs`](Ranged/Systems/GunSystem.Structural.cs)
 - [`Content.Server/_WG/Weapons/Ranged/Systems/GunSystem.WGGunshotAudio.cs`](Ranged/Systems/GunSystem.WGGunshotAudio.cs)
+- [`Content.Server/_WG/Weapons/Ranged/Systems/WGGunStaminaSystem.cs`](Ranged/Systems/WGGunStaminaSystem.cs)
 - [`Content.Server/_WG/Weapons/Ranged/Systems/WGLoaderAutoFeedSystem.cs`](Ranged/Systems/WGLoaderAutoFeedSystem.cs)
 - [`Content.Server/_WG/Weapons/Ranged/Systems/WGShipGunBeamSystem.cs`](Ranged/Systems/WGShipGunBeamSystem.cs)
 - [`Content.Server/_WG/Weapons/WGLawbringerSecuritySystem.cs`](WGLawbringerSecuritySystem.cs)
@@ -190,6 +212,8 @@ The chips and rounds are defined in `lawbringer_upgrades.yml`.
 
 ### Shared
 
+- [`Content.Shared/_WG/Weapons/Ranged/Components/WGGunStaminaComponent.cs`](../../../Content.Shared/_WG/Weapons/Ranged/Components/WGGunStaminaComponent.cs)
+- [`Content.Shared/_WG/Weapons/Ranged/Components/WGGunStructuralComponent.cs`](../../../Content.Shared/_WG/Weapons/Ranged/Components/WGGunStructuralComponent.cs)
 - [`Content.Shared/_WG/Weapons/Ranged/Components/WGLoaderAutoFeedComponent.cs`](../../../Content.Shared/_WG/Weapons/Ranged/Components/WGLoaderAutoFeedComponent.cs)
 - [`Content.Shared/_WG/Weapons/Ranged/Components/WGShieldSpreadComponent.cs`](../../../Content.Shared/_WG/Weapons/Ranged/Components/WGShieldSpreadComponent.cs)
 - [`Content.Shared/_WG/Weapons/Ranged/Events/WGAmmoCounterRefreshEvent.cs`](../../../Content.Shared/_WG/Weapons/Ranged/Events/WGAmmoCounterRefreshEvent.cs)
@@ -225,6 +249,8 @@ The chips and rounds are defined in `lawbringer_upgrades.yml`.
 - [`Content.IntegrationTests/Tests/_WG/Weapons/EventGridHardpointTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/EventGridHardpointTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/GreatswordTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/GreatswordTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/GunshotAudioThrottleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/GunshotAudioThrottleTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Weapons/GunStaminaTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/GunStaminaTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Weapons/GunStructuralTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/GunStructuralTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/HeldGunSpreadTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/HeldGunSpreadTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/HitscanJumpShooterTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/HitscanJumpShooterTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/HitscanPointBlankTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/HitscanPointBlankTest.cs)
@@ -255,6 +281,7 @@ The chips and rounds are defined in `lawbringer_upgrades.yml`.
 - [`Resources/Prototypes/_WG/Weapons/greatsword.yml`](../../../Resources/Prototypes/_WG/Weapons/greatsword.yml)
 - [`Resources/Prototypes/_WG/Weapons/Guns/revolvers.yml`](../../../Resources/Prototypes/_WG/Weapons/Guns/revolvers.yml)
 - [`Resources/Prototypes/_WG/Weapons/lawbringer_upgrades.yml`](../../../Resources/Prototypes/_WG/Weapons/lawbringer_upgrades.yml)
+- [`Resources/Prototypes/_WG/Weapons/lead_ball.yml`](../../../Resources/Prototypes/_WG/Weapons/lead_ball.yml)
 - [`Resources/Prototypes/_WG/Weapons/Loadouts/gun.yml`](../../../Resources/Prototypes/_WG/Weapons/Loadouts/gun.yml)
 - [`Resources/Prototypes/_WG/Weapons/ship_guns.yml`](../../../Resources/Prototypes/_WG/Weapons/ship_guns.yml)
 - [`Resources/Prototypes/_WG/Weapons/ship_impacts.yml`](../../../Resources/Prototypes/_WG/Weapons/ship_impacts.yml)
@@ -423,6 +450,7 @@ The chips and rounds are defined in `lawbringer_upgrades.yml`.
   - the engine's velocity at a point leaves out the grid's spin, which then went into every shot
   - seeded so the shooter's client predicts the same spread
   - cap networked gunshot audio for guns above 5 shots/s
+  - a gun can have a multiplier of its own for Structural
   - links to the shooter's predicted copy, see _WG/Weapons/Ranged/Systems/GunSystem.Prediction.cs
   - LinearSpread and GetRecoilAngle moved to _WG/Weapons/Ranged/Systems/SharedGunSystem.Prediction.cs so the client can predict them
 - [`Content.Shared/_DV/Weapons/Ranged/Components/PlayerAccuracyModifierComponent.cs`](../../../Content.Shared/_DV/Weapons/Ranged/Components/PlayerAccuracyModifierComponent.cs): the multiplier applies to the spread the gun has in hand
@@ -523,7 +551,9 @@ The chips and rounds are defined in `lawbringer_upgrades.yml`.
   - starts with a basic revolver cell
 - [`Resources/Prototypes/_Goobstation/Entities/Objects/Weapons/Guns/Pistols/pistol.yml`](../../../Resources/Prototypes/_Goobstation/Entities/Objects/Weapons/Guns/Pistols/pistol.yml): this ballistic sidearm and its children (Hawk-4, Dragoon, registered copy) fire alongside a shield
 - [`Resources/Prototypes/_Mono/Catalogs/Fills/Backpacks/npc_loot_NT.yml`](../../../Resources/Prototypes/_Mono/Catalogs/Fills/Backpacks/npc_loot_NT.yml): armor-piercing rounds were removed
-- [`Resources/Prototypes/_Mono/Entities/Markers/Spawners/Random/Loot/weapons.yml`](../../../Resources/Prototypes/_Mono/Entities/Markers/Spawners/Random/Loot/weapons.yml): armor-piercing rounds were removed from the POI ammo tables
+- [`Resources/Prototypes/_Mono/Entities/Markers/Spawners/Random/Loot/weapons.yml`](../../../Resources/Prototypes/_Mono/Entities/Markers/Spawners/Random/Loot/weapons.yml)
+  - armor-piercing rounds were removed from the POI ammo tables
+  - the musket's own round
 - [`Resources/Prototypes/_Mono/Entities/Mobs/Chimera/chimera_base.yml`](../../../Resources/Prototypes/_Mono/Entities/Mobs/Chimera/chimera_base.yml): a chimera stays as bad with two-handed guns as it was
 - [`Resources/Prototypes/_Mono/Entities/Objects/Specific/Planet/flora.yml`](../../../Resources/Prototypes/_Mono/Entities/Objects/Specific/Planet/flora.yml): material bullet impacts
 - [`Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/Battery/battery_guns.yml`](../../../Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/Battery/battery_guns.yml): the one-handed shotgun fires beside a raised shield, less accurately
@@ -558,16 +588,20 @@ The chips and rounds are defined in `lawbringer_upgrades.yml`.
 - [`Resources/Prototypes/_Mono/Recipes/Lathes/Ammo/Intermediate_357_magnum.yml`](../../../Resources/Prototypes/_Mono/Recipes/Lathes/Ammo/Intermediate_357_magnum.yml): armor-piercing rounds were removed
 - [`Resources/Prototypes/_Mono/Recipes/Lathes/Ammo/Intermediate_5.56x45mm.yml`](../../../Resources/Prototypes/_Mono/Recipes/Lathes/Ammo/Intermediate_5.56x45mm.yml): Adding Novalite mags to the mercfab.
 - [`Resources/Prototypes/_Mono/Recipes/Lathes/merc_weapons.yml`](../../../Resources/Prototypes/_Mono/Recipes/Lathes/merc_weapons.yml): Strix is craftable through research. Lee Enfield, Keyboard, Energy Gun, Viper and MK32 are craftable.
-- [`Resources/Prototypes/_Mono/Recipes/Lathes/Packs/ammo.yml`](../../../Resources/Prototypes/_Mono/Recipes/Lathes/Packs/ammo.yml): Adding Novalite mags to the mercfab.
+- [`Resources/Prototypes/_Mono/Recipes/Lathes/Packs/ammo.yml`](../../../Resources/Prototypes/_Mono/Recipes/Lathes/Packs/ammo.yml)
+  - Adding Novalite mags to the mercfab.
+  - for the musket and the flintlock
 - [`Resources/Prototypes/_Mono/Recipes/Lathes/Packs/Factions/viper_group.yml`](../../../Resources/Prototypes/_Mono/Recipes/Lathes/Packs/Factions/viper_group.yml): 'new' VG weapons (just the EG-1 Taro and ammo for now)
 - [`Resources/Prototypes/_Mono/Research/arsenal.yml`](../../../Resources/Prototypes/_Mono/Research/arsenal.yml): Make Strix craftable through research
 - [`Resources/Prototypes/_Mono/Research/Organizations/mieyo.yml`](../../../Resources/Prototypes/_Mono/Research/Organizations/mieyo.yml): the Sakura needs its .160 smart magazine
 - [`Resources/Prototypes/_Mono/Research/Universal/explosives.yml`](../../../Resources/Prototypes/_Mono/Research/Universal/explosives.yml): the armor-piercing ammunition technology it followed was removed
 - [`Resources/Prototypes/_Mono/Research/Universal/prerequisites.yml`](../../../Resources/Prototypes/_Mono/Research/Universal/prerequisites.yml): the SKR FMJ box sat in the dynamic pack with no tech to unlock it
+- [`Resources/Prototypes/_NF/Catalog/Fills/Items/weapon_cases_expedition.yml`](../../../Resources/Prototypes/_NF/Catalog/Fills/Items/weapon_cases_expedition.yml): the musket's own round
 - [`Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/weaponryworks.yml`](../../../Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/weaponryworks.yml): bows and crossbows, which could only be crafted or printed
 - [`Resources/Prototypes/_NF/Entities/Markers/Spawners/Random/dungeon_items_weapons.yml`](../../../Resources/Prototypes/_NF/Entities/Markers/Spawners/Random/dungeon_items_weapons.yml): the two-handed sword turns up beside the claymore
 - [`Resources/Prototypes/_NF/Entities/Mobs/NPCs/mob_hostile_rogue_ai.yml`](../../../Resources/Prototypes/_NF/Entities/Mobs/NPCs/mob_hostile_rogue_ai.yml): the catcher keeps one ammo provider, its bolas.
 - [`Resources/Prototypes/_NF/Entities/Structures/Machines/lathe.yml`](../../../Resources/Prototypes/_NF/Entities/Structures/Machines/lathe.yml): printable IR cells wow!
+- [`Resources/Prototypes/_NF/Mail/mail.yml`](../../../Resources/Prototypes/_NF/Mail/mail.yml): the musket's own round
 - [`Resources/Prototypes/_NF/Recipes/Lathes/Packs/Deprecated/mercenary_techfab.yml`](../../../Resources/Prototypes/_NF/Recipes/Lathes/Packs/Deprecated/mercenary_techfab.yml)
   - LiberationVend weapons made craftable.
   - Make Strix and energy gun craftable through research.
@@ -591,7 +625,9 @@ The chips and rounds are defined in `lawbringer_upgrades.yml`.
   - the long end trailed behind the bullet, into whoever stood behind the shooter
   - untagged targets sound like metal
 - [`Resources/Prototypes/Entities/Objects/Weapons/Guns/SMGs/smgs.yml`](../../../Resources/Prototypes/Entities/Objects/Weapons/Guns/SMGs/smgs.yml): no SMG needs both hands, so all of them fire beside a shield
-- [`Resources/Prototypes/Entities/Objects/Weapons/Guns/Snipers/snipers.yml`](../../../Resources/Prototypes/Entities/Objects/Weapons/Guns/Snipers/snipers.yml): a pistol fires beside a shield, whatever its base
+- [`Resources/Prototypes/Entities/Objects/Weapons/Guns/Snipers/snipers.yml`](../../../Resources/Prototypes/Entities/Objects/Weapons/Guns/Snipers/snipers.yml)
+  - was the 14.5 mm anti-materiel round
+  - a pistol fires beside a shield, whatever its base
 - [`Resources/Prototypes/Entities/Objects/Weapons/Guns/Turrets/turrets_ballistic.yml`](../../../Resources/Prototypes/Entities/Objects/Weapons/Guns/Turrets/turrets_ballistic.yml)
   - parented to BaseWeaponTurret so its 50 rounds of 9mm are its one ammo provider.
   - description copied from BaseWeaponBallisticTurret

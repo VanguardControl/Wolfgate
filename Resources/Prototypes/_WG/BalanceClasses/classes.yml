@@ -97,3 +97,56 @@
   parents: [ MaterialBase ]
   notAWeapon: true
   note: Logs, teeth and other materials.
+
+# Classes the owner picked on 2026-12-31. The numbers follow them.
+- type: wgBalanceEntry
+  id: WGBalanceEntryMeleeClass2
+  items: [ MaintenanceJack, CMEntrenchingTool, Shovel, WeaponBrassKnuckles, Machete, Stunbaton, WGOniClub ]
+  class: 2
+  note: Tools that beat real weapons, a field blade, the baton and the first step of the Oni's club.
+
+- type: wgBalanceEntry
+  id: WGBalanceEntryMeleeClass3
+  items: [ ToolboxSyndicate, ToolboxSyndicateFilled, WGOniClubBanded, Kanabou, WGMoyoLaminarBlade, PlasteelArmingSword, Claymore ]
+  class: 3
+  note: The arming sword and the claymore were here already.
+
+- type: wgBalanceEntry
+  id: WGBalanceEntryMeleeClass4
+  items: [ SecBreachingHammer, WGOniClubStudded, WeaponHFKatana ]
+  class: 4
+  note: The hammer keeps its damage to doors and walls.
+
+- type: wgBalanceEntry
+  id: WGBalanceEntryMeleeClass5
+  items: [ WeaponShockMaul ]
+  class: 5
+  note: Was here already. It fits as long as it stays rare.
+
+- type: wgBalanceEntry
+  id: WGBalanceEntryGunsClass2
+  items: [ WeaponPistolFlintlock, WeaponLaserSvalinn, WeaponLaserSvalinnExpedition ]
+  class: 2
+  note: The flintlock fires a lead ball.
+
+- type: wgBalanceEntry
+  id: WGBalanceEntryGunsClass3
+  items:
+  - Musket
+  - WeaponMusketExpedition
+  - WeaponRevolverPython
+  - WeaponRevolverPythonGatfruit
+  - WeaponShotgunDoubleBarreled
+  - WeaponShotgunDoubleBarreledExpedition
+  - WeaponPulsePistol
+  - WeaponEnergyGun
+  - WeaponEnergyGunExpedition
+  - WeaponEnergyGunPMC
+  class: 3
+  note: The musket fires a lead ball.
+
+- type: wgBalanceEntry
+  id: WGBalanceEntryGunsClass4
+  items: [ WeaponRifleIzumo, UllmanWeaponPulsePistol, UllmanWeaponPulseRifle ]
+  class: 4
+  note: The Izumo was here already.

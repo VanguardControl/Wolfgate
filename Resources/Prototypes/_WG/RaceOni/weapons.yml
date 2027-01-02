@@ -38,7 +38,7 @@
   - type: IncreaseDamageOnWield
     damage:
       types:
-        Blunt: 2
+        Blunt: 7
   - type: Construction
     graph: WGOniClub
     node: club
@@ -52,7 +52,7 @@
   - type: IncreaseDamageOnWield
     damage:
       types:
-        Blunt: 8
+        Blunt: 14
   - type: Construction
     graph: WGOniClub
     node: banded
@@ -66,7 +66,7 @@
   - type: IncreaseDamageOnWield
     damage:
       types:
-        Blunt: 15
+        Blunt: 26
   - type: Construction
     graph: WGOniClub
     node: studded

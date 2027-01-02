@@ -58,6 +58,18 @@ a small foe when it dies; a wall when it breaks.
 - Labels and traits (`labels`, `traits`) may move an item by half a class at most. Only their data exists so far; nothing uses it.
 - `byHand` rows were not measured, and say why (`WGBalanceByHand`).
 
+## Giving a class
+
+`class` in `classes.yml` says which class an item should have. Its numbers are then changed by hand in the item's own YAML, with a
+`WOLFGATE(BalanceClasses)` marker, and the item is measured again:
+
+- Only its main damage: hand and wield bonus for melee, `damageModifier` for a gun, `WGGunStamina` where the gun wins by knockout. Speed,
+  reach, effects and Structural damage stay. `damageModifier` scales Structural too, so a gun whose rounds have any also gets a
+  `WGGunStructural` with its old multiplier.
+- To the middle of the class, by at most half in one step. An item that shares its numbers with another gets its own.
+- A weapon falls after a whole number of hits, so its strength moves in jumps and a class can lie between two of them. The Python is such
+  a one: six rounds either are enough or cost a reload, which is class 4 or class 2.
+
 ## What counts as the same item
 
 `WGBalanceCatalogue` takes the YAML of an item's components, and of the magazine, cartridge and projectile they name. It leaves
@@ -109,6 +121,36 @@ A new or changed weapon fails no test. It has no fresh row until the arena runs 
 
 ## Non-modular edits
 
-None.
+- [`Resources/Prototypes/_DV/Entities/Objects/Weapons/Guns/Battery/battery_guns.yml`](../../../Resources/Prototypes/_DV/Entities/Objects/Weapons/Guns/Battery/battery_guns.yml): four disabler shots to a knockout, not three
+- [`Resources/Prototypes/_Goobstation/Entities/Objects/Weapons/Melee/stasisbaton.yml`](../../../Resources/Prototypes/_Goobstation/Entities/Objects/Weapons/Melee/stasisbaton.yml): keeps the damage it had when the stun baton it is built on got more
+- [`Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/Battery/ui_energy_weapons.yml`](../../../Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/Battery/ui_energy_weapons.yml)
+  - was 1
+  - walls and doors take what they took before
+- [`Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/Rifles/tsfmc.yml`](../../../Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/Rifles/tsfmc.yml): rubber is a little slower than live rounds
+- [`Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/SMGs/tsfmc.yml`](../../../Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/SMGs/tsfmc.yml): rubber is a little slower than live rounds
+- [`Resources/Prototypes/_Mono/Entities/Objects/Weapons/Melee/sword.yml`](../../../Resources/Prototypes/_Mono/Entities/Objects/Weapons/Melee/sword.yml): was 25
+- [`Resources/Prototypes/_NF/Entities/Objects/Tools/tools.yml`](../../../Resources/Prototypes/_NF/Entities/Objects/Tools/tools.yml)
+  - was 12
+  - was 33
+- [`Resources/Prototypes/_NF/Entities/Objects/Weapons/Guns/Revolvers/revolvers.yml`](../../../Resources/Prototypes/_NF/Entities/Objects/Weapons/Guns/Revolvers/revolvers.yml): rubber is a little slower than live rounds
+- [`Resources/Prototypes/_NF/Entities/Objects/Weapons/Guns/Rifles/rifles.yml`](../../../Resources/Prototypes/_NF/Entities/Objects/Weapons/Guns/Rifles/rifles.yml)
+  - rubber still brings down somebody in light armor
+  - rubber is a little slower than live rounds
+- [`Resources/Prototypes/_NF/Entities/Objects/Weapons/Melee/brassknuckles.yml`](../../../Resources/Prototypes/_NF/Entities/Objects/Weapons/Melee/brassknuckles.yml): was 15
+- [`Resources/Prototypes/Entities/Objects/Tools/toolbox.yml`](../../../Resources/Prototypes/Entities/Objects/Tools/toolbox.yml): was 30
+- [`Resources/Prototypes/Entities/Objects/Tools/tools.yml`](../../../Resources/Prototypes/Entities/Objects/Tools/tools.yml): was 24
+- [`Resources/Prototypes/Entities/Objects/Weapons/Guns/Battery/battery_guns.yml`](../../../Resources/Prototypes/Entities/Objects/Weapons/Guns/Battery/battery_guns.yml): was 1
+- [`Resources/Prototypes/Entities/Objects/Weapons/Guns/Pistols/pistols.yml`](../../../Resources/Prototypes/Entities/Objects/Weapons/Guns/Pistols/pistols.yml): rubber still brings down somebody in light armor
+- [`Resources/Prototypes/Entities/Objects/Weapons/Guns/Revolvers/revolvers.yml`](../../../Resources/Prototypes/Entities/Objects/Weapons/Guns/Revolvers/revolvers.yml): was 1.2
+- [`Resources/Prototypes/Entities/Objects/Weapons/Guns/Shotguns/shotguns.yml`](../../../Resources/Prototypes/Entities/Objects/Weapons/Guns/Shotguns/shotguns.yml)
+  - was 1.5
+  - walls and doors take what they took before
+- [`Resources/Prototypes/Entities/Objects/Weapons/Guns/Snipers/snipers.yml`](../../../Resources/Prototypes/Entities/Objects/Weapons/Guns/Snipers/snipers.yml): was 1.5
+- [`Resources/Prototypes/Entities/Objects/Weapons/Melee/sword.yml`](../../../Resources/Prototypes/Entities/Objects/Weapons/Melee/sword.yml): was 32, which the katana and the cutlass keep
+- [`Resources/Prototypes/Entities/Objects/Weapons/security.yml`](../../../Resources/Prototypes/Entities/Objects/Weapons/security.yml)
+  - was 7
+  - was 5
+- [`Resources/Prototypes/Nyanotrasen/Entities/Objects/Weapons/Melee/blunt.yml`](../../../Resources/Prototypes/Nyanotrasen/Entities/Objects/Weapons/Melee/blunt.yml): was 18
+- [`Resources/Prototypes/Nyanotrasen/Entities/Objects/Weapons/Melee/breaching_hammer.yml`](../../../Resources/Prototypes/Nyanotrasen/Entities/Objects/Weapons/Melee/breaching_hammer.yml): was 50
 
 <!-- WOLFGATE-GENERATED END -->

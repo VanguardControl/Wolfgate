@@ -1324,9 +1324,9 @@ public sealed class WolfmedCVars
     public static readonly CVarDef<float> ExecutionBluntMedium =
         CVarDef.Create("wolfmed.execution_blunt_medium", 20f, CVar.SERVERONLY);
 
-    /// <summary>One swing of a blunt weapon from which an execution crushes the head. Above a maintenance jack in both hands (45).</summary>
+    /// <summary>One swing of a blunt weapon from which an execution crushes the head: a breaching hammer in both hands (45).</summary>
     public static readonly CVarDef<float> ExecutionBluntHeavy =
-        CVarDef.Create("wolfmed.execution_blunt_heavy", 50f, CVar.SERVERONLY);
+        CVarDef.Create("wolfmed.execution_blunt_heavy", 45f, CVar.SERVERONLY);
 
     /// <summary>
     /// Wound ladders (revival pass): a part holds one wound of each kind, which gets worse rather than more wounds

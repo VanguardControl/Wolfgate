@@ -244,6 +244,7 @@
         - id: AmmoBox8x65mmSKR
         - id: AmmoBox127x99mm
         - id: AmmoBox145x114mm
+        - id: WGAmmoBoxLeadBall # WOLFGATE(Weapons): the musket's own round
         - id: AmmoBox357_magnumFMJ
         - id: AmmoBox68x52mmCaseless
       - !type:GroupSelector

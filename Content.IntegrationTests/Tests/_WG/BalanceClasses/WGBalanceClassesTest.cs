@@ -81,9 +81,9 @@ public sealed class WGBalanceClassesTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>The comparison that started all this: a jack hits harder than an Oni's best club.</summary>
+    /// <summary>The comparison that started all this: a jack once hit harder than an Oni's best club.</summary>
     [Test]
-    public async Task TheJackBeatsTheStuddedKanabo()
+    public async Task TheStuddedKanaboBeatsTheJack()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false, Dirty = true });
         var server = pair.Server;
@@ -107,7 +107,7 @@ public sealed class WGBalanceClassesTest
         Assert.Multiple(() =>
         {
             Assert.That(jack.Fault ?? kanabo.Fault, Is.Null);
-            Assert.That(jack.Strength, Is.GreaterThan(kanabo.Strength));
+            Assert.That(kanabo.Strength, Is.GreaterThan(jack.Strength));
         });
         await pair.CleanReturnAsync();
     }

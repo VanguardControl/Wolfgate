@@ -81,7 +81,7 @@
   name: musket
   parent: [ BaseGunMelee, BaseWeaponSniper, BaseGunWieldable ] # add BaseGunMelee
   id: Musket
-  description: This should've been in a museum long before you were born. Uses 145x114mm ammo.
+  description: This should've been in a museum long before you were born. Uses lead balls.
   components:
   - type: Sharp
   - type: Item
@@ -102,9 +102,9 @@
   - type: BallisticAmmoProvider
     whitelist:
       tags:
-      - Cartridge145x114mm
+      - WGLeadBall # WOLFGATE(Weapons): was the 14.5 mm anti-materiel round
     capacity: 1
-    proto: Cartridge145x114mm
+    proto: WGLeadBall
   - type: MeleeWeapon
     wideAnimationRotation: -135
     damage:
@@ -122,10 +122,11 @@
   name: flintlock pistol
   parent: BaseWeaponSniper
   id: WeaponPistolFlintlock
-  description: A pirate's companion. Yarrr! Uses 145x114mm ammo. An illegal weapon often used by pirates.
+  description: A pirate's companion. Yarrr! Uses lead balls. An illegal weapon often used by pirates.
   components:
   - type: CanShootWithShield # WOLFGATE(Weapons): a pistol fires beside a shield, whatever its base
   - type: Gun
+    damageModifier: 1 # WOLFGATE(BalanceClasses): was 1.5
     minAngle: 0
     maxAngle: 30 #miss him entirely because the barrel is smoothbore
     projectileSpeed: 25 # Mono
@@ -142,9 +143,9 @@
   - type: BallisticAmmoProvider
     whitelist:
       tags:
-        - Cartridge145x114mm
+        - WGLeadBall # WOLFGATE(Weapons): was the 14.5 mm anti-materiel round
     capacity: 1
-    proto: Cartridge145x114mm
+    proto: WGLeadBall
   - type: StaticPrice
     price: 0
 

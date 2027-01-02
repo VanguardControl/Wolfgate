@@ -4880,6 +4880,9 @@ the owner's call; left as it plays.
   `wolfmed.execution_blunt_heavy` is 50 and the jack caves the skull in instead. `MeasureTest` pins the jack and
   names the only blunt weapons that reach the heavy line (the breaching hammer and the shock maul, in both hands),
   so another one arriving is a decision and not an accident.
+- **The blunt heavy line is 45 (2026-12-31).** The breaching hammer came down to 45 in both hands and the jack to 23, so the
+  line follows the hammer: the hammer and the shock maul still are the only blunt weapons that crush a head. The shovel, at
+  16, cracks the skull instead of caving it in.
 - **An even split is a bludgeon, and the cult staves speak as blades (2026-09-30).** Replaces the last two sentences
   of "A blunt weapon's lines are its own". `MeasureMelee` counts at least half Blunt as Blunt, so a pickaxe in one
   hand (Blunt 5, Piercing 5) cracks the skull its lines bring it down on. `WizardStaffMeleeBlood`, and the dark bolt

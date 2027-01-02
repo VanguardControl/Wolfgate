@@ -307,7 +307,7 @@ public sealed class WolfmedAmputationTest : WolfmedGameTest
 
             // --- The melee case is UNCHANGED by DECISIONS §8.6-1: Slash is deliberately absent from the
             // per-part dismembermentFinishingDamage dict, so it still falls back to Onyx's host default (15).
-            // (M3 added Blunt 10 on limbs, P19; see StumpTest.) Machete/large-melee baseline is Slash 32 (sword.yml); the arm
+            // (M3 added Blunt 10 on limbs, P19; see StumpTest.) The large-melee baseline (katana, cutlass) is Slash 32 (sword.yml); the arm
             // Slash threshold is 130, so PLAN3 §8.2's table predicts ceil(130/32) + 1 = 6 hits.
             var leftArmWoundable = entities.GetComponent<WoundableComponent>(leftArm);
             for (var i = 0; i < 4; i++)

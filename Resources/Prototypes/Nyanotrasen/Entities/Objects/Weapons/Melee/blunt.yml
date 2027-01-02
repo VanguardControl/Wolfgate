@@ -31,7 +31,7 @@
   - type: IncreaseDamageOnWield
     damage:
       types:
-        Blunt: 18
+        Blunt: 10 # WOLFGATE(BalanceClasses): was 18
   - type: Clothing
     sprite: Nyanotrasen/Objects/Weapons/Melee/kanabou.rsi
     quickEquip: false

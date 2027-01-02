@@ -105,6 +105,8 @@
     fireRate: 8
     soundGunshot:
       path: /Audio/_Mono/Weapons/Guns/SmallArms/Gunshots/light_rifle_1.ogg
+  - type: WGGunStamina # WOLFGATE(BalanceClasses): rubber is a little slower than live rounds
+    modifier: 0.55
   - type: ItemSlots
     slots:
       gun_magazine:

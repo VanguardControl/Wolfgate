@@ -23,6 +23,10 @@
     tags:
     - Sidearm
   - type: Appearance
+  - type: Gun
+    damageModifier: 1.5 # WOLFGATE(BalanceClasses): was 1
+  - type: WGGunStructural # WOLFGATE(BalanceClasses): walls and doors take what they took before
+    modifier: 1
   - type: Battery
     startingCharge: 1500
     maxCharge: 1500
@@ -68,6 +72,7 @@
     minAngle: 18
     maxAngle: 26
     fireRate: 1.5
+    damageModifier: 1.5 # WOLFGATE(BalanceClasses): was 1
     burstCooldown: 0.75
     burstFireRate: 12
     shotsPerBurst: 2
@@ -75,6 +80,8 @@
     availableModes:
     - SemiAuto
     - Burst
+  - type: WGGunStructural # WOLFGATE(BalanceClasses): walls and doors take what they took before
+    modifier: 1
   - type: HitscanBatteryAmmoProvider
     proto: UllmanPulse
     fireCost: 150

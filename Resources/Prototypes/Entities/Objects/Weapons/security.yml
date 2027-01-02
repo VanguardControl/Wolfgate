@@ -35,8 +35,8 @@
   - type: ItemToggleMeleeWeapon
     activatedDamage:
       types:
-        Blunt: 7
-        Shock: 5
+        Blunt: 9 # WOLFGATE(BalanceClasses): was 7
+        Shock: 7 # WOLFGATE(BalanceClasses): was 5
     activatedSoundOnHit: /Audio/Weapons/egloves.ogg
   # WOLFGATE END
   - type: MeleeWeapon # goob edited
@@ -44,7 +44,7 @@
     wideAnimationRotation: -135
     damage:
       types:
-        Blunt: 7
+        Blunt: 9 # WOLFGATE(BalanceClasses): was 7
     bluntStaminaDamageFactor: 2.0
     animation: WeaponArcSlash
   # WOLFGATE(InteractionParticles) START: stun batons spark when toggled on

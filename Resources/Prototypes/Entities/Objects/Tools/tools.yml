@@ -725,7 +725,7 @@
     wideAnimationRotation: 45
     damage:
       types:
-        Blunt: 24
+        Blunt: 16 # WOLFGATE(BalanceClasses): was 24
     soundHit:
       collection: MetalThud
   - type: Item

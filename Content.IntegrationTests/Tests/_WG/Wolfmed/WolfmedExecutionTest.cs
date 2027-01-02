@@ -71,7 +71,7 @@ public sealed class WolfmedExecutionTest : WolfmedGameTest
     {
         ("WeaponPistolViper", WolfmedKillKind.Ballistic, WolfmedKillTier.Weak), // 9x19 mm, Piercing 24
         ("WeaponPistolMk58", WolfmedKillKind.Ballistic, WolfmedKillTier.Weak), // .45 ACP, Piercing 20; its Structural 20 is not counted
-        // .357 FMJ is a cartridge that fires a hitscan: the old gun execution read it as zero. 35 x 1.2.
+        // .357 FMJ is a cartridge that fires a hitscan: the old gun execution read it as zero. 35 x 0.9.
         ("WeaponRevolverPython", WolfmedKillKind.Ballistic, WolfmedKillTier.Medium),
         ("WeaponRevolverMateba", WolfmedKillKind.Ballistic, WolfmedKillTier.Heavy), // the same round x 3
         ("WeaponSniperRepeater", WolfmedKillKind.Ballistic, WolfmedKillTier.Medium), // and x 1.5 from a lever action
@@ -90,6 +90,7 @@ public sealed class WolfmedExecutionTest : WolfmedGameTest
     {
         ("ShellShotgun12_gaugeSlug", WolfmedKillKind.Ballistic, WolfmedKillTier.Medium), // Piercing 34; its Structural 200 is not counted
         ("Cartridge145x114mm", WolfmedKillKind.Ballistic, WolfmedKillTier.Heavy), // carries stamina damage and is still Piercing 105
+        ("WGLeadBall", WolfmedKillKind.Ballistic, WolfmedKillTier.Medium), // Piercing 55; its Structural 200 is not counted
         ("Cartridge9x19mmRubber", WolfmedKillKind.NonLethal, WolfmedKillTier.Weak),
         ("ShellShotgun12_gaugePractice", WolfmedKillKind.NonLethal, WolfmedKillTier.Weak), // six pellets of nothing
         ("CartridgeRocket", WolfmedKillKind.NonLethal, WolfmedKillTier.Weak), // the shell carries the blast; it is not a bullet
@@ -114,8 +115,8 @@ public sealed class WolfmedExecutionTest : WolfmedGameTest
         ("BaseBallBat", WolfmedKillTier.Weak, 15f),
         ("Sledgehammer", WolfmedKillTier.Weak, 10f),
         ("SecBreachingHammer", WolfmedKillTier.Weak, 15f),
-        ("Shovel", WolfmedKillTier.Medium, 24f),
-        ("MaintenanceJack", WolfmedKillTier.Weak, 12f),
+        ("Shovel", WolfmedKillTier.Weak, 16f),
+        ("MaintenanceJack", WolfmedKillTier.Weak, 6f),
         ("Pickaxe", WolfmedKillTier.Weak, 10f), // Blunt 5 and Piercing 5: an even split is a bludgeon
     };
 
@@ -124,10 +125,9 @@ public sealed class WolfmedExecutionTest : WolfmedGameTest
     {
         ("BaseBallBat", WolfmedKillTier.Medium, 25f),
         ("Sledgehammer", WolfmedKillTier.Medium, 25f),
-        ("SecBreachingHammer", WolfmedKillTier.Heavy, 65f),
+        ("SecBreachingHammer", WolfmedKillTier.Heavy, 45f),
         ("Pickaxe", WolfmedKillTier.Medium, 30f),
-        // 45: the engineering vendor gives these away, so the heavy line sits above it.
-        ("MaintenanceJack", WolfmedKillTier.Medium, 45f),
+        ("MaintenanceJack", WolfmedKillTier.Medium, 23f),
     };
 
     /// <summary>The only blunt weapons that crush a head, and only in both hands.</summary>
@@ -248,7 +248,7 @@ public sealed class WolfmedExecutionTest : WolfmedGameTest
             {
                 Assert.That(execution.Measure(weapons["WeaponShotgunSawn"], user).Pellets, Is.GreaterThan(1));
                 Assert.That(execution.Measure(weapons["WeaponPistolMk58"], user).Damage, Is.EqualTo(20f).Within(0.01f));
-                Assert.That(execution.Measure(weapons["WeaponRevolverPython"], user).Damage, Is.EqualTo(42f).Within(0.01f));
+                Assert.That(execution.Measure(weapons["WeaponRevolverPython"], user).Damage, Is.EqualTo(31.5f).Within(0.01f));
                 Assert.That(execution.Measure(weapons["UllmanWeaponPulseSniper"], user).Damage, Is.EqualTo(75f).Within(0.01f));
             });
 

@@ -350,6 +350,8 @@
     - SemiAuto
     soundGunshot:
       path: /Audio/_DV/Weapons/Guns/Gunshots/universal.ogg
+  - type: WGGunStamina # WOLFGATE(BalanceClasses): rubber still brings down somebody in light armor
+    modifier: 0.6
   - type: PirateBountyItem # Frontier
     id: WeaponPistolMk58 # Frontier
   - type: ItemSlots

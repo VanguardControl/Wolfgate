@@ -1,0 +1,74 @@
+# What a musket and a flintlock pistol fire, in place of the Hristov's 14.5 mm round. It has no casing to throw out.
+- type: Tag
+  id: WGLeadBall
+
+- type: entity
+  parent: BaseBullet
+  id: WGBulletLeadBall
+  name: lead ball
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: Objects/Weapons/Guns/Projectiles/projectiles2.rsi
+    layers:
+    - state: slug
+  - type: Projectile
+    damage:
+      types:
+        Piercing: 55
+        Structural: 200 # as a 12 gauge slug
+
+- type: entity
+  parent: BaseCartridge
+  id: WGLeadBall
+  components:
+  - type: Tag
+    tags:
+    - Cartridge
+    - WGLeadBall
+  - type: CartridgeAmmo
+    proto: WGBulletLeadBall
+    deleteOnSpawn: true
+  - type: Sprite
+    sprite: _Mono/Objects/Weapons/Guns/Ammunition/Explosives/explosives.rsi
+    state: ball
+    scale: 0.4, 0.4
+  - type: StaticPrice
+    price: 1
+
+- type: entity
+  parent: [ BaseItem, RecyclableItemCardboard ]
+  id: WGAmmoBoxLeadBall
+  components:
+  - type: BallisticAmmoProvider
+    mayTransfer: true
+    whitelist:
+      tags:
+      - WGLeadBall
+    proto: WGLeadBall
+    capacity: 10
+  - type: Item
+    size: Small
+  - type: ContainerContainer
+    containers:
+      ballistic-ammo: !type:Container
+  - type: Sprite
+    sprite: _Mono/Objects/Weapons/Guns/Ammunition/Boxes/357_magnum.rsi
+    layers:
+    - state: capbase
+      map: [ "enum.GunVisualLayers.Base" ]
+  - type: Appearance
+  - type: EmitSoundOnPickup
+    sound:
+      path: /Audio/_Goobstation/Items/handling/ammobox_pickup.ogg
+  - type: EmitSoundOnDrop
+    sound:
+      path: /Audio/_Goobstation/Items/handling/ammobox_drop.ogg
+  - type: EmitSoundOnLand
+    sound:
+      path: /Audio/_Goobstation/Items/handling/ammobox_drop.ogg
+
+- type: latheRecipe
+  parent: BaseAmmoFMJFullyPoweredAmmoBoxRecipe
+  id: WGAmmoBoxLeadBall
+  result: WGAmmoBoxLeadBall

@@ -39,7 +39,7 @@ public sealed class OniWeaponsTest
         {
             var oni = OniTestFloor.Body(entMan, "MobOni", OniTestFloor.At(map, 0));
             var human = OniTestFloor.Body(entMan, "MobHuman", OniTestFloor.At(map, 1));
-            foreach (var (id, damage) in new[] { ("WGOniClub", 14f), ("WGOniClubBanded", 20f), ("WGOniClubStudded", 27f) })
+            foreach (var (id, damage) in new[] { ("WGOniClub", 19f), ("WGOniClubBanded", 26f), ("WGOniClubStudded", 38f) })
             {
                 var club = entMan.SpawnAttachedTo(id, OniTestFloor.At(map, 0));
                 Assert.That(hands.TryPickupAnyHand(human, club, checkActionBlocker: false, animate: false), Is.True);

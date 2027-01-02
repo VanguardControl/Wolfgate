@@ -69,7 +69,7 @@ public sealed class WolfmedBobMeleeSoundsTest : WolfmedGameTest
             var sounds = SEntMan.System<WolfmedOrganicSoundSystem>();
             Assert.That(sounds.IsChop(Damage("Slash", 45)), Is.True, "a wielded fire axe swing does not chop.");
             Assert.That(sounds.IsChop(Damage("Blunt", 40)), Is.True, "a 40 Blunt hit does not chop.");
-            Assert.That(sounds.IsChop(Damage("Slash", 32)), Is.False, "a machete chops.");
+            Assert.That(sounds.IsChop(Damage("Slash", 32)), Is.False, "a katana chops.");
             Assert.That(sounds.IsChop(Damage("Piercing", 60)), Is.False, "a stab chops.");
             Assert.That(SProtoMan.Index<SoundCollectionPrototype>(WGWolfmedChopProto).PickFiles, Has.Count.EqualTo(3));
             Assert.That(SProtoMan.Index<SoundCollectionPrototype>(WGWolfmedPunchProto).PickFiles, Has.Count.EqualTo(3));

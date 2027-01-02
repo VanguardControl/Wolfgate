@@ -211,6 +211,7 @@
     sprite: Objects/Weapons/Guns/Battery/svalinn.rsi
   - type: Gun
     fireRate: 3 # WOLFGATE(Weapons): was 2; part of the laser sustain buff
+    damageModifier: 1.5 # WOLFGATE(BalanceClasses): was 1
     burstCooldown: 0.75
     burstFireRate: 3
     shotsPerBurst: 3
@@ -406,6 +407,7 @@
   - type: Clothing
     sprite: _Mono/Objects/Weapons/Guns/Battery/pulse_pistol.rsi
   - type: Gun
+    damageModifier: 1.5 # WOLFGATE(BalanceClasses): was 1
     selectedMode: SemiAuto
     availableModes:
     - SemiAuto

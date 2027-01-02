@@ -245,6 +245,9 @@ public sealed class WGBalanceArena
                     busy |= lane.Fight != null;
                 }
 
+                // Every lane can fall idle in the same tick with fights still waiting.
+                busy |= queue.Count > 0;
+
                 if (++tick % 900 == 0)
                     Sweep();
             });

@@ -64,8 +64,8 @@ Keys are in the human context (options, "Melee combat"), in combat mode only:
   `StaminaDamageOnHit` (marked in their prototypes), so a two-hit stun no longer skips the fight. They keep their
   high `bluntStaminaDamageFactor` (2): their landed blows wear a fighter down fastest, and a blocked one costs only
   the usual guard. The truncheon's is halved to 0.75 (15 stamina a hit): its Blunt 20 heavy already concusses, so it
-  sits between the light clubs and the heavy ones instead of chaining into a knockdown. A lit baton hits for
-  Blunt 7 and Shock 5, which a guard pays for like any blow; off, it is the plain Blunt 7 club. A thrown baton keeps
+  sits between the light clubs and the heavy ones instead of chaining into a knockdown. A lit stun baton hits for
+  Blunt 9 and Shock 7 (the cyborg and futuristic batons for 7 and 5), which a guard pays for like any blow; off, it is a plain Blunt club. A thrown baton keeps
   its stun (`StaminaDamageOnCollide`), and the Ashfall abductors' `WGCrewAbductorBaton` keeps its melee stun so they
   can still take people alive.
 - **Breath**: stamina's own recovery waits 3 s after any loss, so a fighter in combat mode that spends none on a
