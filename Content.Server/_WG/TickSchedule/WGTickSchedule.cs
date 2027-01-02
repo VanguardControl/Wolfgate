@@ -16,7 +16,6 @@ using Content.Server.Light.EntitySystems;
 using Content.Server.Morgue;
 using Content.Server.Power.EntitySystems;
 using Content.Server.Spreader;
-using Content.Server.Telephone;
 using Content.Server.Temperature.Systems;
 using Robust.Server.GameObjects;
 
@@ -37,20 +36,17 @@ public static class WGTickSchedule
         (typeof(PowerChargeSystem), 4),
         (typeof(EntityHeaterSystem), 4),
         (typeof(ExpendableLightSystem), 4),
-        (typeof(TelephoneSystem), 4),
+        (typeof(KillOnOverheatSystem), 4), // what overheats burns once a second
         (typeof(GravityGeneratorSystem), 8), // only its light
         (typeof(EmergencyLightSystem), 8), // battery charge and drain
         (typeof(MorgueSystem), 8),
-        (typeof(KillOnOverheatSystem), 8),
 
         // These look for entities whose timer ran out. The comment has the shortest one.
         (typeof(MobMoraleSystem), 2), // 0.25 s
         (typeof(WolfmedConsciousnessSystem), 4), // 0.5 s
-        (typeof(MobPackSystem), 4), // 0.5 s
         (typeof(MobPullBackSystem), 4), // 0.5 s
-        (typeof(MobLurkSystem), 4), // 0.5 s
         (typeof(WGRemadeStalkSystem), 4), // 0.5 s
-        (typeof(AutodocSystem), 4), // 0.9 s
+        (typeof(AutodocSystem), 4), // 1 s
         (typeof(SpreaderSystem), 4), // 1 s
         (typeof(ChargesSystem), 4), // 1 s
         (typeof(WGRemadePreySystem), 4), // 1 s

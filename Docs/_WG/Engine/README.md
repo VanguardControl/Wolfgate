@@ -154,16 +154,17 @@ Nothing changes on the wire, and official clients play as before.
 Nothing changes on the wire, and official clients play as before.
 
 - **Tick schedule:** with `sys.system_schedule` (off, server only), a system that server content gave an interval updates
-  once in that many ticks and gets the time of all of them. Systems with the same interval take different ticks. The order
-  of updates stays the same. The [TickSchedule module](../../../Content.Server/_WG/TickSchedule/README.md) has the list.
+  once in that many ticks and gets the time of all of them. Systems with the same interval are spread over its ticks. The
+  order of updates stays the same. The [TickSchedule module](../../../Content.Server/_WG/TickSchedule/README.md) has the
+  list.
 - **For content:** `TickScheduleSystem.SetInterval(system, ticks)` takes the exact type of a system. It can be called while
   systems initialize and at any time after that, and no time is lost. A type that doesn't update is logged as an error.
 - **In the metrics:** a system with an interval has fewer updates in `robust_entity_systems_update_usage`. For its cost per
   tick, divide the sum by the ticks that went by, not by the count.
 - **View metrics:** with `net.pvs_session_metrics`, `robust_pvs_chunk_views_total` and `robust_pvs_chunk_view_entities_total`
   say on one tick in 64 how much of each view is the same as a tick before, and `robust_pvs_slowest_session_*` what the
-  slowest state of each tick held and spent its time on. `Robust.Server/GameStates/PvsSystem.ViewMetrics.cs` explains the
-  labels.
+  slowest state of each tick held and spent its time on. Without `net.pvs_claim_serialize` (on) the slowest state isn't
+  recorded. `Robust.Server/GameStates/PvsSystem.ViewMetrics.cs` explains the labels.
 
 ## Development clients (Lupine#38)
 

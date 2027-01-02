@@ -206,10 +206,10 @@ reaches players at the next engine bump.
 
 - **Where:** `TickUpdate` in `Robust.Shared/GameObjects/EntitySystemManager.cs`.
 - **Evidence:** on 2 January 2027, 03:06 to 03:08 UTC, with the live server full and 536,000 entities, its 1,400 systems took
-  22.1 ms a tick. 27 of those that only add up time or look for timers that ran out took 1.22 ms, and about 0.67 ms of it
+  22.1 ms a tick. 24 of those that only add up time or look for timers that ran out took 1.17 ms, and about 0.64 ms of it
   would go if they updated every 2nd, 4th or 8th tick.
 - **Wanted:** let server content give a system an interval in ticks. The system gets the time of all of them at once, and
-  systems with the same interval take different ticks. `sys.system_schedule` (off) turns it on.
+  systems with the same interval are spread over its ticks. `sys.system_schedule` (off) turns it on.
 - **In content:** the [TickSchedule module](../../../Content.Server/_WG/TickSchedule/README.md) has the list.
 
 ## Server: nothing says how much of a view changed, or what the slowest state held
