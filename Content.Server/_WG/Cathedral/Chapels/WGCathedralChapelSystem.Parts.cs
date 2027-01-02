@@ -451,7 +451,7 @@ public sealed partial class WGCathedralChapelSystem
     public void Work(Entity<WGCathedralLandComponent> ground, WGCathedralChapelsComponent chapels, float seconds)
     {
         var broken = chapels.Chapels.Where(chapel => chapel.State == WGChapelState.Broken).OrderBy(chapel => chapel.Broke);
-        foreach (var chapel in broken.Take(WGCathedralCrowd.Gangs(_world.Online())).ToList())
+        foreach (var chapel in broken.Take(WGCathedralCrowd.Gangs(_world.InPlay())).ToList())
         {
             chapel.Mended += seconds / Mending;
             Scaffold(chapel);

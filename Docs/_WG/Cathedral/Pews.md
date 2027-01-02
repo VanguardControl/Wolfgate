@@ -114,7 +114,7 @@ taking them is what counts. That is the punishment for violence where it matters
 
 **It doesn't run away with the round.** A fuller church sends out more raiders, stays up longer and kills more visitors,
 and all of that together brings in three to five more in a rising for every 30 seats already filled. One good procession
-takes out a dozen. Left alone the church ends a round at 40 to 80, by how many are online; fought over, at 20 to 50.
+takes out a dozen. Left alone the church ends a round at 40 to 80, by how many have a body; fought over, at 20 to 50.
 
 **All 120** does nothing special and ends nothing. **Decided:** there is no ending. In practice the last seats are the
 hardest: 30 at the start, and with 17 converts and a good night of raids, 70 to 80 is a very strong round.

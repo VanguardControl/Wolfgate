@@ -7,6 +7,7 @@ using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.Nave;
 using Content.Server._WG.Cathedral.Relics;
 using Content.Server._WG.Encounters.Systems;
+using Content.Server._WG.JoinQueue;
 using Content.Server._WG.Lattice;
 using Content.Server._WG.Planets;
 using Content.Server._WG.Planets.Bounds;
@@ -64,6 +65,7 @@ public sealed partial class WGCathedralWorldSystem : EntitySystem
     [Dependency] private WGPlanetPreloadSystem _preload = default!;
     [Dependency] private WGPlanetRegistrySystem _planets = default!;
     [Dependency] private WGRestSystem _rests = default!;
+    [Dependency] private WGSeatSystem _seats = default!;
 
     private TimeSpan _nextLook;
 
@@ -193,10 +195,10 @@ public sealed partial class WGCathedralWorldSystem : EntitySystem
         return Present().Count(one => _mobs.IsAlive(one.Mob) && !Belongs(one.Mob));
     }
 
-    /// <summary>How many players are online.</summary>
-    public int Online()
+    /// <summary>How many players have a body.</summary>
+    public int InPlay()
     {
-        return TryGetWorld(out var world) && world.Value.Comp.Crowd is { } set ? set : _players.PlayerCount;
+        return TryGetWorld(out var world) && world.Value.Comp.Crowd is { } set ? set : _seats.InPlay;
     }
 
     /// <summary>Somebody, or the vehicle they are in, whose inside is a map of its own.</summary>

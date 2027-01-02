@@ -14,7 +14,7 @@ with nothing to do has a reason to go and a thing to bring back.
 
 ## When they are posted
 
-- On `WGCathedralPhaseEvent` to Tolling: 1 contract for each 20 players online, 3 to 8, from the pool below, each kind
+- On `WGCathedralPhaseEvent` to Tolling: 1 contract for each 20 players with a body, 3 to 8, from the pool below, each kind
   at most twice.
 - They can be taken until it starts Sinking. Time limit: until 5 minutes after it sinks, so a crew carried off with it
   can still finish by coming home through the rift (+20 minutes for anyone who was on it).

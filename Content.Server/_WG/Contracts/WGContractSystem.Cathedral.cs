@@ -127,7 +127,7 @@ public sealed partial class WGContractSystem
         switch (world.Phase)
         {
             case WGCathedralPhase.Tolling:
-                _shardWork = Math.Clamp(_players.PlayerCount / ShardPlayers, FewestShard, MostShard);
+                _shardWork = Math.Clamp(_seats.InPlay / ShardPlayers, FewestShard, MostShard);
                 return;
             // The bells may also have come to nothing.
             case WGCathedralPhase.Under:
@@ -203,7 +203,7 @@ public sealed partial class WGContractSystem
     public List<WGContract> PostShard(int count)
     {
         var posted = new List<WGContract>();
-        var pool = _proto.EnumeratePrototypes<WGContractPrototype>().Where(template => template.Objective is WGContractShard && template.MinPlayers <= _players.PlayerCount)
+        var pool = _proto.EnumeratePrototypes<WGContractPrototype>().Where(template => template.Objective is WGContractShard && template.MinPlayers <= _seats.InPlay)
             .OrderBy(template => template.ID).ToList();
         for (var round = 0; round < ShardAlike && posted.Count < count; round++)
         {

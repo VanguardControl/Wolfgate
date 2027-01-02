@@ -97,7 +97,7 @@ on everyone seen near, and the sound carries over the whole world.
   Through, and those that weren't are Whole again, damage and all.
 
 **Mending** takes a gang of masons 45 minutes of work under ([People](People.md#masons)). There is a gang for every 25
-players online, and each has a chapel to itself. The one broken first is mended first. As work goes on the chapel stands
+players with a body, and each has a chapel to itself. The one broken first is mended first. As work goes on the chapel stands
 in scaffolding, and when it is done the parts are made again. If the world rises before then, it rises broken with the
 work part done. A chapel that only lost some of its parts has them back as soon as the world is under.
 

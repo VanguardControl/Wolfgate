@@ -21,9 +21,9 @@ public static class WGCathedralCrowd
         return 12 + Math.Max(0, crowd - 30) / 5;
     }
 
-    /// <summary>Chapels that are mended at once: one for every 25 players online.</summary>
-    public static int Gangs(int online)
+    /// <summary>Chapels that are mended at once: one for every 25 players with a body.</summary>
+    public static int Gangs(int playing)
     {
-        return Math.Max(1, (online + 24) / 25);
+        return Math.Max(1, (playing + 24) / 25);
     }
 }

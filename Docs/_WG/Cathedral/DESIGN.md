@@ -257,7 +257,7 @@ crew meets all of them. Six crews at six
 chapels meet a sixth each, and that is how the sector fights it. There are 25 parts to break in the six chapels, and a
 rising is 25 breaths, so no one crew can do it all.
 
-The garrison's size goes by how many players are online and how full the pews are, with a floor and a ceiling: 20 to 90
+The garrison's size goes by how many players have a body and how full the pews are, with a floor and a ceiling: 20 to 90
 beadles and 8 hounds. The live server often fills its 175 places, and a garrison fit for that would crush a quiet round.
 The 148 who walk the roads are the same 148 whatever the hour.
 

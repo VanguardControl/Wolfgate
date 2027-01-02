@@ -9,6 +9,7 @@ using Content.Server._WG.Cathedral.Nave;
 using Content.Server._WG.Cathedral.People;
 using Content.Server._WG.Cathedral.Rooms;
 using Content.Server._WG.Cathedral.World;
+using Content.Server._WG.JoinQueue;
 using Content.Server._WG.NpcCrew.Components;
 using Content.Server._WG.NpcCrew.Systems;
 using Content.Server._WG.NpcSquads;
@@ -29,7 +30,6 @@ using Content.Shared.NPC.Systems;
 using Content.Shared.Roles;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Map;
-using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
@@ -61,7 +61,7 @@ public sealed partial class WGCathedralGarrisonSystem : EntitySystem
     private static readonly EntProtoId Body = "WGMobBeadleBody";
 
     [Dependency] private IGameTiming _timing = default!;
-    [Dependency] private ISharedPlayerManager _players = default!;
+    [Dependency] private WGSeatSystem _seats = default!;
     [Dependency] private MetaDataSystem _meta = default!;
     [Dependency] private MobCommandSystem _commands = default!;
     [Dependency] private MobSensesSystem _senses = default!;
@@ -156,7 +156,7 @@ public sealed partial class WGCathedralGarrisonSystem : EntitySystem
             return;
 
         garrison.NextLook = now + LookEvery;
-        _table.Muster(ground, (int) MathF.Ceiling((Fewest + _players.PlayerCount / PlayersEach) * _pews.Garrison * (_feasts.On?.Patrols ?? 1f)));
+        _table.Muster(ground, (int) MathF.Ceiling((Fewest + _seats.InPlay / PlayersEach) * _pews.Garrison * (_feasts.On?.Patrols ?? 1f)));
         while (garrison.Squads.Count < ground.Comp.Mustered)
         {
             garrison.Squads.Add(new WGBeadleSquad { Index = garrison.Squads.Count });

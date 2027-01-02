@@ -25,8 +25,9 @@ Who lives on the world and what they do all day. What they notice and whom they 
 `WGCathedralGarrisonSystem` musters squads of five by how many players are on:
 
 ```
-squads = ceil((5 + online / 13) * (0.75 + 0.5 * filled) * patrols), at most 18
+squads = ceil((5 + playing / 13) * (0.75 + 0.5 * filled) * patrols), at most 18
 filled = share of pews with someone in them        patrols = what the evening's feast makes of them
+playing = players who have a body
 ```
 
 At 175 players with half the pews filled: 18 squads, 90 beadles. With 40 on: 8 squads. With nobody on and empty pews: 4.
@@ -500,7 +501,7 @@ how many have come (`WGCathedralCrowd`), and on an ordinary evening none of them
 |---|---|---|---|---|---|
 | Strokes a chapel has to be held for before [a part goes](Chapels.md#breaking) | One, and one more for every 50 on the Shard | 1 | 2 | 3 | 4 |
 | Dead squads that are back on each stroke while it is up | None for 30 on the Shard, then one more for every 20, 6 at most | 0 | 2 | 4 | 6 |
-| Chapels the masons mend at once | One for every 25 players online | 2 | 3 | 4 | 6 |
+| Chapels the masons mend at once | One for every 25 players with a body | 2 | 3 | 4 | 6 |
 | Dead who got up in the Charnel House and walk about at once, at most | 12 for 30 on the Shard, then one more for every 5 | 12 | 18 | 26 | 36 |
 
 With them 60 people take about 14 minutes over the six chapels, 100 about 15 and 150 about 20, out of the 30 it is up.
