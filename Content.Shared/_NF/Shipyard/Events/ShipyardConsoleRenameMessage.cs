@@ -10,6 +10,9 @@ public sealed class ShipyardConsoleRenameMessage : BoundUserInterfaceMessage
 {
     public string NewName;
 
+    /// <summary>The ship the window showed, so a card swapped since doesn't change which ship it is. Null at a trader's.</summary>
+    public NetEntity? WGShip; // WOLFGATE(Shipyard)
+
     public ShipyardConsoleRenameMessage(string newName)
     {
         NewName = newName;

@@ -13,7 +13,7 @@ public sealed class WGShiftEndEui : BaseEui
     {
         _window = new WGShiftEndWindow();
         _window.OnClose += () => SendMessage(new CloseEuiMessage());
-        _window.OnSellShip += () => SendMessage(new WGShiftEndSellShipMessage());
+        _window.OnSellShip += ship => SendMessage(new WGShiftEndSellShipMessage(ship));
         _window.OnSellVehicle += vehicle => SendMessage(new WGShiftEndSellVehicleMessage(vehicle));
         _window.OnDeposit += () => SendMessage(new WGShiftEndDepositMessage());
         _window.OnWithdraw += amount => SendMessage(new WGShiftEndWithdrawMessage(amount));

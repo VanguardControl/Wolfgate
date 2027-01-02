@@ -57,6 +57,7 @@ public sealed partial class TraderUsedShipsSystem : EntitySystem
         SubscribeLocalEvent<TraderUsedShipsComponent, BoundUIClosedEvent>(OnUiClosed);
         SubscribeLocalEvent<TraderUsedShipsComponent, TraderUsedShipBuyMessage>(OnBuy);
         SubscribeLocalEvent<TraderUsedShipsComponent, ShipyardCashPayoutEvent>(OnCashPayout);
+        SubscribeLocalEvent<TraderUsedShipsComponent, ShipDeedCardIssuedEvent>(OnDeedCardIssued);
         SubscribeLocalEvent<UsedShipListedEvent>(OnListed);
     }
 
@@ -135,7 +136,7 @@ public sealed partial class TraderUsedShipsSystem : EntitySystem
         // The card and the ship can both have moved while the customer was thinking.
         if (!TryGetDeedShip(traderEnt, customer, out var idCard, out var shuttle) || shuttle != quoted)
         {
-            _trader.SayAndShow(traderEnt, Loc.GetString("trader-used-no-ship"));
+            _trader.SayAndShow(traderEnt, Loc.GetString(shuttle.IsValid() ? "trader-ship-changed" : "trader-used-no-ship"));
             return;
         }
 
@@ -196,6 +197,16 @@ public sealed partial class TraderUsedShipsSystem : EntitySystem
         args.Handled = true;
     }
 
+    /// <summary>The deed card of a customer's further ship goes on the counter, as a receipt does.</summary>
+    private void OnDeedCardIssued(Entity<TraderUsedShipsComponent> ent, ref ShipDeedCardIssuedEvent args)
+    {
+        if (args.Handled || !TryComp<TraderComponent>(ent, out var trader))
+            return;
+
+        _trader.PutOnCounter((ent.Owner, trader), args.Card);
+        args.Handled = true;
+    }
+
     /// <summary>A ship given out on a voucher goes back for nothing.</summary>
     private bool IsVoucherShip(EntityUid idCard)
     {
@@ -203,7 +214,7 @@ public sealed partial class TraderUsedShipsSystem : EntitySystem
     }
 
     /// <summary>
-    /// A voucher with a deed on the counter, otherwise the customer's own deed card, and the ship it points at.
+    /// A voucher with a deed on the counter, otherwise the customer's own deed card or ID, and the ship it points at.
     /// </summary>
     private bool TryGetDeedShip(Entity<TraderComponent> trader, EntityUid customer, out EntityUid idCard, out EntityUid shuttle)
     {
@@ -213,7 +224,7 @@ public sealed partial class TraderUsedShipsSystem : EntitySystem
         if (_trader.TryGetZoneVoucher(trader, out idCard) && _shipyard.TryGetDeedShip(idCard, out shuttle))
             return true;
 
-        if (!_trader.TryGetZoneId(trader, customer, out idCard, out var wrongOwner))
+        if (!_trader.TryGetZoneDeed(trader, customer, out idCard, out var wrongOwner))
         {
             if (wrongOwner)
                 _trader.SayAndShow(trader, Loc.GetString("trader-not-your-id"));
@@ -283,7 +294,7 @@ public sealed partial class TraderUsedShipsSystem : EntitySystem
             return;
         }
 
-        // Same rule the console has: one ship per card.
+        // The buyer's own ID; a further ship's deed comes on a card of its own, as at the console.
         if (!_trader.TryGetZoneId(traderEnt, args.Actor, out var idCard, out var wrongOwner))
         {
             _trader.SayAndShow(traderEnt, wrongOwner
@@ -292,9 +303,9 @@ public sealed partial class TraderUsedShipsSystem : EntitySystem
             return;
         }
 
-        if (_shipyard.HasDeed(idCard))
+        if (_shipyard.DeedRefusal(idCard) is { } refusal)
         {
-            _trader.SayAndShow(traderEnt, Loc.GetString("shipyard-console-already-deeded"));
+            _trader.SayAndShow(traderEnt, refusal);
             return;
         }
 
@@ -347,7 +358,7 @@ public sealed partial class TraderUsedShipsSystem : EntitySystem
             return;
         }
 
-        if (!AssignDeed(shuttle.Value, idCard, session, listing))
+        if (!AssignDeed(shuttle.Value, idCard, session, listing, ent))
         {
             // Paid but not deeded: scrap the hull, keep the listing and give the money back. An Ironman
             // could never draw it out of the bank again, so theirs goes back on the counter.
@@ -372,7 +383,8 @@ public sealed partial class TraderUsedShipsSystem : EntitySystem
         GrantConsolePerks(ent, idCard, args.Actor);
 
         PrintPurchaseReceipt(traderEnt, args.Actor, listing);
-        var sold = Loc.GetString("trader-used-sold", ("ship", listing.ShipName));
+        var onId = _shipyard.TryGetDeedShip(idCard, out var deeded) && deeded == shuttle.Value;
+        var sold = Loc.GetString(onId ? "trader-used-sold" : "trader-used-sold-deed-card", ("ship", listing.ShipName));
         _trader.SayAndShow(traderEnt, sold);
         _trader.Say(traderEnt, sold);
         _radio.SendRadioMessage(ent.Owner, Loc.GetString("shipyard-console-docking",
@@ -407,9 +419,10 @@ public sealed partial class TraderUsedShipsSystem : EntitySystem
     /// <summary>
     /// Registers the loaded hull to the buyer exactly as a fresh purchase would, keeping its name.
     /// </summary>
-    public bool AssignDeed(EntityUid shuttle, EntityUid idCard, ICommonSession buyer, UsedShipListing listing)
+    /// <param name="seller">The salesman, who puts the deed card of a further ship on his counter.</param>
+    public bool AssignDeed(EntityUid shuttle, EntityUid idCard, ICommonSession buyer, UsedShipListing listing, EntityUid? seller = null)
     {
-        if (!_shipyard.TryAssignDeed(shuttle, idCard, buyer, _market.GetDesign(listing), listing.ShipName))
+        if (!_shipyard.TryAssignDeed(shuttle, idCard, buyer, _market.GetDesign(listing), listing.ShipName, host: seller))
             return false;
         EntityManager.System<Content.Server._WG.Companies.WGCompanySystem>().MarkBoughtShip(shuttle, idCard);
         // The lot sells far under list, so a chop shop goes by what was paid here.

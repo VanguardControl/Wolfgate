@@ -132,7 +132,7 @@ public sealed partial class ShipyardSystem
     public void CopyOwnerRecord(EntityUid shuttleUid, EntityUid idCard, EntityUid? ownerEntity, ICommonSession owner)
     {
         if (_station.GetOwningStation(shuttleUid) is { } station)
-            MoveOwnerRecord(station, idCard, ownerEntity, owner);
+            MoveOwnerRecord(station, idCard, ownerEntity, owner, idCard);
     }
 
     /// <summary>The ship's own deed; a ship without one gets it under its current name, and its consoles locked to it.</summary>

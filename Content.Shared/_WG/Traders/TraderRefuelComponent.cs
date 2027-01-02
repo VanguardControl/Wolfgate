@@ -27,10 +27,10 @@ public sealed partial class TraderRefuelComponent : Component
     public float ServiceFee = 0f;
 
     /// <summary>
-    /// Set while the customer is being asked to accept a refuelling quote.
+    /// The ship the customer is being asked to accept a refuelling quote for.
     /// </summary>
     [ViewVariables]
-    public bool AwaitingConfirmation;
+    public EntityUid? QuotedShip;
 }
 
 /// <summary>

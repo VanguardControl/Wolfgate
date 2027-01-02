@@ -427,6 +427,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
 
             var fullName = GetFullName(shuttleDeed);
             _metaData.SetEntityName(shuttle.Value, fullName);
+            NameDeedCards(shuttle.Value, fullName); // WOLFGATE(Shipyard): deed cards carry the ship's name
             // WOLFGATE(Shipyard) START: only a ship that has a station
             if (station is { Valid: true } shuttleStation)
             {

@@ -27,6 +27,7 @@ using Content.Shared.Chat;
 using Content.Shared.Climbing.Components;
 using Content.Shared._NF.Bank;
 using Content.Shared._WG.RaceDiona;
+using Content.Shared._WG.Shipyard;
 using Content.Shared._WG.Traders;
 using Content.Shared.Access.Components;
 using Content.Shared.Body.Systems;
@@ -368,6 +369,17 @@ public sealed partial class TraderSystem : EntitySystem
         }
 
         return Transform(ent).Coordinates;
+    }
+
+    /// <summary>
+    /// Puts an item on the output spot.
+    /// </summary>
+    public void PutOnCounter(Entity<TraderComponent> ent, EntityUid item)
+    {
+        if (_container.IsEntityInContainer(item))
+            _container.TryRemoveFromContainer(item, force: true);
+
+        _transform.SetCoordinates(item, GetOutputCoordinates(ent));
     }
 
     private void ReturnOfferedItems(Entity<TraderComponent> ent)
@@ -877,7 +889,7 @@ public sealed partial class TraderSystem : EntitySystem
                 thing = "trader-thing-payment";
                 foreach (var item in items)
                 {
-                    if (HasComp<IdCardComponent>(item) || IsCash(item, out _))
+                    if (IsId(item) || IsCash(item, out _))
                         return true;
                 }
 
@@ -892,7 +904,7 @@ public sealed partial class TraderSystem : EntitySystem
                     if (HasComp<ShipyardVoucherComponent>(item))
                         return true;
 
-                    if (HasComp<IdCardComponent>(item) && _idOwner.IsOwnedBy(item, customer))
+                    if (IsId(item) && _idOwner.IsOwnedBy(item, customer))
                         return true;
                 }
 
@@ -947,7 +959,7 @@ public sealed partial class TraderSystem : EntitySystem
         foreach (var item in items)
         {
             // A held card can be spent and deleted by the console it was handed to.
-            if (TerminatingOrDeleted(item) || !HasComp<IdCardComponent>(item))
+            if (TerminatingOrDeleted(item) || !IsId(item))
                 continue;
 
             if (_idOwner.IsOwnedBy(item, customer))
@@ -962,6 +974,53 @@ public sealed partial class TraderSystem : EntitySystem
 
         wrongOwner = found;
         return false;
+    }
+
+    /// <summary>An ID card, as opposed to a card that is only a ship's deed.</summary>
+    private bool IsId(EntityUid item)
+    {
+        return HasComp<IdCardComponent>(item) && !HasComp<WGShipDeedCardComponent>(item);
+    }
+
+    /// <summary>
+    /// Finds a card with a ship's deed the trader can see, and whether it belongs to the customer. A deed card goes before
+    /// an ID that holds a deed: it is on the counter for its ship, while the ID may be there to pay with.
+    /// </summary>
+    public bool TryGetZoneDeed(Entity<TraderComponent> ent, EntityUid customer, out EntityUid card, out bool wrongOwner)
+    {
+        card = default;
+        wrongOwner = false;
+
+        var items = GetZoneItems(ent);
+        items.AddRange(ent.Comp.Held);
+
+        var found = false;
+        foreach (var item in items)
+        {
+            if (TerminatingOrDeleted(item) || !HasComp<IdCardComponent>(item))
+                continue;
+
+            if (!_idOwner.IsOwnedBy(item, customer))
+            {
+                wrongOwner = true;
+                continue;
+            }
+
+            if (!HasComp<Content.Shared._NF.Shipyard.Components.ShuttleDeedComponent>(item))
+                continue;
+
+            var deedCard = HasComp<WGShipDeedCardComponent>(item);
+            if (found && !deedCard)
+                continue;
+
+            card = item;
+            found = true;
+            if (deedCard)
+                break;
+        }
+
+        wrongOwner &= !found && !TryGetZoneId(ent, customer, out _, out _);
+        return found;
     }
 
     /// <summary>

@@ -41,6 +41,7 @@ public sealed partial class TraderShipyardSystem : EntitySystem
         SubscribeLocalEvent<TraderShipyardComponent, ShipyardConsoleActionAttemptEvent>(OnConsoleAction);
         SubscribeLocalEvent<TraderShipyardComponent, ShipyardHostCashQueryEvent>(OnCashQuery);
         SubscribeLocalEvent<TraderShipyardComponent, ShipyardHostCashPaymentEvent>(OnCashPayment);
+        SubscribeLocalEvent<TraderShipyardComponent, ShipDeedCardIssuedEvent>(OnDeedCardIssued);
         SubscribeLocalEvent<TraderShipyardComponent, TraderConfirmedEvent>(OnConfirmed);
         SubscribeLocalEvent<TraderShipyardComponent, TraderTextEnteredEvent>(OnTextEntered);
         SubscribeLocalEvent<ShipyardShuttlePurchaseEvent>(OnShipPurchased);
@@ -150,6 +151,19 @@ public sealed partial class TraderShipyardSystem : EntitySystem
                     && _trader.TryTakeZoneCash((ent.Owner, trader), args.Buyer, args.Amount);
     }
 
+    /// <summary>
+    /// The deed card of a customer's further ship goes on the counter, as a receipt does.
+    /// </summary>
+    private void OnDeedCardIssued(Entity<TraderShipyardComponent> ent, ref ShipDeedCardIssuedEvent args)
+    {
+        if (args.Handled || !TryComp<TraderComponent>(ent, out var trader))
+            return;
+
+        _trader.PutOnCounter((ent.Owner, trader), args.Card);
+        _trader.Say((ent.Owner, trader), Loc.GetString("trader-shipyard-deed-card"));
+        args.Handled = true;
+    }
+
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
@@ -226,12 +240,27 @@ public sealed partial class TraderShipyardSystem : EntitySystem
     /// </summary>
     private bool TryGetDeedCard(Entity<TraderComponent> trader, EntityUid customer, out EntityUid idCard)
     {
-        if (_trader.TryGetZoneId(trader, customer, out idCard, out var wrongOwner) && _shipyard.HasDeed(idCard))
+        if (_trader.TryGetZoneDeed(trader, customer, out idCard, out var wrongOwner))
             return true;
 
         _trader.SayAndShow(trader, wrongOwner
             ? Loc.GetString("trader-not-your-id")
             : Loc.GetString("trader-request-item", ("thing", Loc.GetString("trader-thing-deed-id"))));
+        return false;
+    }
+
+    /// <summary>
+    /// The deed card the customer was asked about, telling them when another one is on the counter by now.
+    /// </summary>
+    private bool TryGetSameDeedCard(Entity<TraderComponent> trader, EntityUid customer, EntityUid asked, out EntityUid idCard)
+    {
+        if (!TryGetDeedCard(trader, customer, out idCard))
+            return false;
+
+        if (idCard == asked)
+            return true;
+
+        _trader.SayAndShow(trader, Loc.GetString("trader-ship-changed"));
         return false;
     }
 
@@ -290,7 +319,7 @@ public sealed partial class TraderShipyardSystem : EntitySystem
         var customer = args.Customer;
 
         // The card could have been swapped while the customer was thinking.
-        if (!TryGetDeedCard(traderEnt, customer, out var idCard) || idCard != pending)
+        if (!TryGetSameDeedCard(traderEnt, customer, pending, out var idCard))
             return;
 
         var shipName = _shipyard.GetDeedName(idCard);
@@ -358,7 +387,7 @@ public sealed partial class TraderShipyardSystem : EntitySystem
         }
 
         var customer = args.Customer;
-        if (!TryGetDeedCard(traderEnt, customer, out var idCard) || idCard != pending)
+        if (!TryGetSameDeedCard(traderEnt, customer, pending, out var idCard))
             return;
 
         var done = false;

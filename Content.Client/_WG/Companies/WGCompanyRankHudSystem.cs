@@ -55,6 +55,10 @@ public sealed partial class WGCompanyRankHudSystem : EntitySystem
             return null;
         foreach (var item in items)
         {
+            // A ship's deed card in hand hides no ID.
+            if (HasComp<Content.Shared._WG.Shipyard.WGShipDeedCardComponent>(item))
+                continue;
+
             var card = HasComp<IdCardComponent>(item) ? item
                 : TryComp<PdaComponent>(item, out var pda) && pda.ContainedId is { } contained ? contained : (EntityUid?) null;
             if (card == null)

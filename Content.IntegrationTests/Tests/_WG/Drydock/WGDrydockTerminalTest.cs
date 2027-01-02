@@ -114,7 +114,11 @@ public sealed class WGDrydockTerminalTest
 
             Link(links, terminal, yard);
             DrydockTest.RaiseUiMessage(pair, terminal, WGDrydockTerminalUiKey.Key,
-                new WGDrydockRepairMessage { Berth = em.GetNetEntity(yard) }, payer);
+                new WGDrydockRepairMessage { Berth = em.GetNetEntity(yard), Ship = em.GetNetEntity(empty) }, payer);
+            Assert.That(em.HasComponent<WGDrydockJobComponent>(yard), Is.False, "Ordered for another ship than the one in the berth, nothing starts.");
+
+            DrydockTest.RaiseUiMessage(pair, terminal, WGDrydockTerminalUiKey.Key,
+                new WGDrydockRepairMessage { Berth = em.GetNetEntity(yard), Ship = drydock.TerminalState(terminal, payer).Berths.Single(b => em.GetEntity(b.Console) == yard).State.Ship }, payer);
             Assert.That(em.HasComponent<WGDrydockJobComponent>(yard), Is.True, "Linked again, the terminal works the locked berth.");
 
             Assert.That(drydock.SetBerthLock(terminal, payer, null, false), Is.True, "Unlock all.");

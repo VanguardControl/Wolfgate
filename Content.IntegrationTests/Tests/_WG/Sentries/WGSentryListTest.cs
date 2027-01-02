@@ -3,6 +3,7 @@ using System.Numerics;
 using Content.Server._WG.Sentries;
 using Content.Shared.Access.Components;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Interaction;
 using Content.Shared.NPC.Systems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -44,6 +45,13 @@ public sealed class WGSentryListTest
             Assert.That(factions.IsIgnored(sentry, visitor), Is.True, "A listed card is spared.");
             Assert.That(lists.ToggleCard(list, card), Is.False);
             Assert.That(factions.IsIgnored(sentry, visitor), Is.False, "A dropped card is a target again.");
+
+            // A ship's deed card is nobody's ID, so swiping one lists nobody.
+            var deedCard = em.SpawnAttachedTo("WGShipDeedCard", new EntityCoordinates(grid, new Vector2(0.5f, 0.5f)));
+            var swipe = new InteractUsingEvent(owner, deedCard, sentry, new EntityCoordinates(grid, new Vector2(1.5f, 0.5f)));
+            em.EventBus.RaiseLocalEvent(sentry, swipe);
+            Assert.That(swipe.Handled, Is.True);
+            Assert.That(em.GetComponent<WGSentryListComponent>(sentry).Cards, Is.Empty, "A deed card went on the list.");
 
             var job = em.GetComponent<IdCardComponent>(card).JobIcon;
             Assert.That(lists.ToggleJob(list, job), Is.True);

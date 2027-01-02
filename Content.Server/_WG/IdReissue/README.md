@@ -8,6 +8,10 @@ ship doors, allow lists and crew lists key on that record, it opens whatever the
 like the one the lost card sat in. Every lost card, wherever it is, is replaced by an inert `WGVoidIdCard`: no ID at
 all, so no shipyard, trader, door or console takes it.
 
+The first ship's deed goes on the new ID, and each further ship comes with a deed card (`WGShipDeedCard`, Shipyard module).
+A deed card the player still carries keeps its deed. It is no ID: carrying one doesn't stop a reissue, and a lost one is never
+voided, but loses its deed when the ship is near and the deed moves.
+
 Ship deeds move only for the player's ships docked to the dealer's station or within 150 m of it, and every ID card
 holding those deeds loses them, a thief's copy included. The deed of a ship further out goes with the voided card and
 the system remembers it until the ship is brought back and the player reissues again; a hijacker who flew off with it

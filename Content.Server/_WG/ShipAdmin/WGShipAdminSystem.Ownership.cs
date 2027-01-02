@@ -12,6 +12,7 @@ using Content.Shared._NF.Shipyard.Prototypes;
 using Content.Shared._WG.Companies;
 using Content.Shared._WG.ShipAccess;
 using Content.Shared._WG.ShipAdmin;
+using Content.Shared._WG.Shipyard;
 using Content.Shared._WG.Traders;
 using Content.Shared.Access.Components;
 using Content.Shared.Database;
@@ -78,7 +79,7 @@ public sealed partial class WGShipAdminSystem
         if (!_vesselSpawn.TryGetDeedCard(target, out var card, out var cardError))
             notes.Add(Loc.GetString("wg-ship-admin-note-account-only", ("reason", Loc.GetString(cardError, ("name", target.Name)))));
 
-        // The ID they carry names their faction even when it holds another ship's deed and can't take this one.
+        // The ID they carry names their faction, whichever card takes the deed.
         EntityUid? carried = body != null && _accessRules.TryGetCard(body.Value, out var worn) ? worn : null;
 
         if (fresh && card != null)
@@ -113,11 +114,12 @@ public sealed partial class WGShipAdminSystem
             _shipyard.SetShipOwnerName(grid, ownerName);
             if (card != null)
             {
-                _shipyard.GrantDeed(grid, card.Value, ownerName);
+                var holder = _shipyard.GrantDeedOrCard(grid, card.Value, ownerName, body, target) ?? card.Value;
                 if (body != null)
-                    _cardOwner.Stamp(card.Value, body.Value);
+                    _cardOwner.Stamp(holder, body.Value);
 
-                _shipyard.CopyOwnerRecord(grid, card.Value, body, target);
+                if (holder == card.Value)
+                    _shipyard.CopyOwnerRecord(grid, card.Value, body, target);
             }
 
             _shipOwnership.RegisterShipOwnership(grid, target);
@@ -136,8 +138,8 @@ public sealed partial class WGShipAdminSystem
             {
                 foreach (var old in revoked)
                 {
-                    if (HasComp<IdCardComponent>(old))
-                        _shipAccess.TryAddCard(access, old, CardName(old), Loc.GetString("wg-ship-admin-label-previous-owner"));
+                    if (!KeepAsCrew(access, old, options.User))
+                        notes.Add(Loc.GetString("wg-ship-admin-note-previous-lost", ("name", CardName(old))));
                 }
             }
 
@@ -161,6 +163,38 @@ public sealed partial class WGShipAdminSystem
             ("to", ownerName));
         result = WithNotes(result, notes);
         return true;
+    }
+
+    /// <summary>
+    /// Puts whoever held the deed on the allow list: the ID it was on, or, as a deed card goes with its deed, the IDs issued
+    /// to that card's owner, wherever those are. False when no card of theirs can be listed.
+    /// </summary>
+    private bool KeepAsCrew(Entity<WGShipAccessComponent> access, EntityUid old, NetUserId newOwner)
+    {
+        // A voucher was never kept, and the new owner needs no place on the list.
+        if (!HasComp<IdCardComponent>(old) || _accessRules.IsDeedFor(old, access.Owner))
+            return true;
+
+        var cards = new List<EntityUid> { old };
+        if (HasComp<WGShipDeedCardComponent>(old))
+        {
+            if (!TryComp<IdCardOwnerComponent>(old, out var stamp))
+                return false;
+
+            if (stamp.UserId == newOwner)
+                return true;
+
+            cards = _cardOwner.IdsOf(stamp.UserId, stamp.CharacterName);
+        }
+
+        var kept = false;
+        foreach (var card in cards)
+        {
+            kept |= _shipAccess.TryAddCard(access, card, CardName(card), Loc.GetString("wg-ship-admin-label-previous-owner"))
+                    || _accessRules.TryGetKey(card, out var key) && _accessRules.TryGetEntry(access.Comp, key, out _);
+        }
+
+        return kept;
     }
 
     /// <summary>Registers one more player's account as an owner. They keep the ship in any body; no deed is handed out.</summary>

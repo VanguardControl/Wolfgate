@@ -2,6 +2,7 @@ using System.Linq;
 using Content.Server.Administration.Logs;
 using Content.Server.NPC.Components;
 using Content.Server.Popups;
+using Content.Shared._WG.Shipyard;
 using Content.Shared.Access.Components;
 using Content.Shared.Access.Systems;
 using Content.Shared.Database;
@@ -61,6 +62,13 @@ public sealed partial class WGSentryListSystem : EntitySystem
         if (!MayEdit(ent, args.User))
         {
             _popup.PopupEntity(Loc.GetString("wg-sentry-list-denied"), ent, args.User);
+            return;
+        }
+
+        // Nobody is known by a ship's deed card, so the sentry would go on shooting whoever carries it.
+        if (HasComp<WGShipDeedCardComponent>(card))
+        {
+            _popup.PopupEntity(Loc.GetString("wg-sentry-list-deed-card"), ent, args.User);
             return;
         }
 

@@ -2,6 +2,7 @@ using System.Linq;
 using Content.Server._WG.CoreUpload;
 using Content.Server.Spawners.Components;
 using Content.Shared._NF.Shipyard.Components;
+using Content.Shared._WG.Shipyard;
 using Content.Shared._WG.Traders;
 using Content.Shared.Buckle;
 using Content.Shared.Ghost;
@@ -61,7 +62,10 @@ public sealed partial class ShipyardSystem
                && host.SectorUid.Valid;
     }
 
-    /// <summary>The card whose ship a player sells from the panel: their ID card, or the one in the core of an AI that bought its ship.</summary>
+    /// <summary>
+    /// The card whose ship a player sells from the panel: their ID card, or the one in the core of an AI that bought its ship.
+    /// When the ID holds no ship, or its ship is sold, the deed cards they carry follow one at a time.
+    /// </summary>
     private bool TryFindShiftEndDeed(EntityUid player, out EntityUid card)
     {
         if (_wgAiSales.TryGetSeller(player, out _, out card))
@@ -69,7 +73,37 @@ public sealed partial class ShipyardSystem
 
         var found = _idSystem.TryFindIdCard(player, out var idCard);
         card = idCard.Owner;
+        if (found && TryGetDeedShip(card, out _))
+            return true;
+
+        if (CarriedDeedCard(player) is { } deedCard)
+        {
+            card = deedCard;
+            return true;
+        }
+
         return found;
+    }
+
+    /// <summary>The oldest deed card of a ship that still exists among everything a player carries.</summary>
+    private EntityUid? CarriedDeedCard(EntityUid player)
+    {
+        EntityUid? oldest = null;
+        var cards = EntityQueryEnumerator<WGShipDeedCardComponent, TransformComponent>();
+        while (cards.MoveNext(out var uid, out _, out var xform))
+        {
+            if (oldest is { } other && other.Id < uid.Id || !TryGetDeedShip(uid, out _))
+                continue;
+
+            var parent = xform.ParentUid;
+            while (parent.IsValid() && parent != player)
+                parent = Transform(parent).ParentUid;
+
+            if (parent == player)
+                oldest = uid;
+        }
+
+        return oldest;
     }
 
     /// <summary>
@@ -102,6 +136,19 @@ public sealed partial class ShipyardSystem
     }
 
     /// <summary>
+    /// Sells the ship a player was quoted for, and no other: when their deed is for another ship by now, or the quoted one is
+    /// gone, they have to look at the new quote first.
+    /// </summary>
+    public bool TryShiftEndSell(EntityUid player, EntityUid? quoted, out string? refusal)
+    {
+        if (quoted != null && TryFindShiftEndDeed(player, out var card) && TryGetDeedShip(card, out var ship) && ship == quoted)
+            return TryShiftEndSell(player, out refusal);
+
+        refusal = Loc.GetString("wg-shift-end-ship-changed");
+        return false;
+    }
+
+    /// <summary>
     /// Sells the ship on the player's deed to the main station's shipyard, wherever it is. Everyone aboard is moved to
     /// the station first. The refusal is the console's own reason when it turns the sale down.
     /// </summary>
@@ -111,13 +158,13 @@ public sealed partial class ShipyardSystem
         if (_wgAiSales.TryGetSeller(player, out var ai, out _))
             return _wgAiSales.TryShiftEndSell(player, ai, out refusal);
 
-        if (!_idSystem.TryFindIdCard(player, out var idCard))
+        if (!TryFindShiftEndDeed(player, out var card))
         {
             refusal = Loc.GetString("shipyard-console-no-deed");
             return false;
         }
 
-        if (!CanShiftEndSell(idCard, out var shuttle, out var shipyard, out refusal))
+        if (!CanShiftEndSell(card, out var shuttle, out var shipyard, out refusal))
             return false;
 
         var host = SpawnAttachedTo(ShiftEndHost, Transform(shipyard).Coordinates);
@@ -129,7 +176,6 @@ public sealed partial class ShipyardSystem
                 return false;
             }
 
-            var card = idCard.Owner;
             // A card in hand goes back through the hands system; one in a PDA or wallet goes back into it.
             _wgShiftEndContainers.TryGetContainingContainer(card, out var cardHome);
             if (_wgShiftEndHands.IsHolding(player, card))

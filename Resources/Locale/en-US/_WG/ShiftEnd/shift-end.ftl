@@ -42,7 +42,8 @@ wg-shift-end-countdown = The round ends in { $time }
 wg-shift-end-countdown-off = The round-end countdown was recalled.
 
 wg-shift-end-section-ship = Ship and vehicles
-wg-shift-end-no-ship = No ship deed on your ID.
+wg-shift-end-no-ship = You carry no ship deed.
+wg-shift-end-ship-changed = That ship can't be sold any more. Check which ship the panel shows now.
 wg-shift-end-ship-quote = { $ship }: the shipyard pays { $amount } into your bank.
 wg-shift-end-ship-quote-cash = { $ship }: the shipyard pays { $amount } in cash.
 wg-shift-end-ship-voucher = { $ship }: given on a voucher, so it goes back for nothing.

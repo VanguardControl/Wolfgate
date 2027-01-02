@@ -28,14 +28,15 @@ public sealed partial class WGShiftEndSystem
         _popup.PopupEntity(message, body, body);
     }
 
-    public void SellShip(ICommonSession session)
+    public void SellShip(ICommonSession session, NetEntity quoted)
     {
         if (!Active || session.AttachedEntity is not { } body || !MayOpen(body))
             return;
 
         // An AI is told by the sale itself, which ends its round.
         var ai = !CanBank(body);
-        if (!_shipyard.TryShiftEndSell(body, out var refusal))
+        TryGetEntity(quoted, out var ship);
+        if (!_shipyard.TryShiftEndSell(body, ship, out var refusal))
             Tell(session.AttachedEntity ?? body, refusal ?? Loc.GetString("wg-shift-end-ship-refused"));
         else if (!ai)
             Tell(body, Loc.GetString("wg-shift-end-ship-sold"));

@@ -22,15 +22,20 @@ To avoid losses, **make sure you end your rental before ending your shift**.
 
 Congratulations, you're now the Captain of your own ship!
 
+You can own any number of ships. Your ID holds the deed of the first. Every further ship comes with a deed card of its own, put in your hands or on the dealer's counter:
+- Hold the card to open that ship's doors and unlock her helm. You can also fly her without it.
+- Lend the card to let someone else fly her.
+- Put the card in a shipyard console, or on a dealer's counter, to rename or sell her.
+- A deed card is no ID. Buying a ship always takes your ID card.
+
 To end your rental:
 - Make sure your rented ship is docked with Colonial Outpost.
 - Make sure nobody is aboard the ship.
-- Eject the ID card **used to purchase the ship** from your PDA.
-- Insert the ID card into an unused [color=#cccc00]shipyard console[/color].
+- Take the card that holds **this ship's deed**: her deed card, or your ID if her deed is on it. Examine a card to see which ship it holds.
+- Insert the card into an unused [color=#cccc00]shipyard console[/color].
 - Use the shipyard console to bring up its interface.
-- Press the Sell button on the console. The value will be deposited into your bank account.
-- Press the Eject button to remove your ID from the console.
-- Reinsert your ID card into your PDA.
+- Press the Sell button on the console. The value will be deposited into your bank account. A deed card is used up.
+- If you used your ID card, press the Eject button and put it back in your PDA.
 
 ## Provisions
   <Box>

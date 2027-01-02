@@ -332,6 +332,7 @@ public sealed partial class ShipyardConsoleMenu : FancyWindow
             shipPrice = state.ShipSellValue;
 
         ShipAppraisalLabel.Text = $"{BankSystemExtensions.ToSpesoString(shipPrice)} ({state.SellRate * 100.0f:F1}%)";
+        WgShowShip(state.WGShip); // WOLFGATE(Shipyard): a button waiting for its second click was pressed for the ship shown then
         SellShipButton.Disabled = state.ShipDeedTitle == null;
         UnassignDeedButton.Disabled = state.ShipDeedTitle == null;
 

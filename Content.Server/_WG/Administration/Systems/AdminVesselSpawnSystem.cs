@@ -84,7 +84,7 @@ public sealed partial class AdminVesselSpawnSystem : EntitySystem
 
     /// <summary>
     /// Finds the ID card a player would hold a deed on: one their living body carries. Fails when they are in the
-    /// lobby or a ghost, carry no card, or it already holds a deed.
+    /// lobby or a ghost, or carry no card. One that already holds a deed will do: the ship's then comes on a deed card.
     /// </summary>
     /// <param name="owner">Player who should receive the deed.</param>
     /// <param name="idCard">Their ID card.</param>
@@ -110,13 +110,6 @@ public sealed partial class AdminVesselSpawnSystem : EntitySystem
         if (!_idCard.TryFindIdCard(ownerEntity, out var card))
         {
             errorKey = "cmd-spawnvessel-owner-no-id";
-            return false;
-        }
-
-        // The shipyard enforces one ship per captain; keep that rule so selling still works.
-        if (HasComp<ShuttleDeedComponent>(card))
-        {
-            errorKey = "cmd-spawnvessel-owner-has-deed";
             return false;
         }
 

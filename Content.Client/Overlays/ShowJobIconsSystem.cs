@@ -33,6 +33,9 @@ public sealed partial class ShowJobIconsSystem : EquipmentHudSystem<ShowJobIcons
         {
             foreach (var item in items)
             {
+                if (HasComp<Content.Shared._WG.Shipyard.WGShipDeedCardComponent>(item)) // WOLFGATE(Shipyard): a ship's deed card names no job
+                    continue; // WOLFGATE(Shipyard)
+
                 // ID Card
                 if (TryComp<IdCardComponent>(item, out var id))
                 {

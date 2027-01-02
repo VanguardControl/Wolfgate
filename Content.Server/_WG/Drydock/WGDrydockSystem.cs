@@ -957,7 +957,7 @@ public sealed partial class WGDrydockSystem : EntitySystem
 
     private void OnRepair(EntityUid uid, WGDrydockConsoleComponent comp, WGDrydockRepairMessage args)
     {
-        if (WalkInLocked(uid, comp, args.Actor))
+        if (WalkInLocked(uid, comp, args.Actor) || ShipChanged(uid, comp, args))
             return;
 
         if (TryGetWorkableShip(uid, comp, args.Actor, out var berthed))
@@ -966,7 +966,7 @@ public sealed partial class WGDrydockSystem : EntitySystem
 
     private void OnUpgrade(EntityUid uid, WGDrydockConsoleComponent comp, WGDrydockUpgradeMessage args)
     {
-        if (WalkInLocked(uid, comp, args.Actor))
+        if (WalkInLocked(uid, comp, args.Actor) || ShipChanged(uid, comp, args))
             return;
 
         // BuildRefitWork refuses a refit this console doesn't sell.
@@ -977,7 +977,7 @@ public sealed partial class WGDrydockSystem : EntitySystem
     /// <summary>Cleans the Drift soaked into the berthed hull, at once, for the quoted price.</summary>
     private void OnCleanDrift(EntityUid uid, WGDrydockConsoleComponent comp, WGDrydockCleanDriftMessage args)
     {
-        if (WalkInLocked(uid, comp, args.Actor))
+        if (WalkInLocked(uid, comp, args.Actor) || ShipChanged(uid, comp, args))
             return;
 
         if (HasComp<WGDrydockChopShopComponent>(uid) || HasComp<WGDrydockMaterialPaymentComponent>(uid))
@@ -1142,6 +1142,20 @@ public sealed partial class WGDrydockSystem : EntitySystem
             return Deny(console, comp, actor, Loc.GetString("drydock-console-own-grid"));
 
         ship = berthed;
+        return true;
+    }
+
+    /// <summary>
+    /// Whether another ship is in the berth than the one the window showed when the order was given. If so it is turned down
+    /// and the window shows the new one.
+    /// </summary>
+    private bool ShipChanged(EntityUid console, WGDrydockConsoleComponent comp, WGDrydockBerthMessage args)
+    {
+        if (args.Ship is not { } shown || GetBerthedShip(console, comp) is not { } berthed || GetNetEntity(berthed) == shown)
+            return false;
+
+        Deny(console, comp, args.Actor, Loc.GetString("drydock-console-ship-changed"));
+        UpdateUi(console, comp, force: true);
         return true;
     }
 

@@ -5,7 +5,7 @@ using Content.Shared.Shuttles.Systems;
 namespace Content.Shared._NF.Shipyard.Components;
 
 /// <summary>
-/// Tied to an ID card when a ship is purchased. 1 ship per captain.
+/// Tied to an ID card when a ship is purchased. One ship per card; further ships come with deed cards of their own.
 /// </summary>
 // WOLFGATE(ShipAccess): networked, so the client knows which ship a deed is for
 // WOLFGATE(Performance): WGDeletedRefStateSystem sends the state, since the ship can be deleted first

@@ -24,8 +24,8 @@ public sealed class WGShiftEndEui(WGShiftEndSystem system) : BaseEui
 
         switch (msg)
         {
-            case WGShiftEndSellShipMessage:
-                system.SellShip(Player);
+            case WGShiftEndSellShipMessage sell:
+                system.SellShip(Player, sell.Ship);
                 break;
             case WGShiftEndSellVehicleMessage vehicle:
                 system.SellVehicle(Player, vehicle.Vehicle);

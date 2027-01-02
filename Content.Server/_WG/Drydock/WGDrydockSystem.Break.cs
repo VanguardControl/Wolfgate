@@ -111,7 +111,7 @@ public sealed partial class WGDrydockSystem
 
     private void OnBreak(EntityUid uid, WGDrydockConsoleComponent comp, WGDrydockBreakMessage args)
     {
-        if (WalkInLocked(uid, comp, args.Actor))
+        if (WalkInLocked(uid, comp, args.Actor) || ShipChanged(uid, comp, args))
             return;
 
         if (TryGetWorkableShip(uid, comp, args.Actor, out var ship))

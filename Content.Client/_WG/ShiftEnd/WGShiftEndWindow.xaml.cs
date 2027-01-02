@@ -25,7 +25,7 @@ public sealed partial class WGShiftEndWindow : FancyWindow
     private static readonly EntProtoId MediumBox = "SafetyDepositBoxMedium";
     private static readonly EntProtoId LargeBox = "SafetyDepositBoxLarge";
 
-    public event Action? OnSellShip;
+    public event Action<NetEntity>? OnSellShip;
     public event Action<NetEntity>? OnSellVehicle;
     public event Action? OnDeposit;
     public event Action<int>? OnWithdraw;
@@ -39,6 +39,7 @@ public sealed partial class WGShiftEndWindow : FancyWindow
     public event Action? OnCryo;
 
     private TimeSpan? _endsAt;
+    private NetEntity? _ship;
     private bool _centered;
     private string? _vehicleKey;
     private string? _boxKey;
@@ -53,7 +54,11 @@ public sealed partial class WGShiftEndWindow : FancyWindow
         AmountSpin.IsValid = v => v >= 0;
         AmountSpin.InitDefaultButtons();
 
-        SellShipButton.OnPressed += _ => OnSellShip?.Invoke();
+        SellShipButton.OnPressed += _ =>
+        {
+            if (_ship is { } ship)
+                OnSellShip?.Invoke(ship);
+        };
         DepositButton.OnPressed += _ => OnDeposit?.Invoke();
         WithdrawButton.OnPressed += _ => OnWithdraw?.Invoke(AmountSpin.Value);
         ToSavingsButton.OnPressed += _ => OnSavings?.Invoke(AmountSpin.Value, true);
@@ -133,6 +138,11 @@ public sealed partial class WGShiftEndWindow : FancyWindow
 
     private void UpdateShip(WGShiftEndEuiState state)
     {
+        // A sell button waiting for its second click was pressed for the ship shown then.
+        if (_ship != state.Ship)
+            SellShipButton.WgCancel();
+
+        _ship = state.Ship;
         SellShipButton.Text = Loc.GetString(state.ShipOnly ? "wg-shift-end-sell-ship-ai" : "wg-shift-end-sell-ship");
         SellShipButton.Disabled = state.ShipName == null;
         if (state.ShipName == null)
