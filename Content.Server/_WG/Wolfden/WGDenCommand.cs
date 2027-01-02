@@ -2,9 +2,11 @@ using System.Linq;
 using Content.Server._WG.PlanetCities;
 using Content.Server._WG.Shards;
 using Content.Server._WG.Wolfden.Events;
+using Content.Server._WG.Wolfden.Landings;
 using Content.Server.Administration;
 using Content.Server.Administration.Logs;
 using Content.Shared._WG.Administration;
+using Content.Shared._WG.Wolfden;
 using Content.Shared.Administration;
 using Content.Shared.Database;
 using Robust.Shared.Console;
@@ -18,6 +20,7 @@ public sealed partial class WGDenCommand : LocalizedEntityCommands
 {
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private WGDenEventSystem _events = default!;
+    [Dependency] private WGDenLandingSystem _landings = default!;
     [Dependency] private WGDenSystem _den = default!;
     [Dependency] private WGShardSystem _shards = default!;
     [Dependency] private IAdminLogManager _adminLog = default!;
@@ -28,14 +31,12 @@ public sealed partial class WGDenCommand : LocalizedEntityCommands
     private const string SubStir = "stir";
     private const string SubCalm = "calm";
     private const string SubEvent = "event";
-
-    /// <summary>A month.</summary>
-    private const float MostMinutes = 60 * 24 * 31;
+    private const string SubLand = "land";
 
     /// <summary>Stands for whatever the number gives.</summary>
     private const string Any = "any";
 
-    private static readonly string[] Subcommands = { SubShow, SubRenew, SubTp, SubStir, SubCalm, SubEvent };
+    private static readonly string[] Subcommands = { SubShow, SubRenew, SubTp, SubStir, SubCalm, SubEvent, SubLand };
 
     /// <inheritdoc/>
     public override string Command => WolfgateAdminCommands.Den;
@@ -68,7 +69,7 @@ public sealed partial class WGDenCommand : LocalizedEntityCommands
                 Stir(shell, cause, strength, null);
                 return;
             case [SubStir, var cause, var text, var time] when float.TryParse(text, out var strength) && strength > 0
-                                                            && float.TryParse(time, out var minutes) && minutes is > 0 and <= MostMinutes:
+                                                            && float.TryParse(time, out var minutes) && minutes is > 0 and <= WGDenLimits.LongestStir:
                 Stir(shell, cause, strength, minutes);
                 return;
             case [SubCalm, var cause]:
@@ -86,6 +87,9 @@ public sealed partial class WGDenCommand : LocalizedEntityCommands
                 return;
             case [SubEvent, var id, var zone]:
                 BeginEvent(shell, id, zone);
+                return;
+            case [SubLand, var landing]:
+                Land(shell, landing);
                 return;
             default:
                 shell.WriteError(Loc.GetString("cmd-wgden-invalid-args"));
@@ -173,6 +177,25 @@ public sealed partial class WGDenCommand : LocalizedEntityCommands
         Note(shell, $"had {one.ID} happen in {shard}");
     }
 
+    /// <summary>Takes the admin to the landing zone of a planet, once it is there.</summary>
+    private void Land(IConsoleShell shell, string landing)
+    {
+        if (!_proto.HasIndex<WGDenLandingPrototype>(landing))
+        {
+            shell.WriteError(Loc.GetString("cmd-wgden-no-landing", ("landing", landing)));
+            return;
+        }
+
+        if (shell.Player is not { } player || !_landings.Send(player, landing))
+        {
+            shell.WriteError(Loc.GetString("cmd-wgden-land-refused"));
+            return;
+        }
+
+        shell.WriteLine(Loc.GetString("cmd-wgden-land-soon"));
+        Note(shell, $"goes to the landing zone {landing}");
+    }
+
     private void Note(IConsoleShell shell, string what)
     {
         _adminLog.Add(LogType.AdminCommands, LogImpact.High, $"{shell.Player?.Name ?? "The console"} {what}");
@@ -192,6 +215,7 @@ public sealed partial class WGDenCommand : LocalizedEntityCommands
             [SubStir, _, _, _] => CompletionResult.FromHint(Loc.GetString("cmd-wgden-hint-minutes")),
             [SubEvent, _] => CompletionResult.FromHintOptions(_proto.EnumeratePrototypes<WGDenEventPrototype>().Select(one => one.ID).Order(), Loc.GetString("cmd-wgden-hint-event")),
             [SubEvent, _, _] => CompletionResult.FromHintOptions(_shards.Shards.Where(shard => shard.Map != null).Select(shard => shard.Id.ToString()[..8]), Loc.GetString("cmd-wgden-hint-zone")),
+            [SubLand, _] => CompletionResult.FromHintOptions(_proto.EnumeratePrototypes<WGDenLandingPrototype>().Select(one => one.ID).Order(), Loc.GetString("cmd-wgden-hint-landing")),
             _ => CompletionResult.Empty,
         };
     }
