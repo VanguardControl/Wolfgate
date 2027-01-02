@@ -73,6 +73,34 @@ public sealed class JoinQueueLineTest
     }
 
     [Test]
+    public void WhoeverLetsOthersGoFirstIsPassedOver()
+    {
+        var line = new JoinQueueLine();
+        line.Join(A, Sec(0));
+        line.Join(B, Sec(1));
+        line.SetReady(A, false);
+
+        Assert.That(line.Ready, Is.EqualTo(1));
+        Assert.That(line.PositionOf(B), Is.EqualTo(1), "A counts ahead of B without being ready");
+        Assert.That(line.PositionOf(A), Is.EqualTo(1), "A's place isn't the one they would have if they were ready");
+        Assert.That(line.TakeNext(Sec(2)), Is.EqualTo(B));
+        Assert.That(line.TakeNext(Sec(3)), Is.Null);
+
+        line.SetReady(A, true);
+        Assert.That(line.TakeNext(Sec(4)), Is.EqualTo(A), "A lost the place they kept");
+    }
+
+    [Test]
+    public void ThosePutAheadKeepTheirOrder()
+    {
+        var line = new JoinQueueLine();
+        line.Join(A, Sec(0));
+        line.JoinAhead(B, Sec(1));
+        line.JoinAhead(C, Sec(2));
+        Assert.That(line.PresentUsers, Is.EqualTo(new[] { B, C, A }));
+    }
+
+    [Test]
     public void EstimateFollowsThePaceOfOpenings()
     {
         var line = new JoinQueueLine();

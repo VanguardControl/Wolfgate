@@ -35,6 +35,7 @@ using Robust.Shared.Collections;
 using Content.Shared.Ghost.Roles.Components;
 using Content.Shared.Roles.Jobs;
 using Content.Server._NF.Players.GhostRole.Events; // Frontier
+using Content.Server._WG.JoinQueue; // WOLFGATE(JoinQueue)
 
 namespace Content.Server.Ghost.Roles;
 
@@ -53,6 +54,7 @@ public sealed partial class GhostRoleSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private PopupSystem _popupSystem = default!;
     [Dependency] private IPrototypeManager _prototype = default!;
+    [Dependency] private WGSeatSystem _seats = default!; // WOLFGATE(JoinQueue)
 
     private uint _nextRoleIdentifier;
     private bool _needsUpdateGhostRoleCount = true;
@@ -478,6 +480,10 @@ public sealed partial class GhostRoleSystem : EntitySystem
     public void Request(ICommonSession player, uint identifier)
     {
         if (!_ghostRoles.TryGetValue(identifier, out var roleEnt))
+            return;
+
+        // WOLFGATE(JoinQueue): a full round gives the player a place in line instead
+        if (!_seats.TryTake(player))
             return;
 
         if (roleEnt.Comp.RaffleConfig is not null)

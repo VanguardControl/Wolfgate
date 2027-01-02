@@ -348,6 +348,7 @@ wg-company-error-fleet-members = A company needs members from at least 3 differe
 wg-company-error-join-closed = You can't join the round right now.
 wg-company-error-job = You can't play your rank's base job.
 wg-company-error-no-slot = No station has a free slot for your rank's base job.
+wg-company-error-seat = The round is full. You are in line for a seat, and the game tells you when one is free for you.
 
 wg-company-round-end-header = [bold]Companies[/bold]
 wg-company-round-end-company = [color={ $colour }][bold]\[{ $tag }\] { $name }[/bold][/color]: { $members } { $members ->

@@ -167,8 +167,9 @@ public sealed partial class WGContractSystem
         var homes = ContractorHomes();
         var tier = Math.Min(4, RankWith(who, Fixer).Tier);
         var posted = _contracts.Values.Where(PrivateJob).Select(c => c.Prototype.Id).ToHashSet();
+        var players = _seats.InPlay;
         var options = _proto.EnumeratePrototypes<WGContractPrototype>()
-            .Where(t => t.Contractor == Fixer && t.Weight > 0 && t.Tier <= tier && t.MinPlayers <= _players.PlayerCount
+            .Where(t => t.Contractor == Fixer && t.Weight > 0 && t.Tier <= tier && t.MinPlayers <= players
                 && PresetAllows(t) && !posted.Contains(t.ID) && RepeatRestriction(who, t) == null)
             .ToList();
 

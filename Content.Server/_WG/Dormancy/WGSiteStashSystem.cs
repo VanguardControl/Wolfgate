@@ -21,8 +21,8 @@ namespace Content.Server._WG.Dormancy;
 
 /// <summary>
 /// Pauses a world's sites, wrecks, camps and city blocks where they stand while nobody is near, and wakes them before
-/// anyone can see them. A paused entity keeps everything about it, its NPCs' memories included, and costs nothing a
-/// tick; waking it is cheap, so a site is never seen half there.
+/// a player can see them. A paused entity keeps everything about it, its NPCs' memories included, and costs nothing a
+/// tick; waking it is cheap, so a site is never seen half awake. A ghost doesn't wake it and sees it standing still.
 /// </summary>
 public sealed partial class WGSiteStashSystem : EntitySystem
 {
@@ -46,7 +46,7 @@ public sealed partial class WGSiteStashSystem : EntitySystem
     private readonly List<WGStashRegion> _regions = new();
     private readonly List<WGStashRegion> _work = new();
 
-    /// <summary>Everyone on the planet whose regions are being looked at.</summary>
+    /// <summary>Everyone but ghosts on the planet whose regions are being looked at.</summary>
     private readonly List<Vector2> _viewers = new();
 
     /// <summary>Whether a region is waking or being paused, and whether the paused ones are still to be swept since the last look.</summary>
@@ -191,7 +191,7 @@ public sealed partial class WGSiteStashSystem : EntitySystem
             {
                 network = region.Network;
                 _viewers.Clear();
-                _viewers.AddRange(_dormancy.Viewers(network));
+                _viewers.AddRange(_dormancy.Attendees(network));
             }
 
             region.Distance = Nearest(region.Box, _viewers);

@@ -55,8 +55,16 @@ public static class GhostOrbitRoom
 
     public static UIBox2? Chat(IUserInterfaceManager ui) => Shown((ui.ActiveScreen as InGameScreen)?.ChatBox);
 
-    /// <summary>Return to Body, Ghost Warp and the buttons beside them, or null when they aren't on screen.</summary>
-    public static UIBox2? Buttons(IUserInterfaceManager ui) => Shown(ui.GetActiveUIWidgetOrNull<GhostGui>()?.Children.FirstOrDefault());
+    /// <summary>
+    /// Return to Body, Ghost Warp and the buttons beside them, with the seat panel over them, or null when they aren't on
+    /// screen.
+    /// </summary>
+    public static UIBox2? Buttons(IUserInterfaceManager ui)
+    {
+        return ui.GetActiveUIWidgetOrNull<GhostGui>() is { } gui
+            ? Around(new[] { Shown(gui.Children.FirstOrDefault()), Shown(gui.SeatPanel) })
+            : null;
+    }
 
     /// <summary>Whether a window of some width at some place across reaches a box.</summary>
     public static bool Meets(UIBox2 box, float left, float width) => box.Left + Touch < left + width && box.Right - Touch > left;

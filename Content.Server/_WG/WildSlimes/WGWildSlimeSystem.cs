@@ -109,7 +109,8 @@ public sealed partial class WGWildSlimeSystem : EntitySystem
         else
             patch.IdleSince ??= now;
 
-        var retire = patch.IdleSince is { } since && now - since >= RetireDelay;
+        // A ghost brings out no slimes, but none go while it looks on.
+        var retire = patch.IdleSince is { } since && now - since >= RetireDelay && !_dormancy.IsSeenAt(ground, patch.Middle);
         foreach (var slot in patch.Surface)
         {
             RefreshSlot(slot, habitat, retire, now);

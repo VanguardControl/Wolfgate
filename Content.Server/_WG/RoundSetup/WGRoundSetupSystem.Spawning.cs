@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Server._WG.JoinQueue;
 using Content.Server._NF.Station.Components;
 using Content.Server.Administration.Managers;
 using Content.Server.GameTicking;
@@ -29,6 +30,7 @@ public sealed partial class WGRoundSetupSystem
     [Dependency] private IGameMapManager _gameMaps = default!;
     [Dependency] private StationJobsSystem _jobs = default!;
     [Dependency] private StationSpawningSystem _spawning = default!;
+    [Dependency] private WGSeatSystem _seats = default!;
 
     /// <summary>How long a crew whose ship found no room waits before the same ship and start are tried again.</summary>
     private static readonly TimeSpan PlacementRetryDelay = TimeSpan.FromSeconds(5);
@@ -58,6 +60,21 @@ public sealed partial class WGRoundSetupSystem
 
     /// <summary>Whether a player is being spawned at this moment.</summary>
     public bool IsSpawning(ICommonSession session) => _pendingSpawns.ContainsKey(session.UserId);
+
+    /// <summary>The host of everyone in a crew that hasn't started, who has to spawn for the others to.</summary>
+    public Dictionary<NetUserId, NetUserId> CrewHosts()
+    {
+        var hosts = new Dictionary<NetUserId, NetUserId>();
+        foreach (var lobby in _lobbies.Values.Where(lobby => !lobby.Started))
+        {
+            foreach (var user in lobby.Members.Keys)
+            {
+                hosts[user] = lobby.Host;
+            }
+        }
+
+        return hosts;
+    }
 
     /// <summary>Whether a station isn't a private scenario station.</summary>
     public bool IsStandardStation(EntityUid station) => !IsScenarioStation(station);
@@ -252,6 +269,12 @@ public sealed partial class WGRoundSetupSystem
         if (!CanDeployFaction(lobby))
         {
             error = "wg-round-setup-faction-balance";
+            return false;
+        }
+        // Before a hull is loaded or anyone pays. At the round start the seats are handed out already.
+        if (lateJoin && !_seats.TryTake(session))
+        {
+            error = "wg-round-setup-error-seat";
             return false;
         }
         EntityUid station;

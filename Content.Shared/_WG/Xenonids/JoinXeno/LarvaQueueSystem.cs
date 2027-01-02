@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Content.Shared._WG.JoinQueue;
 using Content.Shared._WG.Xenonids.Evolution;
 using Content.Shared._WG.Xenonids.Hive;
 using Content.Shared._WG.Xenonids.Parasite;
@@ -264,6 +265,15 @@ public sealed partial class LarvaQueueSystem : EntitySystem
     {
         if (!_pendingOffers.TryGetValue(args.SenderSession.UserId, out var offer))
             return;
+
+        // A larva takes a seat in the round like any other body. Without one it goes to the next in this queue.
+        var seat = new WGSeatWantedEvent(args.SenderSession);
+        RaiseLocalEvent(ref seat);
+        if (seat.Refused)
+        {
+            ExpireOffer(args.SenderSession.UserId, notifyPlayer: false);
+            return;
+        }
 
         _pendingOffers.Remove(args.SenderSession.UserId);
 

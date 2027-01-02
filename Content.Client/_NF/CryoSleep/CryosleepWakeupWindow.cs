@@ -103,5 +103,7 @@ public sealed partial class CryosleepWakeupWindow : DefaultWindow, IEntityEventS
             Label.SetMessage(Loc.GetString("cryo-wakeup-result-no-body"));
         else if (response.Status == ReturnToBodyStatus.Disabled)
             Label.SetMessage(Loc.GetString("cryo-wakeup-result-disabled"));
+        else if (response.Status == ReturnToBodyStatus.RoundFull) // WOLFGATE(JoinQueue): no seat in the round is free
+            Label.SetMessage(Loc.GetString("wg-seat-cryo-full"));
     }
 }
