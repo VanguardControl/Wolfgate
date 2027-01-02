@@ -240,6 +240,59 @@ public sealed class SeatTest
         await Return(pair);
     }
 
+    /// <summary>A server with time to spare opens more seats, and one without closes those nobody has.</summary>
+    [Test]
+    public async Task SeatsFollowTheLoad()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
+        var server = pair.Server;
+        var cfg = server.CfgMan;
+        var seats = server.System<WGSeatSystem>();
+        var load = server.System<WGSeatLoadSystem>();
+        var queue = server.ResolveDependency<ServerQueue>();
+        var player = pair.Player!;
+
+        await server.WaitPost(() =>
+        {
+            cfg.SetCVar(WGSeatLoadCVars.Most, 3);
+            cfg.SetCVar(WGSeatLoadCVars.LimitMs, 100f);
+            cfg.SetCVar(WGSeatLoadCVars.GrowthMs, 0f);
+            cfg.SetCVar(WGSeatLoadCVars.AMinute, 1000f);
+            cfg.SetCVar(WGSeatLoadCVars.AverageSeconds, 1f);
+        });
+        await StartWithOneSeat(pair);
+        await Spawn(pair, player);
+        var other = await server.AddDummySession();
+        await WaitFor(pair, () => seats.IsWaiting(other.UserId), "the second player to be in line");
+
+        // It only says so until it is turned on.
+        await WaitFor(pair, () => load.Plan is { Seats: 3 }, "the server to find room for two more");
+        Assert.That(queue.Seats, Is.EqualTo(1));
+        Assert.That(seats.IsWaiting(other.UserId), Is.True);
+
+        await server.WaitPost(() => cfg.SetCVar(WGSeatLoadCVars.Enabled, true));
+        await WaitFor(pair, () => queue.Seats == 3, "the seats to open");
+        await WaitFor(pair, () => seats.ViewOf(other).Status == WGSeatStatus.Offered, "the one who waits to be offered a seat");
+
+        // The soft cap is above everything.
+        await server.WaitPost(() => cfg.SetCVar(CCVars.SoftMaxPlayers, 2));
+        await WaitFor(pair, () => queue.Seats == 2 && load.Plan is { Seats: 2 }, "the soft player cap to count");
+
+        await server.WaitPost(() => cfg.SetCVar(CCVars.SoftMaxPlayers, CCVars.SoftMaxPlayers.DefaultValue));
+        await WaitFor(pair, () => queue.Seats == 3, "the seats to open again");
+        await server.WaitPost(() => cfg.SetCVar(WGSeatLoadCVars.LimitMs, 0.0001f));
+        await WaitFor(pair, () => queue.Seats == 2, "the seat nobody has to close");
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(seats.ViewOf(other).Status, Is.EqualTo(WGSeatStatus.Offered), "A busy server took an offer back.");
+            Assert.That(seats.ViewOf(player).Status, Is.EqualTo(WGSeatStatus.Seated), "A busy server took a seat away.");
+            cfg.SetCVar(WGSeatLoadCVars.Enabled, false);
+        });
+        await WaitFor(pair, () => queue.Seats == 1, "the seats to go by the setting again");
+
+        await Return(pair);
+    }
+
     private static async Task OneSeat(TestPair pair)
     {
         // The local test client is an admin, whom the cap counts and holds like anyone else with these.

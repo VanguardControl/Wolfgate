@@ -1,0 +1,17 @@
+wg-dial-group-seat-load = Seats by the Load
+wg-dial-wg-join-queue-load-seats = Open More Seats
+wg-dial-wg-join-queue-load-seats-help = Opens more seats than the setting while the server has time to spare. Off, the server only logs how many there would be.
+wg-dial-wg-join-queue-load-most-seats = Most Seats
+wg-dial-wg-join-queue-load-most-seats-help = The most seats there may be then, up to the soft player cap.
+wg-dial-wg-join-queue-load-limit-ms = Tick Limit
+wg-dial-wg-join-queue-load-limit-ms-help = Milliseconds of work in a tick, on average, that the round may come to. A tick has 33.
+wg-dial-wg-join-queue-load-seat-ms = A Player's Work
+wg-dial-wg-join-queue-load-seat-ms-help = Milliseconds a player in the round adds to a tick, with the world around them.
+wg-dial-wg-join-queue-load-later-ms = A New Player's Work Still to Come
+wg-dial-wg-join-queue-load-later-ms-help = The part of a player's work that only shows over their first half hour. Room is left for it until then.
+wg-dial-wg-join-queue-load-growth-ms = The Round's Own Growth
+wg-dial-wg-join-queue-load-growth-ms-help = Milliseconds a round adds to a tick by itself over its first four hours. Room is left for what is still to come.
+wg-dial-wg-join-queue-load-seats-a-minute = Seats a Minute
+wg-dial-wg-join-queue-load-seats-a-minute-help = The most seats that open in a minute.
+wg-dial-wg-join-queue-load-average-seconds = Averaged Over
+wg-dial-wg-join-queue-load-average-seconds-help = Seconds over which the work in a tick is averaged.
