@@ -8,7 +8,8 @@ Decides how many players are in the round, and where the others wait.
   or observe until they have a seat.
 - When the waiting room is full too, a player waits on the queue screen, connected but not in the game.
 
-Seats need the lobby (`game.lobbyenabled`). Without it, or with `wg.join_queue.seats` at 0, `game.soft_max_players` is the
+Seats need the lobby (`game.lobbyenabled`), and a side server (module `SideServer`) has none: people wake there in the
+bodies they left, and ask for no seat. Where there are no seats, or `wg.join_queue.seats` is 0, `game.soft_max_players` is the
 number of players who may be connected, and the rest wait on the queue screen. `wg.join_queue.enabled` turns off all of
 it: everyone waiting is let in, and a full server refuses players.
 

@@ -4,7 +4,9 @@ using Content.Client._WG.JoinQueue;
 using Content.Client.Lobby;
 using Content.Client.UserInterface.Systems.Ghost.Widgets;
 using Content.IntegrationTests.Pair;
+using Content.IntegrationTests.Tests._WG.SideServer;
 using Content.Server._WG.JoinQueue;
+using Content.Server._WG.SideServer;
 using Content.Server.Administration.Managers;
 using Content.Server.Database;
 using Content.Server.GameTicking;
@@ -322,6 +324,26 @@ public sealed class SeatTest
         });
 
         await Return(pair);
+    }
+
+    /// <summary>People on a side server wake in the bodies they left, so its cap is on who is connected.</summary>
+    [Test]
+    public async Task ASideServerHasNoSeats()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
+        var server = pair.Server;
+        var queue = server.ResolveDependency<ServerQueue>();
+        await server.WaitAssertion(() => Assert.That(queue.SeatsOn, Is.True, "Precondition: a server with a lobby has seats."));
+        await using (await SideGameTest.InRole.Begin(pair, WGSideRole.Side))
+        {
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(queue.SeatsOn, Is.False);
+                Assert.That(queue.Cap, Is.EqualTo(server.CfgMan.GetCVar(CCVars.SoftMaxPlayers)), "More people can connect than the cap says.");
+            });
+        }
+
+        await pair.CleanReturnAsync();
     }
 
     private static async Task OneSeat(TestPair pair)

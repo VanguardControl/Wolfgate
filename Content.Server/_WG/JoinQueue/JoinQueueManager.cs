@@ -1,4 +1,5 @@
 using System.Threading.Tasks;
+using Content.Server._WG.SideServer;
 using Content.Server.Administration.Managers;
 using Content.Server.Chat.Managers;
 using Content.Server.Database;
@@ -36,6 +37,7 @@ public sealed partial class JoinQueueManager
     [Dependency] private ILogManager _log = default!;
     [Dependency] private IChatManager _chat = default!;
     [Dependency] private IEntitySystemManager _systems = default!;
+    [Dependency] private WGSideServerManager _side = default!;
 
     private readonly JoinQueueLine _line = new();
     /// <summary>Players disconnected to make room, who wait like anyone else if they come back.</summary>
@@ -73,9 +75,9 @@ public sealed partial class JoinQueueManager
 
     /// <summary>
     /// Whether the round has a number of seats and everyone else waits in the lobby or as a ghost. Without a lobby there is
-    /// nowhere to wait.
+    /// nowhere to wait. A side server has none: people wake there in the bodies they left, and ask for no seat.
     /// </summary>
-    public bool SeatsOn => Enabled && _cfg.GetCVar(JoinQueueCVars.Seats) > 0 && _cfg.GetCVar(CCVars.GameLobbyEnabled);
+    public bool SeatsOn => Enabled && !_side.IsSide && _cfg.GetCVar(JoinQueueCVars.Seats) > 0 && _cfg.GetCVar(CCVars.GameLobbyEnabled);
 
     /// <summary>How many players may be in the round at once. Without seats it is the soft player cap.</summary>
     public int Seats => SeatsOn

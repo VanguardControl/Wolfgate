@@ -50,7 +50,7 @@ wg-seat-join-seated = Join Round ({ $time })
 wg-dial-group-join-queue = Seats and Join Queue
 
 wg-dial-wg-join-queue-seats = Seats in the Round
-wg-dial-wg-join-queue-seats-help = How many seats the round has, up to the soft player cap. A player needs one for a body, and keeps it for a while without one. An offered seat counts as taken. Players put in the round by staff, or back in their body, can go past the limit. 0 turns seats off.
+wg-dial-wg-join-queue-seats-help = How many seats the round has, up to the soft player cap. A player needs one for a body, and keeps it for a while without one. An offered seat counts as taken. Players put in the round by staff, or back in their body, can go past the limit. 0 turns seats off, and a side server has none.
 wg-dial-wg-join-queue-waiting-room = Waiting Room
 wg-dial-wg-join-queue-waiting-room-help = How many more players may be connected than there are seats. Past that they wait on the queue screen.
 wg-dial-wg-join-queue-offer-seconds = Time to Take a Seat
