@@ -279,6 +279,7 @@ namespace Content.Client.Options.UI.Tabs
             // WOLFGATE END
 
             AddHeader("ui-options-header-ui");
+            AddButton(Content.Shared._WG.WithinReach.WGWithinReachKeys.WGOpenWithinReach); // WOLFGATE(WithinReach): opens the Within Reach window
             AddButton(ContentKeyFunctions.FocusChat);
             AddButton(ContentKeyFunctions.FocusLocalChat);
             AddButton(ContentKeyFunctions.FocusEmote);

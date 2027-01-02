@@ -108,12 +108,19 @@ namespace Content.Client.Verbs.UI
 
             Close();
 
+            // WOLFGATE(VerbMenu): a menu opened from a popped-out window opens in that window
+            if (popup == null)
+                _context.WgPlaceRootMenu();
+
             var menu = popup ?? _context.RootMenu;
             menu.MenuBody.DisposeAllChildren();
 
             CurrentTarget = target;
             CurrentVerbs = _verbSystem.GetVerbs(target, user, Verb.VerbTypes, out ExtraCategories, force);
             OpenMenu = menu;
+
+            if (!_context.WgClassic) // WOLFGATE(VerbMenu): header, quick row and search
+                WgBegin(menu, user, force);
 
             // Fill in client-side verbs.
             FillVerbPopup(menu);
@@ -134,6 +141,14 @@ namespace Content.Client.Verbs.UI
         /// </summary>
         private void FillVerbPopup(ContextMenuPopup popup)
         {
+            // WOLFGATE(VerbMenu) START: what follows is the classic menu
+            if (!_context.WgClassic)
+            {
+                WgFillMenu(popup);
+                return;
+            }
+            // WOLFGATE END
+
             HashSet<string> listedCategories = new();
             var extras = new ValueList<string>(ExtraCategories.Count);
 
@@ -173,6 +188,14 @@ namespace Content.Client.Verbs.UI
         /// </summary>
         public void AddVerbCategory(VerbCategory category, ContextMenuPopup popup)
         {
+            // WOLFGATE(VerbMenu) START: what follows is the classic menu
+            if (!_context.WgClassic)
+            {
+                WgAddVerbCategory(category, popup);
+                return;
+            }
+            // WOLFGATE END
+
             // Get a list of the verbs in this category
             List<Verb> verbsInCategory = new();
             var drawIcons = false;
@@ -214,6 +237,14 @@ namespace Content.Client.Verbs.UI
         /// </summary>
         public void AddServerVerbs(List<Verb>? verbs, ContextMenuPopup popup)
         {
+            // WOLFGATE(VerbMenu) START: what follows is the classic menu, which is filled again
+            if (!_context.WgClassic)
+            {
+                WgAddAnswer(verbs, popup);
+                return;
+            }
+            // WOLFGATE END
+
             popup.MenuBody.DisposeAllChildren();
 
             // Verbs may be null if the server does not think we can see the target entity. This **should** not happen.
@@ -231,6 +262,10 @@ namespace Content.Client.Verbs.UI
         public void OnKeyBindDown(ContextMenuElement element, GUIBoundKeyEventArgs args)
         {
             if (args.Function != EngineKeyFunctions.Use && args.Function != ContentKeyFunctions.ActivateItemInWorld)
+                return;
+
+            // WOLFGATE(VerbMenu): picking an action for the quick row, or a row that only just came under the pointer
+            if (WgTakesPress(element, args))
                 return;
 
             if (element is not VerbMenuElement verbElement)
@@ -272,7 +307,7 @@ namespace Content.Client.Verbs.UI
             // No confirmation pop-ups in debug mode.
             ExecuteVerb(verb);
 #else
-            if (!verb.ConfirmationPopup)
+            if (_context.WgClassic ? !verb.ConfirmationPopup : !_wgVerbs.Asks(verb)) // WOLFGATE(VerbMenu): deadly smites ask first too
             {
                 ExecuteVerb(verb);
                 return;
@@ -280,7 +315,7 @@ namespace Content.Client.Verbs.UI
 
             if (verbElement.SubMenu == null)
             {
-                var popupElement = new ConfirmationMenuElement(verb, "Confirm");
+                var popupElement = new ConfirmationMenuElement(verb, Loc.GetString("wg-verb-menu-confirm")); // WOLFGATE(VerbMenu)
                 verbElement.SubMenu = new ContextMenuPopup(_context, verbElement);
                 _context.AddElement(verbElement.SubMenu, popupElement);
             }
@@ -291,11 +326,14 @@ namespace Content.Client.Verbs.UI
 
         private void Close()
         {
-            if (OpenMenu == null)
+            // WOLFGATE(VerbMenu) START: forgotten first, as closing the root menu comes back here
+            if (OpenMenu is not { } menu)
                 return;
 
-            OpenMenu.Close();
             OpenMenu = null;
+            menu.Close();
+            WgEnd(menu);
+            // WOLFGATE END
         }
 
         private void HandleVerbsResponse(VerbsResponseEvent msg)

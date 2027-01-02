@@ -53,6 +53,7 @@ namespace Content.Client.Input
             foreach (var key in Content.Shared._WG.VerbHotkeys.WGVerbHotkeyKeys.Slots)
                 common.AddFunction(key);
             // WOLFGATE END
+            common.AddFunction(Content.Shared._WG.WithinReach.WGWithinReachKeys.WGOpenWithinReach); // WOLFGATE(WithinReach): opens the Within Reach window, unbound
             common.AddFunction(ContentKeyFunctions.ToggleStanding); // WD EDIT
             common.AddFunction(ContentKeyFunctions.ToggleFocus); // Mono
             common.AddFunction(ContentKeyFunctions.ZoomOut);

@@ -44,11 +44,12 @@ namespace Content.Client.ContextMenu.UI
             //XAML controls are private. So defining and adding MenuBody here instead.
             Scroll.AddChild(MenuBody);
 
-            // Set Max Height based on MaxItemsBeforeScroll and the panel's style box
-            MenuPanel.ForceRunStyleUpdate();
-            MenuPanel.TryGetStyleProperty<StyleBox>(PanelContainer.StylePropertyPanel, out var box);
-            var styleSize = (box?.MinimumSize ?? Vector2.Zero) / UIScale;
-            MenuPanel.MaxHeight = MaxItemsBeforeScroll * (ContextMenuElement.ElementHeight + 2 * ContextMenuElement.ElementMargin) + styleSize.Y;
+            WgKeepOpen(); // WOLFGATE(VerbMenu): the pointer can rest anywhere on the menu, not only on its rows
+
+            // WOLFGATE(VerbMenu) START: the limit is on the list, so what stands above it takes none of its room
+            // MenuPanel.MaxHeight = MaxItemsBeforeScroll * (ContextMenuElement.ElementHeight + 2 * ContextMenuElement.ElementMargin) + styleSize.Y;
+            ListHeight = MaxItemsBeforeScroll * (ContextMenuElement.ElementHeight + 2 * ContextMenuElement.ElementMargin);
+            // WOLFGATE END
 
             UserInterfaceManager.ModalRoot.AddChild(this);
             MenuBody.OnChildRemoved += ctrl => _uiController.OnRemoveElement(this, ctrl);
@@ -57,7 +58,7 @@ namespace Content.Client.ContextMenu.UI
 
             if (ParentElement != null)
             {
-                DebugTools.Assert(ParentElement.SubMenu == null);
+                DebugTools.Assert(ParentElement.MadeSubMenu == null); // WOLFGATE(VerbMenu): asking for SubMenu would make another
                 ParentElement.SubMenu = this;
             }
 

@@ -1,0 +1,15 @@
+# What Take What Fits This Belt puts into belts that take anything. What a belt shows hanging on it belongs in it as well.
+- type: wgBeltContents
+  id: WGBeltContentsTools
+  belts:
+  - ClothingBeltUtility
+  - ClothingBeltChiefEngineer
+  kinds: Tools
+  fillUp: false # one of each kind of tool will do
+
+- type: wgBeltContents
+  id: WGBeltContentsMedical
+  belts:
+  - ClothingBeltMedical
+  - ClothingBeltMilitaryWebbingMed
+  kinds: Medical

@@ -69,6 +69,7 @@ narrowed to its text. Only named checkboxes, sliders and drop-downs have keys, s
 - [`Content.Client/_WG/Options/UI/Tabs/WGInterfaceTab.GhostMenu.cs`](UI/Tabs/WGInterfaceTab.GhostMenu.cs)
 - [`Content.Client/_WG/Options/UI/Tabs/WGInterfaceTab.Guidebook.cs`](UI/Tabs/WGInterfaceTab.Guidebook.cs)
 - [`Content.Client/_WG/Options/UI/Tabs/WGInterfaceTab.Screentips.cs`](UI/Tabs/WGInterfaceTab.Screentips.cs)
+- [`Content.Client/_WG/Options/UI/Tabs/WGInterfaceTab.WithinReach.cs`](UI/Tabs/WGInterfaceTab.WithinReach.cs)
 - [`Content.Client/_WG/Options/UI/Tabs/WGInterfaceTab.xaml`](UI/Tabs/WGInterfaceTab.xaml)
 - [`Content.Client/_WG/Options/UI/Tabs/WGInterfaceTab.xaml.cs`](UI/Tabs/WGInterfaceTab.xaml.cs)
 - [`Content.Client/_WG/Options/UI/Tabs/WolfgateConsentTab.xaml`](UI/Tabs/WolfgateConsentTab.xaml)

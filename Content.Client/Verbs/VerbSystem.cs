@@ -74,16 +74,7 @@ namespace Content.Client.Verbs
                 return false;
 
             // If FOV drawing is disabled, we will modify the visibility option to ignore visiblity checks.
-            var visibility = _eyeManager.CurrentEye.DrawFov ? Visibility : Visibility | MenuVisibility.NoFov;
-
-            var ev = new MenuVisibilityEvent
-            {
-                TargetPos = targetPos,
-                Visibility = visibility,
-            };
-
-            RaiseLocalEvent(player, ref ev);
-            visibility = ev.Visibility;
+            var visibility = WgMenuVisibility(player, targetPos); // WOLFGATE(VerbMenu): shared with the check that keeps an entity listed
 
             // Initially, we include all entities returned by a sprite area lookup
             var box = Box2.CenteredAround(targetPos.Position, new Vector2(_lookupSize, _lookupSize));

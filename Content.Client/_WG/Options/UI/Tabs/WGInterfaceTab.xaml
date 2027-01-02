@@ -8,6 +8,16 @@
                 <Label Text="{Loc 'ui-options-wg-interface'}" StyleClasses="LabelKeyText"/>
                 <ui:OptionDropDown Name="DropDownWolfgateStyle" Title="{Loc 'ui-options-wg-ui-style'}" />
                 <CheckBox Name="WindowPopoutCheckBox" Text="{Loc 'ui-options-wg-window-popout'}" />
+                <ui:OptionDropDown Name="VerbMenuStyleDropDown" Title="{Loc 'ui-options-wg-verb-menu-style'}" ToolTip="{Loc 'ui-options-wg-verb-menu-style-tooltip'}" MouseFilter="Pass" />
+                <CheckBox Name="VerbMenuSearchCheckBox" Text="{Loc 'ui-options-wg-verb-menu-search'}" ToolTip="{Loc 'ui-options-wg-verb-menu-search-tooltip'}" />
+                <CheckBox Name="VerbMenuQuickCheckBox" Text="{Loc 'ui-options-wg-verb-menu-quick-buttons'}" ToolTip="{Loc 'ui-options-wg-verb-menu-quick-buttons-tooltip'}" />
+                <CheckBox Name="VerbMenuHeaderCheckBox" Text="{Loc 'ui-options-wg-verb-menu-header'}" ToolTip="{Loc 'ui-options-wg-verb-menu-header-tooltip'}" />
+                <Button Name="VerbMenuQuickButton" Text="{Loc 'ui-options-wg-verb-menu-quick'}" ToolTip="{Loc 'ui-options-wg-verb-menu-quick-tooltip'}" HorizontalAlignment="Left" />
+                <ui:OptionDropDown Name="WithinReachWhereDropDown" Title="{Loc 'ui-options-wg-within-reach-where'}" />
+                <ui:OptionSlider Name="WithinReachThresholdSlider" Title="{Loc 'ui-options-wg-within-reach-threshold'}" ToolTip="{Loc 'ui-options-wg-within-reach-threshold-tooltip'}" MouseFilter="Pass" />
+                <ui:OptionDropDown Name="WithinReachViewDropDown" Title="{Loc 'ui-options-wg-within-reach-view'}" />
+                <CheckBox Name="WithinReachTabCheckBox" Text="{Loc 'ui-options-wg-within-reach-tab'}" ToolTip="{Loc 'ui-options-wg-within-reach-tab-tooltip'}" />
+                <CheckBox Name="WithinReachAdminCheckBox" Text="{Loc 'ui-options-wg-within-reach-admin'}" ToolTip="{Loc 'ui-options-wg-within-reach-admin-tooltip'}" />
                 <CheckBox Name="DetailedExamineCheckBox" Text="{Loc 'ui-options-detailed-examine'}" />
                 <CheckBox Name="ShowNewbieTagCheckBox" Text="{Loc 'wg-newbie-option-show-tag'}" />
                 <CheckBox Name="HideRoundEndNameCheckBox" Text="{Loc 'wg-round-end-name-option'}" ToolTip="{Loc 'wg-round-end-name-option-tooltip'}" />
