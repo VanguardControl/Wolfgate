@@ -114,9 +114,15 @@ public sealed partial class JoinQueueManager
         }
     }
 
-    /// <summary>Whether a player refused by the cap may wait instead: the queue is on and has room, or holds their place.</summary>
+    /// <summary>
+    /// Whether a player refused by the cap may connect anyway: they skip the queue, or it is on and has room or holds
+    /// their place.
+    /// </summary>
     public bool CanWait(NetUserId user)
     {
+        if (_skippers.Contains(user))
+            return true;
+
         if (!Enabled)
             return false;
 
@@ -135,6 +141,10 @@ public sealed partial class JoinQueueManager
         var user = session.UserId;
         _line.Prune(_timing.RealTime, Hold);
 
+        var skips = _skippers.Contains(user);
+        if (skips)
+            _line.Remove(user);
+
         if (!_line.Contains(user))
         {
             if (SkipsQueue(user))
@@ -143,6 +153,9 @@ public sealed partial class JoinQueueManager
             // Someone who gave up their slot may still be on record as ready.
             if (_systems.TryGetEntitySystem<GameTicker>(out var ticker))
                 ticker.WgForgetLobbyPlayer(user);
+
+            if (skips)
+                return false;
 
             // This session is already counted, so at the cap there is still a slot for it.
             if (_line.Present == 0 && ActiveCount() <= Cap)
