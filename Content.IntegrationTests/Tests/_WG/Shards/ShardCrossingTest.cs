@@ -374,14 +374,14 @@ public sealed class ShardCrossingTest
 
         var zones = await KillAndWake(pair);
         Assert.That(Count(pair, zones), Is.EqualTo((1, 0, 0, 10)));
+        await OnlyTheSteelIsHeld(pair);
         await server.WaitAssertion(() =>
         {
             var query = ents.AllEntityQueryEnumerator<HumanoidAppearanceComponent, ActionsComponent>();
-            Assert.That(query.MoveNext(out var back, out _, out var comp), Is.True);
+            Assert.That(query.MoveNext(out _, out _, out var comp), Is.True);
             var listed = comp!.Actions;
             Assert.That(listed, Has.Count.GreaterThanOrEqualTo(left));
-            var held = server.System<SharedHandsSystem>().EnumerateHeld(back).Single();
-            Assert.That(ents.TryGetComponent(held, out StackComponent? stack) && stack.StackTypeId == "Steel", Is.True, "the steel is still in their other hand");
+
             foreach (var action in listed)
             {
                 Assert.That(ents.EntityExists(action), Is.True);
@@ -443,6 +443,7 @@ public sealed class ShardCrossingTest
 
         var zones = await KillAndWake(pair);
         Assert.That(Count(pair, zones), Is.EqualTo((1, 0, 0, 10)));
+        await OnlyTheSteelIsHeld(pair);
         await AllHeldIsThere(pair);
         await Return(pair);
     }
@@ -464,6 +465,19 @@ public sealed class ShardCrossingTest
         Assert.That(Count(pair, zones).People, Is.EqualTo(1));
         await AllHeldIsThere(pair);
         await Return(pair);
+    }
+
+    /// <summary>The one person there is holds the steel and nothing else.</summary>
+    private static async Task OnlyTheSteelIsHeld(TestPair pair)
+    {
+        await pair.Server.WaitAssertion(() =>
+        {
+            var ents = pair.Server.EntMan;
+            var query = ents.AllEntityQueryEnumerator<HumanoidAppearanceComponent>();
+            Assert.That(query.MoveNext(out var body, out _), Is.True);
+            var held = pair.Server.System<SharedHandsSystem>().EnumerateHeld(body).Single();
+            Assert.That(ents.TryGetComponent(held, out StackComponent? stack) && stack.StackTypeId == "Steel", Is.True);
+        });
     }
 
     /// <summary>No container on anybody lists something that isn't there.</summary>
