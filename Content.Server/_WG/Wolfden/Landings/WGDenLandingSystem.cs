@@ -134,11 +134,17 @@ public sealed partial class WGDenLandingSystem : EntitySystem
     /// <summary>Sends a player to the landing zone of a planet as soon as it is there. False if it can't be.</summary>
     public bool Send(ICommonSession player, ProtoId<WGDenLandingPrototype> landing)
     {
-        if (Ready(landing) == null)
+        if (!CanGo(player, out _) || Ready(landing) == null)
             return false;
 
         _bound[player] = landing;
         return true;
+    }
+
+    private bool CanGo(ICommonSession player, out EntityUid who)
+    {
+        who = player.AttachedEntity ?? default;
+        return player.Status != SessionStatus.Disconnected && who.IsValid() && !HasComp<GhostComponent>(who);
     }
 
     public override void Update(float frameTime)
@@ -150,7 +156,7 @@ public sealed partial class WGDenLandingSystem : EntitySystem
         _nextLook = _timing.CurTime + LookEvery;
         foreach (var (player, landing) in _bound.ToList())
         {
-            if (player.Status == SessionStatus.Disconnected || player.AttachedEntity is not { } who || HasComp<GhostComponent>(who))
+            if (!CanGo(player, out var who))
             {
                 _bound.Remove(player);
                 continue;
@@ -167,7 +173,7 @@ public sealed partial class WGDenLandingSystem : EntitySystem
         }
     }
 
-    /// <summary>Where people come out. A dark arch marks it from the first time on.</summary>
+    /// <summary>Where people come out. A dark arch marks it from the first time on. Arches aren't saved, so after a load it is put up again.</summary>
     private EntityCoordinates Arrival(EntityUid map, ProtoId<WGDenLandingPrototype> landing)
     {
         if (!TryComp<WGDenLandingComponent>(map, out var known))
@@ -175,8 +181,10 @@ public sealed partial class WGDenLandingSystem : EntitySystem
             known = AddComp<WGDenLandingComponent>(map);
             known.Landing = landing;
             known.Arrival = FreeTile(map);
-            SpawnAttachedTo(Arch, Center(map, known.Arrival));
         }
+
+        if (known.Arch is not { } arch || TerminatingOrDeleted(arch))
+            known.Arch = SpawnAttachedTo(Arch, Center(map, known.Arrival));
 
         return Center(map, known.Arrival);
     }

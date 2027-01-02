@@ -43,7 +43,7 @@ public sealed class DenLandingTest
 
             var near = deep.Where(choice => LeadsToHub(proto.Index(choice.Kind))).Sum(choice => choice.Weight) / deep.Sum(choice => choice.Weight);
             Assert.That(near, Is.InRange(0.05f, 0.25f), "four to twenty gates on average");
-            Assert.That(deep.Select(choice => proto.Index(choice.Kind)).Where(kind => !LeadsToHub(kind)).All(kind => kind.Gates!.Table.Id == "WGGatesDeep"), Is.True);
+            Assert.That(deep.Select(choice => proto.Index(choice.Kind)).Where(kind => !LeadsToHub(kind)).All(kind => kind.Gates is { ToPeople: false, Table.Id: "WGGatesDeep" }), Is.True);
         });
         await pair.CleanReturnAsync();
     }
@@ -87,6 +87,11 @@ public sealed class DenLandingTest
             minds.TransferTo(minds.GetOrCreateMind(one.UserId), first, ghostCheckOverride: true, createGhost: false);
             minds.TransferTo(minds.GetOrCreateMind(other.UserId), second, ghostCheckOverride: true, createGhost: false);
             Assert.That(landings.Send(one, Merak), Is.True);
+
+            var body = other.AttachedEntity;
+            server.PlayerMan.SetAttachedEntity(other, null);
+            Assert.That(landings.Send(other, Merak), Is.False, "without a body nobody goes");
+            server.PlayerMan.SetAttachedEntity(other, body);
         });
         await Until(() => MapOf(first) != start.MapUid, "the first one is there");
         await server.WaitAssertion(() => Assert.That(landings.Send(other, Merak), Is.True));
@@ -103,14 +108,7 @@ public sealed class DenLandingTest
             var at = ents.GetComponent<WGDenLandingComponent>(zone.Map!.Value).Arrival;
             Assert.That(server.System<TurfSystem>().IsTileBlocked(zone.Map!.Value, at, CollisionGroup.MobMask), Is.False, "nobody comes out in a rock");
 
-            var arches = ents.AllEntityQueryEnumerator<MetaDataComponent, TransformComponent>();
-            var dark = 0;
-            while (arches.MoveNext(out _, out var meta, out var xform))
-            {
-                dark += xform.MapUid == zone.Map && meta.EntityPrototype?.ID == "WGGateArrival" ? 1 : 0;
-            }
-
-            Assert.That(dark, Is.EqualTo(1), "one arch marks the place");
+            Assert.That(Dark(zone), Is.EqualTo(1), "one arch marks the place");
             var gates = ents.AllEntityQueryEnumerator<WGGateComponent, TransformComponent>();
             var ways = 0;
             while (gates.MoveNext(out _, out var xform))
@@ -143,6 +141,36 @@ public sealed class DenLandingTest
             ents.EventBus.RaiseEvent(EventSource.Local, ref left);
             Assert.That(Where("WGSurfaceAsclepiu", true), Is.EqualTo((EntityCoordinates?) new EntityCoordinates(map, spot.Position)));
         });
+
+        // It goes to disk while nobody is there. Whoever comes next finds the arch again.
+        int Dark(WGShard zone)
+        {
+            var arches = ents.AllEntityQueryEnumerator<MetaDataComponent, TransformComponent>();
+            var dark = 0;
+            while (arches.MoveNext(out _, out var meta, out var xform))
+            {
+                dark += xform.MapUid == zone.Map && meta.EntityPrototype?.ID == "WGGateArrival" ? 1 : 0;
+            }
+
+            return dark;
+        }
+
+        var back = shards.Shards.Single(shard => shard.Id == place);
+        await server.WaitAssertion(() =>
+        {
+            foreach (var body in new[] { first, second })
+            {
+                server.System<SharedTransformSystem>().SetCoordinates(body, start.GridCoords);
+            }
+
+            Assert.That(shards.Store(back), Is.True);
+        });
+        await Until(() => back is { State: WGShardState.Stored, Busy: false }, "it is on disk");
+        await server.WaitAssertion(() => Assert.That(landings.Send(one, Merak), Is.True));
+        await Until(() => back.Map != null && MapOf(first) == back.Map, "the first one is there again");
+        await server.WaitAssertion(() => Assert.That(landings.Send(other, Merak), Is.True));
+        await Until(() => MapOf(second) == back.Map, "and the second");
+        Assert.That(Dark(back), Is.EqualTo(1), "one arch, after a load as well");
 
         // After a restart there is another. Nobody is told that in so many words.
         await server.WaitPost(shards.Killed);
