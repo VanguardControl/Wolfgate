@@ -211,6 +211,7 @@ reaches players at the next engine bump.
 - **Wanted:** let server content give a system an interval in ticks. The system gets the time of all of them at once, and
   systems with the same interval are spread over its ticks. `sys.system_schedule` (off) turns it on.
 - **In content:** the [TickSchedule module](../../../Content.Server/_WG/TickSchedule/README.md) has the list.
+- **Landed:** with Lupine#44 on 2027-01-02.
 
 ## Server: nothing says how much of a view changed, or what the slowest state held
 
@@ -221,3 +222,4 @@ reaches players at the next engine bump.
 - **Wanted:** count how many chunks in view are the same as a tick before, and what the slowest state of each tick held and
   spent its time on. Both come with `net.pvs_session_metrics`. They decide whether states should be built from lists of what
   changed.
+- **Landed:** with Lupine#44 on 2027-01-02.
