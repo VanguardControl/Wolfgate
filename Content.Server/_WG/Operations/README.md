@@ -91,6 +91,7 @@ costs its operation's stake.
 
 ## Non-modular edits
 
+- [`Resources/Maps/_NF/Bluespace/vault.yml`](../../../Resources/Maps/_NF/Bluespace/vault.yml): The vault's turrets are TSF-aligned, so they shoot raiders and leave its TSF defenders alone.
 - [`Resources/Prototypes/_Mono/Entities/Structures/Machines/uplinks.yml`](../../../Resources/Prototypes/_Mono/Entities/Structures/Machines/uplinks.yml): the uplink tab operations are called in from
 - [`Resources/Prototypes/_NF/GameRules/roundstart.yml`](../../../Resources/Prototypes/_NF/GameRules/roundstart.yml)
   - the weapons cache is now PDV's Dynasty Arms Drop operation

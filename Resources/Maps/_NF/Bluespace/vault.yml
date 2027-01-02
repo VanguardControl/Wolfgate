@@ -8939,7 +8939,7 @@ entities:
     - type: Transform
       pos: 4.5,12.5
       parent: 1
-- proto: WeaponTurretHostile
+- proto: WeaponTurretTSFMC
   entities:
   - uid: 104
     components:
