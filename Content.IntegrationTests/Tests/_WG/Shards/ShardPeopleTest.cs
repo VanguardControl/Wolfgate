@@ -733,6 +733,109 @@ public sealed class ShardPeopleTest
     }
 
     /// <summary>
+    /// Somebody goes to another server, comes back and dies, and this one crashes after each. The record of journeys says where they
+    /// are, whatever is in the file of their zone.
+    /// </summary>
+    [Test]
+    public async Task NoFileCountsForATraveller()
+    {
+        await using var pair = await Pair();
+        var server = pair.Server;
+        var ents = server.EntMan;
+        var shards = server.System<WGShardSystem>();
+        var minds = server.System<SharedMindSystem>();
+        var (read, write) = (shards.ReadInNoFile, shards.WriteArrivals);
+        var away = new HashSet<Guid>();
+        var settled = new Dictionary<Guid, bool>();
+        shards.ReadInNoFile = () => System.Threading.Tasks.Task.FromResult(away.ToHashSet());
+        shards.WriteArrivals = bodies =>
+        {
+            lock (settled)
+            {
+                foreach (var (number, kept) in bodies)
+                {
+                    settled[number] = kept;
+                }
+            }
+
+            return System.Threading.Tasks.Task.CompletedTask;
+        };
+
+        var user = new NetUserId(Guid.NewGuid());
+        var zone = await Zone(pair, 39);
+        EntityUid body = default;
+        await server.WaitPost(() =>
+        {
+            body = Person(pair, zone, "Human", 2, 2, 1f, 1f);
+            minds.TransferTo(minds.CreateMind(user, "A traveller"), body, ghostCheckOverride: true, createGhost: false);
+        });
+        await Blink(pair, zone);
+        var number = ents.GetComponent<WGShardSleeperComponent>(body).Body;
+        Assert.That(shards.TryGetSleeper(user, out _), Is.True);
+
+        System.Threading.Tasks.Task<byte[]> packing = default!;
+        await server.WaitPost(() => packing = shards.Pack(body));
+        await Until(pair, () => packing.IsCompleted, "they are packed");
+        var parcel = await packing;
+        async System.Threading.Tasks.Task Leave()
+        {
+            await server.WaitPost(() =>
+            {
+                away.Add(number);
+                shards.Gone(user, number);
+                if (minds.TryGetMind(user, out var mind, out _))
+                    minds.WipeMind(mind.Value);
+                ents.DeleteEntity(body);
+            });
+        }
+
+        async System.Threading.Tasks.Task Come()
+        {
+            EntityUid? back = null;
+            var over = false;
+            await server.WaitPost(() => shards.Unpack(parcel, "a parcel", () => new EntityCoordinates(zone.Map!.Value, 2.5f, 2.5f), made => (back, over) = (made, true)));
+            await Until(pair, () => over, "they are unpacked");
+            body = back!.Value;
+            Assert.That(ents.GetComponent<WGShardSleeperComponent>(body).Body, Is.EqualTo(number), "the number is theirs for good");
+            await server.WaitPost(() => shards.Came(body));
+        }
+
+        async System.Threading.Tasks.Task Crash(int bodies, string why)
+        {
+            zone = (await Kill(pair))[zone.Id];
+            Assert.That((shards.CountPeople(zone), shards.TryGetSleeper(user, out _)), Is.EqualTo((bodies, bodies > 0)), why);
+            await Wake(pair, zone);
+            await server.WaitAssertion(() => Assert.That(Bodies(pair, zone), Has.Count.EqualTo(bodies), why));
+        }
+
+        await Leave();
+        Assert.That(shards.TryGetSleeper(user, out _), Is.False);
+        await Crash(0, "the file is from before they left");
+        await Come();
+        await Crash(0, "they came, but no file had them yet");
+        Assert.That(settled, Is.Empty);
+
+        await Come();
+        await Blink(pair, zone);
+        await Until(pair, () => settled.Count > 0, "it is written down");
+        Assert.That(settled, Is.EqualTo(new Dictionary<Guid, bool> { [number] = true }));
+        away.Clear();
+        await Crash(1, "the file has them now");
+
+        await server.WaitPost(() => body = Bodies(pair, zone).Single());
+        await Leave();
+        settled.Clear();
+        await Come();
+        await server.WaitPost(() => ents.DeleteEntity(body));
+        await Blink(pair, zone);
+        await Until(pair, () => settled.Count > 0, "it is written down");
+        Assert.That(settled, Is.EqualTo(new Dictionary<Guid, bool> { [number] = false }), "they are no more");
+        await Crash(0, "and an older file doesn't bring them back");
+        (shards.ReadInNoFile, shards.WriteArrivals) = (read, write);
+        await Return(pair);
+    }
+
+    /// <summary>
     /// What a grid nearby keeps from fighting may fight again once they are away from it, also if they were on disk in between.
     /// Whoever is peaceful by nature stays so.
     /// </summary>

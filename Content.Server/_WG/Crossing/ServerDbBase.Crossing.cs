@@ -128,32 +128,42 @@ public abstract partial class ServerDbBase
                 .SetProperty(c => c.SettledAt, c => settled ? (DateTime?) DateTime.UtcNow : null), cancel) == 1;
     }
 
-    /// <summary>Notes that the bodies with these numbers are in files of this server now.</summary>
-    public async Task WGSettle(IReadOnlyCollection<Guid> bodies, CancellationToken cancel = default)
+    /// <summary>
+    /// Notes what became of bodies that were unpacked on this run: whether each is in a file now, or is no more. Either way
+    /// nobody is unpacked from the record again.
+    /// </summary>
+    public async Task WGSettle(IReadOnlyDictionary<Guid, bool> bodies, CancellationToken cancel = default)
     {
         if (WGSide is not { } side || bodies.Count == 0)
             return;
 
         await using var db = await GetDb(cancel);
         var instance = side.Instance;
-        await db.DbContext.WolfgateCrossing
-            .Where(c => bodies.Contains(c.Body) && c.ArrivedInstance == instance && c.SettledAt == null)
-            .ExecuteUpdateAsync(set => set.SetProperty(c => c.SettledAt, c => DateTime.UtcNow), cancel);
+        foreach (var kept in bodies.GroupBy(pair => pair.Value, pair => pair.Key))
+        {
+            var (inFile, numbers) = (kept.Key, kept.ToList());
+            await db.DbContext.WolfgateCrossing
+                .Where(c => numbers.Contains(c.Body) && c.ArrivedInstance == instance && c.SettledAt == null)
+                .ExecuteUpdateAsync(set => set
+                    .SetProperty(c => c.SettledAt, c => DateTime.UtcNow)
+                    .SetProperty(c => c.ArrivedInstance, c => inFile ? c.ArrivedInstance : null), cancel);
+        }
     }
 
-    /// <summary>The bodies that have left this server, with when they last did. Files from before that don't count for them.</summary>
-    public async Task<Dictionary<Guid, DateTime>> WGGoneOver(CancellationToken cancel = default)
+    /// <summary>
+    /// The bodies that are in no file of this server that counts for them, whatever the files say. The last journey of each
+    /// tells: it led away from here, or they arrived and were not saved since, or they are no more.
+    /// </summary>
+    public async Task<HashSet<Guid>> WGInNoFile(CancellationToken cancel = default)
     {
         if (WGSide is not { } side)
             return new();
 
         await using var db = await GetDb(cancel);
         var id = side.ServerId;
-        var gone = await db.DbContext.WolfgateCrossing.AsNoTracking()
-            .Where(c => c.FromServerId == id)
-            .GroupBy(c => c.Body)
-            .Select(group => new { Body = group.Key, At = group.Max(c => c.LeftAt) })
+        var journeys = await db.DbContext.WolfgateCrossing.AsNoTracking()
+            .Select(c => new { c.Body, c.LeftAt, InFile = c.ArrivedServerId == id && c.SettledAt != null && c.ArrivedInstance != null })
             .ToListAsync(cancel);
-        return gone.ToDictionary(one => one.Body, one => NormalizeDatabaseTime(one.At));
+        return journeys.GroupBy(c => c.Body).Where(body => !body.MaxBy(c => c.LeftAt)!.InFile).Select(body => body.Key).ToHashSet();
     }
 }
