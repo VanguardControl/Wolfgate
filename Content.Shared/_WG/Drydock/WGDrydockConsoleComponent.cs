@@ -118,6 +118,20 @@ public sealed partial class WGDrydockConsoleComponent : Component
     [DataField]
     public float MaxRefitDuration = 120f;
 
+    /// <summary>
+    /// Longest job in seconds at full power that fits several refit lines at once, crane deploy and travel included.
+    /// Cranes that fall behind it do several neighbouring units at one stop.
+    /// </summary>
+    [DataField]
+    public float MaxFitAllDuration = 300f;
+
+    /// <summary>
+    /// Watts a second the yard's power comes up by once its cranes start working, for the quoted time. Four cranes at
+    /// Anvilhold draw 60 kW and have it within 45 to 50 seconds.
+    /// </summary>
+    [DataField]
+    public float PowerRampRate = 1200f;
+
     /// <summary>Longest hull break in seconds at full power, as <see cref="MaxDuration"/> is for repairs.</summary>
     [DataField]
     public float MaxBreakDuration = 600f;

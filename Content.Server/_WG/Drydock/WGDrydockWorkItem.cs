@@ -46,6 +46,12 @@ public sealed class WGDrydockWorkItem
     /// <summary>Tier a refit item brings its target to.</summary>
     public int Tier;
 
+    /// <summary>
+    /// The refits of a fit-everything job on this target, in the order they go on, each priced as its own item. The item
+    /// around them carries their sums. Null for any other work.
+    /// </summary>
+    public List<WGDrydockWorkItem>? Steps;
+
     /// <summary>Whether the job that does this item counts toward the ship owning its refit line.</summary>
     public bool Recorded = true;
 

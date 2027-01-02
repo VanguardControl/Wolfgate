@@ -28,6 +28,13 @@ public sealed class WGDrydockTerminalBoundUserInterface(EntityUid owner, Enum ui
     protected override void ReceiveMessage(BoundUserInterfaceMessage message)
     {
         base.ReceiveMessage(message);
+        if (message is WGDrydockFitAllQuoteMessage { Berth: { } quoted } all)
+        {
+            if (_berths.TryGetValue(quoted, out var asked))
+                asked.ShowFitAllQuote(all.Quote);
+            return;
+        }
+
         if (message is not WGDrydockTerminalStateMessage state)
             return;
 
@@ -59,11 +66,12 @@ public sealed class WGDrydockTerminalBoundUserInterface(EntityUid owner, Enum ui
             return;
 
         var window = new WGDrydockConsoleWindow();
-        window.OnRepairPressed += () => SendMessage(new WGDrydockRepairMessage { Berth = console });
+        window.OnRepairPressed += () => SendMessage(new WGDrydockRepairMessage { Berth = console, Ship = window.Ship });
         window.OnBreakPressed += () => SendMessage(new WGDrydockBreakMessage { Berth = console });
         window.OnCleanDriftPressed += () => SendMessage(new WGDrydockCleanDriftMessage { Berth = console });
         window.OnRecordPressed += () => SendMessage(new WGDrydockRecordMessage { Berth = console });
-        window.OnUpgradePressed += (upgrade, tier) => SendMessage(new WGDrydockUpgradeMessage(upgrade, tier) { Berth = console });
+        window.OnUpgradePressed += (upgrade, tier) => SendMessage(new WGDrydockUpgradeMessage(upgrade, tier) { Berth = console, Ship = window.Ship });
+        window.OnFitAllQuote += order => SendMessage(new WGDrydockFitAllQuoteRequestMessage(order) { Berth = console, Ship = window.Ship });
         window.OnBerthLightsPressed += () => SendMessage(new WGDrydockToggleBerthLightsMessage { Berth = console });
         window.OnModuleRemovePressed += slot => SendMessage(new WGDrydockRemoveModuleMessage(slot) { Berth = console });
         window.OnClose += () => _berths.Remove(console);

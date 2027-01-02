@@ -18,6 +18,13 @@ public sealed partial class WGDrydockOperatorComponent : Component
     [DataField]
     public float FrameMargin = 1f;
 
+    /// <summary>
+    /// Whether ships can wait in line here for a berth, and a ship with no work gives up its berth to one that waits. For
+    /// a public yard; a drydock aboard somebody's ship leaves it off.
+    /// </summary>
+    [DataField]
+    public bool WaitingLine;
+
     /// <summary>Actors viewing the operator through a helm, mapped to that helm.</summary>
     [ViewVariables]
     public Dictionary<EntityUid, EntityUid> Viewers = new();

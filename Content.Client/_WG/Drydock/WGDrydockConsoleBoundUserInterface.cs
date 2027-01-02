@@ -25,6 +25,7 @@ public sealed class WGDrydockConsoleBoundUserInterface : BoundUserInterface
         _window.OnCleanDriftPressed += () => SendMessage(new WGDrydockCleanDriftMessage());
         _window.OnRecordPressed += () => SendMessage(new WGDrydockRecordMessage());
         _window.OnUpgradePressed += OnUpgradePressed;
+        _window.OnFitAllQuote += order => SendMessage(new WGDrydockFitAllQuoteRequestMessage(order) { Ship = _window?.Ship });
         _window.OnCancelBookingPressed += OnCancelBookingPressed;
         _window.OnBerthLightsPressed += OnBerthLightsPressed;
         _window.OnModuleRemovePressed += slot => SendMessage(new WGDrydockRemoveModuleMessage(slot));
@@ -38,12 +39,12 @@ public sealed class WGDrydockConsoleBoundUserInterface : BoundUserInterface
 
     private void OnRepairPressed()
     {
-        SendMessage(new WGDrydockRepairMessage());
+        SendMessage(new WGDrydockRepairMessage { Ship = _window?.Ship });
     }
 
     private void OnUpgradePressed(string upgrade, int tier)
     {
-        SendMessage(new WGDrydockUpgradeMessage(upgrade, tier));
+        SendMessage(new WGDrydockUpgradeMessage(upgrade, tier) { Ship = _window?.Ship });
     }
 
     private void OnCancelBookingPressed()
@@ -68,5 +69,16 @@ public sealed class WGDrydockConsoleBoundUserInterface : BoundUserInterface
 
         if (message is WGDrydockQuoteMessage quote)
             _window?.UpdateQuote(quote.Quote);
+        else if (message is WGDrydockFitAllQuoteMessage all)
+            _window?.ShowFitAllQuote(all.Quote);
+    }
+
+    /// <summary>The console's own window is taken down without its close event when the viewer walks away.</summary>
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+            _window?.CloseFitAll();
+
+        base.Dispose(disposing);
     }
 }

@@ -32,7 +32,13 @@ public sealed partial class WGDrydockBookingComponent : Component
     /// <summary>Refit tier booked; 0 is the next one.</summary>
     public int Tier;
 
-    /// <summary>Time the booking lapses.</summary>
+    /// <summary>Whether the ship waited in line for this berth, which another ship may have been moved out of.</summary>
+    public bool FromLine;
+
+    /// <summary>Whether the payer was told that another ship sits in the berth.</summary>
+    public bool ToldBlocked;
+
+    /// <summary>Time the booking lapses. It is put off while another ship sits in the berth.</summary>
     public TimeSpan Expires;
 
     /// <summary>Time the ship first held still in the berth, or null while it is moving.</summary>

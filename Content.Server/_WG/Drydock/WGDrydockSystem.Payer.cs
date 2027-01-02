@@ -1,8 +1,10 @@
+using System.Linq;
 using Content.Server._WG.BankLedger;
 using Content.Server.Database;
 using Content.Shared._Mono.CCVar;
 using Content.Shared._NF.Bank.Components;
 using Content.Shared._WG.BankLedger;
+using Content.Shared._WG.Drydock;
 using Content.Shared.Preferences;
 using Content.Shared.Silicons.StationAi;
 using Robust.Shared.Configuration;
@@ -17,6 +19,22 @@ namespace Content.Server._WG.Drydock;
 /// </summary>
 public sealed partial class WGDrydockSystem
 {
+    /// <summary>
+    /// The share of each item's cost that a payment covered: what was paid, over the items' own costs and the fee. The fee
+    /// isn't an item, so it is never refunded, and a yard that charges more for its services gives back what it took.
+    /// </summary>
+    private double PaidShare(EntityUid ship, WGDrydockConsoleComponent comp, string? upgrade, List<WGDrydockWorkItem> items, int paid)
+    {
+        var cost = items.Sum(item => (long) item.Cost) + (upgrade == null ? RepairFee(ship, comp) : 0);
+        return cost > 0 ? paid / (double) cost : 0d;
+    }
+
+    /// <summary>What a share of undone work's cost comes to, without a thaler lost to rounding in binary.</summary>
+    private static int ShareOf(IEnumerable<WGDrydockWorkItem> undone, double share)
+    {
+        return (int) Math.Floor(undone.Sum(item => (long) item.Cost) * share + 0.0001);
+    }
+
     private static readonly TimeSpan RefundRetryInterval = TimeSpan.FromSeconds(1);
 
     [Dependency] private IConfigurationManager _cfg = default!;
@@ -46,7 +64,9 @@ public sealed partial class WGDrydockSystem
     }
 
     /// <summary>The body a booking is charged to: the cyborg its AI has gone out in, else whoever booked.</summary>
-    private EntityUid PayingBody(WGDrydockBookingComponent booking) => _stationAi.WGBodyOf(booking.Payer);
+    private EntityUid PayingBody(WGDrydockBookingComponent booking) => PayingBody(booking.Payer);
+
+    private EntityUid PayingBody(EntityUid payer) => _stationAi.WGBodyOf(payer);
 
     /// <summary>
     /// Banks a refund to the character that paid, whatever its player is doing now. While a V.NET payment of that player is
