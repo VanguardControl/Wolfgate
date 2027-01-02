@@ -1,11 +1,14 @@
 #nullable enable
 using System.Linq;
 using Content.Server._Mono.Persistence;
+using Content.Server._WG.Cleanup;
 using Content.Server._WG.Psionics;
 using Content.Server._WG.Psionics.Persistence;
 using Content.Server._WG.Psionics.Progression;
+using Content.Server._WG.TidyMagnet;
 using Content.Server.Database;
 using Content.Shared._WG.Psionics;
+using Content.Shared._WG.TidyMagnet;
 using Content.Shared.Inventory;
 using Robust.Shared.GameObjects;
 
@@ -17,6 +20,27 @@ namespace Content.IntegrationTests.Tests._WG.Psionics;
 public sealed class WGAstralPinTest
 {
     private const string Pin = "WGEsperAstralPin";
+
+    /// <summary>Left on a floor, a pin or a certificate is still there when its owner comes back for it.</summary>
+    [Test]
+    public async Task NobodyTidiesAwayAPinOrACertificate()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        await server.WaitAssertion(() =>
+        {
+            var magnets = server.System<WGTidyMagnetSystem>();
+            foreach (var proto in new[] { Pin, "WGEsperCertificate" })
+            {
+                var item = server.EntMan.SpawnAttachedTo(proto, map.GridCoords);
+                Assert.That(magnets.JudgeBy(WGLitterCleanupSystem.Rules, item).Action, Is.EqualTo(WGTidyAction.Leave), proto);
+                Assert.That(magnets.JudgeBy("WGTidyMagnetRules", item).Action, Is.EqualTo(WGTidyAction.Pile), proto);
+            }
+        });
+
+        await pair.CleanReturnAsync();
+    }
 
     [Test]
     public async Task APinBindsToAnEsperAtTheTopAndNobodyElse()

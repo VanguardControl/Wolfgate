@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Server._WG.Cleanup;
 using Content.Server._WG.CodaSites;
 using Content.Server._WG.Psionics.Lab;
 using Content.Server.Administration;
@@ -34,6 +35,7 @@ public sealed partial class WGEsperLabRoomCommand : LocalizedEntityCommands
     [Dependency] private TileSystem _turf = default!;
     [Dependency] private TransformSystem _transform = default!;
     [Dependency] private WGEsperLabControlSystem _control = default!;
+    [Dependency] private WGHullSweepSystem _hullSweep = default!;
     [Dependency] private WGPsionicsSystem _psionics = default!;
 
     private const int Wide = 11;
@@ -117,6 +119,7 @@ public sealed partial class WGEsperLabRoomCommand : LocalizedEntityCommands
         _maps.CreateMap(out var mapId);
         var grid = _maps.CreateGridEntity(mapId);
         _meta.SetEntityName(grid, Loc.GetString("wg-esper-lab-room-name"));
+        _hullSweep.MarkTouched(grid, lasting: true);
         var floor = (ContentTileDefinition) _tiles["WGEsperLabCeramic"];
         var test = (ContentTileDefinition) _tiles["WGEsperLabSensitive"];
         var random = new System.Random();

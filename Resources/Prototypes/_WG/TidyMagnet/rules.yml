@@ -68,7 +68,7 @@
     maxPrice: 10
 
   # Kept on the pile for good: identities, money, deeds and vouchers, what a faction or company owns, what somebody
-  # bought, and paid-for augments.
+  # bought, paid-for augments and an Astral's pin.
   - action: Pile
     overflow: false
     whitelist:
@@ -86,6 +86,7 @@
       - WGTradeOrigin
       - Cybernetics
       - WGAugmentPaid
+      - WGAstralPin
 
   # Anything with something inside.
   - action: Pile

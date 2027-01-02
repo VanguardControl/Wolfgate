@@ -13,7 +13,7 @@
   id: WGFloorLitterRules
   rules:
   # Somebody's: identities and keys, money, deeds and vouchers, what a faction or company owns, what was bought, traded,
-  # lent or made by name, and photos. Traders clear away their own receipts.
+  # lent or made by name, an Astral's pin, and photos. Traders clear away their own receipts.
   - action: Leave
     whitelist:
       components:
@@ -36,6 +36,7 @@
       - WGContractLoan
       - WGCustomItem
       - WGMakersMark
+      - WGAstralPin
       - SafetyDepositBox
       - Photo
       - TraderLitter
