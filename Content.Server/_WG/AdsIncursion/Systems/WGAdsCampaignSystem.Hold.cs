@@ -84,6 +84,7 @@ public sealed partial class WGAdsCampaignSystem
         state.BelowSince += span;
         state.TierAnnounced += span;
         state.LastFounded += span;
+        state.DeploymentLost += span;
         state.NoNodeSince += span;
         state.NextSpread += span;
         state.NextChallenge += span;

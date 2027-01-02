@@ -66,7 +66,7 @@ public sealed class WGRemadeSliceTest
         await server.WaitAssertion(() =>
         {
             Assert.That(entMan.HasComponent<CargoSellBlacklistComponent>(uid), Is.True, "a Scion sells away from a main station.");
-            Assert.That(entMan.System<PricingSystem>().GetPrice(uid), Is.GreaterThanOrEqualTo(5_000_000d));
+            Assert.That(entMan.System<PricingSystem>().GetPrice(uid), Is.InRange(2_500_000d, 2_600_000d));
             entMan.AddComponent<WGRemadeSanctuaryComponent>(map.Grid);
         });
 
@@ -77,7 +77,9 @@ public sealed class WGRemadeSliceTest
         {
             Assert.That(entMan.GetComponent<WGMonolithComponent>(uid).Stage, Is.EqualTo(WGMonolithStage.Hymn));
             Assert.That(entMan.HasComponent<CargoSellBlacklistComponent>(uid), Is.False, "a Scion on a main station won't sell.");
-            Assert.That(entMan.System<PricingSystem>().GetPrice(uid), Is.GreaterThanOrEqualTo(5_900_000d));
+            Assert.That(entMan.System<PricingSystem>().GetPrice(uid), Is.InRange(2_950_000d, 3_100_000d));
+            entMan.GetComponent<WGMonolithComponent>(uid).Resonance = 100f;
+            Assert.That(entMan.System<PricingSystem>().GetPrice(uid), Is.EqualTo(5_000_000d).Within(1000d), "A Scion should fetch double at the Crescendo.");
             entMan.DeleteEntity(uid);
         });
         await pair.CleanReturnAsync();

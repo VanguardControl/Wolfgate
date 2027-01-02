@@ -144,21 +144,26 @@ public sealed partial class WGRoundSetupSystem
         return saved.Any(entry => entry.Id == id) && StoreSetups(user, saved.Where(entry => entry.Id != id).ToArray());
     }
 
-    /// <summary>Creates a fresh unready crew only after validating the entire stored configuration.</summary>
-    private bool LoadSetup(ICommonSession host, int id)
+    /// <summary>
+    /// Creates a fresh unready crew only after validating the entire stored configuration. A ship the crew can't start in any
+    /// more is left out, and <paramref name="shipGone"/> says so, since the rest of the setup is still good.
+    /// </summary>
+    private bool LoadSetup(ICommonSession host, int id, out bool shipGone)
     {
+        shipGone = false;
         var saved = GetSavedSetups(host.UserId).FirstOrDefault(entry => entry.Id == id);
         if (saved == null || !ValidSavedSetup(saved) || _lobbies.Count >= 64 ||
             !IsScenarioAvailable(saved.Scenario) ||
-            WGRoundSetupPolicy.IsShip(saved.Scenario) && saved.Vessel != null && !_ships.IsVesselAvailable(saved.Vessel, saved.Faction, saved.Job != null && IsJobAllowed(host, saved.Job) ? saved.Job : null) ||
             saved.Scenario == WGRoundScenario.FactionShip && (!CanCreateFaction(host, saved.Faction) || saved.Job != null && !IsJobAllowed(host, saved.Job)))
             return false;
         if (!ValidSavedJobs(saved) || !WGRoundSetupPolicy.IsShipStartAllowed(saved.ShipStart, saved.Faction))
             return false;
+        shipGone = WGRoundSetupPolicy.IsShip(saved.Scenario) && saved.Vessel != null &&
+            !_ships.IsVesselAvailable(saved.Vessel, saved.Faction, saved.Job != null && IsJobAllowed(host, saved.Job) ? saved.Job : null);
         var lobby = new Lobby
         {
             Id = ++_nextId, Host = host.UserId, Title = saved.Title, Description = saved.Description, Scenario = saved.Scenario, Faction = saved.Faction, ShipName = saved.ShipName, ShipStart = saved.ShipStart,
-            Vessel = saved.Vessel, Access = WGRoundSetupPolicy.IsCompanyAccess(saved.Access) ? WGLobbyAccess.Requests : saved.Access, AllowLateJoin = saved.AllowLateJoin, Code = NewCode(),
+            Vessel = shipGone ? null : saved.Vessel, Access = WGRoundSetupPolicy.IsCompanyAccess(saved.Access) ? WGLobbyAccess.Requests : saved.Access, AllowLateJoin = saved.AllowLateJoin, Code = NewCode(),
         };
         foreach (var entry in saved.Roles)
         {

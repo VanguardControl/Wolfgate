@@ -15,11 +15,13 @@ public sealed partial class WGShipScenarioSystem
     /// <summary>The shipyard console the ASF sells its ships from.</summary>
     private static readonly EntProtoId AsfShipyard = "WGAsfComputerShipyard";
 
+    /// <summary>The USSP's lowest voucher, whose ships its crews may start in.</summary>
+    private static readonly EntProtoId UsspStartVoucher = "ShipVoucherUSSPT0";
+
     /// <summary>
-    /// TSF and PDV offer the ships on their existing T0 and T1 vouchers, including downstream additions. VG and USSP
-    /// have no tier vouchers: they offer their shipyard's purchasable ships and every ship on one of their
-    /// company's vouchers, which a TSF or PDV crew would also buy with cash. A voucher-only ship on no voucher stays out.
-    /// MMC and ASF offer what their shipyards sell; their voucher ships are earned by research.
+    /// TSF and PDV offer the ships on their existing T0 and T1 vouchers, including downstream additions. The others offer
+    /// what their shipyards sell for thalers, and the USSP the ships on its T0 voucher too; higher voucher ships are earned
+    /// during the round.
     /// Empty for contractors and Caelestinus, whose ships go by the job (<see cref="IsFactionVessel"/>).
     /// </summary>
     private HashSet<string> FactionVessels(WGCrewFaction faction)
@@ -38,8 +40,8 @@ public sealed partial class WGShipScenarioSystem
         }
         if (company == null || FactionGroup(faction) is not { } group)
             return vessels;
-        if (faction is WGCrewFaction.VG or WGCrewFaction.USSP && VoucherVessels().TryGetValue(company, out var vouchered))
-            vessels.UnionWith(vouchered);
+        if (faction == WGCrewFaction.USSP && _prototypes.TryIndex(UsspStartVoucher, out var lowest))
+            AddVoucher(lowest, company, vessels);
         // The Federation's hulls are in the group for ships no yard sells, so its own yard says which are its.
         if (faction == WGCrewFaction.ASF)
         {
@@ -56,33 +58,6 @@ public sealed partial class WGShipScenarioSystem
                 vessels.Add(vessel.ID);
         }
         return vessels;
-    }
-
-    /// <summary>Every voucher's ships by company, built once per prototype load.</summary>
-    private Dictionary<string, HashSet<string>> VoucherVessels()
-    {
-        if (_voucherVessels != null)
-            return _voucherVessels;
-        _voucherVessels = new Dictionary<string, HashSet<string>>();
-        foreach (var prototype in _prototypes.EnumeratePrototypes<EntityPrototype>())
-        {
-            if (!prototype.Components.TryGetComponent<ShipyardVoucherComponent>(_factionComponents, out var voucher) ||
-                voucher.CompanyName is not { } company)
-                continue;
-            if (!_voucherVessels.TryGetValue(company, out var set))
-                _voucherVessels[company] = set = new HashSet<string>();
-            foreach (var id in voucher.Vessels)
-                set.Add(id.Id);
-        }
-        return _voucherVessels;
-    }
-
-    private Dictionary<string, HashSet<string>>? _voucherVessels;
-
-    private void OnFactionPrototypesReloaded(PrototypesReloadedEventArgs args)
-    {
-        if (args.WasModified<EntityPrototype>())
-            _voucherVessels = null;
     }
 
     private void AddVoucher(EntityPrototype prototype, string? company, HashSet<string> vessels)

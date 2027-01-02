@@ -335,6 +335,24 @@ destroyed or joined back on gives its share back to the hull, as does every piec
 hull. Pieces of a voucher ship, and of a hull a chop shop has started on, get none of it, and the hull keeps it all. Two
 berths breaking one hull print out of the same payout.
 
+A ship no player bought pays `capturedCap` (500,000) at most, over every chop shop, berth and piece together
+(`WGHullAccountComponent`, `WGDrydockSystem.Captured.cs`). The mark is on the bought ones: a shipyard purchase, by voucher or
+not, a ship off a used lot, a crew's start ship, a company's launch, and a ship staff spawn for or transfer to a player call
+`MarkBought`. It stays when the ship is stolen,
+seized by NPCs or cut up. Everything else is captured: encounter ships, also once their deed or claim is used, wrecks,
+hulks, salvage, hulls players built and ships staff spawned for nobody. Staff can change it with ViewVariables on
+the hull's account. The console says so under the payout when the cap lowers it.
+
+The guns of an encounter's ship keep its account (`WGCapturedGunComponent`, `WGCapturedGunSystem`), also in a salvaged
+flatpack or mounted on another ship, and what cargo pays for them comes out of the same cap. So does what a shipyard pays
+for them as part of a ship (`ShipyardSystem.CapturedGuns.cs`), at their appraised price; a used lot still lists the ship at its
+full value. Without that, the ten cannons
+of a dreadnought alone sold for 1.75 million. Examining such a gun says what is left. Other fittings, cargo and materials
+aren't marked.
+
+What a break prints is kept on the console (`WGChopPayComponent`, `WGDrydockSystem.ChopPay.cs`) and booked when it ends,
+however it ends (BankLedger module).
+
 What chop shops paid for a ship or its pieces comes off what a shipyard pays for the rest of it (`WGLessBroken`), and a
 sold ship's pieces have nothing left to claim. A ship off a used lot breaks for its share of the lot's price at most
 (`WGChopShareComponent.LotPrice`), whatever it was bought with before.
@@ -352,8 +370,12 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 
 ### Server
 
+- [`Content.Server/_WG/Drydock/ShipyardSystem.CapturedGuns.cs`](ShipyardSystem.CapturedGuns.cs)
 - [`Content.Server/_WG/Drydock/WGBluespaceEventGridComponent.cs`](WGBluespaceEventGridComponent.cs)
 - [`Content.Server/_WG/Drydock/WGBreakableEventGridsComponent.cs`](WGBreakableEventGridsComponent.cs)
+- [`Content.Server/_WG/Drydock/WGCapturedGunComponent.cs`](WGCapturedGunComponent.cs)
+- [`Content.Server/_WG/Drydock/WGCapturedGunSystem.cs`](WGCapturedGunSystem.cs)
+- [`Content.Server/_WG/Drydock/WGChopPayComponent.cs`](WGChopPayComponent.cs)
 - [`Content.Server/_WG/Drydock/WGChopShareComponent.cs`](WGChopShareComponent.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockAutoLinkSystem.cs`](WGDrydockAutoLinkSystem.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockBerth.cs`](WGDrydockBerth.cs)
@@ -367,6 +389,8 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Blockers.cs`](WGDrydockSystem.Blockers.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Booking.cs`](WGDrydockSystem.Booking.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Break.cs`](WGDrydockSystem.Break.cs)
+- [`Content.Server/_WG/Drydock/WGDrydockSystem.Captured.cs`](WGDrydockSystem.Captured.cs)
+- [`Content.Server/_WG/Drydock/WGDrydockSystem.ChopPay.cs`](WGDrydockSystem.ChopPay.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.ChopShares.cs`](WGDrydockSystem.ChopShares.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.ChopShop.cs`](WGDrydockSystem.ChopShop.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockSystem.Construction.cs`](WGDrydockSystem.Construction.cs)
@@ -391,6 +415,7 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 - [`Content.Server/_WG/Drydock/WGDrydockUnbreakableComponent.cs`](WGDrydockUnbreakableComponent.cs)
 - [`Content.Server/_WG/Drydock/WGDrydockWorkItem.cs`](WGDrydockWorkItem.cs)
 - [`Content.Server/_WG/Drydock/WGHulkComponent.cs`](WGHulkComponent.cs)
+- [`Content.Server/_WG/Drydock/WGHullAccountComponent.cs`](WGHullAccountComponent.cs)
 - [`Content.Server/_WG/Drydock/WGHullPlatingRefitSystem.cs`](WGHullPlatingRefitSystem.cs)
 - [`Content.Server/_WG/Drydock/WGLandingThrusterRefitSystem.cs`](WGLandingThrusterRefitSystem.cs)
 - [`Content.Server/_WG/Drydock/WGPartRefitSystem.cs`](WGPartRefitSystem.cs)
@@ -443,6 +468,7 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/Drydock/CapturedHullTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/CapturedHullTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/ChopShopTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/ChopShopTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/DrydockDurasteelTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/DrydockDurasteelTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Drydock/DrydockHailTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Drydock/DrydockHailTest.cs)
@@ -515,7 +541,10 @@ keeps each ship's quote for 10 s while its damage stays the same. With no Anvilh
   - an entity deleted while tinted has no sprite to restore
   - gives an entity back its own colour, once
 - [`Content.Server/_Crescent/Hardpoint/HardpointSystem.cs`](../../_Crescent/Hardpoint/HardpointSystem.cs): a queued grid with no fire control (a station, debris) returned instead of skipping,
-- [`Content.Server/_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs`](../../_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs): less what a chop shop paid for parts of the ship
+- [`Content.Server/_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs`](../../_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs)
+  - chop shops cap their pay for ships nobody bought
+  - less what a chop shop paid for parts of the ship
+  - captured guns sold with it use up their cap
 - [`Content.Server/_NF/StationEvents/Events/BluespaceErrorRule.cs`](../../_NF/StationEvents/Events/BluespaceErrorRule.cs)
   - scrap derelict events stay breakable
   - drydocks refuse to break event grids and their pieces

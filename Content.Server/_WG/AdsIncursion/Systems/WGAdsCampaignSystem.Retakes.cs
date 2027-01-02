@@ -51,7 +51,7 @@ public sealed partial class WGAdsCampaignSystem
         AnnounceRadio(Loc.GetString("wg-ads-clearing", ("cells", string.Join(", ", callsigns)), ("minutes", minutes)));
     }
 
-    /// <summary>Pays the ships that held a retaken cell its bounty, announces it on the radio, and rescores the threat.</summary>
+    /// <summary>Pays whoever is at the keyboard aboard the ships that held a retaken cell its bounty, announces it on the radio, and rescores the threat.</summary>
     private void OnRetaken(ref WGSectorCellRetakenEvent args)
     {
         var state = State();
@@ -64,7 +64,7 @@ public sealed partial class WGAdsCampaignSystem
         if (bounty > 0 && args.Ships is { Count: > 0 } ships)
         {
             paid = _rewards.PayCrews(Loc.GetString("wg-ads-retake-name", ("callsign", callsign)), $"ADS cell {callsign}", bounty, ships,
-                "retaking");
+                "retaking", atKeyboard: true);
         }
 
         if (state != null)

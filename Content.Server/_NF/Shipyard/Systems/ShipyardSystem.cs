@@ -285,7 +285,7 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
         }
 
         var wgAppraisal = (int)_pricing.AppraiseGrid(shuttleUid, LacksPreserveOnSaleComp); // WOLFGATE(ShipCommand): appraised before a bargain's discount
-        bill = _wgShipServices.ResaleValue(shuttleUid, wgAppraisal); // WOLFGATE(ShipCommand): a bargain resells less its discount
+        bill = _wgShipServices.ResaleValue(shuttleUid, WGLessCapturedGuns(shuttleUid, wgAppraisal)); // WOLFGATE(ShipCommand): a bargain resells less its discount, and captured guns no higher than their cap
 
         // WOLFGATE(Shipyard) START: last look at the grid, with its deed, before it goes. See _WG/Shipyard.
         var soldEv = new _WG.Shipyard.ShipSoldEvent(shuttleUid, consoleUid, stationUid, wgAppraisal); // WOLFGATE(ShipCommand): the used lot lists a bargain at its full value

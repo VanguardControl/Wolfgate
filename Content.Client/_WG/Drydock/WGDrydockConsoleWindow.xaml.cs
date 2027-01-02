@@ -77,6 +77,9 @@ public sealed partial class WGDrydockConsoleWindow : FancyWindow
     private readonly WGDrydockReadout _cash = new("drydock-ui-chop-cash");
     private readonly WGDrydockReadout _warrant = new("drydock-ui-chop-warrant");
 
+    /// <summary>Why a chop shop pays less than the hull is worth, wrapped under its payout.</summary>
+    private readonly RichTextLabel _cashHint = new() { HorizontalExpand = true, Margin = new Thickness(2, 0) };
+
     /// <summary>Why a break posts a warrant, wrapped under the warrant readout.</summary>
     private readonly RichTextLabel _warrantHint = new() { HorizontalExpand = true, Margin = new Thickness(2, 0) };
 
@@ -172,7 +175,7 @@ public sealed partial class WGDrydockConsoleWindow : FancyWindow
         _warrant.Tint = Red;
         _warrant.Lit = true;
         _warrant.Value = Loc.GetString("drydock-ui-chop-warrant-text");
-        var survey = Panel("drydock-ui-repairs", Column(_counters, _quote, _anvilholdQuote, _progress, _eta, RepairButton, CleanDriftButton, RecordButton, _owner, _lastAboard, _salvage, _refusalHint, _cash, _warrant, _warrantHint, BreakButton), padding: 10, gap: 4);
+        var survey = Panel("drydock-ui-repairs", Column(_counters, _quote, _anvilholdQuote, _progress, _eta, RepairButton, CleanDriftButton, RecordButton, _owner, _lastAboard, _salvage, _refusalHint, _cash, _cashHint, _warrant, _warrantHint, BreakButton), padding: 10, gap: 4);
         var supplies = new ScrollContainer { HScrollEnabled = false, HorizontalExpand = true, SetHeight = SupplyListHeight };
         supplies.AddChild(_supplyList);
         _suppliesPanel = Panel("drydock-ui-supplies", supplies, padding: 10, gap: 4);
@@ -356,6 +359,9 @@ public sealed partial class WGDrydockConsoleWindow : FancyWindow
         _cash.Visible = state.BreakOnly && !state.Working && state.BreakRefusal == null;
         _cash.Value = Loc.GetString("drydock-ui-credits", ("price", state.BreakCash.ToString("N0", CultureInfo.InvariantCulture)));
         _cash.Lit = state.BreakCash > 0;
+        _cashHint.Visible = _cash.Visible && state.BreakCap > 0;
+        if (_cashHint.Visible)
+            _cashHint.SetMessage(Loc.GetString("drydock-ui-chop-capped", ("cap", state.BreakCap.ToString("N0", CultureInfo.InvariantCulture))), Muted);
         _warrant.Visible = _warrantHint.Visible = state.BreakWarrant && !state.Working;
         if (_warrantHint.Visible)
             _warrantHint.SetMessage(Loc.GetString("drydock-ui-chop-warrant-hint"), Muted);

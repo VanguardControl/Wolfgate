@@ -303,6 +303,7 @@ public sealed partial class WGEncounterSystem
 
         if (state.Stealth)
             _shuttles.AddIFFFlag(build.Grid, Content.Shared.Shuttles.Components.IFFFlags.HideLabel);
+        EntityManager.System<Content.Server._WG.Drydock.WGCapturedGunSystem>().MarkGuns(build.Grid);
         build.Stage = BuildStage.Crew;
         return true;
     }

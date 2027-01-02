@@ -11,6 +11,7 @@ using Content.Server._NF.Shipyard.Systems;
 using Content.Server._NF.ShuttleRecords;
 using Content.Server._WG.Administration.Systems;
 using Content.Server._WG.Companies;
+using Content.Server._WG.Drydock;
 using Content.Server._WG.ShipAccess;
 using Content.Server._WG.ShipAdmin;
 using Content.Server.Administration.Managers;
@@ -89,12 +90,14 @@ public sealed class ShipAdminOwnershipTest
             var lockedBefore = comp.Locked;
             Assert.That(entMan.GetComponent<ShuttleDeedComponent>(grid).ShuttleOwner, Is.EqualTo("Ada Vance"));
 
+            Assert.That(entMan.System<WGDrydockSystem>().IsBought(grid), Is.False, "Precondition: nobody bought this ship.");
             // The player now plays Ben, who carries a card without a deed.
             server.PlayerMan.SetAttachedEntity(session, ship.Ben);
             Assert.That(ships.Transfer(session, grid, new WGShipAdminTransferMessage(netGrid, session.UserId), out var result), Is.True, result);
 
             Assert.Multiple(() =>
             {
+                Assert.That(entMan.System<WGDrydockSystem>().IsBought(grid), Is.True, "A ship staff gave away counts as captured.");
                 Assert.That(entMan.HasComponent<ShuttleDeedComponent>(ship.AdaCard), Is.False, "The old card loses the deed.");
                 Assert.That(entMan.TryGetComponent<ShuttleDeedComponent>(ship.BenCard, out var deed), Is.True, "The new card gains it.");
                 Assert.That(deed?.ShuttleUid, Is.EqualTo(grid));

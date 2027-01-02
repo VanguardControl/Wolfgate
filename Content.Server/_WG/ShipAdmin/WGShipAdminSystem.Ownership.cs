@@ -145,6 +145,8 @@ public sealed partial class WGShipAdminSystem
                 notes.Add(Loc.GetString("wg-ship-admin-note-unlocked"));
         }
 
+        // Staff gave it to them as their own, so no cap on captured ships applies.
+        _drydock.MarkBought(grid);
         Audit(admin, LogImpact.High, grid,
             $"transferred from '{previousName}' ({string.Join(", ", previous.Select(Username))}) to '{ownerName}' ({target.Name}); deed card: {card != null}, allow list cleared: {options.ClearAllowList}, previous owners kept as crew: {options.KeepPrevious}");
 

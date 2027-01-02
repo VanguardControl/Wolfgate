@@ -186,6 +186,7 @@ wg-contract-locked-full = Your crew already holds {$max ->
     [one] its one contract. A bigger crew can hold more.
    *[other] all {$max} of its contracts. A bigger crew can hold more.
 }
+wg-contract-locked-restock = You or your crew filled this order several times already. It opens to you again in {$minutes} min.
 wg-contract-locked-requires = You need to be carrying {$items}.
 wg-contract-locked-crew = Needs a crew of {$needed} in the sector, and yours has {$size}. Form a crew in Crew Setup.
 wg-contract-locked-company = {$contractor} only hires its own people.

@@ -87,7 +87,6 @@ public sealed partial class WGShipScenarioSystem : EntitySystem
         SubscribeLocalEvent<GridSplitEvent>(OnSplit);
         SubscribeLocalEvent<WGShipScenarioComponent, EntityTerminatingEvent>(OnHullTerminating);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRestart);
-        SubscribeLocalEvent<PrototypesReloadedEventArgs>(OnFactionPrototypesReloaded);
     }
 
     /// <summary>Lists civilian designs or the selected faction tier catalog at the authoritative shipyard price.</summary>
@@ -268,6 +267,7 @@ public sealed partial class WGShipScenarioSystem : EntitySystem
         if (HasComp<WGAiDeedCardComponent>(card))
             EnsureComp<WGAiBoughtShipComponent>(scenario.Hull).Buyer = host.UserId;
         scenario.Used = true;
+        EntityManager.System<Content.Server._WG.Drydock.WGDrydockSystem>().MarkBought(scenario.Hull);
         EnsureComp<ShipActivityComponent>(scenario.Hull);
         _repair.GenerateRepairData(scenario.Hull);
         return true;

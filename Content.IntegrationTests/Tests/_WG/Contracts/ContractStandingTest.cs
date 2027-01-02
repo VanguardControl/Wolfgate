@@ -553,6 +553,16 @@ public sealed class ContractStandingTest
             contracts.GrantStanding(seller, Contractor, 1750);
             entMan.EventBus.RaiseEvent(EventSource.Local, ref sale);
             Assert.That(contracts.Owed(seller), Is.EqualTo((int) Math.Round(price * experienced.BuyBack)), "An Experienced rank's sale paid no buy-back.");
+
+            // Guns off a captured ship and shards of a Scion have limited prices, which a buy-back would raise again.
+            var owed = contracts.Owed(seller);
+            entMan.AddComponent<Content.Server._WG.Drydock.WGCapturedGunComponent>(good);
+            entMan.EventBus.RaiseEvent(EventSource.Local, ref sale);
+            Assert.That(contracts.Owed(seller), Is.EqualTo(owed), "A captured gun earned a buy-back.");
+            entMan.RemoveComponent<Content.Server._WG.Drydock.WGCapturedGunComponent>(good);
+            entMan.AddComponent<Content.Server._WG.Remade.Gifts.WGMonolithShardComponent>(good);
+            entMan.EventBus.RaiseEvent(EventSource.Local, ref sale);
+            Assert.That(contracts.Owed(seller), Is.EqualTo(owed), "A shard earned a buy-back.");
         });
 
         await pair.CleanReturnAsync();

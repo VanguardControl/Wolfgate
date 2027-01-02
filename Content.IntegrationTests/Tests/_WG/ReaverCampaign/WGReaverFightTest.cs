@@ -17,6 +17,7 @@ using Content.Server.Shuttles.Components;
 using Content.Shared._WG.Encounters;
 using Content.Shared._WG.NpcCrew;
 using Content.Shared._WG.SectorControl;
+using Robust.Shared.Configuration;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -541,6 +542,39 @@ public sealed class WGReaverFightTest : WGReaverTestBase
         Assert.That(lines.Any(line => line.Contains("retaken from the Reavers") && line.Contains($"Bounty {RetakeBounties[2]} thalers paid")), Is.True,
             "The announcement says the bounty was paid.");
         Assert.That(lines.Any(line => line.Contains("retaken from the Reavers") && line.Contains("No bounty was claimed")), Is.True);
+    }
+
+    /// <summary>A capture pays nobody who was away for all of it; with nobody at the keyboard it pays nothing at all.</summary>
+    [Test]
+    public async Task AwayCrewIsNotPaidForACapture()
+    {
+        await StartCampaign();
+        var since = ChatCount();
+        await Server.WaitAssertion(() =>
+        {
+            Server.System<WGReaverCampaignSystem>().SetTier(2);
+            var ship = SpawnGrid(CentreOf(Home.Neighbour(1)) + new Vector2(500f, 0f), "Test Hauler");
+            Board(ship);
+
+            // Any time without input is too long, then none is.
+            var config = Server.ResolveDependency<IConfigurationManager>();
+            var idle = config.GetCVar(SectorControlCVars.CaptureIdleSeconds);
+            config.SetCVar(SectorControlCVars.CaptureIdleSeconds, 0.000001f);
+            var before = Balance();
+            var away = new WGSectorCellRetakenEvent(MapData.MapId, Home.Neighbour(1), Reavers, new[] { ship });
+            SEntMan.EventBus.RaiseEvent(EventSource.Local, ref away);
+            Assert.That(Balance() - before, Is.Zero, "A crew that was away was paid.");
+            Assert.That(State().Retaken, Is.EqualTo(1), "The cell is retaken all the same.");
+
+            config.SetCVar(SectorControlCVars.CaptureIdleSeconds, 100_000f);
+            var present = new WGSectorCellRetakenEvent(MapData.MapId, Home.Neighbour(2), Reavers, new[] { ship });
+            SEntMan.EventBus.RaiseEvent(EventSource.Local, ref present);
+            Assert.That(Balance() - before, Is.EqualTo(RetakeBounties[2]));
+            config.SetCVar(SectorControlCVars.CaptureIdleSeconds, idle);
+        });
+
+        await RunTicks(30);
+        Assert.That(ChatSince(since).Any(line => line.Contains("retaken from the Reavers") && line.Contains("No bounty was claimed")), Is.True);
     }
 
     /// <summary>The round summary counts the cells players retook.</summary>

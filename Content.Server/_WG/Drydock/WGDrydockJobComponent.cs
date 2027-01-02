@@ -186,7 +186,7 @@ public sealed partial class WGDrydockJobComponent : Component
     /// <summary>Who started a break, reported as attacking the ship in person.</summary>
     public EntityUid? Breaker;
 
-    /// <summary>Thalers a chop-shop break pays for the whole hull, fixed when it starts.</summary>
+    /// <summary>The hull's price for a chop-shop break, fixed when it starts. <see cref="WGChopPayComponent"/> has what is printed for it.</summary>
     [ViewVariables]
     public int CashTotal;
 
@@ -197,7 +197,7 @@ public sealed partial class WGDrydockJobComponent : Component
     [ViewVariables]
     public float RefundScale = 1f;
 
-    /// <summary>Thalers a chop-shop break has printed so far.</summary>
+    /// <summary>How much of <see cref="CashTotal"/> the broken tiles have used up.</summary>
     [ViewVariables]
     public int CashPaid;
 

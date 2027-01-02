@@ -128,12 +128,12 @@ public sealed partial class ShipScenarioTest
     }
 
     /// <summary>
-    /// VG, USSP and the Underground offer their shipyard's purchasable ships and those on their vouchers, and nothing
-    /// from another shipyard. A voucher-only ship that no voucher lists is never sold.
+    /// VG and USSP crews may start in the ships their shipyards sell for thalers, the USSP in those on its T0 voucher too,
+    /// and in no other voucher ship and nothing from another shipyard.
     /// </summary>
-    [TestCase(WGCrewFaction.VG, ShipyardConsoleUiKey.Viper, "Leviathan")]
-    [TestCase(WGCrewFaction.USSP, ShipyardConsoleUiKey.Ussp, "Buran")]
-    public async Task FactionShipyardCatalog(WGCrewFaction faction, ShipyardConsoleUiKey group, string flagship)
+    [TestCase(WGCrewFaction.VG, ShipyardConsoleUiKey.Viper, "Venom", new[] { "Wolfsnake", "Lancehead", "Keelback", "Leviathan" })]
+    [TestCase(WGCrewFaction.USSP, ShipyardConsoleUiKey.Ussp, "Gruznyk", new[] { "Drakon", "Tayfun", "Buran", "WGAkula", "Remontnik", "Ledokol" })]
+    public async Task FactionShipyardCatalog(WGCrewFaction faction, ShipyardConsoleUiKey group, string offered, string[] refused)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true });
         await pair.Server.WaitAssertion(() =>
@@ -148,10 +148,17 @@ public sealed partial class ShipScenarioTest
                 Assert.That(catalog, Is.SupersetOf(purchasable));
                 Assert.That(catalog.Select(id => prototypes.Index<VesselPrototype>(id).Group), Has.All.EqualTo(group));
                 Assert.That(catalog, Does.Not.Contain("WGRoundSetupPurchaseTestViperVoucherOnly"));
-                Assert.That(catalog, Does.Contain(flagship));
-                Assert.That(system.IsVesselAvailable(flagship, faction), Is.True);
+                Assert.That(catalog, Has.Count.GreaterThanOrEqualTo(4), "The crew has hardly a ship to start in.");
+                Assert.That(catalog, Does.Contain(offered));
+                Assert.That(system.IsVesselAvailable(offered, faction), Is.True);
+                foreach (var id in refused)
+                {
+                    Assert.That(catalog, Does.Not.Contain(id), "A higher voucher ship is offered at the start of a round.");
+                    Assert.That(system.IsVesselAvailable(id, faction), Is.False);
+                }
+
                 Assert.That(system.IsVesselAvailable("Calypso", faction), Is.False, "a TSF ship in another faction's catalog.");
-                Assert.That(system.IsVesselAvailable(flagship, WGCrewFaction.TSF), Is.False);
+                Assert.That(system.IsVesselAvailable(offered, WGCrewFaction.TSF), Is.False);
             });
         });
         await pair.CleanReturnAsync();
@@ -403,6 +410,8 @@ public sealed partial class ShipScenarioTest
                 transform.SetCoordinates(body, before);
                 Assert.That(em.GetComponent<ShipOwnershipComponent>(first.EntityId).OwnerUserId, Is.EqualTo(player.UserId));
                 Assert.That(em.HasComponent<ShuttleDeedComponent>(first.EntityId), Is.True);
+                Assert.That(server.System<Content.Server._WG.Drydock.WGDrydockSystem>().IsBought(first.EntityId), Is.True,
+                    "A chop shop would cap its pay for a ship the crew bought.");
 
                 if (lobby == 19104)
                 {

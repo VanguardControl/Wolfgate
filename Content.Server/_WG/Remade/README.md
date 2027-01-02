@@ -13,7 +13,7 @@ corrosive spit that someone outside can wipe away. `WGChassisStrikeSystem` handl
 
 **What players do.** Wrench a Scion onto HV cable, stand a Tap within 4 m and set the draw. Drag a corpse onto the Tap to
 take 5 off resonance, the only way down. Only Caelestinus Central buys a Scion: it sells only from a pallet on a main
-station, for 5,000,000 plus as much again scaled by resonance (double at the Crescendo). The Lattice's hex field turns
+station, for 2,500,000 plus as much again scaled by resonance (double at the Crescendo) (`WGScionSaleSystem` books the cash). The Lattice's hex field turns
 any Scion back, so selling one means bringing an anchor down first. Corpses on corruption turn after 90 seconds, and one with no head never turns. Fire kills
 corruption, and breaking a Scion (3000 damage) kills its corruption and starves its Remade.
 
@@ -435,6 +435,7 @@ The [Fennec](https://github.com/DS-13-Dev-Team/DS13-1.0/pull/2247) came directly
 - [`Content.Server/_WG/Remade/Monolith/WGMonolithComponent.cs`](Monolith/WGMonolithComponent.cs)
 - [`Content.Server/_WG/Remade/Monolith/WGMonolithSystem.cs`](Monolith/WGMonolithSystem.cs)
 - [`Content.Server/_WG/Remade/Monolith/WGMonolithTapSystem.cs`](Monolith/WGMonolithTapSystem.cs)
+- [`Content.Server/_WG/Remade/Monolith/WGScionSaleSystem.cs`](Monolith/WGScionSaleSystem.cs)
 - [`Content.Server/_WG/Remade/Morgue/WGMorgueComponents.cs`](Morgue/WGMorgueComponents.cs)
 - [`Content.Server/_WG/Remade/Morgue/WGMorgueSystem.cs`](Morgue/WGMorgueSystem.cs)
 - [`Content.Server/_WG/Remade/Morgue/WGRemadeDirectorSystem.Fakes.cs`](Morgue/WGRemadeDirectorSystem.Fakes.cs)
