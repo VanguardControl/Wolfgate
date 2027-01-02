@@ -2,8 +2,8 @@
 
 Single pieces made for one spot on a station map, for mappers to place.
 
-- `WGResearchServerBolted`: an R&D server that can't be unbolted, taken apart or broken. It stands at Sevastopol and
-  the Anomalous Lab, where every crew shares one server.
+- `WGResearchServerBolted`: an R&D server that can't be unbolted, taken apart or broken. It stands at the
+  Anomalous Lab, where every crew shares one server; Sevastopol's copy is in BoltedResearch.
 - `WGConeDispenser`: a wall dispenser that never runs out of medical cones, in the Director of Care's office on Central.
 - `WGLobsterMemorialPlushie` and `WGLobsterMemorialPlaque`: the nuclear lobster memorial beside Central's nuclear disk.
 

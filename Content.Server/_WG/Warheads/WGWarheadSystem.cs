@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Server._WG.BoltedResearch;
 using Content.Server._WG.Warheads.Components;
 using Content.Server.Administration.Logs;
 using Content.Server.Atmos.Components;
@@ -31,6 +32,7 @@ public sealed partial class WGWarheadSystem : EntitySystem
     [Dependency] private IAdminLogManager _adminLog = default!;
     [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
+    [Dependency] private WGBoltedResearchSystem _bolted = default!;
     [Dependency] private SharedEmpSystem _emp = default!;
     [Dependency] private ExplosionSystem _explosion = default!;
     [Dependency] private IGameTiming _timing = default!;
@@ -313,8 +315,17 @@ public sealed partial class WGWarheadSystem : EntitySystem
             && HasComp<MapGridComponent>(gridUid)
             && !HasComp<MapComponent>(gridUid))
         {
-            _adminLog.Add(LogType.Explosion, LogImpact.Extreme, $"Warhead deleted grid {ToPrettyString(gridUid)}");
-            EntityManager.System<Content.Server._WG.Performance.WGGridDeleteSystem>().QueueDel(gridUid);
+            // Those machines can't be destroyed, so such a grid takes the erase and the blast like any other.
+            if (_bolted.HoldsBolted(gridUid))
+            {
+                _adminLog.Add(LogType.Explosion, LogImpact.Extreme,
+                    $"Warhead did not delete grid {ToPrettyString(gridUid)}: it holds bolted research machines");
+            }
+            else
+            {
+                _adminLog.Add(LogType.Explosion, LogImpact.Extreme, $"Warhead deleted grid {ToPrettyString(gridUid)}");
+                EntityManager.System<Content.Server._WG.Performance.WGGridDeleteSystem>().QueueDel(gridUid);
+            }
         }
 
         Erase(coords, payload.EraseRadius);
