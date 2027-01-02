@@ -14,7 +14,6 @@ using Content.Shared._WG.Encounters;
 using Content.Shared._WG.NpcCrew;
 using Content.Shared.Decals;
 using Content.Shared.Maps;
-using Robust.Shared.Audio.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -295,7 +294,7 @@ public sealed partial class WGEncounterTest
         await Server.WaitAssertion(() =>
         {
             Assert.That(steps, Is.GreaterThan(WGPirateRetrofitRun.Steps), "The rust and grime should be cut up too.");
-            Assert.That(Signature(stepped, retrofit), Is.EqualTo(Signature(whole, retrofit)), "The stepped retrofit came out different.");
+            Assert.That(Signature(stepped), Is.EqualTo(Signature(whole)), "The stepped retrofit came out different.");
             SEntMan.DeleteEntity(whole);
             SEntMan.DeleteEntity(stepped);
         });
@@ -303,10 +302,10 @@ public sealed partial class WGEncounterTest
     }
 
     /// <summary>
-    /// What a hull is made of: its tiles, its decals and the prototypes anchored or standing on it, counted. Loose litter
-    /// is left out, since it can be knocked about or eaten by a machine between ticks, and so are sounds playing just then.
+    /// What a hull is made of: its tiles, its decals and the prototypes anchored to it, counted. Loose things are left
+    /// out: the litter's trash spawners don't use the retrofit's seed, and a machine can eat what lies about between ticks.
     /// </summary>
-    private List<string> Signature(EntityUid grid, WGPirateRetrofitPrototype retrofit)
+    private List<string> Signature(EntityUid grid)
     {
         var parts = new List<string>();
         var gridComp = SEntMan.GetComponent<MapGridComponent>(grid);
@@ -320,10 +319,10 @@ public sealed partial class WGEncounterTest
         var protos = new Dictionary<string, int>();
         while (children.MoveNext(out var child))
         {
-            var id = SEntMan.GetComponent<MetaDataComponent>(child).EntityPrototype?.ID ?? "?";
-            if (retrofit.Litter.Contains(id) || SEntMan.HasComponent<AudioComponent>(child))
+            if (!SEntMan.GetComponent<TransformComponent>(child).Anchored)
                 continue;
 
+            var id = SEntMan.GetComponent<MetaDataComponent>(child).EntityPrototype?.ID ?? "?";
             protos[id] = protos.GetValueOrDefault(id) + 1;
         }
 
