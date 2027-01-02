@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Content.Server._NF.CryoSleep;
 using Content.Server._WG.RoundSetup;
 using Content.Server._WG.Shards;
 using Content.Server._WG.SideServer;
@@ -36,6 +37,7 @@ namespace Content.Server._WG.Crossing;
 /// </summary>
 public sealed partial class WGCrossingSystem : EntitySystem
 {
+    [Dependency] private CryoSleepSystem _cryo = default!;
     [Dependency] private GameTicker _ticker = default!;
     [Dependency] private IAdminLogManager _adminLogger = default!;
     [Dependency] private IChatManager _chat = default!;
@@ -183,9 +185,15 @@ public sealed partial class WGCrossingSystem : EntitySystem
             return false;
 
         _leaving.Add(user);
+
+        // For all that looks after a body, such as its augments, this is what cryo sleep is. A body that only vanished would count as dead.
+        RaiseLocalEvent(who, new CryosleepBeforeMindRemovedEvent(who, user), true);
         var left = StaysBehind(who);
-        if (!PutDown(who, left))
+        if (TerminatingOrDeleted(who) || !PutDown(who, left))
+        {
+            StayAfterAll(who, user);
             return false;
+        }
 
         if (left.Count > 0)
             _popup.PopupCoordinates(Loc.GetString("wg-crossing-dropped", ("items", string.Join(", ", left.Select(item => Name(item)))), ("count", left.Count)), Transform(who).Coordinates, player, PopupType.Medium);
@@ -194,7 +202,16 @@ public sealed partial class WGCrossingSystem : EntitySystem
 
         var at = Transform(who).Coordinates;
         var from = _transform.ToMapCoordinates(at);
-        var packing = _shards.Pack(who);
+        Task<byte[]> packing;
+        try
+        {
+            packing = _shards.Pack(who);
+        }
+        catch
+        {
+            StayAfterAll(who, user);
+            throw;
+        }
 
         // What they have from here on would be there twice, so nobody can get at them.
         var hold = _maps.CreateMap();
@@ -211,6 +228,7 @@ public sealed partial class WGCrossingSystem : EntitySystem
 
             _adminLogger.Add(LogType.Respawn, LogImpact.Medium, $"{player.Name} left for the other server from {planet} with {Name(who)}, {crossing.Data.Length / 1024} KB.");
             _shards.Gone(user, body);
+            _cryo.WgGiveBackJob(who, user);
             _expected[user] = crossing;
             _justLeft.Add(user);
             var ev = new WGCrossingLeftEvent(who, user, planet, from);
@@ -221,10 +239,20 @@ public sealed partial class WGCrossingSystem : EntitySystem
         finally
         {
             if (!gone && !TerminatingOrDeleted(who))
+            {
                 _transform.SetCoordinates(who, at);
+                StayAfterAll(who, user);
+            }
+
             if (!TerminatingOrDeleted(hold))
                 Del(hold);
         }
+    }
+
+    private void StayAfterAll(EntityUid who, NetUserId user)
+    {
+        if (!TerminatingOrDeleted(who))
+            RaiseLocalEvent(who, new CryosleepWakeUpEvent(who, user), true);
     }
 
     /// <summary>Writes the record. If the answer got lost, it is asked for until there is one: here and there must never both have them.</summary>
@@ -356,6 +384,9 @@ public sealed partial class WGCrossingSystem : EntitySystem
             }
 
             _shards.Came(body);
+
+            // That job was on the other server, or they have given it back.
+            RemComp<PlayerJobComponent>(body);
             await Select(player, crossing.ProfileId);
             if (!TerminatingOrDeleted(body))
                 Wake(player, crossing, home, body);
