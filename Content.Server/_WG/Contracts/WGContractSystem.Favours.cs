@@ -177,7 +177,7 @@ public sealed partial class WGContractSystem
             return Loc.GetString("wg-contract-favour-reroll-rank");
 
         _contracts.Remove(contract.Id);
-        if (RollOffer(contractor, ContractorHomes(), board, _players.PlayerCount, _timing.CurTime, contract.Prototype,
+        if (RollOffer(contractor, ContractorHomes(), board, _seats.InPlay, _timing.CurTime, contract.Prototype,
                 RankWith(holder, contractor.ID).Tier) is not { } offer)
         {
             _contracts[contract.Id] = contract;

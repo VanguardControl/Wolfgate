@@ -324,7 +324,7 @@ namespace Content.Server.Connection
             softPlayerCount -= _joinQueue.WaitingForCap(_cfg.GetCVar(CCVars.AdminsCountForMaxPlayers));
 
             // if ((softPlayerCount >= _cfg.GetCVar(CCVars.SoftMaxPlayers) && !adminBypass) && !wasInGame)
-            if ((softPlayerCount >= _cfg.GetCVar(CCVars.SoftMaxPlayers) && !adminBypass) && !wasInGame &&
+            if ((softPlayerCount >= _joinQueue.Cap && !adminBypass) && !wasInGame &&
                 !_joinQueue.CanWait(userId))
             // WOLFGATE END
             {

@@ -324,6 +324,7 @@ stops. Extorters weigh the four nearest crewed ships and go for the richest hold
 - [`Content.Server/_WG/Encounters/Systems/WGSalvageClaimSystem.cs`](Systems/WGSalvageClaimSystem.cs)
 - [`Content.Server/_WG/Encounters/Systems/WGShipDisablerSystem.cs`](Systems/WGShipDisablerSystem.cs)
 - [`Content.Server/_WG/Encounters/WGEncounterEvents.cs`](WGEncounterEvents.cs)
+- [`Content.Server/_WG/Encounters/WGKeptReal.cs`](WGKeptReal.cs)
 
 ### Shared
 

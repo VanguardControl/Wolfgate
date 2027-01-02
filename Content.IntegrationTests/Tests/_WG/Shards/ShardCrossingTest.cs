@@ -1,12 +1,14 @@
 #nullable enable
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.Shards;
 using Content.Server._WG.Shards.Load;
 using Content.Shared._WG.Shards;
+using Content.Shared.Actions;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid;
 using Content.Shared.Mind;
@@ -15,9 +17,15 @@ using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.Stacks;
 using Robust.Server.Player;
 using Robust.Shared;
+using Robust.Shared.Containers;
+using Robust.Shared.ContentPack;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Log;
 using Robust.Shared.Map;
+using Robust.Shared.Serialization.Markdown.Mapping;
+using Robust.Shared.Serialization.Markdown.Sequence;
+using Robust.Shared.Serialization.Markdown.Value;
+using Robust.Shared.Utility;
 
 namespace Content.IntegrationTests.Tests._WG.Shards;
 
@@ -29,6 +37,7 @@ public sealed class ShardCrossingTest
     private const string Stop = "WGShardTestStop";
     private const string Carried = "Wrench";
     private const string Left = "Crowbar";
+    private const string Unsaved = "WGShardTestUnsaved";
 
     [TestPrototypes]
     private const string Prototypes = $@"
@@ -37,6 +46,11 @@ public sealed class ShardCrossingTest
   keeps: People
   source: !type:WGShardPlanetSource
     planet: WGAsclepiuSurface
+
+- type: entity
+  parent: {Carried}
+  id: {Unsaved}
+  save: false
 ";
 
     private static async Task<TestPair> Pair()
@@ -266,6 +280,7 @@ public sealed class ShardCrossingTest
             minds.TransferTo(minds.CreateMind(null), rider, createGhost: false);
             server.System<SharedTransformSystem>().SetCoordinates(rider, new EntityCoordinates(body, Vector2.Zero));
             Assert.That((shards.CountPeople(home), shards.PeopleIn(home.Map!.Value).Count), Is.EqualTo((2, 1)), "two people, of whom one carries the other");
+            Assert.That(shards.BodiesIn(home.Map!.Value), Is.EquivalentTo(new[] { body, rider }));
 
             server.CfgMan.SetCVar(WGShardCVars.BlinkMinutes, 600f);
             shards.SoonestSave = TimeSpan.FromSeconds(2);
@@ -318,6 +333,173 @@ public sealed class ShardCrossingTest
         Assert.That(Count(pair, zones).People, Is.EqualTo(1));
         Assert.That(Count(pair, zones.Single(zone => zone.Id == wild.Id)).People, Is.EqualTo(1));
         await Return(pair);
+    }
+
+
+    /// <summary>
+    /// A save takes more than one tick. What somebody held and one of their actions are deleted right after their body was
+    /// written and before it is their own turn. They come back without both, and nothing on them points at what isn't there.
+    /// </summary>
+    [Test]
+    public async Task WhatIsGoneHalfwayLeavesNoTrace()
+    {
+        await using var pair = await Pair();
+        var server = pair.Server;
+        var ents = server.EntMan;
+        var shards = server.System<WGShardSystem>();
+        var actions = server.System<SharedActionsSystem>();
+        var zone = await Zone(pair, 73);
+        var told = 0;
+        var left = 0;
+        await server.WaitPost(() =>
+        {
+            var body = Person(pair, zone);
+            var wrench = server.System<SharedHandsSystem>().EnumerateHeld(body).Single(held => ents.GetComponent<MetaDataComponent>(held).EntityPrototype?.ID == Carried);
+            var action = actions.AddAction(body, "WGActionShipmaster")!.Value;
+            left = ents.GetComponent<ActionsComponent>(body).Actions.Count - 1;
+            shards.Taken = uid =>
+            {
+                if (uid != body)
+                    return;
+
+                told++;
+                ents.DeleteEntity(wrench);
+                actions.RemoveAction(body, action);
+                ents.DeleteEntity(action);
+            };
+        });
+        await Blink(pair, zone);
+        await server.WaitPost(() => shards.Taken = null);
+        Assert.That(told, Is.EqualTo(1));
+
+        var zones = await KillAndWake(pair);
+        Assert.That(Count(pair, zones), Is.EqualTo((1, 0, 0, 10)));
+        await OnlyTheSteelIsHeld(pair);
+        await server.WaitAssertion(() =>
+        {
+            var query = ents.AllEntityQueryEnumerator<HumanoidAppearanceComponent, ActionsComponent>();
+            Assert.That(query.MoveNext(out _, out _, out var comp), Is.True);
+            var listed = comp!.Actions;
+            Assert.That(listed, Has.Count.GreaterThanOrEqualTo(left));
+
+            foreach (var action in listed)
+            {
+                Assert.That(ents.EntityExists(action), Is.True);
+            }
+        });
+        await AllHeldIsThere(pair);
+        await Return(pair);
+    }
+
+    /// <summary>A whole body is deleted right after it was written, where only people are saved. The file is sound, and nobody waits for it.</summary>
+    [Test]
+    public async Task ABodyThatIsGoneHalfwayIsNotListed()
+    {
+        await using var pair = await Pair();
+        var server = pair.Server;
+        var shards = server.System<WGShardSystem>();
+        var user = server.ResolveDependency<IPlayerManager>().Sessions.Single().UserId;
+        var stop = await Zone(pair, 74, Stop);
+        await server.WaitPost(() =>
+        {
+            var body = Person(pair, stop);
+            shards.Taken = uid =>
+            {
+                if (uid == body)
+                    server.EntMan.DeleteEntity(body);
+            };
+        });
+        await Blink(pair, stop);
+        await server.WaitPost(() => shards.Taken = null);
+        Assert.That(shards.TryGetSleeper(user, out _), Is.False, "the file doesn't have them");
+
+        var zones = await KillAndWake(pair);
+        Assert.That(Count(pair, zones), Is.EqualTo((0, 0, 0, 0)));
+        await Return(pair);
+    }
+
+    /// <summary>A file from before that was written otherwise: it lists something in a hand that isn't in it.</summary>
+    [Test]
+    public async Task WhatAFileDoesNotHoldLeavesNoTrace()
+    {
+        await using var pair = await Pair();
+        var server = pair.Server;
+        var zone = await Zone(pair, 71);
+        await server.WaitPost(() => Person(pair, zone));
+        await Blink(pair, zone);
+
+        var disk = server.ResolveDependency<IResourceManager>().UserData;
+        var path = new ResPath("/shards") / zone.Id.ToString("N") / zone.File!;
+        var data = WGShardWriter.Read(disk.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read));
+        var things = data.Get<SequenceDataNode>("entities");
+        Assert.That(things.Remove(things.Cast<MappingDataNode>().Single(group => group.Get<ValueDataNode>("proto").Value == Carried)), Is.True);
+        data.Remove("entities");
+        using (var writer = new WGShardWriter(disk.Open(path, FileMode.Create, FileAccess.ReadWrite, FileShare.None)))
+        {
+            writer.Add(things);
+            writer.Finish(data, new MappingDataNode());
+            await writer.Written;
+        }
+
+        var zones = await KillAndWake(pair);
+        Assert.That(Count(pair, zones), Is.EqualTo((1, 0, 0, 10)));
+        await OnlyTheSteelIsHeld(pair);
+        await AllHeldIsThere(pair);
+        await Return(pair);
+    }
+    /// <summary>What is never saved stays behind, and leaves no empty place in the hand it was in.</summary>
+    [Test]
+    public async Task WhatIsNeverSavedLeavesNoTrace()
+    {
+        await using var pair = await Pair();
+        var server = pair.Server;
+        var zone = await Zone(pair, 72);
+        await server.WaitPost(() =>
+        {
+            var body = server.EntMan.SpawnAttachedTo("MobHuman", At(zone, 2, 2));
+            Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(body, server.EntMan.SpawnAttachedTo(Unsaved, At(zone, 2, 2))), Is.True);
+        });
+        await Blink(pair, zone);
+
+        var zones = await KillAndWake(pair);
+        Assert.That(Count(pair, zones).People, Is.EqualTo(1));
+        await AllHeldIsThere(pair);
+        await Return(pair);
+    }
+
+    /// <summary>The one person there is holds the steel and nothing else.</summary>
+    private static async Task OnlyTheSteelIsHeld(TestPair pair)
+    {
+        await pair.Server.WaitAssertion(() =>
+        {
+            var ents = pair.Server.EntMan;
+            var query = ents.AllEntityQueryEnumerator<HumanoidAppearanceComponent>();
+            Assert.That(query.MoveNext(out var body, out _), Is.True);
+            var held = pair.Server.System<SharedHandsSystem>().EnumerateHeld(body).Single();
+            Assert.That(ents.TryGetComponent(held, out StackComponent? stack) && stack.StackTypeId == "Steel", Is.True);
+        });
+    }
+
+    /// <summary>No container on anybody lists something that isn't there.</summary>
+    private static async Task AllHeldIsThere(TestPair pair)
+    {
+        await pair.Server.WaitAssertion(() =>
+        {
+            var ents = pair.Server.EntMan;
+            var checkedAny = false;
+            var query = ents.AllEntityQueryEnumerator<HumanoidAppearanceComponent, ContainerManagerComponent>();
+            while (query.MoveNext(out _, out _, out var manager))
+            {
+                foreach (var held in manager.Containers.Values.SelectMany(container => container.ContainedEntities))
+                {
+                    checkedAny = true;
+                    Assert.That(ents.EntityExists(held), Is.True);
+                }
+            }
+
+            Assert.That(checkedAny, Is.True);
+        });
+        await pair.RunTicksSync(5);
     }
 
     /// <summary>Two zones are being saved, each by itself, when somebody gets from one to the other. Neither file may count.</summary>

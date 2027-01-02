@@ -101,10 +101,12 @@ public sealed partial class WGMoyoExertionSystem : EntitySystem
             _coolingField.IsCooled(ent))
             return true;
 
-        // The same probe the vent reads: a hardsuit and helmet let a thousandth through.
+        // The same probe the vent reads: a hardsuit and helmet let a thousandth through. A warming field traps nothing:
+        // it lets go over normal.
+        var warming = _coolingField.GetWarmingPass(ent);
         var probe = new ModifyChangedTemperatureEvent(-1f);
         RaiseLocalEvent(ent, probe);
-        if (Math.Clamp(-probe.TemperatureDelta, 0f, 1f) < ent.Comp.OpenShare)
+        if (Math.Clamp(-probe.TemperatureDelta / (warming > 0f ? warming : 1f), 0f, 1f) < ent.Comp.OpenShare)
             return false;
 
         if (_atmosphere.GetContainingMixture(ent.Owner) is not { } air || air.TotalMoles < VacuumMoles)

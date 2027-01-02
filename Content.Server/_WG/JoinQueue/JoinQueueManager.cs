@@ -1,4 +1,5 @@
 using System.Threading.Tasks;
+using Content.Server._WG.SideServer;
 using Content.Server.Administration.Managers;
 using Content.Server.Chat.Managers;
 using Content.Server.Database;
@@ -6,6 +7,7 @@ using Content.Server.GameTicking;
 using Content.Shared._WG.JoinQueue;
 using Content.Shared.CCVar;
 using Robust.Server.Player;
+using Robust.Shared;
 using Robust.Shared.Configuration;
 using Robust.Shared.Enums;
 using Robust.Shared.Network;
@@ -16,7 +18,8 @@ namespace Content.Server._WG.JoinQueue;
 
 /// <summary>
 /// Holds players who connect to a full server in a queue, connected but not in the game, and lets the first in line
-/// join when a slot opens. Admins who bypass the cap and players already in the round skip it.
+/// join when a slot opens. Admins who bypass the cap and players already in the round skip it. With seats in the round
+/// (<see cref="WGSeatSystem"/>) it is full only once the waiting room is too.
 /// </summary>
 public sealed partial class JoinQueueManager
 {
@@ -34,6 +37,7 @@ public sealed partial class JoinQueueManager
     [Dependency] private ILogManager _log = default!;
     [Dependency] private IChatManager _chat = default!;
     [Dependency] private IEntitySystemManager _systems = default!;
+    [Dependency] private WGSideServerManager _side = default!;
 
     private readonly JoinQueueLine _line = new();
     /// <summary>Players disconnected to make room, who wait like anyone else if they come back.</summary>
@@ -45,6 +49,7 @@ public sealed partial class JoinQueueManager
     // Read by the status handler off the main thread.
     private volatile int _waiting;
     private volatile int _waitingAdmins;
+    private volatile int _waitingForSeats;
 
     /// <summary>Connected players waiting in the queue. Safe to read from any thread.</summary>
     public int WaitingCount => _waiting;
@@ -59,11 +64,33 @@ public sealed partial class JoinQueueManager
     public bool IsWaiting(NetUserId user) => _line.IsPresent(user);
 
     /// <summary>Waiting players to leave out of the reported player count. Safe to read from any thread.</summary>
-    public int HiddenFromStatus => _cfg.GetCVar(JoinQueueCVars.CountInStatus) ? 0 : _waiting;
+    public int HiddenFromStatus => _cfg.GetCVar(JoinQueueCVars.CountInStatus) ? 0 : _waiting + _waitingForSeats;
+
+    /// <summary>Connected players in line for a seat in the round, as <see cref="WGSeatSystem"/> last counted them.</summary>
+    public int WaitingForSeats
+    {
+        get => _waitingForSeats;
+        set => _waitingForSeats = value;
+    }
+
+    /// <summary>
+    /// Whether the round has a number of seats and everyone else waits in the lobby or as a ghost. Without a lobby there is
+    /// nowhere to wait. A side server has none: people wake there in the bodies they left, and ask for no seat.
+    /// </summary>
+    public bool SeatsOn => Enabled && !_side.IsSide && _cfg.GetCVar(JoinQueueCVars.Seats) > 0 && _cfg.GetCVar(CCVars.GameLobbyEnabled);
+
+    /// <summary>How many players may be in the round at once. Without seats it is the soft player cap.</summary>
+    public int Seats => SeatsOn
+        ? Math.Min(_cfg.GetCVar(JoinQueueCVars.Seats), _cfg.GetCVar(CCVars.SoftMaxPlayers))
+        : _cfg.GetCVar(CCVars.SoftMaxPlayers);
+
+    /// <summary>How many players may be connected, apart from those on the queue screen.</summary>
+    public int Cap => SeatsOn ? Seats + Math.Max(0, _cfg.GetCVar(JoinQueueCVars.WaitingRoom)) : Seats;
+
+    /// <summary>How long a place is kept for someone who disconnects.</summary>
+    public TimeSpan Hold => TimeSpan.FromSeconds(Math.Max(0f, _cfg.GetCVar(JoinQueueCVars.HoldSeconds)));
 
     private bool Enabled => _cfg.GetCVar(JoinQueueCVars.Enabled);
-    private int Cap => _cfg.GetCVar(CCVars.SoftMaxPlayers);
-    private TimeSpan Hold => TimeSpan.FromSeconds(Math.Max(0f, _cfg.GetCVar(JoinQueueCVars.HoldSeconds)));
 
     /// <summary>How many players would have to leave for everyone waiting to get in.</summary>
     public int SlotsNeeded => Enabled && _line.Present > 0 ? Math.Max(0, _line.Present - Cap + ActiveCount()) : 0;
@@ -74,9 +101,19 @@ public sealed partial class JoinQueueManager
         _net.RegisterNetMessage<MsgJoinQueueUpdate>();
         _players.PlayerStatusChanged += OnStatusChanged;
         _cfg.OnValueChanged(CCVars.SoftMaxPlayers, _ => Changed());
+        _cfg.OnValueChanged(CCVars.GameLobbyEnabled, _ => Changed());
         _cfg.OnValueChanged(JoinQueueCVars.Enabled, _ => Changed());
+        _cfg.OnValueChanged(JoinQueueCVars.Seats, _ => Changed());
+        _cfg.OnValueChanged(JoinQueueCVars.WaitingRoom, _ => Changed());
         // An admin's rights load after they connect, and change who the cap counts.
         _admins.OnPermsChanged += _ => Changed();
+
+        var room = Cap + _cfg.GetCVar(JoinQueueCVars.MaxSize);
+        if (Enabled && room > _cfg.GetCVar(CVars.NetMaxConnections))
+        {
+            _sawmill.Warning($"{CVars.NetMaxConnections.Name} is {_cfg.GetCVar(CVars.NetMaxConnections)}, and up to {room} players may be "
+                + "connected. The engine turns the rest away before they can wait.");
+        }
     }
 
     /// <summary>
