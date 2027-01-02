@@ -15,11 +15,31 @@ using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.Stacks;
 using Robust.Server.Player;
 using Robust.Shared;
+using Robust.Shared.Containers;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Log;
 using Robust.Shared.Map;
+using Robust.Shared.Map.Events;
+using Robust.Shared.Serialization.Markdown.Mapping;
+using Robust.Shared.Serialization.Markdown.Sequence;
+using Robust.Shared.Serialization.Markdown.Value;
 
 namespace Content.IntegrationTests.Tests._WG.Shards;
+
+/// <summary>Tells a test what has just gone to the file of a zone.</summary>
+public sealed partial class ShardSaveWatchSystem : EntitySystem
+{
+    public Action<HashSet<string>>? Written;
+
+    public override void Initialize()
+    {
+        base.Initialize();
+        SubscribeLocalEvent<AfterSerializationEvent>(args => Written?.Invoke(args.Node.Get<SequenceDataNode>("entities")
+            .Cast<MappingDataNode>()
+            .Select(group => group.Get<ValueDataNode>("proto").Value)
+            .ToHashSet()));
+    }
+}
 
 /// <summary>People go from one zone to another with what they carry. Whenever the server dies, all of it is there once.</summary>
 [TestFixture]
@@ -29,6 +49,7 @@ public sealed class ShardCrossingTest
     private const string Stop = "WGShardTestStop";
     private const string Carried = "Wrench";
     private const string Left = "Crowbar";
+    private const string Unsaved = "WGShardTestUnsaved";
 
     [TestPrototypes]
     private const string Prototypes = $@"
@@ -37,6 +58,11 @@ public sealed class ShardCrossingTest
   keeps: People
   source: !type:WGShardPlanetSource
     planet: WGAsclepiuSurface
+
+- type: entity
+  parent: {Carried}
+  id: {Unsaved}
+  save: false
 ";
 
     private static async Task<TestPair> Pair()
@@ -319,6 +345,89 @@ public sealed class ShardCrossingTest
         Assert.That(Count(pair, zones).People, Is.EqualTo(1));
         Assert.That(Count(pair, zones.Single(zone => zone.Id == wild.Id)).People, Is.EqualTo(1));
         await Return(pair);
+    }
+
+
+    /// <summary>
+    /// A save takes more than one tick. What somebody held is written with them, and is gone before it is its own turn. They
+    /// come back without it, and without an empty place in their hand where it was.
+    /// </summary>
+    [Test]
+    public async Task WhatIsGoneHalfwayLeavesNoTrace()
+    {
+        await using var pair = await Pair();
+        var server = pair.Server;
+        var ents = server.EntMan;
+        var zone = await Zone(pair, 71);
+        EntityUid body = default;
+        EntityUid wrench = default;
+        var watch = server.System<ShardSaveWatchSystem>();
+        var saw = false;
+        await server.WaitPost(() =>
+        {
+            // One thing at a time, so that somebody and what they hold are never written in one go.
+            server.CfgMan.SetCVar(WGShardCVars.SliceMs, 0f);
+            body = Person(pair, zone);
+            wrench = server.System<SharedHandsSystem>().EnumerateHeld(body).Single(held => ents.GetComponent<MetaDataComponent>(held).EntityPrototype?.ID == Carried);
+            watch.Written = protos =>
+            {
+                if (!protos.Contains("MobHuman") || protos.Contains(Carried))
+                    return;
+
+                saw = true;
+                ents.DeleteEntity(wrench);
+            };
+        });
+        await Blink(pair, zone);
+        await server.WaitPost(() => watch.Written = null);
+        Assert.That(saw, Is.True, "they were written before what they held");
+
+        var zones = await KillAndWake(pair);
+        Assert.That(Count(pair, zones), Is.EqualTo((1, 0, 0, 10)));
+        await AllHeldIsThere(pair);
+        await Return(pair);
+    }
+
+    /// <summary>What is never saved stays behind, and leaves no empty place in the hand it was in.</summary>
+    [Test]
+    public async Task WhatIsNeverSavedLeavesNoTrace()
+    {
+        await using var pair = await Pair();
+        var server = pair.Server;
+        var zone = await Zone(pair, 72);
+        await server.WaitPost(() =>
+        {
+            var body = server.EntMan.SpawnAttachedTo("MobHuman", At(zone, 2, 2));
+            Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(body, server.EntMan.SpawnAttachedTo(Unsaved, At(zone, 2, 2))), Is.True);
+        });
+        await Blink(pair, zone);
+
+        var zones = await KillAndWake(pair);
+        Assert.That(Count(pair, zones).People, Is.EqualTo(1));
+        await AllHeldIsThere(pair);
+        await Return(pair);
+    }
+
+    /// <summary>No container on anybody lists something that isn't there.</summary>
+    private static async Task AllHeldIsThere(TestPair pair)
+    {
+        await pair.Server.WaitAssertion(() =>
+        {
+            var ents = pair.Server.EntMan;
+            var checkedAny = false;
+            var query = ents.AllEntityQueryEnumerator<HumanoidAppearanceComponent, ContainerManagerComponent>();
+            while (query.MoveNext(out _, out _, out var manager))
+            {
+                foreach (var held in manager.Containers.Values.SelectMany(container => container.ContainedEntities))
+                {
+                    checkedAny = true;
+                    Assert.That(ents.EntityExists(held), Is.True);
+                }
+            }
+
+            Assert.That(checkedAny, Is.True);
+        });
+        await pair.RunTicksSync(5);
     }
 
     /// <summary>Two zones are being saved, each by itself, when somebody gets from one to the other. Neither file may count.</summary>

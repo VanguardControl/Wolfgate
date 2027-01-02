@@ -55,14 +55,12 @@ public sealed class WGShardCleaner(
         }
 
         file["entities"] = kept;
+        var here = kept.Cast<MappingDataNode>().SelectMany(Things).Select(thing => thing.Get<ValueDataNode>("uid").Value).ToHashSet();
         foreach (var thing in kept.Cast<MappingDataNode>().SelectMany(Things))
         {
             CleanParts(thing);
-            if (gone.Count == 0)
-                continue;
-
             SetDown(thing, gone);
-            LetGo(thing, gone);
+            LetGo(thing, here);
         }
     }
 
@@ -143,8 +141,11 @@ public sealed class WGShardCleaner(
         Part(thing, "Physics")?.Remove("canCollide");
     }
 
-    /// <summary>Strikes missing things from the containers that held them.</summary>
-    private static void LetGo(MappingDataNode thing, Dictionary<string, (string Parent, string Pos)> gone)
+    /// <summary>
+    /// Strikes what isn't in the file from the containers that held it: what the game no longer has, what is never saved, and
+    /// what was deleted in the middle of the save, after its container was written.
+    /// </summary>
+    private static void LetGo(MappingDataNode thing, HashSet<string> here)
     {
         if (Part(thing, "ContainerContainer") is not { } manager || !manager.TryGet<MappingDataNode>("containers", out var containers))
             return;
@@ -154,7 +155,7 @@ public sealed class WGShardCleaner(
             if (node is not MappingDataNode container)
                 continue;
 
-            if (gone.ContainsKey(Text(container, "ent", "")))
+            if (container.TryGet<ValueDataNode>("ent", out var only) && !only.IsNull && !here.Contains(only.Value))
                 container["ent"] = ValueDataNode.Null();
 
             if (!container.TryGet<SequenceDataNode>("ents", out var held))
@@ -162,7 +163,7 @@ public sealed class WGShardCleaner(
 
             for (var i = held.Count - 1; i >= 0; i--)
             {
-                if (gone.ContainsKey(((ValueDataNode) held[i]).Value))
+                if (!here.Contains(((ValueDataNode) held[i]).Value))
                     held.RemoveAt(i);
             }
         }
