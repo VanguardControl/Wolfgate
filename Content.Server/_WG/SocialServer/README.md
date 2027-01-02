@@ -14,6 +14,8 @@ votes off and switches off what the preset can't.
 - `game.map` has to stay empty. Any value there overrides the hub.
 - Nothing ends the shift, so plan a restart a day from the panel. Let the round end with `wg_shiftend` or the usual
   countdown, not `restartroundnow`, so what is saved at round end is saved.
+- To share the main server's database, follow the `SideServer` README. The file sets `wg.side.money` to `separate`, a wallet
+  of this server's own. Don't use `shared` until side servers have an earning limit.
 - The name, address, player cap and the `wg.intimacy_*` settings are the server's own.
 
 ## Changing it

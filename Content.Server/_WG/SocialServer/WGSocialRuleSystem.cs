@@ -84,13 +84,32 @@ public sealed partial class WGSocialRuleSystem : GameRuleSystem<WGSocialRuleComp
         }
     }
 
+    /// <summary>Lets the cargo consoles sell everything again, less what a rule still running leaves out.</summary>
+    protected override void Ended(EntityUid uid, WGSocialRuleComponent component, GameRuleComponent gameRule, GameRuleEndedEvent args)
+    {
+        base.Ended(uid, component, gameRule, args);
+
+        var consoles = AllEntityQuery<CargoOrderConsoleComponent>();
+        while (consoles.MoveNext(out var console, out _))
+        {
+            RemComp<WGSocialCargoComponent>(console);
+            TrimCargo(console);
+        }
+    }
+
     /// <summary>A console built or loaded after the rule started.</summary>
     private void OnCargoConsole(Entity<CargoOrderConsoleComponent> ent, ref ComponentStartup args)
+    {
+        TrimCargo(ent);
+    }
+
+    /// <summary>Applies every active rule to a console.</summary>
+    private void TrimCargo(EntityUid console)
     {
         var rules = QueryActiveRules();
         while (rules.MoveNext(out _, out _, out var rule, out _))
         {
-            TrimCargo(ent, rule);
+            TrimCargo(console, rule);
         }
     }
 

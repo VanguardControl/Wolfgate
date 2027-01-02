@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Content.Client.Cargo.UI;
+using Content.IntegrationTests.Pair;
 using Content.Server._NF.Bank;
 using Content.Server._NF.Shipyard.Systems;
 using Content.Server._WG.Encounters.Components;
@@ -74,7 +75,7 @@ public sealed class WGSocialRoundTest
         });
         ticker.ToggleReadyAll(true);
         await pair.WaitCommand($"forcepreset {WGSocialContentTest.Preset}");
-        await pair.RunTicksSync(30);
+        await WaitFor(pair, 300, () => ticker.RunLevel == GameRunLevel.InRound && pair.Player?.AttachedEntity != null);
 
         await server.WaitAssertion(() =>
         {
@@ -118,8 +119,18 @@ public sealed class WGSocialRoundTest
             Assert.That(server.System<RoundEndSystem>().WgTimeLeft(), Is.Null, "The shift ends by itself.");
         });
 
-        // Time for the APCs to come on.
-        await pair.RunSeconds(5);
+        // The APCs take a moment to come on.
+        await WaitFor(pair, 600, () =>
+        {
+            var query = em.EntityQueryEnumerator<ShipyardConsoleComponent, ApcPowerReceiverComponent, TransformComponent>();
+            while (query.MoveNext(out _, out var power, out var xform))
+            {
+                if (em.HasComponent<WGSocialHubComponent>(xform.GridUid) && !power.Powered)
+                    return false;
+            }
+
+            return true;
+        });
 
         await server.WaitAssertion(() =>
         {
@@ -207,8 +218,9 @@ public sealed class WGSocialRoundTest
             server.System<SharedTransformSystem>().SetCoordinates(buyer, em.GetComponent<TransformComponent>(shown).Coordinates);
         });
 
-        // One turn of the telepads, and a little over.
-        await pair.RunSeconds(13);
+        // The telepads deliver in turns.
+        await WaitFor(pair, 1800, () => em.GetComponent<StationCargoOrderDatabaseComponent>(station).Orders.Count == 0
+            && pair.Client.EntMan.HasComponent<WGSocialCargoComponent>(pair.ToClientUid(shown)));
         await server.WaitAssertion(() =>
         {
             Assert.That(em.GetComponent<StationCargoOrderDatabaseComponent>(station).Orders, Is.Empty, "An order never arrived.");
@@ -226,7 +238,30 @@ public sealed class WGSocialRoundTest
             Assert.That(listed.Intersect(unsold), Is.Empty);
         });
 
+        // With the rule ended by an admin, the consoles sell everything again.
+        await server.WaitAssertion(() =>
+        {
+            var rules = em.EntityQueryEnumerator<WGSocialRuleComponent>();
+            Assert.That(rules.MoveNext(out var ruleUid, out _));
+            Assert.That(ticker.EndGameRule(ruleUid));
+            Assert.That(em.Count<WGSocialCargoComponent>(), Is.Zero, "A console still leaves goods out.");
+        });
+
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Runs both sides until the server meets the condition, for at most this many ticks.</summary>
+    private static async Task WaitFor(TestPair pair, int ticks, Func<bool> met)
+    {
+        for (var i = 0; i < ticks; i++)
+        {
+            var done = false;
+            await pair.Server.WaitPost(() => done = met());
+            if (done)
+                return;
+
+            await pair.RunTicksSync(1);
+        }
     }
 
     /// <summary>Without the rule the shipyards sell what they always did.</summary>

@@ -81,6 +81,10 @@ garrison_enabled = false
 [nf14.salvage]
 expedition_rewards_enabled = false
 
+[wg.side]
+# Only read by a side server (module SideServer). A wallet of this server's own: nothing limits what is earned here yet.
+money = "separate"
+
 [wg.stasis]
 # Pauses a hull nobody has been near for a while. Stations and places stay awake (wg.stasis.stations is off).
 enabled = true
