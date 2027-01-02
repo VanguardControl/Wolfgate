@@ -16,3 +16,13 @@ wg-crossing-no-alive = Only the living get through.
 wg-crossing-no-bound = Not while you are carried or cuffed.
 wg-crossing-no-foot = You have to go on foot.
 wg-crossing-no-busy = Not at the moment. Try again shortly.
+wg-crossing-stay = Stay
+
+wg-crossing-arch-title = To Wolfden
+wg-crossing-arch-text = This arch leads to Wolfden, the colony server. You come out deep in the wilderness, a long way from its hub. Your character goes there with what they carry, and your game restarts.
+wg-crossing-arch-stays = These stay here: { $items }.
+wg-crossing-arch-more = { $count } more
+wg-crossing-arch-leave = Leave
+wg-crossing-arch-open = It leads to [color=#7FD4FF]Wolfden[/color].
+wg-crossing-arch-dark = Nothing is behind it at the moment.
+wg-crossing-arch-back = You are back on Wolfgate.

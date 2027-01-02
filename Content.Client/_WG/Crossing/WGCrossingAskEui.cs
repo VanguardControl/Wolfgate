@@ -1,6 +1,6 @@
 using System.Numerics;
 using Content.Client.Eui;
-using Content.Shared._WG.Wolfden.Landings;
+using Content.Shared._WG.Crossing;
 using Content.Shared.Eui;
 using JetBrains.Annotations;
 using Robust.Client.Graphics;
@@ -8,30 +8,31 @@ using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.CustomControls;
 
-namespace Content.Client._WG.Wolfden.Landings;
+namespace Content.Client._WG.Crossing;
 
-/// <summary>Asks whether to leave Wolfden for Wolfgate.</summary>
+/// <summary>Asks whether to leave for the other server.</summary>
 [UsedImplicitly]
-public sealed class WGDenAwayEui : BaseEui
+public sealed class WGCrossingAskEui : BaseEui
 {
-    private readonly DefaultWindow _window = new() { Title = Loc.GetString("wg-den-away-title"), MinSize = new Vector2(380, 0), Resizable = false };
+    private readonly DefaultWindow _window = new() { MinSize = new Vector2(380, 0), Resizable = false };
     private bool _answered;
 
-    public WGDenAwayEui()
+    public WGCrossingAskEui()
     {
         _window.OnClose += () => Answer(false);
     }
 
     public override void HandleState(EuiStateBase state)
     {
-        if (state is not WGDenAwayEuiState away || _answered)
+        if (state is not WGCrossingAskEuiState away || _answered)
             return;
 
+        _window.Title = away.Title;
         var text = new RichTextLabel { MaxWidth = 360 };
-        text.SetMessage(Loc.GetString("wg-den-away-text", ("planet", away.Planet)));
-        var leave = new Button { Text = Loc.GetString("wg-den-away-leave"), HorizontalExpand = true };
+        text.SetMessage(away.Text);
+        var leave = new Button { Text = away.Leave, HorizontalExpand = true };
         leave.OnPressed += _ => Answer(true);
-        var stay = new Button { Text = Loc.GetString("wg-den-away-stay"), HorizontalExpand = true };
+        var stay = new Button { Text = Loc.GetString("wg-crossing-stay"), HorizontalExpand = true };
         stay.OnPressed += _ => Answer(false);
         _window.Contents.RemoveAllChildren();
         _window.Contents.AddChild(new BoxContainer
@@ -58,7 +59,7 @@ public sealed class WGDenAwayEui : BaseEui
             return;
 
         _answered = true;
-        SendMessage(new WGDenAwayMessage(leave));
+        SendMessage(new WGCrossingAskMessage(leave));
         _window.Close();
     }
 }

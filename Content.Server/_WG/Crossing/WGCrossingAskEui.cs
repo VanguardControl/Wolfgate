@@ -1,11 +1,11 @@
 using Content.Server.EUI;
-using Content.Shared._WG.Wolfden.Landings;
+using Content.Shared._WG.Crossing;
 using Content.Shared.Eui;
 
-namespace Content.Server._WG.Wolfden.Landings;
+namespace Content.Server._WG.Crossing;
 
-/// <summary>Asks somebody in an arch whether they want to go to Wolfgate, as their game restarts for it. To close the window is a no.</summary>
-public sealed class WGDenAwayEui(string planet, Action<bool> answer) : BaseEui
+/// <summary>Asks somebody in an arch whether they want to go to the other server, as their game restarts for it. To close the window is a no.</summary>
+public sealed class WGCrossingAskEui(string title, string text, string leave, Action<bool> answer) : BaseEui
 {
     private bool _answered;
 
@@ -15,12 +15,12 @@ public sealed class WGDenAwayEui(string planet, Action<bool> answer) : BaseEui
         StateDirty();
     }
 
-    public override EuiStateBase GetNewState() => new WGDenAwayEuiState(planet);
+    public override EuiStateBase GetNewState() => new WGCrossingAskEuiState(title, text, leave);
 
     public override void HandleMessage(EuiMessageBase msg)
     {
         base.HandleMessage(msg);
-        if (msg is WGDenAwayMessage said)
+        if (msg is WGCrossingAskMessage said)
             Answer(said.Leave);
         if (!IsShutDown)
             Close();

@@ -30,7 +30,7 @@ public sealed partial class WGDenAwaySystem : EntitySystem
     private const float Near = 3f;
 
     /// <summary>The questions that are open.</summary>
-    private readonly Dictionary<NetUserId, WGDenAwayEui> _asked = new();
+    private readonly Dictionary<NetUserId, WGCrossingAskEui> _asked = new();
 
     /// <summary>Who has said no at which arch, or could not go.</summary>
     private readonly HashSet<(NetUserId, EntityUid)> _stay = new();
@@ -77,12 +77,12 @@ public sealed partial class WGDenAwaySystem : EntitySystem
             return;
 
         var (player, who, gate) = (actor.PlayerSession, args.Who, args.Gate);
-        var question = _asked[player.UserId] = new WGDenAwayEui(Loc.GetString(landing.Name), leave => Answer(player, who, gate, landing.Planet, leave));
+        var question = _asked[player.UserId] = new WGCrossingAskEui(Loc.GetString("wg-den-away-title"), Loc.GetString("wg-den-away-text", ("planet", Loc.GetString(landing.Name))), Loc.GetString("wg-den-away-leave"), leave => Answer(player, who, gate, landing.Planet, leave));
         _euis.OpenEui(question, player);
     }
 
     /// <summary>What a player is being asked, for tests.</summary>
-    internal WGDenAwayEui? QuestionFor(NetUserId user) => _asked.GetValueOrDefault(user);
+    internal WGCrossingAskEui? QuestionFor(NetUserId user) => _asked.GetValueOrDefault(user);
 
     private async void Answer(ICommonSession player, EntityUid who, EntityUid gate, string planet, bool leave)
     {

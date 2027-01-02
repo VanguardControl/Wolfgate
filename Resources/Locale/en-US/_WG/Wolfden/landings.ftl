@@ -4,5 +4,4 @@ wg-den-landing-arrived = { $planet }. The arch behind you has gone dark.
 wg-den-away-title = To Wolfgate
 wg-den-away-text = This arch leads to { $planet } on Wolfgate. Your character goes there with everything they carry except cash, and your game restarts. Your home stays as it is.
 wg-den-away-leave = Leave
-wg-den-away-stay = Stay
 wg-den-away-examine = It leads to [color=#7FD4FF]Wolfgate[/color].

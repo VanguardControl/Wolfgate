@@ -12,7 +12,6 @@ using Content.Server._WG.Wolfden.Landings;
 using Content.Server.Database;
 using Content.Shared._WG.Crossing;
 using Content.Shared._WG.Shards;
-using Content.Shared._WG.Wolfden.Landings;
 using Content.Shared.Cargo.Components;
 using Content.Shared.GameTicking;
 using Content.Shared.Inventory;
@@ -237,7 +236,7 @@ public sealed class CrossingGameTest
             await Until(pair, () => away.QuestionFor(pair.Player!.UserId) != null, "they are asked");
             await pair.RunTicksSync(30);
             Assert.That(ents.GetComponent<TransformComponent>(body).MapUid, Is.EqualTo(zone.Map), "nobody goes unasked");
-            await server.WaitPost(() => away.QuestionFor(pair.Player!.UserId)!.HandleMessage(new WGDenAwayMessage(true)));
+            await server.WaitPost(() => away.QuestionFor(pair.Player!.UserId)!.HandleMessage(new WGCrossingAskMessage(true)));
             await Until(pair, () => ents.Deleted(body), "they have left");
             await AssertSentOn(pair);
             await role.AsOther(async () => Assert.That((await role.Db.WGFindArrival(pair.Player!.UserId))?.Planet, Is.EqualTo(Planet)));
