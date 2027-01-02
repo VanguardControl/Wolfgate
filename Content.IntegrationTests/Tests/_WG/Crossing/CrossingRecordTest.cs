@@ -2,7 +2,7 @@
 using System.Linq;
 using Content.IntegrationTests.Tests._WG.SideServer;
 using Content.Server.Database;
-using Content.Shared._WG.SideServer;
+using Content.Server._WG.SideServer;
 using Robust.Shared.Network;
 
 namespace Content.IntegrationTests.Tests._WG.Crossing;

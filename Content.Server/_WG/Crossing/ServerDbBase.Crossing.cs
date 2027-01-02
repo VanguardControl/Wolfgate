@@ -1,7 +1,7 @@
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Content.Shared._WG.SideServer;
+using Content.Server._WG.SideServer;
 using Microsoft.EntityFrameworkCore;
 using Robust.Shared.Network;
 
