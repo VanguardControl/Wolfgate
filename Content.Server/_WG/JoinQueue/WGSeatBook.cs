@@ -19,7 +19,7 @@ public enum WGSeatPlace : byte
 
 /// <summary>Someone who is connected.</summary>
 /// <param name="Counts">Whether their seat is one of those there are. Staff the player cap leaves out don't count.</param>
-/// <param name="Waits">Whether they wait for a seat when there is none. Staff who bypass the cap don't.</param>
+/// <param name="Waits">Whether they wait for a seat when there is none. Staff who bypass the cap and players who skip the queue don't.</param>
 public readonly record struct WGSeatPerson(NetUserId User, WGSeatPlace Place, bool Counts = true, bool Waits = true);
 
 /// <summary>What the seats go by.</summary>
@@ -136,6 +136,16 @@ public sealed class WGSeatBook
 
         StandInLine(user, now);
         HandOut(now);
+    }
+
+    /// <summary>Offers someone in line a seat ahead of the others, free or not. False if they aren't in line or have an offer.</summary>
+    public bool OfferNow(NetUserId user, TimeSpan now)
+    {
+        if (_offers.ContainsKey(user) || !_line.IsPresent(user))
+            return false;
+
+        Offer(user, now);
+        return true;
     }
 
     /// <summary>
@@ -362,7 +372,13 @@ public sealed class WGSeatBook
 
             _offers.Remove(user);
             if (_line.ReadyPresent == 0)
+            {
+                // Nobody else wants the seat, so it is still free. If it was one more than there are, they wait on.
+                if (Free == 0)
+                    _line.SetReady(user, true);
+
                 continue;
+            }
 
             _why[user] = WGSeatNews.Missed;
             _news.Add((user, WGSeatNews.Missed));
@@ -372,6 +388,13 @@ public sealed class WGSeatBook
     /// <summary>Puts those in the lobby in line while there is no seat for everyone, in the order they came.</summary>
     private void LineUp(IReadOnlyCollection<WGSeatPerson> people, TimeSpan now)
     {
+        // Whoever no longer has to wait takes a seat when they want one.
+        foreach (var person in people)
+        {
+            if (!person.Waits && _line.IsReady(person.User))
+                _line.Remove(person.User);
+        }
+
         if (Free > 0 && _line.ReadyPresent == 0)
             return;
 
@@ -414,12 +437,17 @@ public sealed class WGSeatBook
     {
         while (Free > 0 && _line.NextReady is { } user)
         {
-            _line.SetReady(user, false);
             _line.NoteOpening(now);
-            _offers[user] = now + Rules.Offer;
-            _why.Remove(user);
-            _news.Add((user, WGSeatNews.Offered));
+            Offer(user, now);
         }
+    }
+
+    private void Offer(NetUserId user, TimeSpan now)
+    {
+        _line.SetReady(user, false);
+        _offers[user] = now + Rules.Offer;
+        _why.Remove(user);
+        _news.Add((user, WGSeatNews.Offered));
     }
 
     private void StandInLine(NetUserId user, TimeSpan now)

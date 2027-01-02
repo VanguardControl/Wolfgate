@@ -241,7 +241,8 @@ public sealed partial class WGSeatSystem : EntitySystem
             session.UserId,
             PlaceOf(session),
             _cfg.GetCVar(CCVars.AdminsCountForMaxPlayers) || !_admins.IsAdmin(session),
-            !_cfg.GetCVar(CCVars.AdminBypassMaxPlayers) || !_admins.IsAdmin(session, includeDeAdmin: true));
+            !_queue.Skips(session.UserId)
+                && (!_cfg.GetCVar(CCVars.AdminBypassMaxPlayers) || !_admins.IsAdmin(session, includeDeAdmin: true)));
     }
 
     private WGSeatPlace PlaceOf(ICommonSession session)

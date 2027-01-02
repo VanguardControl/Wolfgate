@@ -9,6 +9,9 @@ public sealed partial class JoinQueueManager
     /// <summary>Players who never wait, as the panel last sent them. Empty after a restart until it sends them again.</summary>
     private readonly HashSet<NetUserId> _skippers = new();
 
+    /// <summary>Whether the panel says that a player never waits.</summary>
+    public bool Skips(NetUserId user) => _skippers.Contains(user);
+
     /// <summary>Replaces the players who join past the queue and the cap, and lets in those of them already waiting.</summary>
     public void SetSkippers(IEnumerable<NetUserId> users)
     {

@@ -48,9 +48,10 @@ public static class SharedSymphony
     /// /symphony/zones/load and /symphony/zones/act: the zones kept on disk, what load control holds back, and asking for more of that.
     /// Version 32 added /symphony/boards and /symphony/boards/act: pages for staff that the game describes and the panel draws.
     /// Version 33 added /symphony/queue, who is waiting in the join queue, and /symphony/queue/admit, which lets one of them in at once,
-    /// and /symphony/queue/skip, the players who never wait.
+    /// and /symphony/queue/skip, the players who never wait. Version 34 added the seats in the round to /symphony/queue and lets
+    /// /symphony/queue/admit offer one.
     /// </summary>
-    public const int ModuleVersion = 33; // WOLFGATE(JoinQueue): 33 adds /symphony/queue
+    public const int ModuleVersion = 34; // WOLFGATE(JoinQueue): 33 adds /symphony/queue, 34 the seats in it
 
     /// <summary>
     /// Key of the one-time Discord link URL in a whitelist refusal's structured properties.
