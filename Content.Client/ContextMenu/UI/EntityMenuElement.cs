@@ -27,6 +27,9 @@ namespace Content.Client.ContextMenu.UI
         /// </summary>
         public int Count { get; private set; }
 
+        /// <summary>The name on show, for the search.</summary>
+        public string WgName = string.Empty; // WOLFGATE(VerbMenu)
+
         public EntityMenuElement(EntityUid? entity = null)
         {
             IoCManager.InjectDependencies(this);
@@ -114,7 +117,7 @@ namespace Content.Client.ContextMenu.UI
             else
             {
                 Icon.SetEntity(entity);
-                Text = GetEntityDescription(entity.Value);
+                Text = WgName = GetEntityDescription(entity.Value); // WOLFGATE(VerbMenu)
             }
         }
 

@@ -10,6 +10,7 @@ public sealed partial class VerbMenuUIController
     public void WgOpenVerbs(NetEntity target, IEnumerable<Verb> verbs)
     {
         Close();
+        _context.WgPlaceRootMenu(plain: true);
         var menu = _context.RootMenu;
         menu.MenuBody.RemoveAllChildren();
         CurrentTarget = target;
