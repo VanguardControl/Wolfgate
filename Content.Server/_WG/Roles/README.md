@@ -15,7 +15,7 @@ Starting gear. A job with no role loadout, such as the Lupercal's posts, the ERT
 gear at spawn. Frontier's loadout code only gave it to jobs that have a loadout.
 
 Shared playtime. `WGCombinedRoleTimeRequirement` adds up the hours on several roles, for jobs that share one ladder of
-unlocks. The PDV's enlisted ranks use it (`PdvRanks`).
+unlocks.
 
 Job slots. A body put into cryosleep after its player ghosted or respawned out of it reopens its job, as a played body
 does. The job has to be on an anchored station.

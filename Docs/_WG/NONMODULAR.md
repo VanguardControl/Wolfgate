@@ -751,10 +751,17 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - erotic roleplay rule entry removed, PR #27
 - [`Resources/Prototypes/_Mono/Language/underground.yml`](../../Resources/Prototypes/_Mono/Language/underground.yml): codespeak gets its own chat colour so speakers can tell it from Common
 - [`Resources/Prototypes/_Mono/Loadouts/MedicalDispatch/universal_groups.yml`](../../Resources/Prototypes/_Mono/Loadouts/MedicalDispatch/universal_groups.yml): the ER PDAs, was MedicalDoctorPDA and ContractorSeniorPhysicianPDA, whose ID resets to medical doctor access
+- [`Resources/Prototypes/_Mono/Loadouts/MMC/chatranks.yml`](../../Resources/Prototypes/_Mono/Loadouts/MMC/chatranks.yml): chat ranks need no playtime
 - [`Resources/Prototypes/_Mono/Loadouts/PDV/role_loadouts_rogue.yml`](../../Resources/Prototypes/_Mono/Loadouts/PDV/role_loadouts_rogue.yml)
   - PDV roles had no PDA cartridges
   - PDV roles had no fun loadout tab
 - [`Resources/Prototypes/_Mono/Loadouts/TSFMC/role_loadouts_tsfmc.yml`](../../Resources/Prototypes/_Mono/Loadouts/TSFMC/role_loadouts_tsfmc.yml): the colonel can pick extra keys, medical included, like the captain (#1496)
+- [`Resources/Prototypes/_Mono/Loadouts/TSFMC/Specifics/Ranks/ranks_tsfmc_captain.yml`](../../Resources/Prototypes/_Mono/Loadouts/TSFMC/Specifics/Ranks/ranks_tsfmc_captain.yml): chat ranks need no playtime
+- [`Resources/Prototypes/_Mono/Loadouts/TSFMC/Specifics/Ranks/ranks_tsfn_corpsmen.yml`](../../Resources/Prototypes/_Mono/Loadouts/TSFMC/Specifics/Ranks/ranks_tsfn_corpsmen.yml): chat ranks need no playtime
+- [`Resources/Prototypes/_Mono/Loadouts/TSFMC/Specifics/Ranks/ranks_tsfn_engineer.yml`](../../Resources/Prototypes/_Mono/Loadouts/TSFMC/Specifics/Ranks/ranks_tsfn_engineer.yml): chat ranks need no playtime
+- [`Resources/Prototypes/_Mono/Loadouts/USSP/Specifics/Ranks/ranks_ussp_commissar.yml`](../../Resources/Prototypes/_Mono/Loadouts/USSP/Specifics/Ranks/ranks_ussp_commissar.yml): chat ranks need no playtime
+- [`Resources/Prototypes/_Mono/Loadouts/USSP/Specifics/Ranks/ranks_ussp_rifleman.yml`](../../Resources/Prototypes/_Mono/Loadouts/USSP/Specifics/Ranks/ranks_ussp_rifleman.yml): chat ranks need no playtime
+- [`Resources/Prototypes/_Mono/Loadouts/USSP/Specifics/Ranks/ranks_ussp_serzhant.yml`](../../Resources/Prototypes/_Mono/Loadouts/USSP/Specifics/Ranks/ranks_ussp_serzhant.yml): chat ranks need no playtime
 - [`Resources/Prototypes/_Mono/PointsOfInterest/tsfmcindustry.yml`](../../Resources/Prototypes/_Mono/PointsOfInterest/tsfmcindustry.yml): its cargo request computer needs an order database or it opens blank
 - [`Resources/Prototypes/_Mono/Recipes/Construction/furniture.yml`](../../Resources/Prototypes/_Mono/Recipes/Construction/furniture.yml): Caelestinus Expansion I (#675) reverted
 - [`Resources/Prototypes/_Mono/Recipes/Construction/Graphs/Mechs/broadsword_construction.yml`](../../Resources/Prototypes/_Mono/Recipes/Construction/Graphs/Mechs/broadsword_construction.yml): restore the licence header removed by Kill Spdx
