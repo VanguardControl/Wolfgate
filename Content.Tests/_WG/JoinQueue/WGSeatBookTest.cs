@@ -353,6 +353,56 @@ public sealed class WGSeatBookTest
     }
 
     [Test]
+    public void AnOfferFromStaffMakesNobodyReady()
+    {
+        // B let others go first, and doesn't take the seat either.
+        var book = Book(1);
+        var people = new[] { Body(A), Lobby(B) };
+        book.Sync(people, Sec(0));
+        book.Pause(B, Sec(1));
+        Assert.That(book.OfferNow(B, Sec(2)), Is.True);
+        book.Sync(people, Sec(122));
+        Assert.That(book.ViewOf(B, Sec(122)).Status, Is.EqualTo(WGSeatStatus.Paused), "an offer they didn't take made them ready");
+
+        // Leaving with an offer doesn't change it, and coming back to the lobby does.
+        book.OfferNow(B, Sec(123));
+        book.Leave(B, Sec(124));
+        Assert.That(book.Waiting, Is.Zero, "someone who lets others go first left and waits for a seat");
+        book.Arrive(B, Sec(125));
+        Assert.That(book.Waiting, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void ComingToTheLobbyWithAnOfferMakesReady()
+    {
+        var book = Book(1);
+        book.Sync(new[] { Body(A), Ghost(B) }, Sec(0));
+        book.Wait(B, Sec(1));
+        book.Pause(B, Sec(1));
+        book.OfferNow(B, Sec(2));
+        book.Arrive(B, Sec(3));
+        book.Sync(new[] { Body(A), Lobby(B) }, Sec(122));
+        Assert.That(book.ViewOf(B, Sec(122)).Status, Is.EqualTo(WGSeatStatus.Waiting));
+    }
+
+    [Test]
+    public void AnOfferFromStaffKeepsWhyTheyAreNotReady()
+    {
+        // B missed a seat, which went to C.
+        var book = Book(1);
+        book.Sync(new[] { Body(A), Lobby(B), Lobby(C) }, Sec(0));
+        book.Sync(new[] { Lobby(B), Lobby(C) }, Sec(1));
+        book.Sync(new[] { Lobby(B), Lobby(C) }, Sec(121));
+        Assert.That(book.TryTake(Lobby(C), Sec(122)), Is.True);
+
+        book.OfferNow(B, Sec(123));
+        book.Sync(new[] { Lobby(B), Body(C) }, Sec(243));
+        var view = book.ViewOf(B, Sec(243));
+        Assert.That(view.Status, Is.EqualTo(WGSeatStatus.Paused));
+        Assert.That(view.Why, Is.EqualTo(WGSeatNews.Missed));
+    }
+
+    [Test]
     public void WhoeverNeverWaitsGetsASeatPastTheLimit()
     {
         var book = Book(1);

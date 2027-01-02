@@ -135,7 +135,7 @@ public sealed partial class SymphonyQueueSystem : EntitySystem
 
     /// <summary>
     /// Lets a waiting player in for the panel user <paramref name="actor"/>, or offers them a seat if they are in line for
-    /// one. False if they aren't waiting.
+    /// one. False if they aren't waiting, or have an offer already.
     /// </summary>
     public bool Admit(NetUserId user, string actor)
     {
@@ -261,7 +261,7 @@ public sealed partial class SymphonyQueueSystem : EntitySystem
 
     public sealed class SeatWaitingEntry : WaitingEntry
     {
-        /// <summary>"waiting" takes the next seat, "paused" lets others go first, and "offered" has one to take.</summary>
+        /// <summary>"waiting" takes the next seat, "paused" is passed over until they are ready, "offered" has one to take.</summary>
         [JsonPropertyName("state")] public string State { get; set; } = "";
 
         /// <summary>What is left to take the seat on offer, or null without one.</summary>

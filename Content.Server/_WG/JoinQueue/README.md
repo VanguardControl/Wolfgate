@@ -49,7 +49,8 @@ every seat taken they get one past the limit. They have no place in line either:
 another as soon as they want one.
 
 The panel's Join queue tab lists the line for seats too. Staff can offer one to anybody in line, ahead of the others and
-though all are taken. The player has the usual time to take it. If they don't and nobody else waits, they stay in line.
+though all are taken. The player has the usual time to take it. If they don't and nobody else waits, they are in line as
+before.
 
 `WGSeatSystem.InPlay` counts the players with a body. What grows with the number of players goes by it: encounters,
 campaigns, events, contracts and trade.
@@ -100,7 +101,14 @@ The panel reads `GET /symphony/queue` (`SymphonyQueueSystem`): `enabled`, `playe
 `max_size`, `hold_seconds` and `waiting`, the connected players in order, each with `user_id`, `name`, `position`,
 `waited_seconds`, `estimate_seconds` (null while unknown) and `admin`. `seats` is null without a round or without seats, and
 otherwise has `open`, `taken` (held and offered ones included), `offered` and its own `waiting`, with the fields above and
-`state` (`waiting`, `paused` for those who let others go first, or `offered`), `offer_seconds` and `watching` (as a ghost).
+`state`, `offer_seconds` and `watching` (as a ghost).
+
+- `waiting` takes the next seat, and `offered` has one to take.
+- `paused` is passed over until they say they are ready. They let others go first, missed a seat, or had one without a
+  body that went to someone else.
+- `position` is 0 for a player with an offer, who keeps their place. It is also 0 for a `paused` one while a seat is free,
+  which they can take at once.
+
 `POST /symphony/queue/admit` calls `JoinQueueManager.LetIn`, then `WGSeatSystem.LetIn`.
 
 `LobbyIdleSystem` checks the lobby once a second, and `LobbyIdleList` keeps the clocks and picks who is warned and

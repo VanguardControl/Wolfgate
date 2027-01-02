@@ -34,7 +34,8 @@ The hooks for the SSymphony panel. It is the one module outside `_WG`: its files
   queue as it now stands. 404 `{ "error": "not_waiting" }` when they aren't connected and waiting, 400 `bad_request` for a bad body.
   `POST /symphony/queue/skip` `{ "users": [...] }` replaces the players who join past the queue and the cap; the panel sends it
   every 15 seconds, since a restart forgets it. Since version 34 the queue also has `seats`, the seats in the round and who waits
-  for one, and `admit` offers a seat to somebody in line for one. Laid out in the [JoinQueue module](../_WG/JoinQueue/README.md).
+  for one, and `admit` offers a seat to somebody in line for one. It answers `not_waiting` too when they have an offer already.
+  Laid out in the [JoinQueue module](../_WG/JoinQueue/README.md).
 - Server log: `/symphony/logs?after=<seq>` answers the server's latest log lines (the last 5000, what its console
   prints), each with a sequence number so the panel asks only for what is new. A line repeated straight after itself is
   counted on one entry. Kept in memory by `SymphonyLogBuffer`; the panel's own polls are left out of it.
