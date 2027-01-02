@@ -92,3 +92,41 @@
         - ReagentId: Osteogen
           Quantity: 30
 
+
+- type: entity
+  parent: ChemicalMedipen
+  id: WGWolfmedVitae
+  name: vitae pen
+  components:
+  # Main price comes from the reagent itself, 8*25k=200k
+  - type: StaticPrice
+    price: 120
+  - type: Sprite
+    sprite: Objects/Specific/Medical/medipen.rsi
+    layers:
+    - state: medipen
+      map: ["enum.SolutionContainerLayers.Fill"]
+      color: "#ffd678"
+  - type: SolutionContainerVisuals
+    maxFillLevels: 1
+    changeColor: false
+    emptySpriteName: medipen_empty
+  - type: Injector
+    transferAmount: 8
+  - type: SolutionContainerManager
+    solutions:
+      pen:
+        maxVol: 8
+        reagents:
+        - ReagentId: WGVitae
+          Quantity: 8
+
+#100% efficency in exchange for being worse at storage efficency.
+- type: latheRecipe
+  id: WGWolfmedVitae
+  result: WGWolfmedVitae
+  completetime: 5
+  entities:
+    BlankMediPen: 1
+  reagents:
+    WGVitae: 8

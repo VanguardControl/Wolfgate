@@ -11,6 +11,9 @@
   color: "#ffd678"
   # A corpse still takes it in, so a dose brings the dead back.
   worksOnTheDead: true
+  # 30 units per round on an unsactioned planet. Giving this a price will give people more of a reason to contest this and commit a crime. A smart judge might use an appraisal tool to get a hint if someone is carrying this.
+  # 750k value total per round putting it above strongholds but lower than wyrmtides.
+  pricePerUnit: 25000
   metabolisms:
     Medicine:
       # Slow, so a dose builds up as it is absorbed; less than a dose waits for more.

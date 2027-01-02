@@ -41,6 +41,9 @@ ent-WGWolfmedAnalgesicPen = analgesic pen
 ent-WGWolfmedOpiatePen = opiate pen
     .desc = { reagent-desc-wolfmed-opiate }
 
+ent-WGWolfmedVitae = vitae pen
+    .desc =  A single-use injector containing 8u of vitae from the fountain of life on Carcinoma. A single injection will restore someone even from the dead.
+
 wolfmed-vitals-cause-trauma = severe trauma
 wolfmed-vitals-cause-structuralfailure = structural damage
 wolfmed-vitals-cause-painfaint-mechanical = sensor overload
