@@ -4,6 +4,7 @@ using Content.Server.Atmos.Components;
 using Content.Server.Explosion.Components;
 using Content.Server.Power.Components;
 using System.Linq;
+using Content.Server._WG.WorldBudget;
 using Content.Shared._WG.CCVar;
 using Content.Shared._WG.Vehicles.Core;
 using Content.Shared.Mind.Components;
@@ -33,6 +34,7 @@ public sealed partial class WGSiteStashSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private SharedPhysicsSystem _physics = default!;
     [Dependency] private WGDormancySystem _dormancy = default!;
+    [Dependency] private WGWorldBudgetSystem _worldBudget = default!;
 
     /// <summary>SharedBiomeSystem.ChunkSize, which is protected.</summary>
     private const int BiomeChunk = 8;
@@ -203,7 +205,7 @@ public sealed partial class WGSiteStashSystem : EntitySystem
                         region.IdleSince = null;
                         region.StashNow = false;
                     }
-                    else if (region.StashNow || region.IdleSince is { } since && (now - since).TotalSeconds >= _idle)
+                    else if (region.StashNow || region.IdleSince is { } since && (now - since).TotalSeconds >= _idle * _worldBudget.WaitShare)
                     {
                         region.State = WGStashState.Stashing;
                         region.Pending.Clear();
