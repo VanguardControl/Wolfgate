@@ -33,5 +33,6 @@ again when `Version` changes. The component is never saved to a map.
   - the outline also changes with the grid's edge markers
   - from the grid, as a client only has the marker entities near its player
   - the version of the grid's edge markers the outline was built with
+- [`Resources/Prototypes/_Mono/Entities/Markers/GridEdge/grid_edge.yml`](../../../Resources/Prototypes/_Mono/Entities/Markers/GridEdge/grid_edge.yml): radars read these from WGRadarEdgesComponent on the grid, as a client only has the markers near its player
 
 <!-- WOLFGATE-GENERATED END -->
