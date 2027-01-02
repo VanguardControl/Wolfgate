@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
+using Content.Client._WG.Spawning;
 using Content.Shared._WG.MappingTools;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
@@ -16,7 +17,6 @@ namespace Content.Client._WG.MappingTools;
 public sealed partial class MappingSelectionOverlay : Overlay
 {
     [Dependency] private IEntityManager _entities = default!;
-    [Dependency] private IPrototypeManager _prototypes = default!;
 
     private static readonly Color SelectionColor = Color.FromHex("#4aa3ff");
     private static readonly Color BoxColor = Color.FromHex("#ffffff");
@@ -29,7 +29,7 @@ public sealed partial class MappingSelectionOverlay : Overlay
 
     private readonly MappingSelectionTool _tool;
     private readonly SharedMapSystem _map;
-    private readonly SpriteSystem _sprite;
+    private readonly WGEntityIconSystem _icons;
     private readonly TransformSystem _transform;
 
     public override OverlaySpace Space => OverlaySpace.WorldSpace;
@@ -39,7 +39,7 @@ public sealed partial class MappingSelectionOverlay : Overlay
         IoCManager.InjectDependencies(this);
         _tool = tool;
         _map = _entities.System<SharedMapSystem>();
-        _sprite = _entities.System<SpriteSystem>();
+        _icons = _entities.System<WGEntityIconSystem>();
         _transform = _entities.System<TransformSystem>();
     }
 
@@ -204,15 +204,13 @@ public sealed partial class MappingSelectionOverlay : Overlay
 
     private void DrawIcon(DrawingHandleWorld handle, string? prototype, Vector2 pos, Angle rotation)
     {
-        if (prototype == null || !_prototypes.HasIndex<EntityPrototype>(prototype))
+        if (prototype == null || _icons.Get(prototype) is not { } icon)
         {
             handle.DrawRect(Box2.CenteredAround(pos, new Vector2(0.3f)), MoveColor.WithAlpha(0.6f));
             return;
         }
 
-        var texture = _sprite.GetPrototypeIcon(prototype).Default;
-        var box = Box2.CenteredAround(pos, Vector2.One);
-        handle.DrawTextureRect(texture, new Box2Rotated(box, rotation, pos), Color.White.WithAlpha(0.6f));
+        icon.Draw(handle, pos, rotation, Color.White.WithAlpha(0.6f));
     }
 
     private static void DrawBox(DrawingHandleWorld handle, Box2i box, Color color)

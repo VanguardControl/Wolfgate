@@ -169,6 +169,10 @@
   components:
   - type: Sprite
     drawdepth: SmallObjects
+  - type: RotationDrawDepth
+    defaultDrawDepth: SmallObjects
+    southDrawDepth: SmallObjects
+    behind: [ North ]
   - type: Physics
     bodyType: Static
   - type: InteractionOutline
@@ -225,6 +229,8 @@
   parent: BaseUrbanRailing
   id: BaseUrbanRailingCorner
   components:
+  - type: RotationDrawDepth
+    behind: [ North, East ]
   - type: Fixtures
     fixtures:
       fix1:
@@ -251,6 +257,8 @@
   parent: BaseUrbanRailing
   id: BaseUrbanRailingStub
   components:
+  - type: RotationDrawDepth
+    behind: [ North, East ]
   - type: Fixtures
     fixtures:
       fix1:
@@ -270,6 +278,10 @@
   components:
   - type: Sprite
     drawdepth: SmallObjects
+  - type: RotationDrawDepth
+    defaultDrawDepth: SmallObjects
+    southDrawDepth: SmallObjects
+    behind: [ North ]
   - type: Physics
     bodyType: Static
   - type: InteractionOutline
@@ -312,6 +324,8 @@
   parent: BaseUrbanRailingWood
   id: BaseUrbanRailingCornerWood
   components:
+  - type: RotationDrawDepth
+    behind: [ North, East ]
   - type: Fixtures
     fixtures:
       fix1:

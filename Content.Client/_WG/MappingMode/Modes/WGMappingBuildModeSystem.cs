@@ -882,6 +882,12 @@ public sealed partial class WGMappingBuildModeSystem : EntitySystem
         return _map.TryGetTileRef(grid, grid.Comp, cell, out var tile) ? tile.Tile.TypeId : 0;
     }
 
+    /// <summary>The id of the tile at a grid's cell, or empty when the grid is gone.</summary>
+    public string TileIdAt(EntityUid grid, Vector2i cell)
+    {
+        return TryComp(grid, out MapGridComponent? comp) ? _tileDefs[TileTypeAt((grid, comp), cell)].ID : string.Empty;
+    }
+
     /// <summary>The tile definition an entry names, if it is a tile entry.</summary>
     public bool TryGetTile(WGMappingPaletteEntry? entry, [NotNullWhen(true)] out ITileDefinition? tile)
     {

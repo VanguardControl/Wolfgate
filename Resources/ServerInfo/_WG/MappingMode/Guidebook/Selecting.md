@@ -37,7 +37,7 @@
 
   Paste shows a preview on the cursor. R turns it. Click to put it down. Shift+click puts it down and keeps the preview for another copy. Right click drops it. A paste in space lands on the grid it was copied from, or on the nearest grid if that one is gone.
 
-  Mirroring flips rotations, pipe fittings and one-sided decals. Lopsided sprites, such as a chair's armrest or a sign's text, keep their look.
+  Mirroring flips rotations, diagonal walls, large machines, pipe fittings, lattice corners and one-sided decals. A message names anything that has no mirror image, such as a gas filter, so you can check how it faces. Lopsided sprites, such as a chair's armrest or a sign's text, keep their look.
 
   ## Undo
 
@@ -56,4 +56,4 @@
 
   Every grid on the Grids tab has a **Delete** button, and **Delete the grid under me** picks the grid you are over. Either one takes you to the grid and shows its tiles and entities in red, then asks you to confirm. Undo brings it back. Grids over 256 by 256 tiles have to be selected and deleted in parts.
 
-  **Hide walls** in the Tools tab hides every wall for you, so you can see and click what's behind them.
+  **Hide walls** in the Tools tab hides every wall for you, so you can see and click what's behind them. A faint outline stays where each wall is.

@@ -351,8 +351,8 @@ public sealed partial class MappingToolsSystem : EntitySystem
                 var neighbours = _map.GetAnchoredEntities(gridUid, grid, oldCell + new Vector2i(x, y));
                 while (neighbours.MoveNext(out var neighbour))
                 {
-                    if (neighbour != ent.Owner)
-                        _smooth.DirtyNeighbours(neighbour.Value);
+                    if (neighbour != ent.Owner && TryComp(neighbour, out IconSmoothComponent? smooth))
+                        _smooth.DirtyNeighbours(neighbour.Value, smooth);
                 }
             }
         }
@@ -473,6 +473,40 @@ public sealed partial class MappingToolsSystem : EntitySystem
         return found;
     }
 
+    /// <summary>The ids of the decals whose middle is in a cell, topmost first, each once.</summary>
+    public List<string> DecalsInCell(EntityUid grid, Vector2i cell)
+    {
+        var ids = new List<string>();
+        if (!TryComp(grid, out DecalGridComponent? decals))
+            return ids;
+
+        var found = new List<Decal>();
+        var chunk = SharedMapSystem.GetChunkIndices(cell, SharedDecalSystem.ChunkSize);
+        for (var x = -1; x <= 1; x++)
+        {
+            for (var y = -1; y <= 1; y++)
+            {
+                if (!decals.ChunkCollection.ChunkCollection.TryGetValue(chunk + new Vector2i(x, y), out var decalChunk))
+                    continue;
+
+                foreach (var decal in decalChunk.Decals.Values)
+                {
+                    if (MappingToolsMath.CellOf(decal.Coordinates + new Vector2(0.5f)) == cell)
+                        found.Add(decal);
+                }
+            }
+        }
+
+        found.Sort((a, b) => b.ZIndex.CompareTo(a.ZIndex));
+        foreach (var decal in found)
+        {
+            if (!ids.Contains(decal.Id))
+                ids.Add(decal.Id);
+        }
+
+        return ids;
+    }
+
     public override void FrameUpdate(float frameTime)
     {
         base.FrameUpdate(frameTime);
@@ -488,10 +522,15 @@ public sealed partial class MappingToolsSystem : EntitySystem
     }
 
     /// <summary>
-    /// Hides or shows every wall's sprite, on this client only.
+    /// Hides or shows every wall's sprite, on this client only; a faint outline stays where a hidden wall is.
     /// </summary>
     public void SetWallsHidden(bool hidden)
     {
+        if (hidden && !_wallsHidden)
+            _overlays.AddOverlay(new MappingHiddenWallsOverlay(_hiddenWalls));
+        else if (!hidden)
+            _overlays.RemoveOverlay<MappingHiddenWallsOverlay>();
+
         _wallsHidden = hidden;
         if (_panel != null)
             _panel.HideWallsButton.Pressed = hidden;
@@ -513,6 +552,8 @@ public sealed partial class MappingToolsSystem : EntitySystem
 
     private void HideWalls()
     {
+        _hiddenWalls.RemoveWhere(uid => TerminatingOrDeleted(uid));
+
         // All, not just unpaused: maps opened with the mapping command are paused.
         var query = AllEntityQuery<TagComponent, SpriteComponent>();
         while (query.MoveNext(out var uid, out var tags, out var sprite))

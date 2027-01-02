@@ -132,6 +132,9 @@ public sealed partial class WGMappingModeSystem : EntitySystem
             _cfg.SetCVar(CCVars.VoteMapEnabled, false);
             _cfg.SetCVar(CCVars.VotePresetEnabled, false);
 
+            // Tips are about playing a round, and come every few minutes.
+            _cfg.SetCVar(CCVars.TipsEnabled, false);
+
             // Erasing tiles would split a grid into one grid per island, past the grid cap.
             _cfg.SetCVar(CVars.GridSplitting, false);
 

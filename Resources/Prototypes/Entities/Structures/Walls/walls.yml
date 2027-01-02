@@ -602,6 +602,7 @@
   components:
   - type: Tag
     tags:
+    - Wall # WOLFGATE(MappingTools): a wall like every other diagonal, so Hide Walls finds it
     - Diagonal
   - type: Sprite
     drawdepth: Walls

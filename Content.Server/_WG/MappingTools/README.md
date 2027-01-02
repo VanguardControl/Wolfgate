@@ -11,7 +11,7 @@ placing it; unlike the sandbox P key it works in any round. Mirror L/R (F) and M
 lists your saves and the game's ships and maps with a preview of the selected one, saves the grid or map you stand on
 into `Mapping/` in the server data folder, opens a file on a new map as `mapping` does, or drops a grid where you
 stand. A Hide walls toggle hides every wall on your client only, so what's behind them can be seen and
-clicked. The Z-levels section lists the levels of the map you are on and moves you between them (click a level, Up /
+clicked; a faint outline stays where each wall is. The Z-levels section lists the levels of the map you are on and moves you between them (click a level, Up /
 Down or Page Up / Page Down); the level below shows through empty space, as in a round. Add above / Add below put an
 empty level next to yours, turning a plain map into a stack, and Remove deletes yours. The Maps window's Save z-stack
 writes every level to `Mapping/<name>/<name>_z<depth>.yml` (depth 0 is the ground), and Open z-stack opens every level
@@ -55,10 +55,17 @@ rotation maths).
   (unanchoring would make cables cut themselves); a `ReAnchorEvent` tells node networks and airtightness about the new
   cell, and the client re-smooths walls that moved while anchored, since smoothing only reacts to anchoring. Only
   direct children of the grid are selected; grids, players, ghosts and anything holding a player are skipped.
-- Mirroring flips angles (left-right negates them, top-bottom reflects them about east-west). Pipe fittings that
-  aren't symmetric take the quarter turn that gives them the mirrored connections; one-sided decals (`...Ne`, `...E`)
-  swap to their mirrored ID when it exists; rotatable tiles take the rotate/mirror state that matches Clyde's
-  rendering. Other lopsided sprites (a chair's armrest, a sign's text) can't be mirrored and keep their look.
+- Mirroring (`MappingToolsSystem.Mirror.cs`) flips angles (left-right negates them, top-bottom reflects them about
+  east-west), then checks that an anchored entity covers the mirrored cells: its hard fixtures' corners, or a radar edge
+  marker's line, must match their mirror image. If they don't, it takes the quarter turn that does (a diagonal wall) or
+  shifts by whole tiles (a machine wider than its tile). Pipe fittings that aren't symmetric only take a turn that gives
+  them the mirrored connections. What no turn can mirror, such as a gas filter, gets the plain angle and is named in a
+  popup. One-sided decals (`...Ne`, `...E`) swap to their mirrored ID when it exists; rotatable tiles take the
+  rotate/mirror state that matches Clyde's rendering; a tile that doesn't fill its cell, such as `LatticeCornerNE`,
+  becomes the tile of its family with the mirrored outline, and turns the same way when a selection is rotated or
+  pasted turned. Other lopsided sprites (a chair's armrest, a sign's text) keep their look.
+- After an edit moves things, a second pass anchors again whatever came loose on the way, such as a ship gun whose
+  hardpoint moved first.
 - Pasting off every grid lands on the grid the clipboard came from, or on a new grid if that one is gone.
 - No edit, undo or redo may lay a tile on a cell another grid already has a tile on (`FillsOverOtherGrid`); each
   grid only checks its own tiles, so a paste or move off the side of one grid could otherwise stack two grids.
@@ -104,6 +111,7 @@ rotation maths).
 - [`Content.Server/_WG/MappingTools/MappingToolsSystem.Draw.cs`](MappingToolsSystem.Draw.cs)
 - [`Content.Server/_WG/MappingTools/MappingToolsSystem.History.cs`](MappingToolsSystem.History.cs)
 - [`Content.Server/_WG/MappingTools/MappingToolsSystem.Links.cs`](MappingToolsSystem.Links.cs)
+- [`Content.Server/_WG/MappingTools/MappingToolsSystem.Mirror.cs`](MappingToolsSystem.Mirror.cs)
 - [`Content.Server/_WG/MappingTools/MappingToolsSystem.PipeDevices.cs`](MappingToolsSystem.PipeDevices.cs)
 - [`Content.Server/_WG/MappingTools/MappingToolsSystem.Pipes.cs`](MappingToolsSystem.Pipes.cs)
 - [`Content.Server/_WG/MappingTools/MappingToolsSystem.Thresholds.cs`](MappingToolsSystem.Thresholds.cs)
@@ -129,6 +137,7 @@ rotation maths).
 
 ### Client
 
+- [`Content.Client/_WG/MappingTools/MappingHiddenWallsOverlay.cs`](../../../Content.Client/_WG/MappingTools/MappingHiddenWallsOverlay.cs)
 - [`Content.Client/_WG/MappingTools/MappingMapsSystem.cs`](../../../Content.Client/_WG/MappingTools/MappingMapsSystem.cs)
 - [`Content.Client/_WG/MappingTools/MappingMapsWindow.xaml`](../../../Content.Client/_WG/MappingTools/MappingMapsWindow.xaml)
 - [`Content.Client/_WG/MappingTools/MappingMapsWindow.xaml.cs`](../../../Content.Client/_WG/MappingTools/MappingMapsWindow.xaml.cs)
@@ -141,12 +150,15 @@ rotation maths).
 - [`Content.Client/_WG/MappingTools/MappingToolsWindow.xaml`](../../../Content.Client/_WG/MappingTools/MappingToolsWindow.xaml)
 - [`Content.Client/_WG/MappingTools/MappingToolsWindow.xaml.cs`](../../../Content.Client/_WG/MappingTools/MappingToolsWindow.xaml.cs)
 - [`Content.Client/_WG/MappingTools/MappingZLevelsSystem.cs`](../../../Content.Client/_WG/MappingTools/MappingZLevelsSystem.cs)
+- [`Content.Client/_WG/MappingTools/WGPredictedCableSystem.cs`](../../../Content.Client/_WG/MappingTools/WGPredictedCableSystem.cs)
 
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/MappingTools/MappingMapsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/MappingTools/MappingMapsTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/MappingTools/MappingToolsClientTest.cs`](../../../Content.IntegrationTests/Tests/_WG/MappingTools/MappingToolsClientTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/MappingTools/MappingToolsDrawTest.cs`](../../../Content.IntegrationTests/Tests/_WG/MappingTools/MappingToolsDrawTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/MappingTools/MappingToolsLinkTest.cs`](../../../Content.IntegrationTests/Tests/_WG/MappingTools/MappingToolsLinkTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/MappingTools/MappingToolsMirrorTest.cs`](../../../Content.IntegrationTests/Tests/_WG/MappingTools/MappingToolsMirrorTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/MappingTools/MappingToolsPipesTest.cs`](../../../Content.IntegrationTests/Tests/_WG/MappingTools/MappingToolsPipesTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/MappingTools/MappingToolsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/MappingTools/MappingToolsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/MappingTools/MappingToolsThresholdTest.cs`](../../../Content.IntegrationTests/Tests/_WG/MappingTools/MappingToolsThresholdTest.cs)
@@ -164,9 +176,12 @@ rotation maths).
 ## Non-modular edits
 
 - [`Content.Client/Commands/MappingClientSideSetupCommand.cs`](../../../Content.Client/Commands/MappingClientSideSetupCommand.cs): open the mapping tools window
+- [`Content.Client/Decals/DecalPlacementSystem.cs`](../../../Content.Client/Decals/DecalPlacementSystem.cs): before the engine's placement, which handles this key even while it places nothing
 - [`Content.Shared/Input/ContentKeyFunctions.cs`](../../../Content.Shared/Input/ContentKeyFunctions.cs): Select tool, clipboard, undo and z-level keys for the mapping tools
 - [`Resources/clientCommandPerms.yml`](../../../Resources/clientCommandPerms.yml): client-only command that opens the mapping tools window
 - [`Resources/keybinds.yml`](../../../Resources/keybinds.yml): Select tool, clipboard, undo and z-level keys for the mapping tools
 - [`Resources/mapping_actions.yml`](../../../Resources/mapping_actions.yml): button next to the eraser that opens or closes the mapping tools
+- [`Resources/Prototypes/_Mono/Entities/Structures/walls.yml`](../../../Resources/Prototypes/_Mono/Entities/Structures/walls.yml): a wall like every other diagonal, so Hide Walls finds it
+- [`Resources/Prototypes/Entities/Structures/Walls/walls.yml`](../../../Resources/Prototypes/Entities/Structures/Walls/walls.yml): a wall like every other diagonal, so Hide Walls finds it
 
 <!-- WOLFGATE-GENERATED END -->

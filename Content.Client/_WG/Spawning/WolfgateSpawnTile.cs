@@ -18,7 +18,7 @@ public sealed class WolfgateSpawnTile : ContainerButton
     private static readonly Color NoteColor = Color.FromHex("#e0a030");
 
     private readonly PanelContainer _stripe;
-    private readonly TextureRect _icon;
+    private readonly WGEntityIconRect _icon;
     private readonly Label _name;
     private readonly Label _suffix;
     private readonly Label _note;
@@ -52,10 +52,9 @@ public sealed class WolfgateSpawnTile : ContainerButton
         };
         row.AddChild(_stripe);
 
-        _icon = new TextureRect
+        _icon = new WGEntityIconRect
         {
             SetSize = new Vector2(32, 32),
-            Stretch = TextureRect.StretchMode.KeepAspectCentered,
             VerticalAlignment = VAlignment.Center,
         };
         row.AddChild(_icon);
@@ -108,7 +107,7 @@ public sealed class WolfgateSpawnTile : ContainerButton
     /// Points the tile at a different entry, or blanks it when the grid has fewer entries than tiles. A
     /// <paramref name="note"/> marks the tile with a warning and is added to its tooltip.
     /// </summary>
-    public void SetEntry(WolfgateSpawnEntry? entry, Texture? icon, Color accent, bool favourite, bool selected,
+    public void SetEntry(WolfgateSpawnEntry? entry, WGEntityIcon? icon, Color accent, bool favourite, bool selected,
         string? note = null)
     {
         Entry = entry;
@@ -117,12 +116,12 @@ public sealed class WolfgateSpawnTile : ContainerButton
         if (entry == null)
         {
             Pressed = false;
-            _icon.Texture = null;
+            _icon.Icon = null;
             return;
         }
 
         _stripe.PanelOverride = new StyleBoxFlat(accent);
-        _icon.Texture = icon;
+        _icon.Icon = icon;
         _name.Text = entry.Name;
         _name.FontColorOverride = _skin.Text;
 

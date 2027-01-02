@@ -23,6 +23,8 @@ The mapping palette and avatar picker keep the normal hidden-prototype filter.
 
 ### Client
 
+- [`Content.Client/_WG/Spawning/WGEntityIconRect.cs`](WGEntityIconRect.cs)
+- [`Content.Client/_WG/Spawning/WGEntityIconSystem.cs`](WGEntityIconSystem.cs)
 - [`Content.Client/_WG/Spawning/WolfgateSpawnCatalog.cs`](WolfgateSpawnCatalog.cs)
 - [`Content.Client/_WG/Spawning/WolfgateSpawnCategories.cs`](WolfgateSpawnCategories.cs)
 - [`Content.Client/_WG/Spawning/WolfgateSpawnClassifier.cs`](WolfgateSpawnClassifier.cs)

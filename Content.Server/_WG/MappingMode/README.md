@@ -112,13 +112,15 @@ so. The old ship download (`WGMappingDownloadRequest` with `ship: true`) still w
 Live testing is the step before the export: Test map in the menu bar (`WGMappingTestStartRequest`) snapshots the
 session's levels with the library's save code into a scratch folder, loads the copy back onto fresh maps registered to
 the session as test maps (a CE z-network when there are several), runs `FixAtmos` on the copy, gives the ship grid
-what the shipyard gives a purchased one (`ShuttleComponent`, IFF, the session's name) and places the test range named
+what the shipyard gives a purchased one (`ShuttleComponent`, IFF, the session's name, a deed its consoles go by;
+they start unlocked, and a sale is refused) and places the test range named
 by `test_range` 60 tiles east of it, then initializes and unpauses the maps so power, atmos, doors and gravity run. A
 tick later the ship is appraised with `PricingSystem.AppraiseGrid`, so map init's fills and machine contents count,
 and the value goes to every tester as a popup and on the banner (`WGMappingTesterComponent.Appraisal`). The
 mapper is spawned as their selected character (`StationSpawningSystem.SpawnPlayerMob`) at a spawn point on the ship,
 else the tile in front of the first shuttle console, else the free floor tile nearest the grid's centre, and their mind
-moves across; the observer is parked in nullspace with its place recorded. The tester carries
+moves across; the observer is parked in nullspace with its place recorded. They hold an ID card with the ship's deed,
+so the console locks can be tried. The tester carries
 `WGMappingTesterComponent`: the protection system still shields them, the guard refuses them every edit
 (`wg-mapping-test-no-edit`) and so do the engine placement hook and the decal gate, and the server refuses a check, a
 save, Go to and an export from them (`wg-mapping-export-while-testing`), which the wizard shows greyed with that hint.
@@ -197,7 +199,7 @@ Build modes, on keys 1 to 9 or the mode bar:
   entities, decals and tiles; a click takes the entity under the cursor, or else the tile), Entities, Tiles or Decals.
   A click takes the entity hit exactly, else the one sprite whose bounds hold the cursor (so a big sprite like a
   2x2 machine is hit anywhere on it, not only on its own cell); where several overlap it opens Delete under cursor, a
-  list of them by name and prototype, which a right click opens at any time. A drag may start in space: on a grid it
+  list of them by name and prototype. A right click opens the list at any time, with the cell's decals and tile. A drag may start in space: on a grid it
   removes the entities whose position is in its cells, off every grid the loose entities whose bounds centre is in
   the box, as one undo step. Players, ghosts and observers are never erased. The cursor readout names the current
   target.
@@ -455,6 +457,8 @@ requests are handled in MappingTools (`MappingToolsSystem.Links.cs`). Cvars are 
 - [`Content.Server/_WG/MappingMode/Issues/WGMappingIssuesSystem.Map.cs`](Issues/WGMappingIssuesSystem.Map.cs)
 - [`Content.Server/_WG/MappingMode/Issues/WGMappingIssuesSystem.Ship.cs`](Issues/WGMappingIssuesSystem.Ship.cs)
 - [`Content.Server/_WG/MappingMode/Issues/WGMappingMapLint.cs`](Issues/WGMappingMapLint.cs)
+- [`Content.Server/_WG/MappingMode/Test/ShipyardSystem.WGMappingTest.cs`](Test/ShipyardSystem.WGMappingTest.cs)
+- [`Content.Server/_WG/MappingMode/Test/ShuttleConsoleLockSystem.WGMappingTest.cs`](Test/ShuttleConsoleLockSystem.WGMappingTest.cs)
 - [`Content.Server/_WG/MappingMode/Test/WGMappingTest.cs`](Test/WGMappingTest.cs)
 - [`Content.Server/_WG/MappingMode/Test/WGMappingTestSystem.cs`](Test/WGMappingTestSystem.cs)
 - [`Content.Server/_WG/MappingMode/WGMappingDownloadSystem.cs`](WGMappingDownloadSystem.cs)
@@ -746,6 +750,7 @@ requests are handled in MappingTools (`MappingToolsSystem.Links.cs`). Cvars are 
 - [`Content.Client/UserInterface/Systems/DecalPlacer/DecalPlacerUIController.cs`](../../../Content.Client/UserInterface/Systems/DecalPlacer/DecalPlacerUIController.cs): mappers open the decal placer
 - [`Content.Client/UserInterface/Systems/EscapeMenu/EscapeUIController.cs`](../../../Content.Client/UserInterface/Systems/EscapeMenu/EscapeUIController.cs): mapping session window; crew and character entries hidden while mapping
 - [`Content.Client/UserInterface/Systems/Sandbox/SandboxUIController.cs`](../../../Content.Client/UserInterface/Systems/Sandbox/SandboxUIController.cs): mappers open the spawn menus
+- [`Content.Server/_NF/Shipyard/Systems/ShipyardSystem.cs`](../../_NF/Shipyard/Systems/ShipyardSystem.cs): a live test's ship is a copy of someone's map, and nobody bought it
 - [`Content.Server/GameTicking/GameTicker.RoundFlow.cs`](../../GameTicking/GameTicker.RoundFlow.cs)
   - mapping mode loads no game map or preset rule
   - mapping mode never starts a round
@@ -756,5 +761,7 @@ requests are handled in MappingTools (`MappingToolsSystem.Links.cs`). Cvars are 
 - [`Resources/keybinds.yml`](../../../Resources/keybinds.yml)
   - Escape drops a reference grid being placed, ahead of the game menu
   - build mode and quicksave keys for the mapping screen
+- [`Resources/Prototypes/Entities/Markers/marker_base.yml`](../../../Resources/Prototypes/Entities/Markers/marker_base.yml): above everything a mapper puts over them, such as a drydock crane
+- [`Resources/Prototypes/Entities/Markers/tile.yml`](../../../Resources/Prototypes/Entities/Markers/tile.yml): as the other markers
 
 <!-- WOLFGATE-GENERATED END -->

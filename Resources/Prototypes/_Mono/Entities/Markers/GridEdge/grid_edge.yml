@@ -12,8 +12,7 @@
   - type: GridEdgeMarker
     begin: 0.5, 0.5
     end: 0.5, -0.5
-  # - type: GlobalPvs # Mono - TODO: find a better way of sending these, apparently engine doesn't handle this well
-  # NOTE: THIS DISABLES RADAR MARKINGS
+  # WOLFGATE(RadarEdges): radars read these from WGRadarEdgesComponent on the grid, as a client only has the markers near its player
 
 - type: entity
   parent: RadarEdgeMarkerBase

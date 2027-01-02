@@ -1,7 +1,9 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Numerics;
+using Content.Server._NF.Shipyard.Systems;
 using Content.Server._WG.MappingTools;
+using Content.Server.Access.Systems;
 using Content.Server.Administration.Logs;
 using Content.Server.Cargo.Systems;
 using Content.Server.Communications;
@@ -9,12 +11,14 @@ using Content.Server.Preferences.Managers;
 using Content.Server.Radio;
 using Content.Server.Shuttles.Components;
 using Content.Server.Shuttles.Events;
+using Content.Server.Shuttles.Systems;
 using Content.Server.Spawners.Components;
 using Content.Server.Station.Systems;
 using Content.Shared._NF.Bank;
 using Content.Shared._WG.MappingMode;
 using Content.Shared._WG.MappingMode.Test;
 using Content.Shared.Database;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Mind;
 using Content.Shared.Mobs;
 using Content.Shared.Preferences;
@@ -29,6 +33,7 @@ using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 
@@ -47,16 +52,23 @@ public sealed partial class WGMappingTestSystem : EntitySystem
     [Dependency] private IPlayerManager _players = default!;
     [Dependency] private IResourceManager _res = default!;
     [Dependency] private IServerPreferencesManager _prefs = default!;
+    [Dependency] private IdCardSystem _idCards = default!;
     [Dependency] private MapLoaderSystem _loader = default!;
     [Dependency] private MapSystem _map = default!;
     [Dependency] private MappingZLevelsSystem _zLevels = default!;
     [Dependency] private MetaDataSystem _meta = default!;
     [Dependency] private PricingSystem _pricing = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedMindSystem _mind = default!;
+    [Dependency] private ShipyardSystem _shipyard = default!;
+    [Dependency] private ShuttleConsoleLockSystem _consoleLocks = default!;
     [Dependency] private StationSpawningSystem _spawning = default!;
     [Dependency] private TransformSystem _transform = default!;
     [Dependency] private WGMappingLibrarySystem _library = default!;
     [Dependency] private WGMappingModeSystem _mapping = default!;
+
+    /// <summary>The ID card a tester holds, with the ship's deed on it.</summary>
+    private static readonly EntProtoId TesterCard = "PassengerIDCard";
 
     /// <summary>Tiles between the ship's edge and the range's.</summary>
     public const float RangeDistance = 60f;
@@ -285,7 +297,7 @@ public sealed partial class WGMappingTestSystem : EntitySystem
             ship = LargestGrid(groundMap);
             if (ship is { } shipUid)
             {
-                PrepareShip(shipUid, session);
+                PrepareShip(shipUid, session, player.Name);
                 LoadRange(groundMap, shipUid);
                 spawn = FindSpawn(shipUid);
             }
@@ -394,13 +406,16 @@ public sealed partial class WGMappingTestSystem : EntitySystem
 
     /// <summary>
     /// What a bought ship has that a mapped grid may lack: a shuttle so consoles fly it, an IFF so radars show it, and
-    /// the session's name. Deeds, console locks, ship access and the FTL lock stay off: there is no deed holder.
+    /// the session's name, and a deed its consoles go by, which each tester's card carries too. The consoles start
+    /// unlocked, ship access and the FTL lock stay off, and the ship can't be sold.
     /// </summary>
-    private void PrepareShip(EntityUid ship, WGMappingSession session)
+    private void PrepareShip(EntityUid ship, WGMappingSession session, string owner)
     {
         EnsureComp<ShuttleComponent>(ship);
         EnsureComp<IFFComponent>(ship);
         _meta.SetEntityName(ship, session.Name);
+        _shipyard.WGWriteTestDeed(ship, ship, owner);
+        _consoleLocks.WgTieTestShip(ship);
     }
 
     /// <summary>Loads the range grid named by <c>test_range</c> beside the ship, <see cref="RangeDistance"/> off its edge.</summary>
@@ -549,6 +564,9 @@ public sealed partial class WGMappingTestSystem : EntitySystem
 
         Dirty(mob, tester);
 
+        if (test.Ship is { } ship && !TerminatingOrDeleted(ship))
+            GiveCard(mob, ship);
+
         var observerAt = _transform.GetMapCoordinates(observer);
         test.Testers[user] = new WGMappingTester(mob, observer, observerAt);
         _testing[user] = session.Id;
@@ -562,6 +580,15 @@ public sealed partial class WGMappingTestSystem : EntitySystem
         _mapping.Notify(player, true, "wg-mapping-test-started", ("name", session.Name));
         _mapping.SendState(session);
         return true;
+    }
+
+    /// <summary>Puts an ID card with the test ship's deed in a tester's hand, for the ship's console locks.</summary>
+    private void GiveCard(EntityUid mob, EntityUid ship)
+    {
+        var card = SpawnAtPosition(TesterCard, Transform(mob).Coordinates);
+        _idCards.TryChangeFullName(card, Name(mob));
+        _shipyard.WGWriteTestDeed(card, ship, Name(mob));
+        _hands.TryPickupAnyHand(mob, card, checkActionBlocker: false);
     }
 
     /// <summary>

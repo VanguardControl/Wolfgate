@@ -13,7 +13,7 @@
     tags:
     - ForceFixRotations
   - type: Sprite
-    drawdepth: Overdoors
+    drawdepth: Overlays # WOLFGATE(MappingMode): above everything a mapper puts over them, such as a drydock crane
     sprite: Markers/cross.rsi
   - type: RequiresGrid # Mono
 # If serialization was cool this would work.

@@ -140,6 +140,10 @@ wg-mapping-tools-redid = Redid {$edit}
 wg-mapping-tools-edit-move = move
 wg-mapping-tools-edit-rotate = rotate
 wg-mapping-tools-edit-mirror = mirror
+wg-mapping-tools-mirror-unmatched = No mirror image exists for {$names}{$more ->
+        [0] {""}
+       *[other] {" "}and {$more} more
+    }. Check how they face.
 wg-mapping-tools-edit-paste = paste
 wg-mapping-tools-edit-cut = cut
 wg-mapping-tools-edit-delete = delete
