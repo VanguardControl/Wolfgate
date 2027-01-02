@@ -43,8 +43,14 @@ cryosleep. Shared code asks with `WGSeatWantedEvent`. Whoever gets a body in ano
 one was free or not: a player staff spawned, one who was revived, one who reconnects to their body. Until someone leaves
 there are then more players in the round than seats.
 
-Admins whom the player cap leaves out (`admin.admins_count_for_max_players`) take nobody's seat, and those who bypass it
-(`admin.bypass_max_players`) don't wait for one.
+Admins whom the player cap leaves out (`admin.admins_count_for_max_players`) take nobody's seat. Two groups never wait for
+one: admins who bypass the cap (`admin.bypass_max_players`), and players with the panel's Skip the queue permission. With
+every seat taken they get one past the limit. They have no place in line either: when a seat of theirs ends they take
+another as soon as they want one.
+
+The panel's Join queue tab lists the line for seats too. Staff can offer one to anybody in line, ahead of the others and
+though all are taken. The player has the usual time to take it. If they don't and nobody else waits, they are in line as
+before.
 
 `WGSeatSystem.InPlay` counts the players with a body. What grows with the number of players goes by it: encounters,
 campaigns, events, contracts and trade.
@@ -74,14 +80,11 @@ Powder Toy keeps its window, so no drawing is lost. The moproach from the connec
   they are away goes to the next connected player, and their place stays.
 - The queue holds `wg.join_queue.max_size` (50) players; past that the server refuses the connection as before.
   `wg.join_queue.enabled` turns the queue off, and everyone waiting is then let in.
-- Waiting players don't count towards the cap or the lobby's player count. The count the hub and launcher show
-  includes them, so a full server with a queue reads over its cap (120/100); `wg.join_queue.count_in_status` off
-  shows only players in the game.
 - Staff see the queue in the SSymphony panel's Join queue tab and can let a waiting player in at once, past the queue and
   the cap. Admins in game see who did it, and it goes in the admin log. It doesn't count as an opening for the estimate.
 - Players whose Discord role holds the panel's Skip the queue permission never wait, as long as their Discord is linked to
-  their account. They join past the cap, also when the queue itself is full or off. The panel sends who they are to
-  `POST /symphony/queue/skip`; one who is already waiting when the list arrives is let in.
+  their account. They join past the cap, also when the queue itself is full or off, and don't wait for a seat. The panel
+  sends who they are to `POST /symphony/queue/skip`; one who is already waiting when the list arrives is let in.
 - The engine's `net.max_connections` must be above the cap plus the queue size, or the engine refuses the connection
   before the queue sees it.
 - Waiting players don't count towards the cap or the lobby's player count. The hub and launcher show the seats as the
@@ -96,8 +99,17 @@ at least every ten seconds.
 
 The panel reads `GET /symphony/queue` (`SymphonyQueueSystem`): `enabled`, `players`, `cap`, `places` (held places included),
 `max_size`, `hold_seconds` and `waiting`, the connected players in order, each with `user_id`, `name`, `position`,
-`waited_seconds`, `estimate_seconds` (null while unknown) and `admin`. `POST /symphony/queue/admit` calls
-`JoinQueueManager.LetIn`.
+`waited_seconds`, `estimate_seconds` (null while unknown) and `admin`. `seats` is null without a round or without seats, and
+otherwise has `open`, `taken` (held and offered ones included), `offered` and its own `waiting`, with the fields above and
+`state`, `offer_seconds` and `watching` (as a ghost).
+
+- `waiting` takes the next seat, and `offered` has one to take.
+- `paused` is passed over until they say they are ready. They let others go first, missed a seat, or had one without a
+  body that went to someone else.
+- `position` is 0 for a player with an offer, who keeps their place. It is also 0 for a `paused` one while a seat is free,
+  which they can take at once.
+
+`POST /symphony/queue/admit` calls `JoinQueueManager.LetIn`, then `WGSeatSystem.LetIn`.
 
 `LobbyIdleSystem` checks the lobby once a second, and `LobbyIdleList` keeps the clocks and picks who is warned and
 removed; seats without a body go by it too. The client's `LobbyActivitySystem` sends `LobbyActivityEvent` at most every ten seconds.
@@ -122,6 +134,7 @@ the player was let in: the screen says so until the lobby or the game takes over
 - [`Content.Server/_WG/JoinQueue/LobbyIdleSystem.cs`](LobbyIdleSystem.cs)
 - [`Content.Server/_WG/JoinQueue/WGSeatBook.cs`](WGSeatBook.cs)
 - [`Content.Server/_WG/JoinQueue/WGSeatSystem.cs`](WGSeatSystem.cs)
+- [`Content.Server/_WG/JoinQueue/WGSeatSystem.Panel.cs`](WGSeatSystem.Panel.cs)
 
 ### Shared
 

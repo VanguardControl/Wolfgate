@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using Content.Server._Mono.Cleanup;
+using Content.Server._WG.ShipAccess;
 using Content.Server.Shuttles.Systems;
 using Content.Shared._Mono.CCVar;
 using Content.Shared._NF.Shipyard.Components;
@@ -18,15 +19,18 @@ using Robust.UnitTesting.Pool;
 
 namespace Content.IntegrationTests.Tests._WG.Cleanup;
 
-/// <summary>Grid cleanup spares a deeded ship while an owner is in the round, and takes it once none is.</summary>
+/// <summary>Grid cleanup spares an owned ship while an owner is in the round, and takes it once none is.</summary>
 [TestFixture]
 [TestOf(typeof(GridCleanupSystem))]
 public sealed class GridCleanupOwnerTest
 {
     private const string Mob = "MobMouse";
+    private const string Ghost = "MobObserver";
 
-    [Test]
-    public async Task ConnectedOwnerKeepsTheShip()
+    /// <param name="bought">Whether the ship has a deed. One claimed from an encounter is only registered to an account.</param>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task ConnectedOwnerKeepsTheShip(bool bought)
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var server = pair.Server;
@@ -42,8 +46,15 @@ public sealed class GridCleanupOwnerTest
             Assert.That(GetsCleaned(server, wreck), Is.True, "A hull with no deed should go, or this test shows nothing.");
 
             var ship = CreateHull(entMan, map);
-            entMan.AddComponent<ShuttleDeedComponent>(ship);
-            entMan.AddComponent<ShipOwnershipComponent>(ship).OwnerUserId = session.UserId;
+            if (bought)
+            {
+                entMan.AddComponent<ShuttleDeedComponent>(ship);
+                entMan.AddComponent<ShipOwnershipComponent>(ship).OwnerUserId = session.UserId;
+            }
+            else
+            {
+                entMan.System<WGShipAccessServerSystem>().SetupRegisteredShip(ship, "Test", new[] { session.UserId });
+            }
 
             var before = session.AttachedEntity;
             server.PlayerMan.SetAttachedEntity(session, null);
@@ -68,6 +79,54 @@ public sealed class GridCleanupOwnerTest
             entMan.DeleteEntity(ship);
             entMan.DeleteEntity(wreck);
             server.CfgMan.SetCVar(WGCleanupCVars.OwnedShipDuration, WGCleanupCVars.OwnedShipDuration.DefaultValue);
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>An owner who became a ghost a moment ago still keeps their ship. One who goes on watching doesn't.</summary>
+    [Test]
+    public async Task AnOwnerWhoOnlyWatchesLetsTheShipGo()
+    {
+        const float watches = 3f;
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var away = await pair.CreateTestMap();
+        var session = server.PlayerMan.GetSessionById(pair.Client.Session!.UserId);
+        var before = session.AttachedEntity;
+        EntityUid ship = default, ghost = default;
+
+        await server.WaitAssertion(() =>
+        {
+            // only the calls below may take the ship
+            server.CfgMan.SetCVar(WGCleanupCVars.GridInterval, 0f);
+            server.CfgMan.SetCVar(WGCleanupCVars.OwnedShipDuration, 0f);
+            server.CfgMan.SetCVar(WGCleanupCVars.OwnerGhostMinutes, watches / 60f);
+
+            ship = CreateHull(entMan, map);
+            entMan.AddComponent<ShuttleDeedComponent>(ship);
+            entMan.AddComponent<ShipOwnershipComponent>(ship).OwnerUserId = session.UserId;
+            ghost = entMan.Spawn(Ghost, away.MapCoords);
+            server.PlayerMan.SetAttachedEntity(session, ghost);
+            Assert.That(GetsCleaned(server, ship), Is.False, "The ship of somebody who has just become a ghost was cleaned up.");
+        });
+
+        await pair.RunSeconds(watches + 1f);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(GetsCleaned(server, ship), Is.True, "An owner who only watches still kept their ship.");
+
+            server.CfgMan.SetCVar(WGCleanupCVars.OwnerGhostMinutes, 0f);
+            Assert.That(GetsCleaned(server, ship), Is.False, "With the rule off, a ghost counts for as long as it watches.");
+
+            server.PlayerMan.SetAttachedEntity(session, before);
+            entMan.DeleteEntity(ghost);
+            entMan.DeleteEntity(ship);
+            server.CfgMan.SetCVar(WGCleanupCVars.OwnerGhostMinutes, WGCleanupCVars.OwnerGhostMinutes.DefaultValue);
+            server.CfgMan.SetCVar(WGCleanupCVars.OwnedShipDuration, WGCleanupCVars.OwnedShipDuration.DefaultValue);
+            server.CfgMan.SetCVar(WGCleanupCVars.GridInterval, WGCleanupCVars.GridInterval.DefaultValue);
         });
 
         await pair.CleanReturnAsync();

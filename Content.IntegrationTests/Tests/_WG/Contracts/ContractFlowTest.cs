@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Server._WG.Contracts;
 using Content.Server.Anomaly;
+using Content.Server._WG.Encounters;
 using Content.Server._WG.Encounters.Components;
 using Content.Server.Station.Systems;
 using Content.Shared._WG.Contracts;
@@ -408,6 +409,7 @@ public sealed class ContractFlowTest
             Assert.That(escort.EncounterEntity is { } run && !entMan.Deleted(run), Is.True, "The escort run removed itself when its escort arrived.");
             Assert.That(entMan.GetComponent<WGEncounterComponent>(escort.EncounterEntity!.Value).Begun, Is.True);
             Assert.That(contracts.ActiveFor(holder).Single().Id, Is.EqualTo(escort.Id), "The escort contract ended when its escort arrived.");
+            Assert.That(LeftAlone(entMan, escort.EncounterEntity!.Value), Is.EqualTo((true, true)), "An escorted run flies on, and is kept, while its escort is far off.");
             // Surrendered and held still: not arrived, whatever its orders say.
             entMan.GetComponent<WGEncounterComponent>(escort.EncounterEntity!.Value).Ships["freighter"].Surrendered = true;
         });
@@ -418,6 +420,14 @@ public sealed class ContractFlowTest
         });
 
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Whether an encounter with nobody near is kept however long it sleeps, and whether its ships fly on instead.</summary>
+    internal static (bool Stays, bool FliesOn) LeftAlone(IEntityManager entMan, EntityUid encounter)
+    {
+        var ev = new WGEncounterLeftAloneEvent(encounter);
+        entMan.EventBus.RaiseLocalEvent(encounter, ref ev, true);
+        return (ev.Stays, ev.FliesOn);
     }
 
     /// <summary>The standing a finished contract earned a character who held a standing before it.</summary>

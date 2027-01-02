@@ -11,7 +11,7 @@ namespace Content.Server._WG.Encounters.Systems;
 
 /// <summary>
 /// Encounter ship deeds: the highest in command of an encounter ship drops its deed when he dies, and whoever uses it
-/// makes the ship permanent, cut loose from its encounter.
+/// owns the ship, cut loose from its encounter.
 /// </summary>
 public sealed partial class WGEncounterDeedSystem : EntitySystem
 {

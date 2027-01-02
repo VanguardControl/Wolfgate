@@ -36,7 +36,7 @@ namespace Content.IntegrationTests.Tests._WG.ColdStorage;
 /// <summary>What stasis never pauses, what wakes a grid in stasis or drops its record, and the census that counts it.</summary>
 [TestFixture]
 [TestOf(typeof(WGGridStasisSystem))]
-public sealed class GridStasisHooksTest
+public sealed partial class GridStasisHooksTest
 {
     private const int Size = 5;
 
@@ -478,7 +478,10 @@ public sealed class GridStasisHooksTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>A Lattice anchor, a ship being flown and one just hit stay awake with nobody near; a point of interest sleeps only with the stations.</summary>
+    /// <summary>
+    /// A Lattice anchor and one just hit stay awake with nobody near, and so does a ship being flown unless far ships
+    /// may sleep; a point of interest sleeps only with the stations.
+    /// </summary>
     [Test]
     public async Task WhatTheSectorNeedsOrFightsStaysAwake()
     {
@@ -492,6 +495,7 @@ public sealed class GridStasisHooksTest
         await Enable(pair);
         await server.WaitPost(() =>
         {
+            server.CfgMan.SetCVar(WGStasisCVars.FarShips, false);
             anchor = BuildWreck(pair, map.MapId, new Vector2(0f, 1000f));
             entMan.EnsureComponent<WGLatticeAnchorComponent>(anchor.Item);
             flown = BuildWreck(pair, map.MapId, new Vector2(400f, 1000f));
@@ -538,6 +542,7 @@ public sealed class GridStasisHooksTest
             await server.WaitPost(() =>
             {
                 server.CfgMan.SetCVar(WGStasisCVars.Stations, false);
+                server.CfgMan.SetCVar(WGStasisCVars.FarShips, WGStasisCVars.FarShips.DefaultValue);
                 server.CfgMan.SetCVar(WGStasisCVars.Enabled, false);
             });
         }

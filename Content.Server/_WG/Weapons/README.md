@@ -54,6 +54,12 @@ fires slowly. Vagrants with the civilian veteran playtime (`MonoCivVet`) take it
 same special gun group also offers cased Merc POI vend guns (`WGWeaponCaseLong*Registered`), and the Vagrant
 sidearm group the vend's sidearms and knives.
 
+The greatsword (`WGGreatsword`) is a sword for both hands: 44 Slash wielded, 22 in one hand, as slow as the claymore. It turns up in
+dungeon loot beside the claymore (`SpawnDungeonLootMeleeT3`). Its pictures are LordNeo's shortsword and longsword from `CC0 Sword Icons`,
+collected by AntumDeluge (https://opengameart.org/content/cc0-sword-icons, CC0). They were mirrored, lightened, moved into the hands
+and cut around the holder; nothing was drawn. The hands need a frame of 64 x 64, so they are an RSI of their own. `GreatswordTest`
+covers it.
+
 Handheld guns have no armor-piercing rounds. The plasteel AP family, both .357 AP rounds, the 12 and 4 gauge AP slugs
 and flechettes and the plasteel crossbow bolt are gone, with their recipes and the Plasteel Core Ammunition technology;
 the technologies that needed it now need Material Research 2. A saved round, magazine, box or preloaded revolver loads as
@@ -223,6 +229,7 @@ The chips and rounds are defined in `lawbringer_upgrades.yml`.
 - [`Content.IntegrationTests/Tests/_WG/Weapons/AttachmentWieldBonusTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/AttachmentWieldBonusTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/CatcherAmmoTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/CatcherAmmoTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/EventGridHardpointTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/EventGridHardpointTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Weapons/GreatswordTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/GreatswordTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/GunshotAudioThrottleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/GunshotAudioThrottleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/HeldGunSpreadTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/HeldGunSpreadTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/HitscanJumpShooterTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/HitscanJumpShooterTest.cs)
@@ -251,6 +258,7 @@ The chips and rounds are defined in `lawbringer_upgrades.yml`.
 ### Prototypes
 
 - [`Resources/Prototypes/_WG/Weapons/bows.yml`](../../../Resources/Prototypes/_WG/Weapons/bows.yml)
+- [`Resources/Prototypes/_WG/Weapons/greatsword.yml`](../../../Resources/Prototypes/_WG/Weapons/greatsword.yml)
 - [`Resources/Prototypes/_WG/Weapons/Guns/revolvers.yml`](../../../Resources/Prototypes/_WG/Weapons/Guns/revolvers.yml)
 - [`Resources/Prototypes/_WG/Weapons/lawbringer_upgrades.yml`](../../../Resources/Prototypes/_WG/Weapons/lawbringer_upgrades.yml)
 - [`Resources/Prototypes/_WG/Weapons/Loadouts/gun.yml`](../../../Resources/Prototypes/_WG/Weapons/Loadouts/gun.yml)
@@ -269,6 +277,8 @@ The chips and rounds are defined in `lawbringer_upgrades.yml`.
 ### Textures
 
 - [`Resources/Textures/_WG/Weapons/Guns/Revolvers/strix.rsi/`](../../../Resources/Textures/_WG/Weapons/Guns/Revolvers/strix.rsi/)
+- [`Resources/Textures/_WG/Weapons/Melee/greatsword.rsi/`](../../../Resources/Textures/_WG/Weapons/Melee/greatsword.rsi/)
+- [`Resources/Textures/_WG/Weapons/Melee/greatsword_inhands_64x.rsi/`](../../../Resources/Textures/_WG/Weapons/Melee/greatsword_inhands_64x.rsi/)
 
 ### Audio
 
@@ -561,6 +571,7 @@ The chips and rounds are defined in `lawbringer_upgrades.yml`.
 - [`Resources/Prototypes/_Mono/Research/Universal/explosives.yml`](../../../Resources/Prototypes/_Mono/Research/Universal/explosives.yml): the armor-piercing ammunition technology it followed was removed
 - [`Resources/Prototypes/_Mono/Research/Universal/prerequisites.yml`](../../../Resources/Prototypes/_Mono/Research/Universal/prerequisites.yml): the SKR FMJ box sat in the dynamic pack with no tech to unlock it
 - [`Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/weaponryworks.yml`](../../../Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/weaponryworks.yml): bows and crossbows, which could only be crafted or printed
+- [`Resources/Prototypes/_NF/Entities/Markers/Spawners/Random/dungeon_items_weapons.yml`](../../../Resources/Prototypes/_NF/Entities/Markers/Spawners/Random/dungeon_items_weapons.yml): the two-handed sword turns up beside the claymore
 - [`Resources/Prototypes/_NF/Entities/Mobs/NPCs/mob_hostile_rogue_ai.yml`](../../../Resources/Prototypes/_NF/Entities/Mobs/NPCs/mob_hostile_rogue_ai.yml): the catcher keeps one ammo provider, its bolas.
 - [`Resources/Prototypes/_NF/Entities/Structures/Machines/lathe.yml`](../../../Resources/Prototypes/_NF/Entities/Structures/Machines/lathe.yml): printable IR cells wow!
 - [`Resources/Prototypes/_NF/Recipes/Lathes/Packs/Deprecated/mercenary_techfab.yml`](../../../Resources/Prototypes/_NF/Recipes/Lathes/Packs/Deprecated/mercenary_techfab.yml)

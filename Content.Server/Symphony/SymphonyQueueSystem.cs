@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using Content.Server._WG.JoinQueue;
 using Content.Server.Administration.Logs;
+using Content.Shared._WG.JoinQueue;
 using Content.Shared.Database;
 using Content.Shared.Symphony;
 using Robust.Server.ServerStatus;
@@ -17,15 +18,15 @@ using Robust.Shared.Network;
 namespace Content.Server.Symphony;
 
 /// <summary>
-/// The join queue for the SSymphony panel: who is waiting, letting one of them in past the cap, and who never
-/// waits. Behind the admin API token.
+/// The join queue and the seats in the round for the SSymphony panel: who is waiting, letting one of them in past the
+/// cap, and who never waits. Behind the admin API token.
 /// </summary>
 public sealed partial class SymphonyQueueSystem : EntitySystem
 {
-    /// <summary>GET answers how full the server is and who is waiting.</summary>
+    /// <summary>GET answers how full the server and the round are and who is waiting.</summary>
     public const string QueuePath = "/symphony/queue";
 
-    /// <summary>POST lets one waiting player in at once.</summary>
+    /// <summary>POST lets one waiting player in at once, or offers them a seat if they are in line for one.</summary>
     public const string AdmitPath = "/symphony/queue/admit";
 
     /// <summary>POST replaces the list of players who skip the queue.</summary>
@@ -36,6 +37,7 @@ public sealed partial class SymphonyQueueSystem : EntitySystem
     [Dependency] private IStatusHost _statusHost = default!;
     [Dependency] private ITaskManager _tasks = default!;
     [Dependency] private JoinQueueManager _queue = default!;
+    [Dependency] private WGSeatSystem _seats = default!;
 
     public override void Initialize()
     {
@@ -131,13 +133,19 @@ public sealed partial class SymphonyQueueSystem : EntitySystem
         }
     }
 
-    /// <summary>Lets a waiting player in for the panel user <paramref name="actor"/>. False if they aren't waiting.</summary>
+    /// <summary>
+    /// Lets a waiting player in for the panel user <paramref name="actor"/>, or offers them a seat if they are in line for
+    /// one. False if they aren't waiting, or have an offer already.
+    /// </summary>
     public bool Admit(NetUserId user, string actor)
     {
-        if (!_queue.LetIn(user, actor))
+        if (_queue.LetIn(user, actor))
+            _adminLog.Add(LogType.AdminCommands, LogImpact.Medium, $"{actor} let {user} in from the join queue from the panel");
+        else if (_seats.LetIn(user, actor))
+            _adminLog.Add(LogType.AdminCommands, LogImpact.Medium, $"{actor} offered {user} a seat in the round from the panel");
+        else
             return false;
 
-        _adminLog.Add(LogType.AdminCommands, LogImpact.Medium, $"{actor} let {user} in from the join queue from the panel");
         return true;
     }
 
@@ -160,6 +168,37 @@ public sealed partial class SymphonyQueueSystem : EntitySystem
                 Position = player.Position,
                 WaitedSeconds = player.WaitedSeconds,
                 EstimateSeconds = player.EstimateSeconds,
+                Admin = player.Admin,
+            }),
+            Seats = SeatsNow(),
+        };
+    }
+
+    private SeatsEntry? SeatsNow()
+    {
+        if (_seats.Snapshot() is not { } state)
+            return null;
+
+        return new SeatsEntry
+        {
+            Open = state.Seats,
+            Taken = state.Used,
+            Offered = state.Offers,
+            Waiting = state.Waiting.ConvertAll(player => new SeatWaitingEntry
+            {
+                UserId = $"{player.User}",
+                Name = player.Name,
+                State = player.Status switch
+                {
+                    WGSeatStatus.Offered => "offered",
+                    WGSeatStatus.Waiting => "waiting",
+                    _ => "paused",
+                },
+                Position = player.Position,
+                WaitedSeconds = player.WaitedSeconds,
+                EstimateSeconds = player.EstimateSeconds,
+                OfferSeconds = player.OfferSeconds,
+                Watching = player.Watching,
                 Admin = player.Admin,
             }),
         };
@@ -203,9 +242,37 @@ public sealed partial class SymphonyQueueSystem : EntitySystem
 
         /// <summary>The connected players who are waiting, in order.</summary>
         [JsonPropertyName("waiting")] public List<WaitingEntry> Waiting { get; set; } = new();
+
+        /// <summary>The seats in the round, or null without a round or without seats.</summary>
+        [JsonPropertyName("seats")] public SeatsEntry? Seats { get; set; }
     }
 
-    public sealed class WaitingEntry
+    public sealed class SeatsEntry
+    {
+        [JsonPropertyName("open")] public int Open { get; set; }
+
+        /// <summary>Seats that are taken, held for someone or on offer.</summary>
+        [JsonPropertyName("taken")] public int Taken { get; set; }
+        [JsonPropertyName("offered")] public int Offered { get; set; }
+
+        /// <summary>The connected players in line for a seat, in order, with those who let others go first.</summary>
+        [JsonPropertyName("waiting")] public List<SeatWaitingEntry> Waiting { get; set; } = new();
+    }
+
+    public sealed class SeatWaitingEntry : WaitingEntry
+    {
+        /// <summary>"waiting" takes the next seat, "paused" is passed over until they are ready, "offered" has one to take.</summary>
+        [JsonPropertyName("state")] public string State { get; set; } = "";
+
+        /// <summary>What is left to take the seat on offer, or null without one.</summary>
+        [JsonPropertyName("offer_seconds")] public int? OfferSeconds { get; set; }
+
+        /// <summary>Whether they watch as a ghost; the others are in the lobby.</summary>
+        [JsonPropertyName("watching")] public bool Watching { get; set; }
+    }
+
+    [Virtual]
+    public class WaitingEntry
     {
         [JsonPropertyName("user_id")] public string UserId { get; set; } = "";
         [JsonPropertyName("name")] public string Name { get; set; } = "";

@@ -13,6 +13,7 @@ using Content.Server.Shuttles.Components;
 using Content.Server.Shuttles.Systems;
 using Content.Shared.Atmos.Rotting;
 using Content.Shared.CCVar;
+using Content.Shared._Mono.Detection;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared.Mind;
 using Content.Shared.Station.Components;
@@ -201,7 +202,7 @@ public sealed class GridStasisTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>A mind aboard keeps a grid, its docked neighbours and its station awake, but never a station its ships; stations and deeded ships stay out.</summary>
+    /// <summary>A mind aboard keeps a grid, its docked neighbours and its station awake, but never a station its ships; stations and deeded ships sleep only with their switches on.</summary>
     [Test]
     public async Task MindsStationsDeedsAndDocksDecideWhoSleeps()
     {
@@ -217,6 +218,8 @@ public sealed class GridStasisTest
         await Enable(pair);
         await server.WaitPost(() =>
         {
+            server.CfgMan.SetCVar(WGStasisCVars.PlayerShips, false);
+            server.CfgMan.SetCVar(WGStasisCVars.PlayerIdle, 0f);
             minded = BuildWreck(pair, map.MapId, new Vector2(0f, 1000f));
             partner = BuildWreck(pair, map.MapId, new Vector2(Size, 1000f));
             Dock(entMan, minded.Grid, partner.Grid);
@@ -255,7 +258,7 @@ public sealed class GridStasisTest
                 });
             });
 
-            // The mind leaves: the docked pair sleeps together. A dark player ship sleeps once player ships may.
+            // The mind leaves: the docked pair sleeps together. A player ship sleeps once player ships may.
             await server.WaitPost(() =>
             {
                 entMan.DeleteEntity(body);
@@ -268,7 +271,7 @@ public sealed class GridStasisTest
                 {
                     Assert.That(stasis.IsInStasis(minded.Grid), Is.True, "The grid stayed awake after its mind left.");
                     Assert.That(stasis.IsInStasis(partner.Grid), Is.True, "Its docked partner stayed awake.");
-                    Assert.That(stasis.IsInStasis(ship.Grid), Is.True, "A player ship with no power stayed awake with player ships on.");
+                    Assert.That(stasis.IsInStasis(ship.Grid), Is.True, "A player ship stayed awake with player ships on.");
                     Assert.That(stasis.IsInStasis(station.Grid), Is.False, "A station went into stasis with stations off.");
                 });
             });
@@ -300,7 +303,8 @@ public sealed class GridStasisTest
             await server.WaitPost(() =>
             {
                 server.CfgMan.SetCVar(WGStasisCVars.Stations, false);
-                server.CfgMan.SetCVar(WGStasisCVars.PlayerShips, false);
+                server.CfgMan.SetCVar(WGStasisCVars.PlayerShips, WGStasisCVars.PlayerShips.DefaultValue);
+                server.CfgMan.SetCVar(WGStasisCVars.PlayerIdle, WGStasisCVars.PlayerIdle.DefaultValue);
                 server.CfgMan.SetCVar(WGStasisCVars.Enabled, false);
             });
         }
@@ -510,6 +514,72 @@ public sealed class GridStasisTest
                 server.CfgMan.SetCVar(WGStasisCVars.Budget, WGStasisCVars.Budget.DefaultValue);
                 server.CfgMan.SetCVar(WGStasisCVars.Enabled, false);
             });
+        }
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A grid keeps its heat in stasis, and isn't taken for a colder one in the second it wakes.</summary>
+    [Test]
+    public async Task AGridKeepsItsHeatThroughStasis()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var stasis = server.System<WGGridStasisSystem>();
+        var map = await pair.CreateTestMap();
+        var parts = server.Timing.TickRate;
+        var total = 10f * parts;
+        EntityUid grid = default;
+        ThermalSignatureComponent hull = default!;
+
+        await Enable(pair);
+        await server.WaitPost(() =>
+        {
+            var wreck = BuildWreck(pair, map.MapId, new Vector2(300f, 0f));
+            grid = wreck.Grid;
+            entMan.RemoveComponent<ThermalSignatureComponent>(wreck.Goat);
+            hull = entMan.EnsureComponent<ThermalSignatureComponent>(grid);
+            stasis.Pin(grid, "test");
+
+            // A part for each tick of the second, so that some miss their turn whenever the grid wakes.
+            for (var i = 0; i < parts; i++)
+            {
+                var part = entMan.SpawnAttachedTo(null, new EntityCoordinates(grid, new Vector2(1.5f, 1.5f)));
+                var heat = entMan.EnsureComponent<ThermalSignatureComponent>(part);
+                heat.StoredHeat = 10f;
+                heat.HeatDissipation = 1f;
+            }
+        });
+
+        try
+        {
+            await server.WaitRunTicks(pair.SecondsToTicks(2) + 1);
+            await server.WaitAssertion(() => Assert.That(hull.TotalHeat, Is.EqualTo(total).Within(0.1f), "Precondition: the heat is counted."));
+
+            foreach (var asleep in new[] { 7, 18 })
+            {
+                await server.WaitPost(() => stasis.Unpin(grid, "test"));
+                await Look(pair);
+                await server.WaitRunTicks(parts + asleep);
+                await server.WaitAssertion(() =>
+                {
+                    Assert.That(stasis.Grids[grid].State, Is.EqualTo(WGGridStasisState.Paused), "Precondition: the wreck is in stasis.");
+                    Assert.That(hull.TotalHeat, Is.EqualTo(total).Within(0.1f), "The grid went cold in stasis.");
+                    stasis.Pin(grid, "test");
+                });
+
+                for (var tick = 0; tick < 2 * parts; tick++)
+                {
+                    await server.WaitRunTicks(1);
+                    await server.WaitAssertion(() =>
+                        Assert.That(hull.TotalHeat, Is.EqualTo(total).Within(0.1f), $"The grid's heat was counted without all of its parts, {tick + 1} ticks after it woke."));
+                }
+            }
+        }
+        finally
+        {
+            await server.WaitPost(() => server.CfgMan.SetCVar(WGStasisCVars.Enabled, false));
         }
 
         await pair.CleanReturnAsync();

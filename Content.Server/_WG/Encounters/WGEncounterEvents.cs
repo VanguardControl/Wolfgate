@@ -13,6 +13,20 @@ public readonly record struct WGEncounterStartedEvent(EntityUid Encounter);
 public readonly record struct WGEncounterResolvedEvent(EntityUid Encounter, WGEncounterResolution Resolution);
 
 /// <summary>
+/// Raised on the encounter entity, and broadcast, while a ship of it has nobody near and while all of them have been
+/// asleep for long, resolved or not. Whoever runs the encounter sets <see cref="FliesOn"/> to keep its ships flying, or
+/// <see cref="Stays"/> to have it kept although they sleep. It is raised several times a second: a handler changes
+/// nothing else.
+/// </summary>
+[ByRefEvent]
+public record struct WGEncounterLeftAloneEvent(EntityUid Encounter)
+{
+    public bool FliesOn;
+
+    public bool Stays;
+}
+
+/// <summary>
 /// Raised, by ref and broadcast, for each station a run could start its route at; a subscriber may change the weight,
 /// such as to send freight toward a station that is short.
 /// </summary>

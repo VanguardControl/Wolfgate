@@ -4,7 +4,7 @@ Planets you can fly to, land on and crash into. Each world of the sector's star 
 a stack of CE z-levels: an orbit layer, air layers and the ground. Ships hop into orbit from the sector with the
 shuttle console's orbit button (an unsanctioned world asks first, in the surface's own words if it has an `entryWarning`), descend through the atmosphere on landing
 thrusters, lift off again, and land hard, skid, break up or crash when lift is lost. Hulls that stop keeping station
-fall out of orbit, and a world's gravity well pulls adrift hulls in from the sector. A crash section still skidding
+fall out of orbit (one asleep with its engines on keeps it), and a world's gravity well pulls adrift hulls in from the sector. A crash section still skidding
 8 s after the breakup (`WGFlightSystem.DebrisSettleTime`) is wedged against the others; it is stopped and made static
 wreckage, since pinned sections never slowed below the skid stop speed and bumped each other every tick. A hull
 climbing into orbit keeps its x and y, and the CE exit explodes whatever it arrives inside, so a climb under a grid
