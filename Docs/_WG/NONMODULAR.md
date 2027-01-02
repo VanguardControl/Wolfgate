@@ -108,7 +108,6 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Content.Client/UserInterface/Systems/Admin/AdminUIController.cs`](../../Content.Client/UserInterface/Systems/Admin/AdminUIController.cs): a HUD layout swap rebuilds the button visible
 - [`Content.Client/UserInterface/Systems/Chat/ChatUIController.cs`](../../Content.Client/UserInterface/Systems/Chat/ChatUIController.cs): an unlimited check warns when the eye lags a long teleport
 - [`Content.Client/UserInterface/Systems/Chat/Widgets/ChatBox.xaml.cs`](../../Content.Client/UserInterface/Systems/Chat/Widgets/ChatBox.xaml.cs): Replay seeks and filter changes rebuild the output from scratch.
-- [`Content.Client/UserInterface/Systems/Info/InfoUIController.cs`](../../Content.Client/UserInterface/Systems/Info/InfoUIController.cs): upstream DefaultRuleset is commented out
 - [`Content.Client/UserInterface/Systems/Sandbox/SandboxUIController.cs`](../../Content.Client/UserInterface/Systems/Sandbox/SandboxUIController.cs): a HUD layout swap rebuilds the button visible
 - [`Content.Client/UserInterface/Systems/Storage/StorageUIController.cs`](../../Content.Client/UserInterface/Systems/Storage/StorageUIController.cs): a drop past the grid's edge threw in Reclaim and left the item stuck to the cursor, so it goes back
 - [`Content.Client/VendingMachines/VendingMachineBoundUserInterface.cs`](../../Content.Client/VendingMachines/VendingMachineBoundUserInterface.cs): skip updates queued before Open(), _uiSystem is still null and the NRE crashes state handling
@@ -745,10 +744,6 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Resources/Prototypes/_Mono/game_presets.yml`](../../Resources/Prototypes/_Mono/game_presets.yml)
   - Contested Sector is the voted mode; admins can still set it.
   - broken on Wolfgate; admins can still set it.
-- [`Resources/Prototypes/_Mono/Guidebook/rules.yml`](../../Resources/Prototypes/_Mono/Guidebook/rules.yml)
-  - rule 0 is listed in the ruleset, nest it so Symphony doesn't show it as its own ruleset
-  - erotic roleplay rule removed, PR #27
-  - erotic roleplay rule entry removed, PR #27
 - [`Resources/Prototypes/_Mono/Language/underground.yml`](../../Resources/Prototypes/_Mono/Language/underground.yml): codespeak gets its own chat colour so speakers can tell it from Common
 - [`Resources/Prototypes/_Mono/Loadouts/MedicalDispatch/universal_groups.yml`](../../Resources/Prototypes/_Mono/Loadouts/MedicalDispatch/universal_groups.yml): the ER PDAs, was MedicalDoctorPDA and ContractorSeniorPhysicianPDA, whose ID resets to medical doctor access
 - [`Resources/Prototypes/_Mono/Loadouts/PDV/role_loadouts_rogue.yml`](../../Resources/Prototypes/_Mono/Loadouts/PDV/role_loadouts_rogue.yml)
@@ -817,7 +812,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Resources/Prototypes/_NF/Events/events.yml`](../../Resources/Prototypes/_NF/Events/events.yml)
   - gas leak event disabled
   - vent clog event disabled
-- [`Resources/Prototypes/_NF/Guidebook/rules.yml`](../../Resources/Prototypes/_NF/Guidebook/rules.yml): Frontier ruleset is unused, only MonolithRuleset is shown in-game and on Symphony
+- [`Resources/Prototypes/_NF/Guidebook/rules.yml`](../../Resources/Prototypes/_NF/Guidebook/rules.yml): Frontier ruleset is unused, only WGRuleset is shown in-game and on Symphony
 - [`Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml`](../../Resources/Prototypes/_NF/Loadouts/contractor_loadout_groups.yml)
   - Adds custom armor vest and armored labcoat for vagrants
   - Adds colorable station rep cap for vagrants
@@ -928,7 +923,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Resources/Prototypes/GameRules/pests.yml`](../../Resources/Prototypes/GameRules/pests.yml)
   - pest events were crowding out the rest of the table (was 6)
   - each pest event at most once per 90 minutes
-- [`Resources/Prototypes/Guidebook/rules.yml`](../../Resources/Prototypes/Guidebook/rules.yml): upstream rulesets are unused, only MonolithRuleset is shown in-game and on Symphony
+- [`Resources/Prototypes/Guidebook/rules.yml`](../../Resources/Prototypes/Guidebook/rules.yml): upstream rulesets are unused, only WGRuleset is shown in-game and on Symphony
 - [`Resources/Prototypes/InventoryTemplates/arachnid_inventory_template.yml`](../../Resources/Prototypes/InventoryTemplates/arachnid_inventory_template.yml)
   - neck2 shared its strip cell with helmetattachment and could not be stripped
   - neck3 shared its strip cell with wallet and could not be stripped
@@ -952,7 +947,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Resources/Prototypes/Tiles/floors.yml`](../../Resources/Prototypes/Tiles/floors.yml): ships have ordinary plating, where brass floors could not be laid
 - [`Resources/ServerInfo/_Mono/Guidebook/Factions/USSP_Remnants.md`](../../Resources/ServerInfo/_Mono/Guidebook/Factions/USSP_Remnants.md): typo
 - [`Resources/ServerInfo/_StarLight/Guidebook/Mobs/Felionoid.md`](../../Resources/ServerInfo/_StarLight/Guidebook/Mobs/Felionoid.md): wording
-- [`Resources/ServerInfo/Rules.txt`](../../Resources/ServerInfo/Rules.txt): Monolith renamed to Wolfgate in the intro and section headings (#19), erotic roleplay rule removed; the file is unused (server.rules_file is MonolithRuleset).
+- [`Resources/ServerInfo/Rules.txt`](../../Resources/ServerInfo/Rules.txt): Monolith renamed to Wolfgate in the intro and section headings (#19), erotic roleplay rule removed; the file is unused (server.rules_file is WGRuleset).
 - [`Resources/SharedMaps/_Mono/Shuttles/Civilian/autumn.yml`](../../Resources/SharedMaps/_Mono/Shuttles/Civilian/autumn.yml): Mapped directional fans on the two outer side airlocks, which vented the bridge to space.
 - [`Resources/SharedMaps/_Mono/Shuttles/Civilian/caracara.yml`](../../Resources/SharedMaps/_Mono/Shuttles/Civilian/caracara.yml)
   - PDV pack, top-left thruster was mapped disabled.

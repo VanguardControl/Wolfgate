@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Content.Client._WG.Guidebook;
@@ -59,8 +60,10 @@ public sealed class WGGuidebookMarkdownTest
 
         await client.WaitAssertion(() =>
         {
+            // The ruleset pages are written by the Aphelion rules generator, in the old format (Docs/_WG/Rules).
             var xml = prototypes.EnumeratePrototypes<GuideEntryPrototype>()
                 .Where(e => !WGGuideMarkdown.IsMarkdownPath(e.Text))
+                .Where(e => !e.Text.ToString().StartsWith("/ServerInfo/_WG/Rules/Guidebook/", StringComparison.Ordinal))
                 .Select(e => $"{e.ID}: {e.Text}")
                 .OrderBy(line => line)
                 .ToList();

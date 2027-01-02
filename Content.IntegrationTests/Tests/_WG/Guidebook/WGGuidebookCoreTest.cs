@@ -106,9 +106,9 @@ public sealed class WGGuidebookCoreTest
                     Assert.That(pages.Get(entry), Is.SameAs(page), $"{entry.ID} was read again instead of kept.");
                 }
 
-                Assert.That(pages.TryGet("MonolithRuleset", out var rules), "the ruleset page is missing.");
+                Assert.That(pages.TryGet("WGRuleset", out var rules), "the ruleset page is missing.");
                 Assert.That(rules!.Headings.Select(h => h.Text), Does.Contain("Wolfgate Rules"));
-                Assert.That(rules.LinkTargets, Does.Contain("WGRuleConflictSixNewPlayers"));
+                Assert.That(rules.LinkTargets, Does.Contain("WGRuleWG13"));
             });
         });
 

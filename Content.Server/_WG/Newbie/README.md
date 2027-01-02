@@ -9,7 +9,7 @@ Players can hide their own tag with "Show my newbie tag" in Options > Extra (`wg
 cvar). A hidden tag means the newbie rules don't cover them. The tag clears by itself once they pass the threshold.
 Admins still see the ⏲ mark in the ahelp list, which uses the separate `admin.new_player_threshold`.
 
-The rules that go with the tag are Conflict Rule 6 (`WGRuleConflictSixNewPlayers`), linked from the Monolith ruleset. Other
+The rules that go with the tag are WG 13 (`WGRuleWG13`) in the ruleset. Other
 players may hail, rob or disable a tagged ship but not board it uninvited, destroy it or kill its crew. NPC crews keep to
 the boarding part: no pirate, extorter, abductor or Reaver boarder picks a tagged ship, and one on its way lets go of a
 ship that gets the tag before anyone is aboard. Once they are aboard, a new tag doesn't end the raid. They still shoot at
@@ -67,7 +67,6 @@ the icon. `Tools/_WG/Newbie/gen_newbie_icon.py` draws the plate.
 
 ### Prototypes
 
-- [`Resources/Prototypes/_WG/Newbie/guidebook.yml`](../../../Resources/Prototypes/_WG/Newbie/guidebook.yml)
 - [`Resources/Prototypes/_WG/Newbie/status_icons.yml`](../../../Resources/Prototypes/_WG/Newbie/status_icons.yml)
 
 ### Localization
@@ -77,10 +76,6 @@ the icon. `Tools/_WG/Newbie/gen_newbie_icon.py` draws the plate.
 ### Textures
 
 - [`Resources/Textures/_WG/Newbie/newbie_mark.rsi/`](../../../Resources/Textures/_WG/Newbie/newbie_mark.rsi/)
-
-### Guidebook
-
-- [`Resources/ServerInfo/_WG/Newbie/Guidebook/Rules/Conflict/Six_NewPlayers.md`](../../../Resources/ServerInfo/_WG/Newbie/Guidebook/Rules/Conflict/Six_NewPlayers.md)
 
 ### Tools
 
@@ -94,7 +89,6 @@ the icon. `Tools/_WG/Newbie/gen_newbie_icon.py` draws the plate.
 - [`Content.IntegrationTests/PoolManager.Cvars.cs`](../../../Content.IntegrationTests/PoolManager.Cvars.cs): welcome popups would open over other tests' windows
 - [`Content.Server/Traits/TraitSystem.cs`](../../Traits/TraitSystem.cs): new players can't spawn with a kill-target trait
 - [`Content.Shared/Shuttles/Systems/SharedShuttleSystem.IFF.cs`](../../../Content.Shared/Shuttles/Systems/SharedShuttleSystem.IFF.cs): tag a new player's ship
-- [`Resources/Prototypes/_Mono/Guidebook/rules.yml`](../../../Resources/Prototypes/_Mono/Guidebook/rules.yml)
 - [`Resources/Prototypes/_Mono/Traits/physical.yml`](../../../Resources/Prototypes/_Mono/Traits/physical.yml): it makes them a kill target, which the newbie rules forbid
 
 <!-- WOLFGATE-GENERATED END -->

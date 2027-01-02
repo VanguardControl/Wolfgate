@@ -24,7 +24,7 @@ public sealed class MentorGuideSuggestTest
             string[] Ids(string question) => MentorGuideLinks.Suggest(question, prototypes, 100).Select(entry => entry.ID).ToArray();
 
             var emotes = Ids("How do i actually use new emotes? Like that ones what was added recently?");
-            Assert.That(emotes, Does.Not.Contain("MonolithRuleRoleplaySevenSafeZones"), "\"ones\" is not \"zones\".");
+            Assert.That(emotes, Does.Not.Contain("WGRuleWG12"), "\"ones\" is not \"zones\".");
             Assert.That(emotes, Does.Not.Contain("MMC"), "\"actually\" is not \"manufacturing\".");
 
             var surgery = Ids("How does surgery work");

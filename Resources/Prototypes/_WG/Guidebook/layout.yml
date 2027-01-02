@@ -10,7 +10,7 @@
   icons:
     NewPlayer:
       entity: PassengerPDA
-    MonolithRuleset:
+    WGRuleset:
       entity: BookSpaceLaw
     Jobs:
       entity: ClothingHeadsetGrey

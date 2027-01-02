@@ -45,7 +45,7 @@ Both types of Letoferol will not turn people into Chimera outside of critical co
   - Chimeras also have a few slots for storage, and have access to an internal 5x5 storage.
   - Unarmed slashing will inject 2.5u of Natural Letoferol to someone. You can do a lot of difficult to heal, lasting damage if you can stack enough Letoferal inside someone, and turn them if they fall into critical condition with enough still inside. However, both of the above cures also purge Letoferal from inside the bloodstream.
 
-  **[color=red]Chimeras are still affected by [faction base rules](MonolithRuleConflictFourPortStriking) and [safezone rules](MonolithRuleRoleplaySevenSafeZones)[/color]**
+<!-- WOLFGATE(Rules): links point at the Aphelion ruleset -->  **[color=red]Chimeras are still affected by [faction base rules](WGRuleWG11) and [safezone rules](WGRuleWG12)[/color]**
 
 ## Organs
 

@@ -28,7 +28,7 @@ public sealed class WGGuidebookLayoutTest
     private static readonly string[] ExpectedRoots =
     {
         "NewPlayer",
-        "MonolithRuleset",
+        "WGRuleset",
         "WGGuideSectionCharacter",
         "WGGuideSectionShips",
         "WGGuideSectionEarning",
@@ -131,7 +131,7 @@ public sealed class WGGuidebookLayoutTest
                     Assert.That(times, Is.EqualTo(1), $"{row} is reached {times} times from the roots.");
                 }
 
-                Assert.That(rows, Does.Contain("MonolithRuleCoreOneCommonSense"), "single rules have no rows.");
+                Assert.That(rows, Does.Contain("WGRuleAS1"), "single rules have no rows.");
             });
         });
 

@@ -501,7 +501,6 @@ A bad parameter is a 400 `{ "error": "bad_request", "message" }`.
 - [`Resources/Prototypes/_Mono/Guidebook/misc.yml`](../../../Resources/Prototypes/_Mono/Guidebook/misc.yml)
   - Markdown page
   - these pages sit in the guidebook's Wolfgate sections
-- [`Resources/Prototypes/_Mono/Guidebook/rules.yml`](../../../Resources/Prototypes/_Mono/Guidebook/rules.yml): Markdown page
 - [`Resources/Prototypes/_Mono/Guidebook/shipyard.yml`](../../../Resources/Prototypes/_Mono/Guidebook/shipyard.yml): Markdown page
 - [`Resources/Prototypes/_Mono/Guidebook/starsystem.yml`](../../../Resources/Prototypes/_Mono/Guidebook/starsystem.yml): Markdown page
 - [`Resources/Prototypes/_NF/Guidebook/engineering.yml`](../../../Resources/Prototypes/_NF/Guidebook/engineering.yml): Markdown page

@@ -21,7 +21,7 @@ public sealed partial class InfoUIController : UIController, IOnStateExited<Game
     private RulesAndInfoWindow? _infoWindow;
     private ISawmill _sawmill = default!;
 
-    private static readonly ProtoId<GuideEntryPrototype> DefaultRuleset = "MonolithRuleset"; // WOLFGATE: upstream DefaultRuleset is commented out
+    private static readonly ProtoId<GuideEntryPrototype> DefaultRuleset = "WGRuleset"; // WOLFGATE(Rules): upstream DefaultRuleset is commented out, the Aphelion ruleset is the default
 
     public ProtoId<GuideEntryPrototype> RulesEntryId = DefaultRuleset;
 
