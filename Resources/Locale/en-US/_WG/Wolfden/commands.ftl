@@ -19,6 +19,10 @@ cmd-wgden-no-event = There is no event { $event }.
 cmd-wgden-event-refused = That can't happen there now. Somebody has to be in the zone, the event has to fit it, and a dangerous one can't be in the hub.
 cmd-wgden-event-begins = { $event } begins in { $zone }.
 cmd-wgden-event-asked = Everybody in { $zone } is asked whether they stay for: { $event }. It begins once they have answered, or after 30 seconds.
+cmd-wgden-event-which = { $count ->
+    [0] No zone begins with { $zone }.
+   *[other] More than one zone begins with { $zone }. Type more of it.
+}
 cmd-wgden-hint-event = <event>
 cmd-wgden-hint-zone = [zone, or the one you are in]
 cmd-wgden-hint-landing = <landing>

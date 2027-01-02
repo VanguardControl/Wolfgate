@@ -40,6 +40,16 @@
     count: 10,16
     reach: 4,16
 
+# Nobody who robs people: these get angry only when somebody insults or threatens them.
+- type: entityTable
+  id: WGDenVisitors
+  table: !type:GroupSelector
+    children:
+    - id: WGStrangerPreacher
+      weight: 2
+    - id: WGStrangerBeggar
+      weight: 3
+
 - type: wgDenEvent
   id: WGDenEventVisitor
   name: wg-den-event-visitor
@@ -49,7 +59,7 @@
   parts:
   - !type:WGDenEventSpawn
     table: !type:NestedSelector
-      tableId: WGStrangersCamp
+      tableId: WGDenVisitors
     reach: 7,12
 
 - type: wgDenEvent
