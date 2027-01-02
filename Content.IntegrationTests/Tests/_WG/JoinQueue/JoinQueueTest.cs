@@ -115,11 +115,17 @@ public sealed class JoinQueueTest
         var cap = cfg.GetCVar(CCVars.SoftMaxPlayers);
         var adminsCount = cfg.GetCVar(CCVars.AdminsCountForMaxPlayers);
         var bypass = cfg.GetCVar(CCVars.AdminBypassMaxPlayers);
+        var hold = cfg.GetCVar(JoinQueueCVars.HoldSeconds);
         await server.WaitPost(() =>
         {
             cfg.SetCVar(CCVars.SoftMaxPlayers, 0);
             cfg.SetCVar(CCVars.AdminsCountForMaxPlayers, true);
             cfg.SetCVar(CCVars.AdminBypassMaxPlayers, false);
+
+            // Places that earlier tests on this server left behind are dropped when the queue is next asked for room.
+            cfg.SetCVar(JoinQueueCVars.HoldSeconds, 0f);
+            server.ResolveDependency<ServerQueue>().CanWait(new NetUserId(Guid.NewGuid()));
+            cfg.SetCVar(JoinQueueCVars.HoldSeconds, hold);
         });
 
         var screen = states.CurrentState.GetType();
@@ -221,7 +227,11 @@ public sealed class JoinQueueTest
         {
             Assert.That(players.Sessions, Has.Length.EqualTo(1));
             Assert.That(players.Sessions[0].Status, Is.EqualTo(SessionStatus.InGame), "a player who skips the queue was made to wait");
-            Assert.That(queue.Snapshot().Places, Is.Zero);
+
+            // With no room, only a player who still holds a place may wait. Earlier tests on this server may have left places.
+            cfg.SetCVar(JoinQueueCVars.MaxSize, 0);
+            queue.SetSkippers(Array.Empty<NetUserId>());
+            Assert.That(queue.CanWait(user), Is.False, "a player who skipped the queue still holds a place");
         });
 
         await client.WaitPost(() => states.RequestStateChange(screen));
