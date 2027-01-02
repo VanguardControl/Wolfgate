@@ -69,7 +69,7 @@ public sealed partial class WGEncounterTest
             Assert.That(comp.Ships.ContainsKey("rival"), Is.False, "The encounter lets the ship go.");
             Assert.That(comp.Resolution, Is.EqualTo(WGEncounterResolution.Completed), "With its only ship gone, the encounter is over.");
             Assert.That(SEntMan.HasComponent<WGEncounterGridComponent>(ship), Is.False, "The ship belongs to no encounter.");
-            Assert.That(SEntMan.HasComponent<CleanupImmuneComponent>(ship), Is.True, "No cleanup takes it.");
+            Assert.That(SEntMan.HasComponent<CleanupImmuneComponent>(ship), Is.False, "Cleanup goes by its owner, as for any ship.");
             var user = SEntMan.GetComponent<ActorComponent>(SEntMan.GetEntity(Player)).PlayerSession.UserId;
             Assert.That(SEntMan.TryGetComponent<WGShipAccessComponent>(ship, out var access) && access.OwnerUsers.Contains(user),
                 Is.True, "The claimant owns the ship's access.");

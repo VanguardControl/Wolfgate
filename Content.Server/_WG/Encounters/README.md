@@ -38,8 +38,9 @@ colour (`iffColor`, or `WGEncounterSystem.SideColors`).
 Every crewed ship's highest in command (captain, then pilot, radio operator, gunner, engineer, marine, deckhand)
 carries its deed (`deed`, `WGEncounterShipDeed` by default; null for none) and drops it when he dies.
 `WGEncounterDeedSystem`: used in hand, the deed calls `WGEncounterSystem.Free`, which takes the ship out of its
-encounter, cancels its crew's orders, frees its passengers, opens its clamps and makes it immune to cleanup, so it
-never despawns. It gives no ownership; the encounter completes once it has no ships left.
+encounter, cancels its crew's orders, frees its passengers and opens its clamps, and registers the ship to the
+claimant's account (`WGShipAccessComponent`). Cleanup then treats it like any owned ship and leaves it alone while its
+owner is in the round (module `Cleanup`). The encounter completes once it has no ships left.
 
 `WGEncounterSeizureSystem` marks a ship boarders hold (`WGCrewSeizedHullComponent`) when a stranger pilots it or has a
 gunnery console of it open: at once when its whole crew is down (boarding or looting a dead-crew wreck alone doesn't

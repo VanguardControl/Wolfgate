@@ -5,8 +5,9 @@ using Robust.Shared.Map.Components;
 namespace Content.Server._Mono.Cleanup;
 
 /// <summary>
-/// Space cleanup's walk. Only what lies straight on a map, or loose straight on a grid, can ever be cleaned up, so it
-/// walks the children of each map and grid, a little a tick, and not every physical thing in the world at once.
+/// Space cleanup's walk. Only what drifts straight on a map, or lies loose straight on a grid, can ever be cleaned up, so
+/// it walks the children of each map and grid, a little a tick, and not every physical thing in the world at once.
+/// Planets are left out.
 /// </summary>
 public sealed partial class SpaceCleanupSystem
 {
@@ -83,6 +84,10 @@ public sealed partial class SpaceCleanupSystem
                 continue;
 
             _wgOnMap = HasComp<MapComponent>(root);
+            // A planet's map is a grid too, so everything on its ground lies near a grid and none of it can ever go.
+            if (_wgOnMap && HasComp<MapGridComponent>(root))
+                continue;
+
             var children = Transform(root).ChildEnumerator;
             while (children.MoveNext(out var child))
             {
@@ -93,6 +98,18 @@ public sealed partial class SpaceCleanupSystem
         }
 
         return false;
+    }
+
+    /// <summary>Everything one whole walk lists, for tests.</summary>
+    internal IReadOnlyCollection<EntityUid> WGWalkAll()
+    {
+        var listed = new Queue<EntityUid>();
+        WGBeginWalk();
+        while (!WGStepWalk(listed))
+        {
+        }
+
+        return listed;
     }
 
     private void WGSubscribeWalk()
