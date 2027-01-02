@@ -1,0 +1,35 @@
+# Author: MacaroniCritter (Discord, Github)
+
+- type: vessel
+  id: WGDeluge
+  parent: BaseVessel
+  name: 'HI Deluge'
+  description: 'A stolen Dredger heavily refitted to steal more ships via tractor beam or drydock, stocked with extra supplies for breaching hostages and pulling off the perfect ransom. It comes with two front-facing Dravons and an AK570. The rear mounts two Rubicon EMP launchers and an Arachne hacking harpoon.'
+  price: 183880 # appraised at 153234
+  category: Medium # 401 tiles
+  group: BlackMarket
+  shuttlePath: /SharedMaps/_WG/Community/deluge.yml
+  guidebookPage: null
+  class:
+  - Detainment
+  - Salvage
+  engine:
+  - Plasma
+
+- type: gameMap
+  id: WGDeluge
+  mapName: 'HI Deluge'
+  mapPath: /SharedMaps/_WG/Community/deluge.yml
+  minPlayers: 0
+  stations:
+    WGDeluge:
+      stationProto: StandardFrontierVessel
+      components:
+      - type: StationNameSetup
+        mapNameTemplate: 'Deluge {1}'
+        nameGenerator:
+          !type:NanotrasenNameGenerator
+          prefixCreator: '14'
+      - type: StationJobs
+        availableJobs:
+          Contractor: [ 0, 0 ]
