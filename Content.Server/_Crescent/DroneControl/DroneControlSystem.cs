@@ -1,4 +1,5 @@
 using Content.Server._Mono.Radar;
+using Content.Server._WG.ColdStorage; // WOLFGATE(ColdStorage)
 using Content.Server.DeviceNetwork.Systems;
 using Content.Server.NPC.HTN;
 using Content.Server.Shuttles.Components;
@@ -25,6 +26,7 @@ public sealed partial class DroneControlSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private SharedUserInterfaceSystem _ui = default!;
     [Dependency] private ShuttleConsoleSystem _shuttleConsole = default!;
+    [Dependency] private WGGridStasisSystem _stasis = default!; // WOLFGATE(ColdStorage)
 
     private EntityQuery<DroneControlComponent> _controlQuery;
 
@@ -102,6 +104,10 @@ public sealed partial class DroneControlSystem : EntitySystem
 
     private void OnPacketReceived(Entity<DroneControlComponent> ent, ref DeviceNetworkPacketEvent args)
     {
+        // WOLFGATE(ColdStorage): a drone in stasis wakes to carry out its order
+        if (Transform(ent).GridUid is { } wgDrone)
+            _stasis.Wake(wgDrone);
+
         // WOLFGATE(Drones) START: a Park order carries no target
         if (args.Data.TryGetValue(DeviceNetworkConstants.Command, out string? order) && order == Content.Shared._WG.Drones.WGDroneParkMessage.Command)
         {

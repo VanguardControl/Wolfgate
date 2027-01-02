@@ -76,10 +76,10 @@ entities won't see what is on it. The ones found so far use `AllEntityQuery` or 
 - [`Content.Server/_WG/ColdStorage/SalvageSystem.WGStasis.cs`](SalvageSystem.WGStasis.cs)
 - [`Content.Server/_WG/ColdStorage/WGCatchUpSystem.cs`](WGCatchUpSystem.cs)
 - [`Content.Server/_WG/ColdStorage/WGGridStasis.cs`](WGGridStasis.cs)
+- [`Content.Server/_WG/ColdStorage/WGGridStasisSystem.AiShips.cs`](WGGridStasisSystem.AiShips.cs)
 - [`Content.Server/_WG/ColdStorage/WGGridStasisSystem.Attendance.cs`](WGGridStasisSystem.Attendance.cs)
 - [`Content.Server/_WG/ColdStorage/WGGridStasisSystem.cs`](WGGridStasisSystem.cs)
 - [`Content.Server/_WG/ColdStorage/WGGridStasisSystem.Exemptions.cs`](WGGridStasisSystem.Exemptions.cs)
-- [`Content.Server/_WG/ColdStorage/WGGridStasisSystem.Far.cs`](WGGridStasisSystem.Far.cs)
 - [`Content.Server/_WG/ColdStorage/WGGridStasisSystem.Policy.cs`](WGGridStasisSystem.Policy.cs)
 - [`Content.Server/_WG/ColdStorage/WGGridStasisSystem.Wakes.cs`](WGGridStasisSystem.Wakes.cs)
 - [`Content.Server/_WG/ColdStorage/WGStasisCommand.cs`](WGStasisCommand.cs)
@@ -87,14 +87,14 @@ entities won't see what is on it. The ones found so far use `AllEntityQuery` or 
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/ColdStorage/GridStasisHooksTest.AiShips.cs`](../../../Content.IntegrationTests/Tests/_WG/ColdStorage/GridStasisHooksTest.AiShips.cs)
 - [`Content.IntegrationTests/Tests/_WG/ColdStorage/GridStasisHooksTest.cs`](../../../Content.IntegrationTests/Tests/_WG/ColdStorage/GridStasisHooksTest.cs)
-- [`Content.IntegrationTests/Tests/_WG/ColdStorage/GridStasisHooksTest.FarShips.cs`](../../../Content.IntegrationTests/Tests/_WG/ColdStorage/GridStasisHooksTest.FarShips.cs)
 - [`Content.IntegrationTests/Tests/_WG/ColdStorage/GridStasisTest.cs`](../../../Content.IntegrationTests/Tests/_WG/ColdStorage/GridStasisTest.cs)
 
 ### Localization
 
+- [`Resources/Locale/en-US/_WG/ColdStorage/ai-ships.ftl`](../../../Resources/Locale/en-US/_WG/ColdStorage/ai-ships.ftl)
 - [`Resources/Locale/en-US/_WG/ColdStorage/cold-storage.ftl`](../../../Resources/Locale/en-US/_WG/ColdStorage/cold-storage.ftl)
-- [`Resources/Locale/en-US/_WG/ColdStorage/far-ships.ftl`](../../../Resources/Locale/en-US/_WG/ColdStorage/far-ships.ftl)
 
 ### Docs
 
@@ -102,6 +102,8 @@ entities won't see what is on it. The ones found so far use `AllEntityQuery` or 
 
 ## Non-modular edits
 
+- [`Content.Server/_CorvaxNext/Silicons/Borgs/AiRemoteControlSystem.cs`](../../_CorvaxNext/Silicons/Borgs/AiRemoteControlSystem.cs): a borg on a ship in stasis is listed too
+- [`Content.Server/_Crescent/DroneControl/DroneControlSystem.cs`](../../_Crescent/DroneControl/DroneControlSystem.cs): a drone in stasis wakes to carry out its order
 - [`Content.Server/_Mono/Detection/ThermalSignatureSystem.cs`](../../_Mono/Detection/ThermalSignatureSystem.cs)
   - a grid's heat isn't totalled from the parts that woke in time for their turn
   - a grid in stasis keeps the heat it went in with, until all its parts have had a turn again

@@ -221,7 +221,7 @@ public sealed partial class GridStasisHooksTest
         {
             await server.WaitPost(() =>
             {
-                server.CfgMan.SetCVar(WGStasisCVars.PlayerShips, false);
+                server.CfgMan.SetCVar(WGStasisCVars.PlayerShips, WGStasisCVars.PlayerShips.DefaultValue);
                 server.CfgMan.SetCVar(WGStasisCVars.FarShips, WGStasisCVars.FarShips.DefaultValue);
                 server.CfgMan.SetCVar(WGStasisCVars.Enabled, false);
             });
