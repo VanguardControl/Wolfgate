@@ -21,13 +21,19 @@ public sealed partial class WGCrossingClientSystem : EntitySystem
 
     private void OnGo(WGCrossingGoEvent args)
     {
+        if (!_controller.LaunchState.FromLauncher)
+        {
+            Show(args.Address);
+            return;
+        }
+
         try
         {
             _controller.Redial(args.Address, Loc.GetString("wg-crossing-redial"));
         }
         catch (Exception e)
         {
-            // Without a launcher, or with one that can't.
+            // An old launcher can't.
             Log.Warning($"Could not go on at {args.Address}: {e.Message}");
             Show(args.Address);
         }

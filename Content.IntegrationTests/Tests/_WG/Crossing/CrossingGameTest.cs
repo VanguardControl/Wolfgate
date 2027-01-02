@@ -1,5 +1,6 @@
 #nullable enable
 using System.Linq;
+using Content.Client.UserInterface.Controls;
 using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.Shards;
 using Content.IntegrationTests.Tests._WG.SideServer;
@@ -18,7 +19,9 @@ using Content.Shared.Inventory;
 using Content.Shared.Mind;
 using Content.Shared.Preferences;
 using Content.Shared.Storage.EntitySystems;
+using Robust.Client.UserInterface;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 using Robust.Shared.Map;
 
 namespace Content.IntegrationTests.Tests._WG.Crossing;
@@ -113,6 +116,19 @@ public sealed class CrossingGameTest
         return left;
     }
 
+    /// <summary>A test has no launcher that could start the game again, so a window says where to go.</summary>
+    private static async Task AssertSentOn(TestPair pair)
+    {
+        await pair.RunTicksSync(15);
+        await pair.Client.WaitAssertion(() =>
+        {
+            var title = pair.Client.ResolveDependency<ILocalizationManager>().GetString("wg-crossing-title");
+            var windows = pair.Client.ResolveDependency<IUserInterfaceManager>().WindowRoot.Children.OfType<FancyWindow>().Where(window => window.Title == title).ToList();
+            Assert.That(windows, Has.Count.EqualTo(1));
+            windows[0].Close();
+        });
+    }
+
     /// <summary>What the game asks before it makes a new body for somebody.</summary>
     private static async Task<bool> AskToJoin(TestPair pair)
     {
@@ -137,6 +153,7 @@ public sealed class CrossingGameTest
             var crossing = await Open(pair, role);
             var things = await Pack(pair, body, "Wrench", "SpaceCash100");
             Assert.That(await Leave(pair, role, crossing, body), Is.True);
+            await AssertSentOn(pair);
             Assert.That(ents.Deleted(body), Is.True, "nothing of them stays");
             Assert.That(Count(pair, "Wrench"), Is.Zero);
             Assert.That(ents.EntityExists(things[1]) && ents.HasComponent<CashComponent>(things[1]), Is.True, "cash stays");
@@ -222,6 +239,7 @@ public sealed class CrossingGameTest
             Assert.That(ents.GetComponent<TransformComponent>(body).MapUid, Is.EqualTo(zone.Map), "nobody goes unasked");
             await server.WaitPost(() => away.QuestionFor(pair.Player!.UserId)!.HandleMessage(new WGDenAwayMessage(true)));
             await Until(pair, () => ents.Deleted(body), "they have left");
+            await AssertSentOn(pair);
             await role.AsOther(async () => Assert.That((await role.Db.WGFindArrival(pair.Player!.UserId))?.Planet, Is.EqualTo(Planet)));
 
             await Close(pair);
@@ -243,6 +261,7 @@ public sealed class CrossingGameTest
             var crossing = await Open(pair, role);
             await Pack(pair, body, "Wrench");
             Assert.That(await Leave(pair, role, crossing, body), Is.True);
+            await AssertSentOn(pair);
             await role.AsOther(async () =>
             {
                 var found = await role.Db.WGFindArrival(pair.Player!.UserId);
@@ -252,11 +271,19 @@ public sealed class CrossingGameTest
             var place = await pair.CreateTestMap();
             await pair.Server.WaitPost(() => pair.Server.System<CrossingPlaceSystem>().Where = place.GridCoords);
             Assert.That(await AskToJoin(pair), Is.True);
-            await pair.RunTicksSync(300);
-            await role.Run(() => Task.Delay(1500));
-            await pair.RunTicksSync(60);
+
+            // It looks for them by the real clock, which is slower than the test's.
+            var waits = true;
+            for (var i = 0; i < 200 && waits; i++)
+            {
+                await pair.RunTicksSync(5);
+                await Task.Delay(50);
+                waits = await AskToJoin(pair);
+            }
+
+            Assert.That(waits, Is.False, "they can play here with a new body");
+            await pair.RunTicksSync(5);
             Assert.That((Count(pair, "Wrench"), pair.Player!.AttachedEntity), Is.EqualTo((0, (EntityUid?) null)));
-            Assert.That(await AskToJoin(pair), Is.False, "they can play here with a new body");
             await Close(pair);
         }
 
