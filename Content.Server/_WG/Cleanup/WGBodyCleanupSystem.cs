@@ -225,9 +225,9 @@ public sealed partial class WGBodyCleanupSystem : EntitySystem
             var inside = _container.EnsureContainer<Container>(left, WGRemainsComponent.GearContainer);
             foreach (var item in gear)
             {
-                // A helmet goes back to its suit when that comes off.
+                // A helmet goes back to its suit when that comes off. What won't go in lies beside it, and isn't deleted with the body.
                 if (!TerminatingOrDeleted(item) && Transform(item).ParentUid == body)
-                    _container.Insert(item, inside);
+                    _container.InsertOrDrop(item, inside);
             }
         }
 
