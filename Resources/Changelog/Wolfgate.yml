@@ -19788,3 +19788,19 @@ Entries:
   id: 110251
   time: '2027-01-02T16:18:07.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1638
+- author: Toriate
+  changes:
+    - type: Remove
+      message: Removed stray pixel from Dragonfang onsuit state.
+  id: 110252
+  time: '2027-01-02T16:20:23.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1630
+- author: Layla-Veridian
+  changes:
+    - type: Fix
+      message: >-
+        A cold Moyo running with a warming field on no longer heats up from the
+        running.
+  id: 110253
+  time: '2027-01-02T16:20:40.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1617
