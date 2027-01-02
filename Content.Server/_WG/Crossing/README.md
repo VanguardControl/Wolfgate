@@ -33,6 +33,7 @@ Nothing in the game leads over yet, and it hasn't been tried with two servers.
 - [`Content.Server/_WG/Crossing/WGCrossingArchComponent.cs`](WGCrossingArchComponent.cs)
 - [`Content.Server/_WG/Crossing/WGCrossingArchSystem.cs`](WGCrossingArchSystem.cs)
 - [`Content.Server/_WG/Crossing/WGCrossingAskEui.cs`](WGCrossingAskEui.cs)
+- [`Content.Server/_WG/Crossing/WGCrossingCommand.cs`](WGCrossingCommand.cs)
 - [`Content.Server/_WG/Crossing/WGCrossingEvents.cs`](WGCrossingEvents.cs)
 - [`Content.Server/_WG/Crossing/WGCrossingSystem.Belongings.cs`](WGCrossingSystem.Belongings.cs)
 - [`Content.Server/_WG/Crossing/WGCrossingSystem.cs`](WGCrossingSystem.cs)
@@ -59,6 +60,7 @@ Nothing in the game leads over yet, and it hasn't been tried with two servers.
 
 ### Localization
 
+- [`Resources/Locale/en-US/_WG/Crossing/commands.ftl`](../../../Resources/Locale/en-US/_WG/Crossing/commands.ftl)
 - [`Resources/Locale/en-US/_WG/Crossing/crossing.ftl`](../../../Resources/Locale/en-US/_WG/Crossing/crossing.ftl)
 
 ## Non-modular edits
