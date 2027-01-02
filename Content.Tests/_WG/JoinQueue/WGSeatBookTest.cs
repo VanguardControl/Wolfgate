@@ -316,6 +316,64 @@ public sealed class WGSeatBookTest
     }
 
     [Test]
+    public void WhoeverNeverWaitsGetsASeatPastTheLimit()
+    {
+        var book = Book(1);
+        var skips = Lobby(B) with { Waits = false };
+        book.Sync(new[] { Body(A), skips, Lobby(C) }, Sec(0));
+        Assert.That(book.Line, Is.EqualTo(new[] { C }), "someone who never waits has a place in line");
+        Assert.That(book.TryTake(skips, Sec(1)), Is.True);
+        Assert.That(book.Used, Is.EqualTo(2));
+
+        // One seat more than there are, so C's turn comes when both have gone.
+        var plays = Body(B) with { Waits = false };
+        book.Sync(new[] { plays, Lobby(C) }, Sec(2));
+        Assert.That(book.ViewOf(C, Sec(2)).Status, Is.EqualTo(WGSeatStatus.Waiting));
+        book.Sync(new[] { Lobby(C) }, Sec(3));
+        Assert.That(book.ViewOf(C, Sec(3)).Status, Is.EqualTo(WGSeatStatus.Offered));
+    }
+
+    [Test]
+    public void WhoeverNoLongerHasToWaitLeavesTheLine()
+    {
+        // B has an offer and C a place when it turns out that neither has to wait.
+        var book = Book(1);
+        book.Sync(new[] { Body(A), Lobby(B), Lobby(C), Lobby(D) }, Sec(0));
+        book.Sync(new[] { Lobby(B), Lobby(C), Lobby(D) }, Sec(1));
+        Assert.That(book.ViewOf(B, Sec(1)).Status, Is.EqualTo(WGSeatStatus.Offered));
+
+        var first = Lobby(B) with { Waits = false };
+        var second = Lobby(C) with { Waits = false };
+        book.Sync(new[] { first, second, Lobby(D) }, Sec(2));
+        Assert.That(book.Line, Is.EqualTo(new[] { D }));
+        Assert.That(book.ViewOf(D, Sec(2)).Status, Is.EqualTo(WGSeatStatus.Offered), "the seat on offer went to nobody");
+        Assert.That(book.TryTake(first, Sec(3)), Is.True);
+        Assert.That(book.TryTake(second, Sec(3)), Is.True);
+    }
+
+    [Test]
+    public void WhoeverNeverWaitsGetsNoPlaceWhenTheirSeatEnds()
+    {
+        var book = Book(1);
+        var watches = Ghost(A) with { Waits = false };
+        var people = new[] { watches, Lobby(B) };
+        book.Sync(new[] { Body(A) with { Waits = false } }, Sec(0));
+        book.Sync(people, Sec(100));
+        book.Sync(people, Sec(640));
+        Assert.That(book.TakeNews(), Is.EqualTo(new[] { (A, WGSeatNews.Ending) }));
+        book.Sync(people, Sec(700));
+        Assert.That(book.TakeNews(), Is.EqualTo(new[] { (A, WGSeatNews.Ended), (B, WGSeatNews.Offered) }));
+        Assert.That(book.Line, Is.EqualTo(new[] { B }), "they are in line for a seat they can have at once");
+        Assert.That(book.ViewOf(A, Sec(700)).Status, Is.EqualTo(WGSeatStatus.Out));
+
+        // Handing one on gives no place either.
+        Assert.That(book.TryTake(watches, Sec(701)), Is.True);
+        book.Pause(A, Sec(702));
+        Assert.That(book.HasSeat(A), Is.False);
+        Assert.That(book.Line, Is.EqualTo(new[] { B }));
+    }
+
+    [Test]
     public void ANewRoundSeatsLastRoundsPlayersThenTheLine()
     {
         var book = Book(2);

@@ -19,7 +19,7 @@ public enum WGSeatPlace : byte
 
 /// <summary>Someone who is connected.</summary>
 /// <param name="Counts">Whether their seat is one of those there are. Staff the player cap leaves out don't count.</param>
-/// <param name="Waits">Whether they wait for a seat when there is none. Staff who bypass the cap don't.</param>
+/// <param name="Waits">Whether they wait for a seat when there is none. Staff who bypass the cap and players who skip the queue don't.</param>
 public readonly record struct WGSeatPerson(NetUserId User, WGSeatPlace Place, bool Counts = true, bool Waits = true);
 
 /// <summary>What the seats go by.</summary>
@@ -149,7 +149,7 @@ public sealed class WGSeatBook
 
     /// <summary>
     /// Lets others go first. An offer goes to the next in line and the place is kept; a seat without a body goes there too,
-    /// for a place at the front.
+    /// for a place at the front. Whoever never waits needs no place.
     /// </summary>
     public void Pause(NetUserId user, TimeSpan now)
     {
@@ -160,7 +160,8 @@ public sealed class WGSeatBook
 
             _seats.Remove(user);
             _empty.Leave(user);
-            _line.JoinAhead(user, now);
+            if (seat.Waits)
+                _line.JoinAhead(user, now);
         }
 
         _offers.Remove(user);
@@ -302,6 +303,7 @@ public sealed class WGSeatBook
 
             taken.Place = WGSeatPlace.Body;
             taken.Counts = person.Counts;
+            taken.Waits = person.Waits;
             taken.AwaySince = null;
             _empty.Leave(user);
             return;
@@ -318,13 +320,22 @@ public sealed class WGSeatBook
 
             seat.Place = person.Place;
             seat.Counts = person.Counts;
+            seat.Waits = person.Waits;
             seat.AwaySince = null;
             return;
         }
 
-        // Back in the place that was held for them.
-        if (_line.Contains(user))
+        if (!person.Waits)
+        {
+            // They take a seat when they want one, so their place and their offer go to others.
+            _offers.Remove(user);
+            _line.Remove(user);
+        }
+        else if (_line.Contains(user))
+        {
+            // Back in the place that was held for them.
             _line.Join(user, now);
+        }
 
         if (person.Place == WGSeatPlace.Lobby)
             _lobby.TryAdd(user, now);
@@ -419,12 +430,15 @@ public sealed class WGSeatBook
 
         foreach (var user in take)
         {
-            _seats.Remove(user);
+            var waits = _seats.Remove(user, out var seat) && seat.Waits;
             _empty.Leave(user);
+            _news.Add((user, WGSeatNews.Ended));
+            if (!waits)
+                continue;
+
             _line.JoinAhead(user, now);
             _line.SetReady(user, false);
             _why[user] = WGSeatNews.Ended;
-            _news.Add((user, WGSeatNews.Ended));
         }
     }
 
@@ -460,13 +474,14 @@ public sealed class WGSeatBook
         if (person.Counts && person.Place != WGSeatPlace.Body)
             _empty.Enter(person.User, now);
 
-        return _seats[person.User] = new Seat { Place = person.Place, Counts = person.Counts };
+        return _seats[person.User] = new Seat { Place = person.Place, Counts = person.Counts, Waits = person.Waits };
     }
 
     private sealed class Seat
     {
         public WGSeatPlace Place;
         public bool Counts;
+        public bool Waits;
 
         /// <summary>When its holder disconnected; null while they are connected.</summary>
         public TimeSpan? AwaySince;
