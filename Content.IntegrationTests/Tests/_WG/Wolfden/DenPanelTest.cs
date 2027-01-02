@@ -212,7 +212,8 @@ public sealed class DenPanelTest
             server.CfgMan.SetCVar(WGDenCVars.ResetHours, 0f);
             Assert.That((panels.Home(Now()).Due, panels.Home(Now()).CanRenew), Is.EqualTo(((DateTime?) null, false)));
             server.CfgMan.SetCVar(WGDenCVars.ResetHours, hours);
-            Assert.That(panels.Home(Now() with { Due = DateTime.MaxValue }), Has.Property("Due").Null.And.Property("CanRenew").True);
+            var never = panels.Home(Now() with { Due = DateTime.MaxValue });
+            Assert.That((never.Due, never.CanRenew), Is.EqualTo(((DateTime?) null, true)));
         });
 
         // To disk and back, and to an older file.
