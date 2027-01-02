@@ -8,7 +8,9 @@ wg-seat-chat-ending = You have a seat in the round but no body, and others are w
    *[other] { $seconds } seconds
 } to keep it.
 wg-seat-chat-ended = Your seat went to a player who was waiting. You are at the front of the line. Press I'm Ready when you want to play again.
+wg-seat-chat-ended-skips = Your seat is gone, because you had no body for a while and others were waiting. You get a new one at once when you want to play again.
 wg-seat-chat-refused = The round is full. You are number { $position } of { $waiting } in line for a seat. You can use the lobby or observe while you wait.
+wg-seat-admin-offered = Player {$name} was offered a seat in the round by {$actor}.
 wg-seat-cryo-full = The round is full, so your body can't wake up yet. You are in line for a seat. Try again when one is free for you.
 
 wg-seat-panel-waiting = The Round Is Full
@@ -50,7 +52,7 @@ wg-seat-join-seated = Join Round ({ $time })
 wg-dial-group-join-queue = Seats and Join Queue
 
 wg-dial-wg-join-queue-seats = Seats in the Round
-wg-dial-wg-join-queue-seats-help = How many seats the round has, up to the soft player cap. A player needs one for a body, and keeps it for a while without one. An offered seat counts as taken. Players put in the round by staff, or back in their body, can go past the limit. 0 turns seats off, and a side server has none.
+wg-dial-wg-join-queue-seats-help = How many seats the round has, up to the soft player cap. A player needs one for a body, and keeps it for a while without one. An offered seat counts as taken. Players put in the round by staff, back in their body or allowed to skip the queue can go past the limit. 0 turns seats off, and a side server has none.
 wg-dial-wg-join-queue-waiting-room = Waiting Room
 wg-dial-wg-join-queue-waiting-room-help = How many more players may be connected than there are seats. Past that they wait on the queue screen.
 wg-dial-wg-join-queue-offer-seconds = Time to Take a Seat
