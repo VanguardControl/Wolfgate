@@ -1,5 +1,6 @@
 using Content.Server._WG.NpcCrew.Components;
 using Content.Server._WG.Numob;
+using Content.Server._WG.Numob.Boarding;
 using Content.Shared._Mono.Company;
 using Content.Shared.Cuffs.Components;
 using Content.Shared.NPC.Components;
@@ -18,6 +19,7 @@ namespace Content.Server._WG.NpcCrew.Systems;
 /// </summary>
 public sealed partial class WGCrewWeaponSystem
 {
+    [Dependency] private MobBoardingSystem _boarding = default!;
     [Dependency] private NpcFactionSystem _factions = default!;
     [Dependency] private MobSquadSystem _squads = default!;
     [Dependency] private MobGroupSystem _groups = default!;
@@ -36,6 +38,9 @@ public sealed partial class WGCrewWeaponSystem
     {
         return _senses.Sense(uid) is { Hostile: { } hostile } && _senses.IsFighting(hostile) ? hostile : null;
     }
+
+    /// <summary>Whether the hostile it may fight has struck this crewman itself lately.</summary>
+    public bool AttackedInPerson(EntityUid uid) => PickTarget(uid) is { } attacker && _crew.StruckBy(uid, attacker);
 
     /// <summary>Crew defend their assigned ship without pursuing targets across docking connections.</summary>
     public bool CanEngage(EntityUid uid, EntityUid target) => Assess(uid, target) == WGCrewEngage.Engage;
@@ -63,6 +68,11 @@ public sealed partial class WGCrewWeaponSystem
             return WGCrewEngage.Engage;
         if (Transform(target).GridUid != grid)
             return WGCrewEngage.No;
+
+        // Aboard to fight: whoever it sees.
+        if (_boarding.MayStartFight(uid, grid))
+            return (seen ??= CanSee(uid, target)) || _senses.GetKnown(uid, target) != null ? WGCrewEngage.Engage
+                : WGCrewEngage.No;
 
         var attacked = _crew.HasGrudge(uid, target);
         // Off its post's grid a crewman starts nothing. It answers whoever attacked it, in sight, only when sent

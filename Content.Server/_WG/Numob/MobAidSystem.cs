@@ -13,9 +13,11 @@ using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.NPC.Components;
 using Content.Shared.NPC.Systems;
+using Content.Shared.Timing;
 using Content.Shared.Traits.Assorted;
 using Content.Shared.Whitelist;
 using Content.Shared._Onyx.Medical.Tourniquet;
+using Content.Shared._WG.Numob;
 using Robust.Shared.Containers;
 using Robust.Shared.Map;
 using Robust.Shared.Timing;
@@ -33,8 +35,10 @@ public sealed partial class MobAidSystem : EntitySystem
     [Dependency] private MobInventorySystem _inventory = default!;
     [Dependency] private MobItemUseSystem _items = default!;
     [Dependency] private MobMercySystem _mercy = default!;
+    [Dependency] private MobMotiveSystem _motives = default!;
     [Dependency] private MobSensesSystem _senses = default!;
     [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private UseDelaySystem _useDelay = default!;
     [Dependency] private MobThresholdSystem _threshold = default!;
     [Dependency] private NpcFactionSystem _faction = default!;
     [Dependency] private NumobSystem _ai = default!;
@@ -118,11 +122,14 @@ public sealed partial class MobAidSystem : EntitySystem
     /// </summary>
     public bool CanAid(EntityUid uid)
     {
-        if (!TryComp<MobAidComponent>(uid, out var comp))
+        if (!TryComp<MobAidComponent>(uid, out var comp) || !_motives.Worth(uid, MobAct.Aid).Allowed)
             return false;
 
         // A helper choking in bad air helps nobody: its own suit or escape comes first.
         if (HasComp<MobEvaGearComponent>(uid) && _hazard.InHazard(uid) && !_gear.IsSealed(uid))
+            return false;
+
+        if (Transform(uid).GridUid == null)
             return false;
 
         var now = _timing.CurTime;
@@ -144,7 +151,9 @@ public sealed partial class MobAidSystem : EntitySystem
             return true;
         }
 
-        return TryFindAid(uid, out _, out _);
+        var busy = new MobAidBusyEvent();
+        RaiseLocalEvent(uid, ref busy);
+        return !busy.Busy && TryFindAid(uid, out _, out _);
     }
 
     /// <summary>
@@ -167,6 +176,8 @@ public sealed partial class MobAidSystem : EntitySystem
         var calm = _inventory.IsCalm(uid);
         TryComp<MobSensesComponent>(uid, out var senses);
         Prune(comp, now);
+        var lastLook = comp.LastLook;
+        comp.LastLook = now;
 
         var best = float.MaxValue;
         var centre = _ai.SearchCircle(uid, comp.Range, out var radius, out var ship);
@@ -215,7 +226,8 @@ public sealed partial class MobAidSystem : EntitySystem
             if (!comp.Medic)
             {
                 // An ally not seen down for a few looks was up in between, so its wait starts over.
-                if (!comp.Seen.TryGetValue(other, out var seen) || now - seen.Last > comp.CheckInterval * SeenGapChecks)
+                if (!comp.Seen.TryGetValue(other, out var seen)
+                    || seen.Last < lastLook && now - seen.Last > comp.CheckInterval * SeenGapChecks)
                     seen.First = now;
 
                 comp.Seen[other] = (seen.First, now);
@@ -310,7 +322,7 @@ public sealed partial class MobAidSystem : EntitySystem
     /// <summary>Whether the mob has an item to throw to a hurt ally it can't safely walk to. Rate limited.</summary>
     public bool CanThrowAid(EntityUid uid)
     {
-        if (!TryComp<MobAidComponent>(uid, out var comp) || !comp.Throws)
+        if (!TryComp<MobAidComponent>(uid, out var comp) || !comp.Throws || !_motives.Worth(uid, MobAct.Aid).Allowed)
             return false;
 
         var now = _timing.CurTime;
@@ -435,7 +447,10 @@ public sealed partial class MobAidSystem : EntitySystem
     {
         dead = ent.Comp.CurrentState == MobState.Dead;
         if (dead)
-            return comp.Revive && !HasComp<UnrevivableComponent>(ent) && !_rotting.IsRotten(ent);
+            return comp.Revive && !HasComp<UnrevivableComponent>(ent) && !_rotting.IsRotten(ent)
+                   && !(_revival.OwnsRevival(ent) && _revival.GetRefusal(ent)
+                       is WolfmedRevivalSystem.NoBrain or WolfmedRevivalSystem.BrainDead
+                       or WolfmedRevivalSystem.BurstChest);
 
         if (ent.Comp.CurrentState == MobState.Critical
             || TryComp<WolfmedConsciousnessComponent>(ent, out var consciousness)
@@ -447,6 +462,12 @@ public sealed partial class MobAidSystem : EntitySystem
             && _items.SelfCareFailing(ent)
             && _ai.Hurt(ent) >= comp.ConsciousHurt
             && _faction.IsEntityFriendly(by, ent.Owner);
+    }
+
+    /// <summary>Whether a living body is in arrest and already down, which the defibrillator needs.</summary>
+    private bool Shockable(EntityUid patient)
+    {
+        return _life.InArrest(patient) && !_mobState.IsAlive(patient);
     }
 
     private bool Seen(MobSensesComponent senses, MapCoordinates position)
@@ -547,7 +568,7 @@ public sealed partial class MobAidSystem : EntitySystem
         item = default;
         hopeless = false;
         // A heart in arrest is shocked as a dead one is; without a defibrillator its other wounds are still treated.
-        if (dead || _life.InArrest(patient))
+        if (dead || Shockable(patient))
         {
             var found = _items.TryFindItem(ent, _defib, calm, out var defib)
                 || calm && !WaitsForMedic(ent, patient, comp) && TryFetch(ent, comp, true, patient, out defib);
@@ -663,7 +684,7 @@ public sealed partial class MobAidSystem : EntitySystem
             return false;
 
         if (HasComp<DefibrillatorComponent>(item))
-            return (dead || _life.InArrest(patient)) && CanShock(patient, comp.ReviveMargin);
+            return (dead || Shockable(patient)) && CanShock(patient, comp.ReviveMargin);
 
         if (HasComp<TourniquetComponent>(item))
             return !dead && _items.NeedsTourniquet(patient);
@@ -685,6 +706,9 @@ public sealed partial class MobAidSystem : EntitySystem
 
         var now = _timing.CurTime;
         if (now < comp.NextTry)
+            return true;
+
+        if (TryComp<DefibrillatorComponent>(item, out var paddles) && _useDelay.IsDelayed(item, paddles.DelayId))
             return true;
 
         comp.NextTry = now + comp.RetryDelay;
@@ -857,6 +881,18 @@ public sealed partial class MobAidSystem : EntitySystem
         comp.GaveUp[patient] = now + comp.GiveUpTime;
     }
 
+    /// <summary>Lets go of the patient and its claim on it, for other work, so the next helper takes it.</summary>
+    public void LetGo(EntityUid uid)
+    {
+        if (!TryComp<MobAidComponent>(uid, out var comp) || comp.Patient is not { } patient)
+            return;
+
+        comp.Patient = null;
+        comp.Seeking = null;
+        if (_claims.TryGetValue(patient, out var claim) && claim.Helper == uid)
+            _claims.Remove(patient);
+    }
+
     /// <summary>
     /// Lets go of a patient that is a foe, for a mob that is no longer calm. True when there was one, so the walk
     /// to it can be ended.
@@ -927,3 +963,9 @@ public sealed partial class MobAidSystem : EntitySystem
             _inventory.Ready(uid, gun);
     }
 }
+
+/// <summary>
+/// Raised on a helper before it looks for a new patient. <see cref="Busy"/> keeps it from taking one.
+/// </summary>
+[ByRefEvent]
+public record struct MobAidBusyEvent(bool Busy = false);

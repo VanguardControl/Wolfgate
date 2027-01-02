@@ -3,6 +3,7 @@ using System.Numerics;
 using Content.Server._WG.ColdStorage;
 using Content.Server._WG.NpcCrew.Components;
 using Content.Server._WG.Numob;
+using Content.Server._WG.Numob.Boarding;
 using Content.Server.NPC.HTN;
 using Content.Shared._WG.NpcCrew;
 using Content.Shared.Mobs.Systems;
@@ -19,6 +20,7 @@ namespace Content.Server._WG.NpcCrew.Systems;
 /// <summary>Runs editable objective queues for each ship and crew group, independently of player proximity.</summary>
 public sealed partial class WGCrewObjectiveSystem : EntitySystem
 {
+    [Dependency] private MobBoardingSystem _boarding = default!;
     [Dependency] private WGPilotDutySystem _pilots = default!;
     [Dependency] private WGCrewPlannerSystem _planner = default!;
     [Dependency] private WGCrewNumobSystem _crewNumob = default!;
@@ -32,6 +34,7 @@ public sealed partial class WGCrewObjectiveSystem : EntitySystem
     [Dependency] private MobStateSystem _mobs = default!;
     [Dependency] private WGCrewWorkSystem _work = default!;
     [Dependency] private WGCaptainSystem _captains = default!;
+    [Dependency] private WGCrewAlertSystem _alerts = default!;
     [Dependency] private WGCrewSystem _crew = default!;
     [Dependency] private WGGridStasisSystem _stasis = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
@@ -73,6 +76,9 @@ public sealed partial class WGCrewObjectiveSystem : EntitySystem
         {
             HoldCrew(grid, group);
             state = new QueueState();
+            // New orders wait until a boarding party is back.
+            if (_boarding.RaidOrder(grid, group) is { } raid && !objectives.Contains(raid))
+                state.Items.Add(raid);
         }
         state.Items.AddRange(objectives);
         _queues[key] = state;
@@ -90,6 +96,31 @@ public sealed partial class WGCrewObjectiveSystem : EntitySystem
             return true;
         return item.Target is { } net && TryGetEntity(net, out var target) && target is { } uid && uid != grid
             && IsShip(uid) && Transform(uid).MapUid == Transform(grid).MapUid;
+    }
+
+    /// <summary>The nearest ship the crew knows is firing on it that can still move or shoot, or null.</summary>
+    private EntityUid? NextFoe(EntityUid grid, string group)
+    {
+        var here = _transform.GetWorldPosition(grid);
+        EntityUid? best = null;
+        var bestDistance = float.MaxValue;
+        var status = EntityManager.System<WGCrewShipStatusSystem>();
+        foreach (var ship in _alerts.GetHostileShips(grid, group))
+        {
+            var distance = (_transform.GetWorldPosition(ship) - here).LengthSquared();
+            if (distance >= bestDistance || status.ShouldDisengage(grid, ship, range: false)
+                || !Valid(grid, new WGCrewObjective
+                {
+                    Kind = WGCrewObjectiveKind.Attack,
+                    Target = GetNetEntity(ship),
+                }))
+                continue;
+
+            best = ship;
+            bestDistance = distance;
+        }
+
+        return best;
     }
 
     /// <summary>The raw status of a crew's queue, such as running, dock-failed or target-lost; null without a queue.</summary>
@@ -310,6 +341,16 @@ public sealed partial class WGCrewObjectiveSystem : EntitySystem
             _helmAway[pilot] = since = now;
 
         var hurt = _crewNumob.Relieved((pilot, crew));
+        // A shuttle console in a fire is one nobody can take, so its pilot keeps the duty rather than each crewman in
+        // turn.
+        if (!hurt && HelmInHazard(pilot))
+        {
+            _helmAway[pilot] = now;
+            if (_numob.Tracing && _relievedNoted.Add(pilot))
+                _numob.TraceNote(pilot, "helm", "helm in a hazard, not replaced");
+            return false;
+        }
+
         // A pilot who left the shuttle console is replaced at once. One still walking to it gets longer.
         var limit = _helmSeen.Contains(pilot) ? crew.HelmLeftLimit : crew.HelmAwayLimit;
         var gave = hurt || now - since >= limit;
@@ -323,6 +364,20 @@ public sealed partial class WGCrewObjectiveSystem : EntitySystem
             _relievedNoted.Remove(pilot);
 
         return gave;
+    }
+
+    /// <summary>
+    /// Whether the spot its shuttle console is worked from is a hazard to the pilot, as a fire there.
+    /// </summary>
+    private bool HelmInHazard(EntityUid pilot)
+    {
+        if (!_pilots.TryFindHelm(pilot, out var console))
+            return false;
+
+        var spot = _numob.TryFindStand(console, _transform.GetMapCoordinates(pilot), out var stand)
+            ? stand
+            : Transform(console).Coordinates;
+        return _hazard.IsHazard(pilot, spot);
     }
 
     /// <summary>When each pilot was first seen away from the shuttle console.</summary>
@@ -433,6 +488,12 @@ public sealed partial class WGCrewObjectiveSystem : EntitySystem
                 continue;
             }
             var item = state.Items[0];
+            if (!Valid(grid, item) && item.Kind == WGCrewObjectiveKind.Attack && NextFoe(grid, group) is { } next)
+            {
+                Log.Info($"crew {group} of {ToPrettyString(grid)}: target lost, attacks {ToPrettyString(next)} next");
+                item.Target = GetNetEntity(next);
+                state.Started = false;
+            }
             if (!Valid(grid, item))
             {
                 HoldCrew(grid, group);
@@ -501,6 +562,14 @@ public sealed partial class WGCrewObjectiveSystem : EntitySystem
             // An attack is over once its target can neither move nor shoot.
             var targetDisabled = item.Kind == WGCrewObjectiveKind.Attack
                 && EntityManager.System<WGCrewShipStatusSystem>().ShouldDisengage(grid, target, range: false);
+            if (targetDisabled && NextFoe(grid, group) is { } another)
+            {
+                Log.Info($"crew {group} of {ToPrettyString(grid)}: target disabled, "
+                    + $"attacks {ToPrettyString(another)} next");
+                item.Target = GetNetEntity(another);
+                state.Started = false;
+                continue;
+            }
             if (targetDisabled || (completesOnArrival ? duty.OrdersCompleted : item.Duration > 0 && state.Elapsed >= item.Duration))
             {
                 _pilots.Hold(pilot);

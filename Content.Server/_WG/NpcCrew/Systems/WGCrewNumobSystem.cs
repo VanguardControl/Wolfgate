@@ -1,5 +1,6 @@
 using Content.Server._WG.NpcCrew.Components;
 using Content.Server._WG.Numob;
+using Content.Server._WG.Numob.Boarding;
 using Content.Shared._WG.NpcCrew;
 using Content.Shared.Cuffs.Components;
 using Content.Shared.NPC.Systems;
@@ -22,6 +23,7 @@ namespace Content.Server._WG.NpcCrew.Systems;
 /// </summary>
 public sealed partial class WGCrewNumobSystem : EntitySystem
 {
+    [Dependency] private MobBoardingSystem _boarding = default!;
     [Dependency] private NpcFactionSystem _factions = default!;
     [Dependency] private WGCrewFriendlyFireSystem _friendlyFire = default!;
     [Dependency] private WGCrewSystem _crew = default!;
@@ -29,6 +31,7 @@ public sealed partial class WGCrewNumobSystem : EntitySystem
     [Dependency] private WGCrewWeaponSystem _weapons = default!;
     [Dependency] private WGPilotDutySystem _pilots = default!;
     [Dependency] private WGGunnerDutySystem _gunners = default!;
+    [Dependency] private WGCrewReadinessSystem _readiness = default!;
     [Dependency] private WGCrewWorkSystem _work = default!;
     [Dependency] private NumobSystem _numob = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
@@ -54,6 +57,7 @@ public sealed partial class WGCrewNumobSystem : EntitySystem
         SubscribeLocalEvent<MobJudgeHostileEvent>(OnJudgeHostile);
         SubscribeLocalEvent<WGCrewComponent, MobBravesGunfireEvent>(OnBravesGunfire);
         SubscribeLocalEvent<WGCrewComponent, MobRescueVetoEvent>(OnRescueVeto);
+        SubscribeLocalEvent<WGCrewComponent, MobWreckVetoEvent>(OnWreckVeto);
         SubscribeLocalEvent<WGCrewComponent, MobGearAwayVetoEvent>(OnGearAwayVeto);
     }
 
@@ -73,16 +77,17 @@ public sealed partial class WGCrewNumobSystem : EntitySystem
     /// <summary>A fit pilot or gunner fights the other ship from its console, not in a suit it walks off to fetch.</summary>
     private void OnGearAwayVeto(Entity<WGCrewComponent> ent, ref MobGearAwayVetoEvent args)
     {
-        args.Cancelled |= ent.Comp.Duty is WGCrewDuties.Pilot or WGCrewDuties.Gunnery && !Relieved(ent);
+        args.Cancelled |= ent.Comp.Duty is WGCrewDuties.Pilot or WGCrewDuties.Gunnery && !Relieved(ent)
+                          || args.ForAir && (ent.Comp.VoidKit != null || HasComp<WGCrewSuitUpComponent>(ent));
     }
 
     /// <summary>
-    /// A fit pilot or gunner keeps to its console under another ship's fire, and walks back to it through that fire,
-    /// so a hit that breaks its hold on it or an errand away from it doesn't leave the console empty.
+    /// Keeps a fit pilot or gunner at its console, and a hand on a vital rebuild, under another ship's fire.
     /// </summary>
     private void OnBravesGunfire(Entity<WGCrewComponent> ent, ref MobBravesGunfireEvent args)
     {
-        args.Braves |= ent.Comp.Duty is WGCrewDuties.Pilot or WGCrewDuties.Gunnery && !Relieved(ent);
+        args.Braves |= ent.Comp.Duty is WGCrewDuties.Pilot or WGCrewDuties.Gunnery && !Relieved(ent)
+                       || _work.OnVitalRepair(ent);
     }
 
     /// <summary>
@@ -92,7 +97,15 @@ public sealed partial class WGCrewNumobSystem : EntitySystem
     private void OnRescueVeto(Entity<WGCrewComponent> ent, ref MobRescueVetoEvent args)
     {
         args.Cancelled |= ent.Comp.Duty is WGCrewDuties.Pilot or WGCrewDuties.Gunnery && !Relieved(ent)
-                          || !_board.MayRescue(ent);
+                          || !_board.MayRescue(ent) || _boarding.IsBoarding(ent);
+    }
+
+    /// <summary>The pilot, the gunners and anyone at battle stations or on a job stay with the ship.</summary>
+    private void OnWreckVeto(Entity<WGCrewComponent> ent, ref MobWreckVetoEvent args)
+    {
+        args.Cancelled |= ent.Comp.Duty is WGCrewDuties.Pilot or WGCrewDuties.Gunnery
+                          || _readiness.AtStations(ent) || _work.HasJob(ent) || !_board.MayRescue(ent)
+                          || _boarding.IsBoarding(ent);
     }
 
     /// <summary>Most distance from its duty console at which a pilot or gunner still counts as at it.</summary>
@@ -123,6 +136,12 @@ public sealed partial class WGCrewNumobSystem : EntitySystem
             WGCrewDuties.Gunnery => TryComp<WGGunnerDutyComponent>(ent, out var gunner) && gunner.AtConsole,
             _ => false,
         };
+    }
+
+    /// <summary>Whether a pilot or gunner keeps to its console through heat and smoke.</summary>
+    public bool KeepsConsole(Entity<WGCrewComponent> ent)
+    {
+        return ent.Comp.Duty is WGCrewDuties.Pilot or WGCrewDuties.Gunnery && !Relieved(ent);
     }
 
     /// <summary>Whether it is hurt past the point where it gives up a console (<see cref="WGCrewComponent.RelieveAt"/>).</summary>

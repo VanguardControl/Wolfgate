@@ -28,14 +28,27 @@ public sealed partial class WGCrewDutyPrecondition : HTNPrecondition
     [DataField]
     public bool NeedsConsole;
 
+    /// <summary>A pilot or gunner counts only while at its console, and a gunner not while attacked in person.</summary>
+    [DataField]
+    public bool AtConsole;
+
+    private WGCrewWeaponSystem _weapons = default!;
+
+    public override void Initialize(IEntitySystemManager sysManager)
+    {
+        base.Initialize(sysManager);
+        _weapons = sysManager.GetEntitySystem<WGCrewWeaponSystem>();
+    }
+
     public override bool IsMet(NPCBlackboard blackboard)
     {
         var owner = blackboard.GetValue<EntityUid>(NPCBlackboard.Owner);
         return _entManager.TryGetComponent<WGCrewComponent>(owner, out var crew)
-            && (Duties.Contains(crew.Duty) && (!NeedsConsole || HasConsole(owner, crew))) != Invert;
+            && (Duties.Contains(crew.Duty) && (!NeedsConsole && !AtConsole || HasConsole(owner, crew, AtConsole)))
+            != Invert;
     }
 
-    private bool HasConsole(EntityUid owner, WGCrewComponent crew)
+    private bool HasConsole(EntityUid owner, WGCrewComponent crew, bool atOnly)
     {
         WGCrewConsole? kind = crew.Duty switch
         {
@@ -48,8 +61,8 @@ public sealed partial class WGCrewDutyPrecondition : HTNPrecondition
 
         var duty = WGCrewConsoles.Duty(_entManager.EntitySysManager, console);
         if (duty.AtConsole(owner))
-            return true;
+            return !atOnly || Invert || kind != WGCrewConsole.Gunnery || !_weapons.AttackedInPerson(owner);
 
-        return duty.TryFindConsole(owner, true, out _);
+        return !atOnly && duty.TryFindConsole(owner, true, out _);
     }
 }

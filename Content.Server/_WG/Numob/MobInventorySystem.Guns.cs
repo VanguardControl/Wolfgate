@@ -36,10 +36,11 @@ public sealed partial class MobInventorySystem
             || TryGetCarriedWeapon(uid, false, out _))
             return false;
 
+        // A drink can has a melee component with no damage, so it doesn't count as a weapon.
         var melee = false;
         foreach (var held in _hands.EnumerateHeld(uid))
         {
-            melee |= !HasComp<GunComponent>(held) && HasComp<MeleeWeaponComponent>(held);
+            melee |= !HasComp<GunComponent>(held) && Hurts(held) && !NotAWeapon(held);
         }
 
         return !melee || _hands.GetActiveItem(uid) is { } active && HasComp<GunComponent>(active);
@@ -338,7 +339,8 @@ public sealed partial class MobInventorySystem
         return TryComp<ContainerAmmoProviderComponent>(gun, out var provider) && TryGetSlot(gun, provider.Container, out slot);
     }
 
-    private bool Recharges(EntityUid gun)
+    /// <summary>Whether the gun refills itself, so it needs no spare ammo.</summary>
+    public bool Recharges(EntityUid gun)
     {
         return HasComp<RechargeBasicEntityAmmoComponent>(gun) || HasComp<BatterySelfRechargerComponent>(gun);
     }

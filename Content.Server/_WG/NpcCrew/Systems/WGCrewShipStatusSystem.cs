@@ -49,6 +49,43 @@ public sealed partial class WGCrewShipStatusSystem : EntitySystem
     private static readonly TimeSpan WatchInterval = TimeSpan.FromSeconds(1);
 
     private readonly Dictionary<EntityUid, (TimeSpan Until, Reading Reading)> _cache = new();
+
+    /// <summary>How long the index of ship weapons by grid holds before it is taken again in one pass.</summary>
+    private static readonly TimeSpan GunIndexLifetime = TimeSpan.FromSeconds(5);
+
+    private readonly Dictionary<EntityUid, List<EntityUid>> _gunIndex = new();
+    private readonly Stack<List<EntityUid>> _spareGunLists = new();
+    private TimeSpan _gunIndexUntil;
+
+    /// <summary>
+    /// The ship weapons on a grid, from an index rebuilt every few seconds. One may be deleted since.
+    /// </summary>
+    public IReadOnlyList<EntityUid> GunsOn(EntityUid grid)
+    {
+        var now = _timing.CurTime;
+        if (now >= _gunIndexUntil)
+        {
+            _gunIndexUntil = now + GunIndexLifetime;
+            foreach (var list in _gunIndex.Values)
+            {
+                list.Clear();
+                _spareGunLists.Push(list);
+            }
+
+            _gunIndex.Clear();
+            var weapons = EntityQueryEnumerator<FireControllableComponent, TransformComponent>();
+            while (weapons.MoveNext(out var uid, out _, out var xform))
+            {
+                if (xform.GridUid is not { } on)
+                    continue;
+                if (!_gunIndex.TryGetValue(on, out var list))
+                    _gunIndex[on] = list = _spareGunLists.Count > 0 ? _spareGunLists.Pop() : new List<EntityUid>();
+                list.Add(uid);
+            }
+        }
+
+        return _gunIndex.TryGetValue(grid, out var guns) ? guns : Array.Empty<EntityUid>();
+    }
     private readonly Dictionary<EntityUid, float> _peakThrust = new();
     private readonly Dictionary<EntityUid, int> _peakTiles = new();
     private readonly HashSet<EntityUid> _armed = new();
@@ -78,6 +115,10 @@ public sealed partial class WGCrewShipStatusSystem : EntitySystem
     {
         _policies[grid] = (rule, range);
     }
+
+    /// <summary>Whether the crew's rule is to go on until a ship is destroyed.</summary>
+    public bool Destroys(EntityUid grid)
+        => _policies.TryGetValue(grid, out var policy) && policy.Rule == WGCrewDisengage.Destroy;
 
     /// <summary>
     /// Whether the crew of <paramref name="grid"/> should leave <paramref name="target"/> alone under their rule.
@@ -277,10 +318,10 @@ public sealed partial class WGCrewShipStatusSystem : EntitySystem
     private bool CanShoot(EntityUid grid)
     {
         bool? serverless = null;
-        var weapons = EntityQueryEnumerator<FireControllableComponent, TransformComponent>();
-        while (weapons.MoveNext(out var uid, out var weapon, out var xform))
+        foreach (var uid in GunsOn(grid))
         {
-            if (xform.GridUid != grid || !_power.IsPowered(uid))
+            if (TerminatingOrDeleted(uid) || !TryComp<FireControllableComponent>(uid, out var weapon)
+                || Transform(uid).GridUid != grid || !_power.IsPowered(uid))
                 continue;
 
             if (weapon.ControllingServer != null)

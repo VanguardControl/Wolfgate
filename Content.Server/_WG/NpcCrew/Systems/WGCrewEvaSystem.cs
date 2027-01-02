@@ -33,10 +33,17 @@ public sealed partial class WGCrewEvaSystem : EntitySystem
         SubscribeLocalEvent<WGCrewComponent, MobEvaCheckEvent>(OnEvaCheck);
         SubscribeLocalEvent<WGCrewComponent, MobEvaRefillAttemptEvent>(OnRefillAttempt);
         SubscribeLocalEvent<WGCrewComponent, MobEvaSourceEvent>(OnSource);
+        SubscribeLocalEvent<WGCrewComponent, MobSuitUpEvent>(OnSuitUp);
     }
 
     /// <summary>The slots of a void kit, in the order they go on; its tank slot (MobEva.TankSlot) comes last.</summary>
     private static readonly string[] VoidKitSlots = { "outerClothing", "head", "mask" };
+
+    private void OnSuitUp(Entity<WGCrewComponent> ent, ref MobSuitUpEvent args)
+    {
+        if (HasComp<WGCrewSuitUpComponent>(ent) || ent.Comp.VoidKit != null)
+            GiveVoidKit(ent);
+    }
 
     /// <summary>
     /// Dresses a crewman for a post with no air: a pressure suit, helmet, mask and a tank that is kept full for as
@@ -108,6 +115,38 @@ public sealed partial class WGCrewEvaSystem : EntitySystem
 
         RaiseLocalEvent(suit.Value, new ToggleClothingEvent { Performer = mob });
         return _inventory.TryGetSlotEntity(mob, "head", out var worn) && worn == helmet;
+    }
+
+    /// <summary>Whether the worn suit holds its own helmet lowered into it.</summary>
+    public bool HelmetStowed(EntityUid mob)
+    {
+        if (!_inventory.TryGetSlotEntity(mob, "outerClothing", out var suit)
+            || !TryComp<ToggleableClothingComponent>(suit, out var toggleable)
+            || toggleable.Container is not { } container)
+            return false;
+
+        foreach (var (piece, slot) in toggleable.ClothingUids)
+        {
+            if (slot == "head" && container.Contains(piece))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Lowers the worn suit's own helmet with the suit's toggle action. False when it stays on the head.
+    /// </summary>
+    public bool LowerSuitHelmet(EntityUid mob)
+    {
+        if (!_inventory.TryGetSlotEntity(mob, "head", out var head)
+            || !TryComp<AttachedClothingComponent>(head, out var attached)
+            || !_inventory.TryGetSlotEntity(mob, "outerClothing", out var suit) || attached.AttachedUid != suit)
+            return false;
+
+        // Names the helmet, as the plain toggle only opens a menu on a suit with several pieces.
+        RaiseLocalEvent(suit.Value, new ToggleableClothingUiMessage(GetNetEntity(head.Value)) { Actor = mob });
+        return !_inventory.TryGetSlotEntity(mob, "head", out var worn) || worn != head;
     }
 
     /// <summary>Whether what the crewman wears in a void kit slot already does its job.</summary>
