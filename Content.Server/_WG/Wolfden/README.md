@@ -76,7 +76,7 @@ server without Wolfden.
 flags of the commands that do the same. Server opens the panel and is enough for what `wgden` and the boards do. Whatever `wgshard` does to a zone
 (jumping there, waking, sleeping, saving, going back, deleting) needs Mapping as well, and so does emptying one. Weather needs Fun as well, as
 `wolfweather` does. What can't be undone asks for a second press, and the server refuses it without one. Every change is written to the admin log with the
-admin, the zone or the player, and what was changed.
+admin and what was changed, and with the zone or the player where it is about one.
 
 The panel holds no rules of its own. It calls the functions the boards and commands call, in the system that has the data: `WGDenHomeSystem.Staff.cs`,
 `WGDenEventSystem.Planned.cs`, `WGDenSystem.Preview.cs`, `WGDenShopSystem` and `WGShardSystem`. An open panel is looked at every two seconds. Only the page that is
