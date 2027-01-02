@@ -1,0 +1,325 @@
+# The hubs to choose from: existing point of interest maps used as the main station. WGSocialMapPool in preset.yml names
+# the one in use. Each wgSocialHub adds what its map file lacks: somewhere to arrive, a shipyard and a cryo pod.
+
+- type: gameMap
+  id: WGSocialBahama
+  mapName: "Bahama Mama's"
+  mapPath: /Maps/_NF/POI/bahama.yml
+  isGrid: true
+  minPlayers: 0
+  maxRandomOffset: 0
+  randomRotation: false
+  stations:
+    WGSocialHub:
+      stationProto: StandardFrontierStation
+      gridComponents:
+      - type: IFF
+        color: "#37946e"
+        readOnly: true
+      - type: ForceAnchor
+      - type: InitRepairSnapshot
+      - type: StationTransit
+      - type: SolarPoweredGrid
+        trackOnInit: true
+        doNotCull: true
+      - type: WGSafeZone
+        radius: 256
+      components:
+      - type: StationNameSetup
+        mapNameTemplate: "Bahama Mama's"
+      - type: StationJobs
+        availableJobs:
+          Contractor: [ -1, -1 ]
+          Borg: [ -1, -1 ]
+
+- type: wgSocialHub
+  id: WGSocialBahama
+  components:
+  - type: BecomesStation
+    id: WGSocialHub
+  fittings:
+  - proto: SpawnPointLatejoin
+    tiles: [ "-3,7", "3,7", "-4,6", "4,6", "-2,8", "2,8" ]
+  - proto: SpawnPointObserver
+    tiles: [ "-3,7" ]
+  - proto: ComputerShipyard
+    tiles: [ "4,9" ]
+    facing: South
+  - proto: MachineCryoSleepPod
+    tiles: [ "-4,9" ]
+    facing: South
+
+- type: gameMap
+  id: WGSocialTinnia
+  mapName: "Tinnia's Rest"
+  mapPath: /Maps/_NF/POI/tinnia.yml
+  isGrid: true
+  minPlayers: 0
+  maxRandomOffset: 0
+  randomRotation: false
+  stations:
+    WGSocialHub:
+      stationProto: StandardFrontierStation
+      gridComponents:
+      - type: IFF
+        color: "#37946e"
+        readOnly: true
+      - type: ForceAnchor
+      - type: InitRepairSnapshot
+      - type: StationTransit
+      - type: SolarPoweredGrid
+        trackOnInit: true
+        doNotCull: true
+      - type: WGSafeZone
+        radius: 256
+      components:
+      - type: StationNameSetup
+        mapNameTemplate: "Tinnia's Rest"
+      - type: StationJobs
+        availableJobs:
+          Contractor: [ -1, -1 ]
+          Borg: [ -1, -1 ]
+
+- type: wgSocialHub
+  id: WGSocialTinnia
+  components:
+  - type: BecomesStation
+    id: WGSocialHub
+  fittings:
+  - proto: SpawnPointLatejoin
+    tiles: [ "-2,-10", "-1,-12", "3,-12", "4,-10", "0,-11", "6,-12" ]
+  - proto: SpawnPointObserver
+    tiles: [ "-2,-10" ]
+  - proto: ComputerShipyard
+    tiles: [ "-10,-13" ]
+    facing: North
+  - proto: MachineCryoSleepPod
+    tiles: [ "-7,-13" ]
+    facing: North
+
+- type: gameMap
+  id: WGSocialCaseys
+  mapName: "Crazy Casey's Casino"
+  mapPath: /Maps/_NF/POI/caseyscasino.yml
+  isGrid: true
+  minPlayers: 0
+  maxRandomOffset: 0
+  randomRotation: false
+  stations:
+    WGSocialHub:
+      stationProto: StandardFrontierStation
+      gridComponents:
+      - type: IFF
+        color: "#37946e"
+        readOnly: true
+      - type: ForceAnchor
+      - type: InitRepairSnapshot
+      - type: StationTransit
+      - type: SolarPoweredGrid
+        trackOnInit: true
+        doNotCull: true
+      - type: WGSafeZone
+        radius: 256
+      components:
+      - type: StationNameSetup
+        mapNameTemplate: "Crazy Casey's Casino"
+      - type: StationJobs
+        availableJobs:
+          Contractor: [ -1, -1 ]
+          Borg: [ -1, -1 ]
+
+- type: wgSocialHub
+  id: WGSocialCaseys
+  components:
+  - type: BecomesStation
+    id: WGSocialHub
+  fittings:
+  - proto: SpawnPointLatejoin
+    tiles: [ "-8,-10", "-4,-10", "0,-10", "4,-10", "8,-10", "0,-11" ]
+  - proto: SpawnPointObserver
+    tiles: [ "-8,-10" ]
+  - proto: ComputerShipyard
+    tiles: [ "-6,-11" ]
+    facing: North
+  - proto: MachineCryoSleepPod
+    tiles: [ "6,-11" ]
+    facing: North
+
+- type: gameMap
+  id: WGSocialGrifty
+  mapName: "Grifty's Gas n Grub"
+  mapPath: /Maps/_NF/POI/grifty.yml
+  isGrid: true
+  minPlayers: 0
+  maxRandomOffset: 0
+  randomRotation: false
+  stations:
+    WGSocialHub:
+      stationProto: StandardFrontierStation
+      gridComponents:
+      - type: IFF
+        color: "#37946e"
+        readOnly: true
+      - type: ForceAnchor
+      - type: InitRepairSnapshot
+      - type: StationTransit
+      - type: SolarPoweredGrid
+        trackOnInit: true
+        doNotCull: true
+      - type: WGSafeZone
+        radius: 256
+      components:
+      - type: StationNameSetup
+        mapNameTemplate: "Grifty's Gas n Grub"
+      - type: StationJobs
+        availableJobs:
+          Contractor: [ -1, -1 ]
+          Borg: [ -1, -1 ]
+
+- type: wgSocialHub
+  id: WGSocialGrifty
+  components:
+  - type: BecomesStation
+    id: WGSocialHub
+  fittings:
+  - proto: SpawnPointLatejoin
+    tiles: [ "-9,1", "-8,1", "-6,1", "-4,1", "-2,1", "2,1" ]
+  - proto: SpawnPointObserver
+    tiles: [ "-9,1" ]
+  - proto: ComputerShipyard
+    tiles: [ "-1,0" ]
+    facing: North
+  - proto: MachineCryoSleepPod
+    tiles: [ "4,0" ]
+    facing: North
+
+- type: gameMap
+  id: WGSocialMcHobo
+  mapName: "Derelict McCargo"
+  mapPath: /Maps/_NF/POI/mchobo.yml
+  isGrid: true
+  minPlayers: 0
+  maxRandomOffset: 0
+  randomRotation: false
+  stations:
+    WGSocialHub:
+      stationProto: StandardFrontierStation
+      gridComponents:
+      - type: IFF
+        color: "#37946e"
+        readOnly: true
+      - type: ForceAnchor
+      - type: InitRepairSnapshot
+      - type: StationTransit
+      - type: SolarPoweredGrid
+        trackOnInit: true
+        doNotCull: true
+      - type: WGSafeZone
+        radius: 256
+      components:
+      - type: StationNameSetup
+        mapNameTemplate: "Derelict McCargo"
+      - type: StationJobs
+        availableJobs:
+          Contractor: [ -1, -1 ]
+          Borg: [ -1, -1 ]
+
+- type: wgSocialHub
+  id: WGSocialMcHobo
+  components:
+  - type: BecomesStation
+    id: WGSocialHub
+  fittings:
+  - proto: SpawnPointLatejoin
+    tiles: [ "-7,-4", "-6,-4", "-1,-4", "0,-4", "5,-4", "7,-4" ]
+  - proto: SpawnPointObserver
+    tiles: [ "-7,-4" ]
+  - proto: ComputerShipyard
+    tiles: [ "9,-4" ]
+    facing: West
+  - proto: MachineCryoSleepPod
+    tiles: [ "9,-5" ]
+    facing: West
+
+- type: gameMap
+  id: WGSocialOmnichurch
+  mapName: "Omnichurch Beacon"
+  mapPath: /Maps/_NF/POI/beacon.yml
+  isGrid: true
+  minPlayers: 0
+  maxRandomOffset: 0
+  randomRotation: false
+  stations:
+    WGSocialHub:
+      stationProto: StandardFrontierStation
+      gridComponents:
+      - type: IFF
+        color: "#37946e"
+        readOnly: true
+      - type: ForceAnchor
+      - type: InitRepairSnapshot
+      - type: StationTransit
+      - type: SolarPoweredGrid
+        trackOnInit: true
+        doNotCull: true
+      - type: WGSafeZone
+        radius: 256
+      components:
+      - type: StationNameSetup
+        mapNameTemplate: "Omnichurch Beacon"
+      - type: StationJobs
+        availableJobs:
+          Contractor: [ -1, -1 ]
+          Borg: [ -1, -1 ]
+
+- type: wgSocialHub
+  id: WGSocialOmnichurch
+  components:
+  - type: BecomesStation
+    id: WGSocialHub
+  fittings:
+  - proto: SpawnPointLatejoin
+    tiles: [ "-2,-8", "-1,-8", "0,-8", "1,-8", "3,-8", "5,-8" ]
+  - proto: SpawnPointObserver
+    tiles: [ "-2,-8" ]
+  - proto: ComputerShipyard
+    tiles: [ "-7,-8" ]
+    facing: North
+  - proto: MachineCryoSleepPod
+    tiles: [ "-4,-8" ]
+    facing: North
+
+# Coyote Frontier's main station, a whole map with its own arrivals, shipyard and cryo pods. See the module README.
+- type: gameMap
+  id: WGSocialNash
+  mapName: "New Nash"
+  mapPath: /Maps/_WG/SocialServer/nash.yml
+  minPlayers: 0
+  maxRandomOffset: 0
+  randomRotation: false
+  stations:
+    WGSocialHub:
+      stationProto: StandardFrontierStation
+      gridComponents:
+      - type: IFF
+        color: "#37946e"
+        readOnly: true
+      - type: ForceAnchor
+      - type: InitRepairSnapshot
+      - type: StationTransit
+      - type: WGSafeZone
+        radius: 256
+      components:
+      - type: StationNameSetup
+        mapNameTemplate: "New Nash"
+      - type: StationJobs
+        availableJobs:
+          Contractor: [ -1, -1 ]
+          Borg: [ -1, -1 ]
+
+- type: wgSocialHub
+  id: WGSocialNash
+  components:
+  - type: BecomesStation
+    id: WGSocialHub
+  fittings: []

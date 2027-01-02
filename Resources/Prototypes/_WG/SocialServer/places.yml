@@ -1,0 +1,56 @@
+# Places round the hub, all existing maps. WGSocialRule in preset.yml lists the ones a round gets.
+# They have no station of their own, so no jobs, dead drops or cargo.
+- type: pointOfInterest
+  id: WGSocialPlaceBase
+  parent: [ BasePOI, BaseRepairablePOI ]
+  abstract: true
+  minimumDistance: 600
+  maximumDistance: 1400
+  spawnGamePreset: [ WGSocial ]
+  spawnGroup: Required
+  addComponents:
+  - type: SolarPoweredGrid
+    trackOnInit: true
+    doNotCull: true
+
+- type: pointOfInterest
+  id: WGSocialPlaceBahama
+  parent: WGSocialPlaceBase
+  name: "Bahama Mama's"
+  gridPath: /Maps/_NF/POI/bahama.yml
+  addComponents:
+  - type: StationTransit
+
+- type: pointOfInterest
+  id: WGSocialPlaceTinnia
+  parent: WGSocialPlaceBase
+  name: "Tinnia's Rest"
+  gridPath: /Maps/_NF/POI/tinnia.yml
+  addComponents:
+  - type: StationTransit
+
+- type: pointOfInterest
+  id: WGSocialPlaceCaseys
+  parent: WGSocialPlaceBase
+  name: "Crazy Casey's Casino"
+  gridPath: /Maps/_NF/POI/caseyscasino.yml
+
+- type: pointOfInterest
+  id: WGSocialPlaceOmnichurch
+  parent: WGSocialPlaceBase
+  name: "Omnichurch Beacon"
+  gridPath: /Maps/_NF/POI/beacon.yml
+
+- type: pointOfInterest
+  id: WGSocialPlaceGrifty
+  parent: WGSocialPlaceBase
+  name: "Grifty's Gas n Grub"
+  gridPath: /Maps/_NF/POI/grifty.yml
+  addComponents:
+  - type: StationTransit
+
+- type: pointOfInterest
+  id: WGSocialPlaceMcHobo
+  parent: WGSocialPlaceBase
+  name: "Derelict McCargo"
+  gridPath: /Maps/_NF/POI/mchobo.yml

@@ -155,6 +155,7 @@ namespace Content.Client.Entry
             _prototypeManager.RegisterIgnore("nukeopsRole");
             _prototypeManager.RegisterIgnore("ghostRoleRaffleDecider");
             _prototypeManager.RegisterIgnore("pointOfInterest"); // Frontier: worldgen-related, server-only
+            _prototypeManager.RegisterIgnore("wgSocialHub"); // WOLFGATE(SocialServer): only the server fits out a hub
 
             _componentFactory.GenerateNetIds();
             _adminManager.Initialize();

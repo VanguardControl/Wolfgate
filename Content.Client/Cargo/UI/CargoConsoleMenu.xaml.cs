@@ -1,6 +1,7 @@
 using System.Linq;
 using Content.Client.UserInterface.Controls;
 using Content.Shared._NF.Bank;
+using Content.Shared._WG.SocialServer; // WOLFGATE(SocialServer)
 using Content.Shared.Cargo;
 using Content.Shared.Cargo.Components;
 using Content.Shared.Cargo.Prototypes;
@@ -64,10 +65,15 @@ namespace Content.Client.Cargo.UI
             get
             {
                 var allowedGroups = _entityManager.GetComponentOrNull<CargoOrderConsoleComponent>(_owner)?.AllowedGroups;
+                var wgUnsold = _entityManager.GetComponentOrNull<WGSocialCargoComponent>(_owner)?.Unsold; // WOLFGATE(SocialServer): goods the social server doesn't sell
 
                 foreach (var cargoPrototype in _protoManager.EnumeratePrototypes<CargoProductPrototype>())
                 {
                     if (!allowedGroups?.Contains(cargoPrototype.Group) ?? false)
+                        continue;
+
+                    // WOLFGATE(SocialServer): leaves those goods off the list
+                    if (wgUnsold?.Contains(cargoPrototype.ID) ?? false)
                         continue;
 
                     yield return cargoPrototype;
