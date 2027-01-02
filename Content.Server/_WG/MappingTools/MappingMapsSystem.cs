@@ -247,7 +247,7 @@ public sealed partial class MappingMapsSystem : EntitySystem
             return;
         }
 
-        _hullSweep.MarkTouched(loaded.Value.Owner);
+        _hullSweep.MarkTouched(loaded.Value.Owner, lasting: true);
         _adminLog.Add(LogType.Action, LogImpact.Medium,
             $"{session:player} loaded {ev.Path} as {ToPrettyString(loaded.Value.Owner):grid} from the Maps window");
     }

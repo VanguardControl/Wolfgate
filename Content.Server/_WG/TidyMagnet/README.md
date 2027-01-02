@@ -21,7 +21,8 @@ trash with a laser where it lies: empty wrappers, bottles, peels and butts.
 Entry points: `WGTidyMagnetSystem`, in parts: the walk, scans and holds; `Rules` (what is done with an item); `Targets`
 (where it goes and whether there is room); `Pile` (the pile and its overflow); `Laser`; `Hull` (the outside of a ship); `Ui`
 (the window, linking and picking); `Staff` (the admin verbs). On the client, `WGTidyMagnetPickSystem` does the picking in the
-world. `WGTidyMagnetRulesPrototype` holds the rules.
+world. `WGTidyMagnetRulesPrototype` holds the rules. `JudgeBy` puts an item to a set of rules without a magnet; litter cleanup
+(`Cleanup`) sorts what lies on floors with it.
 
 The laser's sound is `Resources/Audio/_WG/TidyMagnet/levy_laser.ogg`, a short clip from a chess video meme; its
 author and license are not known. Every sprite and other sound belongs to another part of the game: the ore magnet for

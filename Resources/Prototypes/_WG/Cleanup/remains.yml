@@ -1,0 +1,65 @@
+# What is left of an NPC's body once nobody has come back for it, with the gear it had on inside (WGBodyCleanupSystem).
+
+- type: entity
+  categories: [ DoNotMap, HideSpawnMenu ]
+  id: WGRemains
+  components:
+  - type: Clickable
+  - type: InteractionOutline
+  - type: Sprite
+    drawdepth: Items
+    sprite: _WG/Fauna/Objects/Sojourn/human_remains.rsi
+    layers:
+    - state: icon
+  - type: Physics
+    bodyType: Dynamic
+    fixedRotation: false
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.25,-0.25,0.25,0.25"
+        density: 20
+        mask:
+        - ItemMask
+        restitution: 0.3
+        friction: 0.2
+  - type: CollisionWake
+  - type: GravityAffected
+  - type: CEZPhysics
+  - type: MovedByPressure
+  - type: Pullable
+  - type: ContainerContainer
+    containers:
+      wg-remains-gear: !type:Container
+  - type: WGRemains
+    becomes: SojournHumanRemains
+
+- type: entity
+  categories: [ DoNotMap, HideSpawnMenu ]
+  parent: WGRemains
+  id: WGRemainsAnimal
+  components:
+  - type: Sprite
+    sprite: _CP14/Structures/Decoration/bone_remains.rsi
+    layers:
+    - state: bone_remains_1
+  - type: WGRemains
+    becomes: WGAnimalBones
+
+- type: entity
+  parent: BaseItem
+  id: WGAnimalBones
+  components:
+  - type: Sprite
+    sprite: _CP14/Structures/Decoration/bone_remains.rsi
+    layers:
+    - state: bone_remains_1
+      map: [ random ]
+  - type: RandomSprite
+    available:
+    - random:
+        bone_remains_1: ""
+        bone_remains_2: ""
+        bone_remains_3: ""
