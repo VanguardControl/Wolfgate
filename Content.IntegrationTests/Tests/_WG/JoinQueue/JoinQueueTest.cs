@@ -1,7 +1,9 @@
 #nullable enable
+using System.Text.Json;
 using Content.Client._WG.JoinQueue;
 using Content.Shared._WG.JoinQueue;
 using Content.Server.GameTicking;
+using Content.Server.Symphony;
 using Content.Shared.CCVar;
 using Robust.Client.State;
 using Robust.Shared.Configuration;
@@ -96,6 +98,150 @@ public sealed class JoinQueueTest
             cfg.SetCVar(CCVars.AdminBypassMaxPlayers, bypass);
         });
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>The panel sees who is waiting and lets them in though the server is still full.</summary>
+    [Test]
+    public async Task PanelSeesAndLetsIn()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false, Dirty = true });
+        var server = pair.Server;
+        var client = pair.Client;
+        var cfg = server.ResolveDependency<IConfigurationManager>();
+        var states = client.ResolveDependency<IStateManager>();
+        var players = server.ResolveDependency<ISharedPlayerManager>();
+        var panel = server.System<SymphonyQueueSystem>();
+
+        var cap = cfg.GetCVar(CCVars.SoftMaxPlayers);
+        var adminsCount = cfg.GetCVar(CCVars.AdminsCountForMaxPlayers);
+        var bypass = cfg.GetCVar(CCVars.AdminBypassMaxPlayers);
+        await server.WaitPost(() =>
+        {
+            cfg.SetCVar(CCVars.SoftMaxPlayers, 0);
+            cfg.SetCVar(CCVars.AdminsCountForMaxPlayers, true);
+            cfg.SetCVar(CCVars.AdminBypassMaxPlayers, false);
+        });
+
+        var screen = states.CurrentState.GetType();
+        client.SetConnectTarget(server);
+        await client.WaitPost(() => client.ResolveDependency<IClientNetManager>().ClientConnect(null!, 0, null!));
+        await pair.RunTicksSync(30);
+
+        await server.WaitAssertion(() =>
+        {
+            var session = players.Sessions[0];
+            // Read the way the panel does, by the names on the wire.
+            var json = JsonSerializer.SerializeToNode(panel.Snapshot())!;
+            Assert.That(json["enabled"]!.GetValue<bool>(), Is.True);
+            Assert.That(json["players"]!.GetValue<int>(), Is.Zero);
+            Assert.That(json["cap"]!.GetValue<int>(), Is.Zero);
+            Assert.That(json["places"]!.GetValue<int>(), Is.EqualTo(1));
+            Assert.That(json["max_size"]!.GetValue<int>(), Is.EqualTo(cfg.GetCVar(JoinQueueCVars.MaxSize)));
+            Assert.That(json["waiting"]!.AsArray(), Has.Count.EqualTo(1));
+            var waiting = json["waiting"]![0]!;
+            Assert.That(waiting["user_id"]!.GetValue<string>(), Is.EqualTo(session.UserId.UserId.ToString()));
+            Assert.That(waiting["name"]!.GetValue<string>(), Is.EqualTo(session.Name));
+            Assert.That(waiting["position"]!.GetValue<int>(), Is.EqualTo(1));
+
+            Assert.That(panel.Admit(new NetUserId(Guid.NewGuid()), "tester"), Is.False, "someone who is not waiting was let in");
+            Assert.That(panel.Admit(session.UserId, "tester"), Is.True);
+            Assert.That(panel.Admit(session.UserId, "tester"), Is.False, "a second click let the player in again");
+        });
+        await pair.RunTicksSync(30);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(players.Sessions[0].Status, Is.EqualTo(SessionStatus.InGame), "the player was not let in");
+            Assert.That(panel.Snapshot().Waiting, Is.Empty);
+            Assert.That(panel.Snapshot().Places, Is.Zero);
+        });
+
+        await client.WaitPost(() => states.RequestStateChange(screen));
+        await server.WaitPost(() =>
+        {
+            cfg.SetCVar(CCVars.SoftMaxPlayers, cap);
+            cfg.SetCVar(CCVars.AdminsCountForMaxPlayers, adminsCount);
+            cfg.SetCVar(CCVars.AdminBypassMaxPlayers, bypass);
+        });
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A player on the panel's skip list joins a full server, and one already waiting gets in when the list arrives.</summary>
+    [Test]
+    public async Task SkippersDoNotWait([Values] bool beforeConnecting)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = false, Dirty = true });
+        var server = pair.Server;
+        var client = pair.Client;
+        var cfg = server.ResolveDependency<IConfigurationManager>();
+        var queue = server.ResolveDependency<ServerQueue>();
+        var states = client.ResolveDependency<IStateManager>();
+        var players = server.ResolveDependency<ISharedPlayerManager>();
+
+        var cap = cfg.GetCVar(CCVars.SoftMaxPlayers);
+        var adminsCount = cfg.GetCVar(CCVars.AdminsCountForMaxPlayers);
+        var bypass = cfg.GetCVar(CCVars.AdminBypassMaxPlayers);
+        var size = cfg.GetCVar(JoinQueueCVars.MaxSize);
+        await server.WaitPost(() =>
+        {
+            cfg.SetCVar(CCVars.SoftMaxPlayers, 0);
+            cfg.SetCVar(CCVars.AdminsCountForMaxPlayers, true);
+            cfg.SetCVar(CCVars.AdminBypassMaxPlayers, false);
+        });
+
+        // The first connection only tells which user the client connects as.
+        var screen = states.CurrentState.GetType();
+        await Connect();
+        NetUserId user = default;
+        await server.WaitAssertion(() =>
+        {
+            user = players.Sessions[0].UserId;
+            Assert.That(queue.IsWaiting(user), Is.True);
+        });
+
+        if (beforeConnecting)
+        {
+            await client.WaitPost(() => states.RequestStateChange(screen));
+            await pair.Disconnect();
+            // No room to wait either, and the place they held must not put them back in line.
+            await server.WaitPost(() =>
+            {
+                cfg.SetCVar(JoinQueueCVars.MaxSize, 0);
+                queue.SetSkippers(new[] { user });
+            });
+            await Connect();
+        }
+        else
+        {
+            await server.WaitPost(() => queue.SetSkippers(new[] { user }));
+            await pair.RunTicksSync(30);
+        }
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(players.Sessions, Has.Length.EqualTo(1));
+            Assert.That(players.Sessions[0].Status, Is.EqualTo(SessionStatus.InGame), "a player who skips the queue was made to wait");
+            Assert.That(queue.Snapshot().Places, Is.Zero);
+        });
+
+        await client.WaitPost(() => states.RequestStateChange(screen));
+        await server.WaitPost(() =>
+        {
+            queue.SetSkippers(Array.Empty<NetUserId>());
+            cfg.SetCVar(JoinQueueCVars.MaxSize, size);
+            cfg.SetCVar(CCVars.SoftMaxPlayers, cap);
+            cfg.SetCVar(CCVars.AdminsCountForMaxPlayers, adminsCount);
+            cfg.SetCVar(CCVars.AdminBypassMaxPlayers, bypass);
+        });
+        await pair.CleanReturnAsync();
+
+        async Task Connect()
+        {
+            // By name, since an unnamed client is a new user each time it connects.
+            client.SetConnectTarget(server);
+            await client.WaitPost(() => client.ResolveDependency<IClientNetManager>().ClientConnect(null!, 0, "queue_skipper"));
+            await pair.RunTicksSync(30);
+        }
     }
 
     /// <summary>A round restart sends everyone to the lobby but the players still waiting in the queue.</summary>
