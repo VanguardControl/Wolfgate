@@ -26,6 +26,9 @@ The hooks for the SSymphony panel. It is the one module outside `_WG`: its files
 - Zones (contract version 31, `SymphonyZonesSystem`): `/symphony/zones` lists the zones a server keeps on disk and what load
   control holds back, `/symphony/zones/load` asks for more to be held back, and `/symphony/zones/act` wakes, stores or saves a
   zone. Laid out in the [Shards module](../_WG/Shards/README.md).
+- Boards (contract version 32, `SymphonyBoardsSystem`): `/symphony/boards` lists pages for staff that the game describes, with
+  facts, lists and actions, and `/symphony/boards/act` does one of the actions. Laid out in the
+  [Boards module](../_WG/Boards/README.md).
 - Join queue (contract version 33, `SymphonyQueueSystem`): `GET /symphony/queue` answers how full the server is and who is waiting,
   and `POST /symphony/queue/admit` `{ "user_id", "actor" }` lets one of them in past the queue and the cap, then answers the
   queue as it now stands. 404 `{ "error": "not_waiting" }` when they aren't connected and waiting, 400 `bad_request` for a bad body.
@@ -139,6 +142,7 @@ ticket table, the feedback table, the census tables, the guidebook tables, the m
 - [`Content.Server/Connection/ConnectionManager.Symphony.cs`](../Connection/ConnectionManager.Symphony.cs)
 - [`Content.Server/GameTicking/GameTicker.Symphony.cs`](../GameTicking/GameTicker.Symphony.cs)
 - [`Content.Server/Symphony/SymphonyApi.cs`](SymphonyApi.cs)
+- [`Content.Server/Symphony/SymphonyBoardsSystem.cs`](SymphonyBoardsSystem.cs)
 - [`Content.Server/Symphony/SymphonyCensusSystem.cs`](SymphonyCensusSystem.cs)
 - [`Content.Server/Symphony/SymphonyCommandsSystem.cs`](SymphonyCommandsSystem.cs)
 - [`Content.Server/Symphony/SymphonyCompaniesSystem.cs`](SymphonyCompaniesSystem.cs)
