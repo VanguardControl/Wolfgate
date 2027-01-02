@@ -40,6 +40,15 @@ public sealed class SeatTest
   - type: MindContainer
   - type: GhostRole
   - type: GhostTakeoverAvailable
+
+- type: entity
+  id: WGSeatTestRaffleRole
+  components:
+  - type: MindContainer
+  - type: GhostRole
+    raffle:
+      settings: short
+  - type: GhostTakeoverAvailable
 ";
 
     /// <summary>No way into the round works without a seat, and every one does once the player has taken theirs.</summary>
@@ -270,6 +279,55 @@ public sealed class SeatTest
         {
             Assert.That(player.AttachedEntity, Is.EqualTo(body));
             Assert.That(seats.ViewOf(other).Status, Is.EqualTo(WGSeatStatus.Offered), "An offer was taken back.");
+        });
+
+        await Return(pair);
+    }
+
+    /// <summary>A ghost who entered a raffle and then let others go first doesn't win a body the round has no seat for.</summary>
+    [Test]
+    public async Task AGhostWithoutASeatWinsNoRaffle()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
+        var server = pair.Server;
+        var client = pair.Client;
+        var entMan = server.EntMan;
+        var roles = server.System<GhostRoleSystem>();
+        var seats = server.System<WGSeatSystem>();
+        var queue = server.ResolveDependency<ServerQueue>();
+        var mine = client.System<WGSeatClientSystem>();
+        var player = pair.Player!;
+
+        await StartWithOneSeat(pair);
+        await client.WaitPost(() => client.ConsoleHost.ExecuteCommand("observe"));
+        await WaitFor(pair, () => entMan.HasComponent<GhostComponent>(player.AttachedEntity), "the player to observe");
+        var role = EntityUid.Invalid;
+        await server.WaitAssertion(() =>
+        {
+            role = entMan.SpawnAtPosition("WGSeatTestRaffleRole", entMan.GetComponent<TransformComponent>(player.AttachedEntity!.Value).Coordinates);
+            roles.Request(player, entMan.GetComponent<GhostRoleComponent>(role).Identifier);
+            Assert.That(entMan.GetComponent<GhostRoleRaffleComponent>(role).CurrentMembers, Does.Contain(player));
+            Assert.That(seats.ViewOf(player).Status, Is.EqualTo(WGSeatStatus.Seated), "Entering a raffle took no seat.");
+        });
+
+        var other = await server.AddDummySession();
+        await WaitFor(pair, () => seats.IsWaiting(other.UserId), "the second player to be in line");
+        await client.WaitPost(() => mine.Ask(WGSeatRequest.Pause));
+        await WaitFor(pair, () => seats.ViewOf(other).Status == WGSeatStatus.Offered, "the seat to go to the second player");
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(queue.WaitingForSeats, Is.EqualTo(2), "Someone with an offer, or who lets others go first, left the line.");
+#pragma warning disable RA0002
+            entMan.GetComponent<GhostRoleRaffleComponent>(role).Countdown = TimeSpan.Zero;
+#pragma warning restore RA0002
+        });
+        await pair.RunTicksSync(10);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.HasComponent<GhostRoleRaffleComponent>(role), Is.False, "Precondition: the raffle is over.");
+            Assert.That(player.AttachedEntity, Is.Not.EqualTo(role), "A ghost without a seat won a body.");
+            Assert.That(seats.ViewOf(player).Status, Is.EqualTo(WGSeatStatus.Paused), "The raffle made the ghost ready again.");
+            Assert.That(seats.Used, Is.EqualTo(1));
         });
 
         await Return(pair);

@@ -118,6 +118,16 @@ public sealed partial class WGSeatSystem : EntitySystem
         return given;
     }
 
+    /// <summary>Whether there is a seat for a player who asks for a body. It takes none, and puts nobody in line.</summary>
+    public bool CanTake(ICommonSession session)
+    {
+        if (!Running)
+            return true;
+
+        ReadRules();
+        return _book.CanTake(PersonOf(session), _timing.CurTime);
+    }
+
     /// <summary>Offers a player a free seat, or puts them in line for one.</summary>
     public void Wait(ICommonSession session)
     {
@@ -256,7 +266,7 @@ public sealed partial class WGSeatSystem : EntitySystem
     /// <summary>Passes on what happened to people's seats, and sends where they stand to those for whom it changed.</summary>
     private void Tell()
     {
-        _queue.WaitingForSeats = _book.WaitingPresent;
+        _queue.WaitingForSeats = _book.InLine;
         foreach (var (user, news) in _book.TakeNews())
         {
             if (_players.TryGetSessionById(user, out var session) && session.Status == SessionStatus.InGame)

@@ -77,8 +77,8 @@ public sealed class WGSeatBook
     /// <summary>Everyone in line who takes the next seat, with those who disconnected and whose place is held.</summary>
     public int Waiting => _line.Ready;
 
-    /// <summary>Everyone in line who takes the next seat and is connected.</summary>
-    public int WaitingPresent => _line.ReadyPresent;
+    /// <summary>Everyone in line who is connected, with those who let others go first or were offered a seat.</summary>
+    public int InLine => _line.Present;
 
     /// <summary>The connected players in line, in order, with those who let others go first.</summary>
     public IEnumerable<NetUserId> Line => _line.PresentUsers;
@@ -116,9 +116,7 @@ public sealed class WGSeatBook
         if (_seats.ContainsKey(person.User))
             return true;
 
-        // Whoever is ahead is served first, so a seat that is still free after this is anyone's.
-        HandOut(now);
-        if (person.Place == WGSeatPlace.Body || !person.Waits || _offers.ContainsKey(person.User) || Free > 0)
+        if (CanTake(person, now))
         {
             Give(person, now);
             return true;
@@ -126,6 +124,17 @@ public sealed class WGSeatBook
 
         Wait(person.User, now);
         return false;
+    }
+
+    /// <summary>Whether there is a seat for someone who wants a body. Unlike <see cref="TryTake"/> it leaves them as they are.</summary>
+    public bool CanTake(WGSeatPerson person, TimeSpan now)
+    {
+        if (_seats.ContainsKey(person.User))
+            return true;
+
+        // Whoever is ahead is served first, so a seat that is still free after this is anyone's.
+        HandOut(now);
+        return person.Place == WGSeatPlace.Body || !person.Waits || _offers.ContainsKey(person.User) || Free > 0;
     }
 
     /// <summary>Puts someone in line, or makes them ready again in the place they have.</summary>
@@ -250,10 +259,8 @@ public sealed class WGSeatBook
 
         if (_seats.ContainsKey(user))
         {
-            TimeSpan? left = null;
-            if (_line.ReadyPresent > 0 && Rules.Empty > TimeSpan.Zero && _empty.IdleFor(user, now) is { } empty)
-                left = empty < Rules.Empty ? Rules.Empty - empty : TimeSpan.Zero;
-
+            var ends = _line.ReadyPresent > 0 && Rules.Empty > TimeSpan.Zero;
+            var left = ends ? _empty.LeftFor(user, now, Rules.Empty, Rules.Notice) : null;
             return new WGSeatView(WGSeatStatus.Seated, WGSeatNews.Nothing, 0, MsgJoinQueueUpdate.NoEstimate, left);
         }
 

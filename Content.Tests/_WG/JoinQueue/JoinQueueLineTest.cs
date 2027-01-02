@@ -60,6 +60,18 @@ public sealed class JoinQueueLineTest
     }
 
     [Test]
+    public void AHoldOfZeroKeepsNoPlace()
+    {
+        var line = new JoinQueueLine();
+        line.Join(A, Sec(0));
+        line.Join(B, Sec(1));
+        line.Drop(A, Sec(10));
+
+        Assert.That(line.Prune(Sec(10), Sec(0)), Is.True);
+        Assert.That(line.PositionOf(B), Is.EqualTo(1));
+    }
+
+    [Test]
     public void SlotGoesToTheFirstConnectedPlayer()
     {
         var line = new JoinQueueLine();

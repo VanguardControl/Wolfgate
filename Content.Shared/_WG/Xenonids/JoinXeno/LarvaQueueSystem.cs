@@ -266,13 +266,17 @@ public sealed partial class LarvaQueueSystem : EntitySystem
         if (!_pendingOffers.TryGetValue(args.SenderSession.UserId, out var offer))
             return;
 
-        // A larva takes a seat in the round like any other body. Without one it goes to the next in this queue.
-        var seat = new WGSeatWantedEvent(args.SenderSession);
-        RaiseLocalEvent(ref seat);
-        if (seat.Refused)
+        // A larva takes a seat in the round like any other body. Without one it goes to the next in this queue. One that
+        // has died needs none, and costs the player nothing.
+        if (offer.TargetLarva is not { } target || Exists(target) && !_mobState.IsDead(target))
         {
-            ExpireOffer(args.SenderSession.UserId, notifyPlayer: false);
-            return;
+            var seat = new WGSeatWantedEvent(args.SenderSession);
+            RaiseLocalEvent(ref seat);
+            if (seat.Refused)
+            {
+                ExpireOffer(args.SenderSession.UserId, notifyPlayer: false);
+                return;
+            }
         }
 
         _pendingOffers.Remove(args.SenderSession.UserId);

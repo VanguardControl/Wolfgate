@@ -109,10 +109,10 @@ public sealed class JoinQueueLine
             _admits.RemoveAt(0);
     }
 
-    /// <summary>Drops the places of players gone longer than <paramref name="hold"/>. True if any were dropped.</summary>
+    /// <summary>Drops the places of players gone for <paramref name="hold"/>, at once if that is zero. True if any were dropped.</summary>
     public bool Prune(TimeSpan now, TimeSpan hold)
     {
-        return _entries.RemoveAll(entry => entry.DroppedAt is { } dropped && now - dropped > hold) > 0;
+        return _entries.RemoveAll(entry => entry.DroppedAt is { } dropped && now - dropped >= hold) > 0;
     }
 
     /// <summary>
