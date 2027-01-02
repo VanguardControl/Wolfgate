@@ -96,7 +96,9 @@ entities won't see what is on it. The ones found so far use `AllEntityQuery` or 
 
 ## Non-modular edits
 
-- [`Content.Server/_Mono/Detection/ThermalSignatureSystem.cs`](../../_Mono/Detection/ThermalSignatureSystem.cs): a grid in stasis keeps the heat it went in with, as its parts are paused and not off
+- [`Content.Server/_Mono/Detection/ThermalSignatureSystem.cs`](../../_Mono/Detection/ThermalSignatureSystem.cs)
+  - a grid's heat isn't totalled from the parts that woke in time for their turn
+  - a grid in stasis keeps the heat it went in with, until all its parts have had a turn again
 - [`Content.Server/_Mono/FireControl/FireControlSystem.cs`](../../_Mono/FireControl/FireControlSystem.cs): paused guns of a grid in stasis still count
 - [`Content.Server/_Mono/NPC/HTN/ShipSteeringSystem.cs`](../../_Mono/NPC/HTN/ShipSteeringSystem.cs): a pilot paused with its ship keeps the helm and gives no thrust
 - [`Content.Server/_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs`](../../_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs): the sale prechecks look at the hull's items, which are paused in stasis
