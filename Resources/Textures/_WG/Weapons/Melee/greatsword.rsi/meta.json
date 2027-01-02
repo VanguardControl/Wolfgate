@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "license": "CC0-1.0",
+  "copyright": "By LordNeo, from sword-lordneo_20201216.zip in \"CC0 Sword Icons\" collected by AntumDeluge, https://opengameart.org/content/cc0-sword-icons (32x32/longsword_01.png for the icon, 32x32/shortsword_01.png for the back). Mirrored, lightened and, on the back, turned upside down and cut around the wearer for Wolfgate.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "icon"
+    },
+    {
+      "name": "equipped-BACKPACK",
+      "directions": 4
+    },
+    {
+      "name": "equipped-SUITSTORAGE",
+      "directions": 4
+    }
+  ]
+}

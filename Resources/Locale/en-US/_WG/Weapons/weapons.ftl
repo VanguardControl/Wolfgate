@@ -17,3 +17,7 @@ ent-PowerCellOverchargedRevolver =
 
 ent-PowerCellPulseRevolver =
     .desc = An experimental power cell for the EG-1 Taro capable of firing pulse beams that penetrate through soft targets.
+
+# The greatsword (greatsword.yml).
+ent-WGGreatsword = greatsword
+    .desc = A broad steel blade with a hilt for both hands. It is slow, and few get up after it lands.

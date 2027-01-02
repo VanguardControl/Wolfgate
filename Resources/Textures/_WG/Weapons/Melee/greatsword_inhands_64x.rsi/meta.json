@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "license": "CC0-1.0",
+  "copyright": "By LordNeo, from sword-lordneo_20201216.zip in \"CC0 Sword Icons\" collected by AntumDeluge, https://opengameart.org/content/cc0-sword-icons (32x32/shortsword_01.png). Mirrored, lightened, moved into the hands and cut around the holder for Wolfgate.",
+  "size": {
+    "x": 64,
+    "y": 64
+  },
+  "states": [
+    {
+      "name": "inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "wielded-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "wielded-inhand-right",
+      "directions": 4
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+# A sword for both hands, found where the claymore is. In one hand it does half of what it does in two.
+- type: entity
+  parent: BaseSword
+  id: WGGreatsword
+  components:
+  - type: Sprite
+    sprite: _WG/Weapons/Melee/greatsword.rsi
+  - type: Item
+    sprite: _WG/Weapons/Melee/greatsword_inhands_64x.rsi
+    size: Huge
+  - type: Wieldable
+  - type: IncreaseDamageOnWield
+    damage:
+      types:
+        Slash: 22
+  - type: MeleeWeapon
+    attackRate: 0.75
+    damage:
+      types:
+        Slash: 22
+    soundHit:
+      path: /Audio/Weapons/bladeslice.ogg
+  - type: DisarmMalus
+  - type: Clothing
+    sprite: _WG/Weapons/Melee/greatsword.rsi
+    quickEquip: false
+    slots:
+    - back
+    - suitStorage
+  # Bodies have no suit storage layer, so the slot draws on top of everything, tails included.
+  - type: WGClothingLayer
+    layer: back
