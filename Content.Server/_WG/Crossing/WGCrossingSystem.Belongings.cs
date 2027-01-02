@@ -1,5 +1,5 @@
 using System.Linq;
-using Content.Server._EE.Carrying;
+using Content.Server.Carrying;
 using Content.Server._WG.Shards;
 using Content.Shared._WG.SafetyDepositBox;
 using Content.Shared._WG.SafetyDepositBox.Components;
