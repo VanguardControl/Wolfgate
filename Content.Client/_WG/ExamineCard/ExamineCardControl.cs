@@ -46,8 +46,8 @@ public sealed class ExamineCardControl : PanelContainer
     /// <summary>How much of the description shows on the card before DETAILS.</summary>
     private const float DescriptionPreviewHeight = 44f;
 
-    private const string FontBold = "/Fonts/RobotoMono/RobotoMono-Bold.ttf";
-    private const string FontRegular = "/Fonts/RobotoMono/RobotoMono-Regular.ttf";
+    public const string FontBold = "/Fonts/RobotoMono/RobotoMono-Bold.ttf";
+    public const string FontRegular = "/Fonts/RobotoMono/RobotoMono-Regular.ttf";
     private const string Logo = "/Textures/_WG/Branding/Logo/logo.png";
 
     /// <summary>The opaque part of the 800x266 logo.</summary>
@@ -897,7 +897,8 @@ public sealed class ExamineCardControl : PanelContainer
         return tile;
     }
 
-    private static Label Text(string text, Font font, Color color, bool expand = false, Thickness? margin = null)
+    /// <summary>A line of the card.</summary>
+    public static Label Text(string text, Font font, Color color, bool expand = false, Thickness? margin = null)
     {
         return new Label
         {
@@ -910,12 +911,14 @@ public sealed class ExamineCardControl : PanelContainer
         };
     }
 
-    private static PanelContainer Rule(Color color, Thickness margin)
+    /// <summary>A thin line across the card.</summary>
+    public static PanelContainer Rule(Color color, Thickness margin)
     {
         return new PanelContainer { PanelOverride = Box(color, null, 0), MinHeight = 1, Margin = margin };
     }
 
-    private static StyleBoxFlat Box(Color background, Color? border, float thickness)
+    /// <summary>A flat fill with an edge.</summary>
+    public static StyleBoxFlat Box(Color background, Color? border, float thickness)
     {
         return new StyleBoxFlat
         {

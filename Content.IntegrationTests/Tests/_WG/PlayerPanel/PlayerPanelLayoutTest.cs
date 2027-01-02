@@ -171,7 +171,7 @@ public sealed class PlayerPanelLayoutTest
             Assert.That(filters.Select(button => button.GlobalPosition.Y).Distinct().Count(), Is.EqualTo(1), "The filters fit one row.");
             Assert.That(window.RailRows.Select(row => row.Height), Is.All.EqualTo(30f));
             Assert.That(window.RailRows.Select(row => row.NameLabel.GlobalPosition.X).Distinct().Count(), Is.EqualTo(1));
-            Assert.That(window.TabIds, Is.EqualTo(new[] { WGPlayerPanelIds.Overview, WGPlayerPanelIds.Round, WGCarriedIds.Section, WGPlayerPanelIds.Record, WGPlayerPanelIds.Tools }));
+            Assert.That(window.TabIds, Is.EqualTo(new[] { WGPlayerPanelIds.Overview, WGPlayerPanelIds.Round, WGCarriedIds.Section, WGPlayerPanelIds.Record, "PersonalFiles", WGPlayerPanelIds.Tools }));
 
             var rows = Inside(window.Players).OfType<WGPlayerPanelListRow>().ToList();
             Assert.That(rows, Has.Count.EqualTo(150));

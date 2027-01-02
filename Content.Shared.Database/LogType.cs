@@ -571,6 +571,11 @@ public enum LogType
     WGPlayerPanel = 12499,
     // WOLFGATE END
 
+    // WOLFGATE(PersonalFiles) START: personal files written, read and changed
+    /// <summary>Somebody wrote, read or changed a character's personal file, or staff did something to it.</summary>
+    WGPersonalFile = 12507,
+    // WOLFGATE END
+
     // WOLFGATE(GhostHide) START: players hidden from another player's ghost
     /// <summary>A player hid another from their ghost, asked for that to be undone, or staff undid it.</summary>
     WGGhostHide = 12510,

@@ -476,6 +476,8 @@
                     <BoxContainer Name="CombatMusicContainer" Orientation="Vertical" HorizontalExpand="True" />
                 </ScrollContainer>
             </BoxContainer>
+            <!-- WOLFGATE(PersonalFiles): the character's personal file, filled in by HumanoidProfileEditor.PersonalFiles.cs -->
+            <BoxContainer Name="PersonalFileTab" Orientation="Vertical" Margin="8" />
         </TabContainer>
     </BoxContainer>
     <!-- Preview column -->

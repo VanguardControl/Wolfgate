@@ -1,0 +1,37 @@
+# The Files tab of the Player Panel
+wg-file-panel = Files
+wg-file-panel-writing = Writing Files
+wg-file-panel-state-open = This player can write files.
+wg-file-panel-state-locked = This player can't write files, for any character. What is there stays.
+wg-file-panel-lock = Lock
+wg-file-panel-unlock = Unlock
+wg-file-panel-locked = { $player } can't write files any more.
+wg-file-panel-unlocked = { $player } can write files again.
+wg-file-panel-character = { $name }, { $slot }
+wg-file-slot = Slot { $slot }
+wg-file-panel-no-characters = This player has no saved characters.
+wg-file-panel-private-hidden = There is something in the Private part. The server is set not to show it to staff.
+wg-file-panel-false = False { $fact }
+wg-file-panel-remove = Remove
+wg-file-panel-remove-warning = The text is gone for good. The log keeps it, unless it is private.
+wg-file-panel-removed = Took the text out of { $player }'s file.
+wg-file-panel-remove-entry = Take Out
+wg-file-panel-restore-entry = Put Back
+wg-file-panel-entry-removed = Took the entry out of { $player }'s file.
+wg-file-panel-entry-restored = Put the entry back in { $player }'s file.
+wg-file-panel-gone = That isn't there any more. Open the tab again.
+wg-file-panel-private-off = The server is set not to show the Private part to staff, so you can't take anything out of it.
+wg-file-panel-history = History
+wg-file-panel-entry = { $kind } at { $side }, { $date }, signed { $signed }. Account: { $account }. { $state }
+wg-file-panel-nobody = none
+wg-file-panel-forged = Forged.
+wg-file-panel-state-undecided = Not decided yet.
+wg-file-panel-state-kept = Kept.
+wg-file-panel-state-dropped = Dropped by the player.
+wg-file-panel-state-removed = Taken out by staff.
+
+wg-file-entry-medicalnote = Medical Note
+wg-file-entry-commendation = Commendation
+wg-file-entry-reprimand = Reprimand
+wg-file-entry-charge = Charge
+wg-file-entry-remark = Remark

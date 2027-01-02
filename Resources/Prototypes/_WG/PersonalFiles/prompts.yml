@@ -1,0 +1,1208 @@
+# The prompts of a personal file with their suggested answers: for everybody, by side and by species. An answer is saved by the ID of its
+# prompt. A renamed one needs an entry in WGLegacyPrototypeIds.FilePrompts.
+
+- type: wgFilePrompt
+  id: WGFileBirthplace
+  file: Personnel
+  label: wg-file-prompt-birthplace
+  hint: wg-file-prompt-birthplace-hint
+  order: 10
+  suggestions:
+  - texts:
+    - wg-file-birthplace-all-1
+    - wg-file-birthplace-all-2
+    - wg-file-birthplace-all-3
+    - wg-file-birthplace-all-4
+    - wg-file-birthplace-all-5
+    - wg-file-birthplace-all-6
+    - wg-file-birthplace-all-7
+  - sides: [ WGFileSideFederation ]
+    texts:
+    - wg-file-birthplace-un-1
+    - wg-file-birthplace-un-2
+    - wg-file-birthplace-un-3
+    - wg-file-birthplace-un-4
+  - sides: [ WGFileSideDynasty ]
+    texts:
+    - wg-file-birthplace-dyn-1
+    - wg-file-birthplace-dyn-2
+    - wg-file-birthplace-dyn-3
+    - wg-file-birthplace-dyn-4
+  - sides: [ WGFileSideUnion ]
+    texts:
+    - wg-file-birthplace-uni-1
+    - wg-file-birthplace-uni-2
+    - wg-file-birthplace-uni-3
+    - wg-file-birthplace-uni-4
+  - sides: [ WGFileSideAstraeus ]
+    texts:
+    - wg-file-birthplace-asf-1
+    - wg-file-birthplace-asf-2
+  - sides: [ WGFileSideCaelestinus ]
+    texts:
+    - wg-file-birthplace-cael-1
+    - wg-file-birthplace-cael-2
+  - vagrants: true
+    texts:
+    - wg-file-birthplace-vag-1
+    - wg-file-birthplace-vag-2
+  - species: [ IPC ]
+    texts:
+    - wg-file-birthplace-ipc-1
+    - wg-file-birthplace-ipc-2
+    - wg-file-birthplace-ipc-3
+  - species: [ Synth ]
+    texts:
+    - wg-file-birthplace-synth-1
+    - wg-file-birthplace-synth-2
+  - species: [ Protogen ]
+    texts:
+    - wg-file-birthplace-protogen-1
+  - species: [ Diona ]
+    texts:
+    - wg-file-birthplace-diona-1
+    - wg-file-birthplace-diona-2
+  - species: [ Avali ]
+    texts:
+    - wg-file-birthplace-avali-1
+    - wg-file-birthplace-avali-2
+  - species: [ Vox ]
+    texts:
+    - wg-file-birthplace-vox-1
+  - species: [ Skrell ]
+    texts:
+    - wg-file-birthplace-skrell-1
+  - species: [ Thaven ]
+    texts:
+    - wg-file-birthplace-thaven-1
+  - species: [ WGMoyo ]
+    texts:
+    - wg-file-birthplace-moyo-1
+  - species: [ Moth ]
+    texts:
+    - wg-file-birthplace-moth-1
+  - species: [ Tajaran ]
+    texts:
+    - wg-file-birthplace-tajaran-1
+    - wg-file-birthplace-tajaran-2
+  - species: [ Harpy ]
+    texts:
+    - wg-file-birthplace-harpy-1
+  - species: [ Resomi ]
+    texts:
+    - wg-file-birthplace-resomi-1
+  - species: [ Shadekin ]
+    texts:
+    - wg-file-birthplace-shadekin-1
+  - species: [ Yowie ]
+    texts:
+    - wg-file-birthplace-yowie-1
+
+- type: wgFilePrompt
+  id: WGFileSchooling
+  file: Personnel
+  label: wg-file-prompt-schooling
+  hint: wg-file-prompt-schooling-hint
+  order: 20
+  suggestions:
+  - texts:
+    - wg-file-schooling-all-1
+    - wg-file-schooling-all-2
+    - wg-file-schooling-all-3
+    - wg-file-schooling-all-4
+    - wg-file-schooling-all-5
+    - wg-file-schooling-all-6
+  - sides: [ WGFileSideFederation ]
+    texts:
+    - wg-file-schooling-un-1
+    - wg-file-schooling-un-2
+    - wg-file-schooling-un-3
+    - wg-file-schooling-un-4
+    - wg-file-schooling-un-5
+  - sides: [ WGFileSideDynasty ]
+    texts:
+    - wg-file-schooling-dyn-1
+    - wg-file-schooling-dyn-2
+    - wg-file-schooling-dyn-3
+  - sides: [ WGFileSideUnion ]
+    texts:
+    - wg-file-schooling-uni-1
+    - wg-file-schooling-uni-2
+    - wg-file-schooling-uni-3
+  - sides: [ WGFileSideAstraeus ]
+    texts:
+    - wg-file-schooling-asf-1
+    - wg-file-schooling-asf-2
+  - sides: [ WGFileSideCaelestinus ]
+    texts:
+    - wg-file-schooling-cael-1
+    - wg-file-schooling-cael-2
+    - wg-file-schooling-cael-3
+  - vagrants: true
+    texts:
+    - wg-file-schooling-vag-1
+  - species: [ Skrell ]
+    texts:
+    - wg-file-schooling-skrell-1
+    - wg-file-schooling-skrell-2
+    - wg-file-schooling-skrell-3
+    - wg-file-schooling-skrell-4
+    - wg-file-schooling-skrell-5
+  - species: [ Oni ]
+    texts:
+    - wg-file-schooling-oni-1
+    - wg-file-schooling-oni-2
+    - wg-file-schooling-oni-3
+  - species: [ IPC ]
+    texts:
+    - wg-file-schooling-ipc-1
+    - wg-file-schooling-ipc-2
+  - species: [ Thaven ]
+    texts:
+    - wg-file-schooling-thaven-1
+  - species: [ WGCanine, Vulpkanin ]
+    texts:
+    - wg-file-schooling-canine-1
+  - species: [ Dwarf ]
+    texts:
+    - wg-file-schooling-dwarf-1
+
+- type: wgFilePrompt
+  id: WGFileService
+  file: Personnel
+  label: wg-file-prompt-service
+  hint: wg-file-prompt-service-hint
+  order: 30
+  suggestions:
+  - texts:
+    - wg-file-service-all-1
+    - wg-file-service-all-2
+    - wg-file-service-all-3
+    - wg-file-service-all-4
+    - wg-file-service-all-5
+    - wg-file-service-all-6
+    - wg-file-service-all-7
+  - sides: [ WGFileSideFederation ]
+    texts:
+    - wg-file-service-un-1
+    - wg-file-service-un-2
+    - wg-file-service-un-3
+    - wg-file-service-un-4
+    - wg-file-service-un-5
+    - wg-file-service-un-6
+  - sides: [ WGFileSideDynasty ]
+    texts:
+    - wg-file-service-dyn-1
+    - wg-file-service-dyn-2
+    - wg-file-service-dyn-3
+    - wg-file-service-dyn-4
+    - wg-file-service-dyn-5
+  - sides: [ WGFileSideUnion ]
+    texts:
+    - wg-file-service-uni-1
+    - wg-file-service-uni-2
+    - wg-file-service-uni-3
+    - wg-file-service-uni-4
+    - wg-file-service-uni-5
+  - sides: [ WGFileSideAstraeus ]
+    texts:
+    - wg-file-service-asf-1
+    - wg-file-service-asf-2
+    - wg-file-service-asf-3
+  - sides: [ WGFileSideCaelestinus ]
+    texts:
+    - wg-file-service-cael-1
+    - wg-file-service-cael-2
+    - wg-file-service-cael-3
+    - wg-file-service-cael-4
+  - vagrants: true
+    texts:
+    - wg-file-service-vag-1
+    - wg-file-service-vag-2
+    - wg-file-service-vag-3
+    - wg-file-service-vag-4
+  - species: [ IPC ]
+    texts:
+    - wg-file-service-ipc-1
+  - species: [ Skrell ]
+    texts:
+    - wg-file-service-skrell-1
+
+- type: wgFilePrompt
+  id: WGFileLanguages
+  file: Personnel
+  label: wg-file-prompt-languages
+  hint: wg-file-prompt-languages-hint
+  order: 40
+  languages: true
+  suggestions:
+  - texts:
+    - wg-file-languages-all-1
+    - wg-file-languages-all-2
+    - wg-file-languages-all-3
+    - wg-file-languages-all-4
+    - wg-file-languages-all-5
+    - wg-file-languages-all-6
+  - sides: [ WGFileSideFederation ]
+    texts:
+    - wg-file-languages-un-1
+  - sides: [ WGFileSideDynasty ]
+    texts:
+    - wg-file-languages-dyn-1
+  - sides: [ WGFileSideUnion ]
+    texts:
+    - wg-file-languages-uni-1
+  - species: [ IPC ]
+    texts:
+    - wg-file-languages-ipc-1
+  - species: [ Synth ]
+    texts:
+    - wg-file-languages-synth-1
+  - species: [ Protogen ]
+    texts:
+    - wg-file-languages-protogen-1
+    - wg-file-languages-protogen-2
+  - species: [ Diona ]
+    texts:
+    - wg-file-languages-diona-1
+  - species: [ Skrell ]
+    texts:
+    - wg-file-languages-skrell-1
+    - wg-file-languages-skrell-2
+  - species: [ Thaven ]
+    texts:
+    - wg-file-languages-thaven-1
+    - wg-file-languages-thaven-2
+  - species: [ WGMoyo ]
+    texts:
+    - wg-file-languages-moyo-1
+    - wg-file-languages-moyo-2
+  - species: [ Moth ]
+    texts:
+    - wg-file-languages-moth-1
+  - species: [ Harpy ]
+    texts:
+    - wg-file-languages-harpy-1
+  - species: [ Resomi ]
+    texts:
+    - wg-file-languages-resomi-1
+  - species: [ WGCanine, Vulpkanin ]
+    texts:
+    - wg-file-languages-canine-1
+  - species: [ SlimePerson ]
+    texts:
+    - wg-file-languages-slime-1
+  - species: [ Chitinid ]
+    texts:
+    - wg-file-languages-chitinid-1
+  - species: [ Goblin ]
+    texts:
+    - wg-file-languages-goblin-1
+  - species: [ Reptilian ]
+    texts:
+    - wg-file-languages-reptilian-1
+
+- type: wgFilePrompt
+  id: WGFileKin
+  file: Personnel
+  label: wg-file-prompt-kin
+  hint: wg-file-prompt-kin-hint
+  order: 50
+  card: true
+  suggestions:
+  - texts:
+    - wg-file-kin-all-1
+    - wg-file-kin-all-2
+    - wg-file-kin-all-3
+    - wg-file-kin-all-4
+    - wg-file-kin-all-5
+    - wg-file-kin-all-6
+  - sides: [ WGFileSideFederation ]
+    texts:
+    - wg-file-kin-un-1
+    - wg-file-kin-un-2
+  - sides: [ WGFileSideDynasty ]
+    texts:
+    - wg-file-kin-dyn-1
+    - wg-file-kin-dyn-2
+  - sides: [ WGFileSideUnion ]
+    texts:
+    - wg-file-kin-uni-1
+    - wg-file-kin-uni-2
+  - sides: [ WGFileSideAstraeus ]
+    texts:
+    - wg-file-kin-asf-1
+  - sides: [ WGFileSideCaelestinus ]
+    texts:
+    - wg-file-kin-cael-1
+  - species: [ Avali ]
+    texts:
+    - wg-file-kin-avali-1
+  - species: [ WGCanine, Vulpkanin ]
+    texts:
+    - wg-file-kin-canine-1
+  - species: [ Diona ]
+    texts:
+    - wg-file-kin-diona-1
+  - species: [ Vox ]
+    texts:
+    - wg-file-kin-vox-1
+  - species: [ IPC ]
+    texts:
+    - wg-file-kin-ipc-1
+  - species: [ Synth ]
+    texts:
+    - wg-file-kin-synth-1
+  - species: [ Resomi ]
+    texts:
+    - wg-file-kin-resomi-1
+  - species: [ Skrell ]
+    texts:
+    - wg-file-kin-skrell-1
+  - species: [ Tajaran ]
+    texts:
+    - wg-file-kin-tajaran-1
+
+- type: wgFilePrompt
+  id: WGFileReason
+  file: Personnel
+  label: wg-file-prompt-reason
+  hint: wg-file-prompt-reason-hint
+  order: 60
+  suggestions:
+  - texts:
+    - wg-file-reason-all-1
+    - wg-file-reason-all-2
+    - wg-file-reason-all-3
+    - wg-file-reason-all-4
+    - wg-file-reason-all-5
+    - wg-file-reason-all-6
+    - wg-file-reason-all-7
+  - sides: [ WGFileSideFederation ]
+    texts:
+    - wg-file-reason-un-1
+    - wg-file-reason-un-2
+  - sides: [ WGFileSideDynasty ]
+    texts:
+    - wg-file-reason-dyn-1
+    - wg-file-reason-dyn-2
+  - sides: [ WGFileSideUnion ]
+    texts:
+    - wg-file-reason-uni-1
+    - wg-file-reason-uni-2
+  - sides: [ WGFileSideAstraeus ]
+    texts:
+    - wg-file-reason-asf-1
+    - wg-file-reason-asf-2
+  - sides: [ WGFileSideCaelestinus ]
+    texts:
+    - wg-file-reason-cael-1
+  - vagrants: true
+    texts:
+    - wg-file-reason-vag-1
+    - wg-file-reason-vag-2
+  - species: [ WGMoyo ]
+    texts:
+    - wg-file-reason-moyo-1
+  - species: [ Shadekin ]
+    texts:
+    - wg-file-reason-shadekin-1
+  - species: [ Tajaran ]
+    texts:
+    - wg-file-reason-tajaran-1
+
+- type: wgFilePrompt
+  id: WGFileArrived
+  file: Personnel
+  label: wg-file-prompt-arrived
+  hint: wg-file-prompt-arrived-hint
+  order: 70
+  suggestions:
+  - texts:
+    - wg-file-arrived-all-1
+    - wg-file-arrived-all-2
+    - wg-file-arrived-all-3
+    - wg-file-arrived-all-4
+    - wg-file-arrived-all-5
+  - sides: [ WGFileSideFederation ]
+    texts:
+    - wg-file-arrived-un-1
+    - wg-file-arrived-un-2
+    - wg-file-arrived-un-3
+  - sides: [ WGFileSideDynasty ]
+    texts:
+    - wg-file-arrived-dyn-1
+    - wg-file-arrived-dyn-2
+  - sides: [ WGFileSideUnion ]
+    texts:
+    - wg-file-arrived-uni-1
+    - wg-file-arrived-uni-2
+  - sides: [ WGFileSideAstraeus ]
+    texts:
+    - wg-file-arrived-asf-1
+    - wg-file-arrived-asf-2
+
+- type: wgFilePrompt
+  id: WGFileSkills
+  file: Personnel
+  label: wg-file-prompt-skills
+  hint: wg-file-prompt-skills-hint
+  order: 80
+  suggestions:
+  - texts:
+    - wg-file-skills-all-1
+    - wg-file-skills-all-2
+    - wg-file-skills-all-3
+    - wg-file-skills-all-4
+    - wg-file-skills-all-5
+    - wg-file-skills-all-6
+    - wg-file-skills-all-7
+    - wg-file-skills-all-8
+  - sides: [ WGFileSideFederation ]
+    texts:
+    - wg-file-skills-un-1
+    - wg-file-skills-un-2
+  - sides: [ WGFileSideDynasty ]
+    texts:
+    - wg-file-skills-dyn-1
+    - wg-file-skills-dyn-2
+  - sides: [ WGFileSideUnion ]
+    texts:
+    - wg-file-skills-uni-1
+    - wg-file-skills-uni-2
+  - sides: [ WGFileSideAstraeus ]
+    texts:
+    - wg-file-skills-asf-1
+  - sides: [ WGFileSideCaelestinus ]
+    texts:
+    - wg-file-skills-cael-1
+  - species: [ Dwarf ]
+    texts:
+    - wg-file-skills-dwarf-1
+  - species: [ WGCanine, Vulpkanin ]
+    texts:
+    - wg-file-skills-canine-1
+  - species: [ Resomi ]
+    texts:
+    - wg-file-skills-resomi-1
+  - species: [ Avali ]
+    texts:
+    - wg-file-skills-avali-1
+  - species: [ Goblin ]
+    texts:
+    - wg-file-skills-goblin-1
+  - species: [ Skrell ]
+    texts:
+    - wg-file-skills-skrell-1
+  - species: [ Moth ]
+    texts:
+    - wg-file-skills-moth-1
+  - species: [ Arachnid ]
+    texts:
+    - wg-file-skills-arachnid-1
+  - species: [ Vox ]
+    texts:
+    - wg-file-skills-vox-1
+  - species: [ Harpy ]
+    texts:
+    - wg-file-skills-harpy-1
+
+- type: wgFilePrompt
+  id: WGFileHistory
+  file: Medical
+  label: wg-file-prompt-history
+  hint: wg-file-prompt-history-hint
+  order: 10
+  suggestions:
+  - texts:
+    - wg-file-history-all-1
+    - wg-file-history-all-2
+    - wg-file-history-all-3
+    - wg-file-history-all-4
+    - wg-file-history-all-5
+    - wg-file-history-all-6
+    - wg-file-history-all-7
+  - sides: [ WGFileSideFederation ]
+    texts:
+    - wg-file-history-un-1
+    - wg-file-history-un-2
+  - sides: [ WGFileSideDynasty ]
+    texts:
+    - wg-file-history-dyn-1
+  - sides: [ WGFileSideCaelestinus ]
+    texts:
+    - wg-file-history-cael-1
+  - vagrants: true
+    texts:
+    - wg-file-history-vag-1
+  - species: [ IPC ]
+    texts:
+    - wg-file-history-ipc-1
+  - species: [ Synth ]
+    texts:
+    - wg-file-history-synth-1
+  - species: [ Protogen ]
+    texts:
+    - wg-file-history-protogen-1
+  - species: [ Diona ]
+    texts:
+    - wg-file-history-diona-1
+  - species: [ Avali ]
+    texts:
+    - wg-file-history-avali-1
+  - species: [ Vox ]
+    texts:
+    - wg-file-history-vox-1
+  - species: [ Skrell ]
+    texts:
+    - wg-file-history-skrell-1
+  - species: [ Thaven ]
+    texts:
+    - wg-file-history-thaven-1
+  - species: [ WGMoyo ]
+    texts:
+    - wg-file-history-moyo-1
+    - wg-file-history-moyo-2
+  - species: [ Moth ]
+    texts:
+    - wg-file-history-moth-1
+  - species: [ WGCanine, Vulpkanin ]
+    texts:
+    - wg-file-history-canine-1
+  - species: [ Tajaran ]
+    texts:
+    - wg-file-history-tajaran-1
+  - species: [ SlimePerson ]
+    texts:
+    - wg-file-history-slime-1
+  - species: [ Chitinid ]
+    texts:
+    - wg-file-history-chitinid-1
+  - species: [ Shadekin ]
+    texts:
+    - wg-file-history-shadekin-1
+  - species: [ Dwarf ]
+    texts:
+    - wg-file-history-dwarf-1
+
+- type: wgFilePrompt
+  id: WGFileInjuries
+  file: Medical
+  label: wg-file-prompt-injuries
+  hint: wg-file-prompt-injuries-hint
+  order: 20
+  suggestions:
+  - texts:
+    - wg-file-injuries-all-1
+    - wg-file-injuries-all-2
+    - wg-file-injuries-all-3
+    - wg-file-injuries-all-4
+    - wg-file-injuries-all-5
+    - wg-file-injuries-all-6
+    - wg-file-injuries-all-7
+  - sides: [ WGFileSideFederation ]
+    texts:
+    - wg-file-injuries-un-1
+    - wg-file-injuries-un-2
+  - sides: [ WGFileSideDynasty ]
+    texts:
+    - wg-file-injuries-dyn-1
+  - sides: [ WGFileSideUnion ]
+    texts:
+    - wg-file-injuries-uni-1
+  - sides: [ WGFileSideCaelestinus ]
+    texts:
+    - wg-file-injuries-cael-1
+  - vagrants: true
+    texts:
+    - wg-file-injuries-vag-1
+  - species: [ IPC ]
+    texts:
+    - wg-file-injuries-ipc-1
+    - wg-file-injuries-ipc-2
+  - species: [ Synth ]
+    texts:
+    - wg-file-injuries-synth-1
+  - species: [ Diona ]
+    texts:
+    - wg-file-injuries-diona-1
+  - species: [ WGMoyo ]
+    texts:
+    - wg-file-injuries-moyo-1
+  - species: [ Avali ]
+    texts:
+    - wg-file-injuries-avali-1
+  - species: [ Moth ]
+    texts:
+    - wg-file-injuries-moth-1
+  - species: [ Harpy ]
+    texts:
+    - wg-file-injuries-harpy-1
+  - species: [ Oni ]
+    texts:
+    - wg-file-injuries-oni-1
+  - species: [ Vox ]
+    texts:
+    - wg-file-injuries-vox-1
+
+- type: wgFilePrompt
+  id: WGFileMedicine
+  file: Medical
+  label: wg-file-prompt-medicine
+  hint: wg-file-prompt-medicine-hint
+  order: 30
+  suggestions:
+  - texts:
+    - wg-file-medicine-all-1
+    - wg-file-medicine-all-2
+    - wg-file-medicine-all-3
+    - wg-file-medicine-all-4
+    - wg-file-medicine-all-5
+    - wg-file-medicine-all-6
+  - sides: [ WGFileSideAstraeus ]
+    texts:
+    - wg-file-medicine-asf-1
+  - vagrants: true
+    texts:
+    - wg-file-medicine-vag-1
+  - species: [ IPC ]
+    texts:
+    - wg-file-medicine-ipc-1
+  - species: [ Synth ]
+    texts:
+    - wg-file-medicine-synth-1
+  - species: [ Diona ]
+    texts:
+    - wg-file-medicine-diona-1
+  - species: [ Avali ]
+    texts:
+    - wg-file-medicine-avali-1
+  - species: [ Vox ]
+    texts:
+    - wg-file-medicine-vox-1
+  - species: [ Skrell ]
+    texts:
+    - wg-file-medicine-skrell-1
+  - species: [ WGMoyo ]
+    texts:
+    - wg-file-medicine-moyo-1
+  - species: [ Shadekin ]
+    texts:
+    - wg-file-medicine-shadekin-1
+  - species: [ Goblin ]
+    texts:
+    - wg-file-medicine-goblin-1
+
+- type: wgFilePrompt
+  id: WGFileWishes
+  file: Medical
+  label: wg-file-prompt-wishes
+  hint: wg-file-prompt-wishes-hint
+  order: 40
+  card: true
+  suggestions:
+  - texts:
+    - wg-file-wishes-all-1
+    - wg-file-wishes-all-2
+    - wg-file-wishes-all-3
+    - wg-file-wishes-all-4
+    - wg-file-wishes-all-5
+    - wg-file-wishes-all-6
+  - sides: [ WGFileSideFederation ]
+    texts:
+    - wg-file-wishes-un-1
+  - sides: [ WGFileSideDynasty ]
+    texts:
+    - wg-file-wishes-dyn-1
+    - wg-file-wishes-dyn-2
+  - sides: [ WGFileSideUnion ]
+    texts:
+    - wg-file-wishes-uni-1
+  - sides: [ WGFileSideAstraeus ]
+    texts:
+    - wg-file-wishes-asf-1
+  - species: [ IPC ]
+    texts:
+    - wg-file-wishes-ipc-1
+    - wg-file-wishes-ipc-2
+  - species: [ Synth ]
+    texts:
+    - wg-file-wishes-synth-1
+  - species: [ Diona ]
+    texts:
+    - wg-file-wishes-diona-1
+  - species: [ Avali ]
+    texts:
+    - wg-file-wishes-avali-1
+  - species: [ Vox ]
+    texts:
+    - wg-file-wishes-vox-1
+  - species: [ Skrell ]
+    texts:
+    - wg-file-wishes-skrell-1
+  - species: [ Thaven ]
+    texts:
+    - wg-file-wishes-thaven-1
+  - species: [ WGMoyo ]
+    texts:
+    - wg-file-wishes-moyo-1
+  - species: [ SlimePerson ]
+    texts:
+    - wg-file-wishes-slime-1
+  - species: [ Shadekin ]
+    texts:
+    - wg-file-wishes-shadekin-1
+  - species: [ Protogen ]
+    texts:
+    - wg-file-wishes-protogen-1
+
+- type: wgFilePrompt
+  id: WGFileDeath
+  file: Medical
+  label: wg-file-prompt-death
+  hint: wg-file-prompt-death-hint
+  order: 50
+  suggestions:
+  - texts:
+    - wg-file-death-all-1
+    - wg-file-death-all-2
+    - wg-file-death-all-3
+    - wg-file-death-all-4
+    - wg-file-death-all-5
+    - wg-file-death-all-6
+    - wg-file-death-all-7
+  - sides: [ WGFileSideFederation ]
+    texts:
+    - wg-file-death-un-1
+  - sides: [ WGFileSideDynasty ]
+    texts:
+    - wg-file-death-dyn-1
+  - sides: [ WGFileSideUnion ]
+    texts:
+    - wg-file-death-uni-1
+  - sides: [ WGFileSideAstraeus ]
+    texts:
+    - wg-file-death-asf-1
+  - species: [ IPC ]
+    texts:
+    - wg-file-death-ipc-1
+  - species: [ Synth ]
+    texts:
+    - wg-file-death-synth-1
+  - species: [ Diona ]
+    texts:
+    - wg-file-death-diona-1
+  - species: [ Vox ]
+    texts:
+    - wg-file-death-vox-1
+  - species: [ Skrell ]
+    texts:
+    - wg-file-death-skrell-1
+  - species: [ WGMoyo ]
+    texts:
+    - wg-file-death-moyo-1
+
+- type: wgFilePrompt
+  id: WGFileCare
+  file: Medical
+  label: wg-file-prompt-care
+  hint: wg-file-prompt-care-hint
+  order: 60
+  suggestions:
+  - texts:
+    - wg-file-care-all-1
+    - wg-file-care-all-2
+    - wg-file-care-all-3
+    - wg-file-care-all-4
+    - wg-file-care-all-5
+    - wg-file-care-all-6
+  - sides: [ WGFileSideFederation ]
+    texts:
+    - wg-file-care-un-1
+  - vagrants: true
+    texts:
+    - wg-file-care-vag-1
+  - species: [ IPC ]
+    texts:
+    - wg-file-care-ipc-1
+  - species: [ Synth ]
+    texts:
+    - wg-file-care-synth-1
+  - species: [ Shadekin ]
+    texts:
+    - wg-file-care-shadekin-1
+  - species: [ SlimePerson ]
+    texts:
+    - wg-file-care-slime-1
+  - species: [ WGMoyo ]
+    texts:
+    - wg-file-care-moyo-1
+  - species: [ Moth ]
+    texts:
+    - wg-file-care-moth-1
+  - species: [ WGCanine, Vulpkanin ]
+    texts:
+    - wg-file-care-canine-1
+  - species: [ Thaven ]
+    texts:
+    - wg-file-care-thaven-1
+  - species: [ Diona ]
+    texts:
+    - wg-file-care-diona-1
+  - species: [ Resomi ]
+    texts:
+    - wg-file-care-resomi-1
+
+- type: wgFilePrompt
+  id: WGFileAnchors
+  file: Medical
+  label: wg-file-prompt-anchors
+  hint: wg-file-prompt-anchors-hint
+  order: 70
+  suggestions:
+  - texts:
+    - wg-file-anchors-all-1
+    - wg-file-anchors-all-2
+    - wg-file-anchors-all-3
+    - wg-file-anchors-all-4
+    - wg-file-anchors-all-5
+    - wg-file-anchors-all-6
+    - wg-file-anchors-all-7
+  - sides: [ WGFileSideFederation ]
+    texts:
+    - wg-file-anchors-un-1
+  - sides: [ WGFileSideDynasty ]
+    texts:
+    - wg-file-anchors-dyn-1
+  - sides: [ WGFileSideAstraeus ]
+    texts:
+    - wg-file-anchors-asf-1
+  - species: [ Skrell ]
+    texts:
+    - wg-file-anchors-skrell-1
+
+- type: wgFilePrompt
+  id: WGFileOffences
+  file: Security
+  label: wg-file-prompt-offences
+  hint: wg-file-prompt-offences-hint
+  order: 10
+  suggestions:
+  - texts:
+    - wg-file-offences-all-1
+    - wg-file-offences-all-2
+    - wg-file-offences-all-3
+    - wg-file-offences-all-4
+    - wg-file-offences-all-5
+    - wg-file-offences-all-6
+    - wg-file-offences-all-7
+  - sides: [ WGFileSideFederation ]
+    texts:
+    - wg-file-offences-un-1
+  - sides: [ WGFileSideDynasty ]
+    texts:
+    - wg-file-offences-dyn-1
+  - sides: [ WGFileSideUnion ]
+    texts:
+    - wg-file-offences-uni-1
+  - sides: [ WGFileSideCaelestinus ]
+    texts:
+    - wg-file-offences-cael-1
+  - vagrants: true
+    texts:
+    - wg-file-offences-vag-1
+    - wg-file-offences-vag-2
+  - species: [ IPC ]
+    texts:
+    - wg-file-offences-ipc-1
+  - species: [ Synth ]
+    texts:
+    - wg-file-offences-synth-1
+  - species: [ Goblin ]
+    texts:
+    - wg-file-offences-goblin-1
+  - species: [ WGCanine, Vulpkanin ]
+    texts:
+    - wg-file-offences-canine-1
+
+- type: wgFilePrompt
+  id: WGFileAssociates
+  file: Security
+  label: wg-file-prompt-associates
+  hint: wg-file-prompt-associates-hint
+  order: 20
+  suggestions:
+  - texts:
+    - wg-file-associates-all-1
+    - wg-file-associates-all-2
+    - wg-file-associates-all-3
+    - wg-file-associates-all-4
+    - wg-file-associates-all-5
+    - wg-file-associates-all-6
+  - sides: [ WGFileSideFederation ]
+    texts:
+    - wg-file-associates-un-1
+  - sides: [ WGFileSideDynasty ]
+    texts:
+    - wg-file-associates-dyn-1
+  - sides: [ WGFileSideUnion ]
+    texts:
+    - wg-file-associates-uni-1
+  - vagrants: true
+    texts:
+    - wg-file-associates-vag-1
+  - species: [ WGCanine, Vulpkanin ]
+    texts:
+    - wg-file-associates-canine-1
+  - species: [ Vox ]
+    texts:
+    - wg-file-associates-vox-1
+  - species: [ Tajaran ]
+    texts:
+    - wg-file-associates-tajaran-1
+  - species: [ Protogen ]
+    texts:
+    - wg-file-associates-protogen-1
+  - species: [ IPC ]
+    texts:
+    - wg-file-associates-ipc-1
+
+- type: wgFilePrompt
+  id: WGFileManner
+  file: Security
+  label: wg-file-prompt-manner
+  hint: wg-file-prompt-manner-hint
+  order: 30
+  suggestions:
+  - texts:
+    - wg-file-manner-all-1
+    - wg-file-manner-all-2
+    - wg-file-manner-all-3
+    - wg-file-manner-all-4
+    - wg-file-manner-all-5
+    - wg-file-manner-all-6
+    - wg-file-manner-all-7
+  - sides: [ WGFileSideFederation ]
+    texts:
+    - wg-file-manner-un-1
+  - sides: [ WGFileSideDynasty ]
+    texts:
+    - wg-file-manner-dyn-1
+  - sides: [ WGFileSideUnion ]
+    texts:
+    - wg-file-manner-uni-1
+  - vagrants: true
+    texts:
+    - wg-file-manner-vag-1
+  - species: [ Skrell ]
+    texts:
+    - wg-file-manner-skrell-1
+  - species: [ IPC ]
+    texts:
+    - wg-file-manner-ipc-1
+  - species: [ Protogen ]
+    texts:
+    - wg-file-manner-protogen-1
+  - species: [ Thaven ]
+    texts:
+    - wg-file-manner-thaven-1
+  - species: [ Goblin ]
+    texts:
+    - wg-file-manner-goblin-1
+  - species: [ WGMoyo ]
+    texts:
+    - wg-file-manner-moyo-1
+  - species: [ Shadekin ]
+    texts:
+    - wg-file-manner-shadekin-1
+
+- type: wgFilePrompt
+  id: WGFileMarks
+  file: Security
+  label: wg-file-prompt-marks
+  hint: wg-file-prompt-marks-hint
+  order: 40
+  suggestions:
+  - texts:
+    - wg-file-marks-all-1
+    - wg-file-marks-all-2
+    - wg-file-marks-all-3
+    - wg-file-marks-all-4
+    - wg-file-marks-all-5
+    - wg-file-marks-all-6
+  - sides: [ WGFileSideFederation ]
+    texts:
+    - wg-file-marks-un-1
+  - sides: [ WGFileSideDynasty ]
+    texts:
+    - wg-file-marks-dyn-1
+  - sides: [ WGFileSideUnion ]
+    texts:
+    - wg-file-marks-uni-1
+  - species: [ IPC ]
+    texts:
+    - wg-file-marks-ipc-1
+  - species: [ Synth ]
+    texts:
+    - wg-file-marks-synth-1
+  - species: [ Moth ]
+    texts:
+    - wg-file-marks-moth-1
+  - species: [ Avali ]
+    texts:
+    - wg-file-marks-avali-1
+  - species: [ Vox ]
+    texts:
+    - wg-file-marks-vox-1
+  - species: [ Oni ]
+    texts:
+    - wg-file-marks-oni-1
+  - species: [ Reptilian ]
+    texts:
+    - wg-file-marks-reptilian-1
+  - species: [ WGMoyo ]
+    texts:
+    - wg-file-marks-moyo-1
+  - species: [ Arachnid ]
+    texts:
+    - wg-file-marks-arachnid-1
+  - species: [ Diona ]
+    texts:
+    - wg-file-marks-diona-1
+  - species: [ Goblin ]
+    texts:
+    - wg-file-marks-goblin-1
+
+- type: wgFilePrompt
+  id: WGFileNames
+  file: Security
+  label: wg-file-prompt-names
+  hint: wg-file-prompt-names-hint
+  order: 50
+  suggestions:
+  - texts:
+    - wg-file-names-all-1
+    - wg-file-names-all-2
+    - wg-file-names-all-3
+    - wg-file-names-all-4
+    - wg-file-names-all-5
+  - sides: [ WGFileSideFederation ]
+    texts:
+    - wg-file-names-un-1
+  - sides: [ WGFileSideDynasty ]
+    texts:
+    - wg-file-names-dyn-1
+  - vagrants: true
+    texts:
+    - wg-file-names-vag-1
+  - species: [ Thaven ]
+    texts:
+    - wg-file-names-thaven-1
+  - species: [ Diona ]
+    texts:
+    - wg-file-names-diona-1
+  - species: [ IPC ]
+    texts:
+    - wg-file-names-ipc-1
+  - species: [ Tajaran ]
+    texts:
+    - wg-file-names-tajaran-1
+  - species: [ WGCanine, Vulpkanin ]
+    texts:
+    - wg-file-names-canine-1
+
+- type: wgFilePrompt
+  id: WGFileTraining
+  file: Security
+  label: wg-file-prompt-training
+  hint: wg-file-prompt-training-hint
+  order: 60
+  suggestions:
+  - texts:
+    - wg-file-training-all-1
+    - wg-file-training-all-2
+    - wg-file-training-all-3
+    - wg-file-training-all-4
+    - wg-file-training-all-5
+    - wg-file-training-all-6
+  - sides: [ WGFileSideFederation ]
+    texts:
+    - wg-file-training-un-1
+    - wg-file-training-un-2
+  - sides: [ WGFileSideDynasty ]
+    texts:
+    - wg-file-training-dyn-1
+    - wg-file-training-dyn-2
+  - sides: [ WGFileSideUnion ]
+    texts:
+    - wg-file-training-uni-1
+    - wg-file-training-uni-2
+  - sides: [ WGFileSideAstraeus ]
+    texts:
+    - wg-file-training-asf-1
+  - sides: [ WGFileSideCaelestinus ]
+    texts:
+    - wg-file-training-cael-1
+  - vagrants: true
+    texts:
+    - wg-file-training-vag-1
+  - species: [ Oni ]
+    texts:
+    - wg-file-training-oni-1
+    - wg-file-training-oni-2
+  - species: [ Thaven ]
+    texts:
+    - wg-file-training-thaven-1
+  - species: [ Arachnid ]
+    texts:
+    - wg-file-training-arachnid-1
+  - species: [ Shadekin ]
+    texts:
+    - wg-file-training-shadekin-1
+  - species: [ IPC ]
+    texts:
+    - wg-file-training-ipc-1
+  - species: [ Synth ]
+    texts:
+    - wg-file-training-synth-1
+  - species: [ Goblin ]
+    texts:
+    - wg-file-training-goblin-1
+  - species: [ Reptilian ]
+    texts:
+    - wg-file-training-reptilian-1
+
+- type: wgFilePrompt
+  id: WGFileDebts
+  file: Security
+  label: wg-file-prompt-debts
+  hint: wg-file-prompt-debts-hint
+  order: 70
+  suggestions:
+  - texts:
+    - wg-file-debts-all-1
+    - wg-file-debts-all-2
+    - wg-file-debts-all-3
+    - wg-file-debts-all-4
+    - wg-file-debts-all-5
+  - sides: [ WGFileSideFederation ]
+    texts:
+    - wg-file-debts-un-1
+  - sides: [ WGFileSideDynasty ]
+    texts:
+    - wg-file-debts-dyn-1
+  - sides: [ WGFileSideUnion ]
+    texts:
+    - wg-file-debts-uni-1
+  - vagrants: true
+    texts:
+    - wg-file-debts-vag-1
+  - species: [ Vox ]
+    texts:
+    - wg-file-debts-vox-1
+  - species: [ Oni ]
+    texts:
+    - wg-file-debts-oni-1
+  - species: [ Moth ]
+    texts:
+    - wg-file-debts-moth-1

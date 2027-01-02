@@ -398,6 +398,11 @@ public sealed partial class LobbyUIController : UIController, IOnStateEntered<Lo
             return;
 
         _preferencesManager.UpdateCharacter(EditedProfile, EditedSlot.Value);
+        // WOLFGATE(PersonalFiles) START: the character's file is saved after the character
+        if (_profileEditor?.PersonalFileDraft is { } personalFile)
+            EntityManager.System<Content.Client._WG.PersonalFiles.WGPersonalFileSystem>().Save(EditedSlot.Value, EditedProfile.Name, personalFile);
+        // WOLFGATE END
+
         ReloadCharacterSetup();
     }
 
@@ -555,6 +560,7 @@ public sealed partial class LobbyUIController : UIController, IOnStateEntered<Lo
             _preferencesManager.DeleteCharacter(args);
             EntityManager.System<Content.Client._WG.CustomMarkings.CustomMarkingSystem>().ReleaseSlot(args); // WOLFGATE(CustomMarkings): its own markings go to every character
             EntityManager.System<Content.Client._WG.BodyRig.BodyRigSystem>().ReleaseSlot(args); // WOLFGATE(BodyRig): its own bodies go to every character
+            EntityManager.System<Content.Client._WG.PersonalFiles.WGPersonalFileSystem>().Forget(args); // WOLFGATE(PersonalFiles)
             UIManager.GetUIController<Content.Client._WG.CharacterStudio.UI.CharacterStudioUIController>().ForgetCharacter(args); // WOLFGATE(CharacterStudio): the next one in the slot starts anew
 
             // Reload everything

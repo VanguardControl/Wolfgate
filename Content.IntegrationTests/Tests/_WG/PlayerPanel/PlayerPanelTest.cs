@@ -150,7 +150,7 @@ public sealed class PlayerPanelTest
 
         await client.WaitAssertion(() =>
         {
-            Assert.That(window!.TabIds, Is.EqualTo(new[] { WGPlayerPanelIds.Overview, WGPlayerPanelIds.Round, WGCarriedIds.Section, WGPlayerPanelIds.Record, WGPlayerPanelIds.Tools }));
+            Assert.That(window!.TabIds, Is.EqualTo(new[] { WGPlayerPanelIds.Overview, WGPlayerPanelIds.Round, WGCarriedIds.Section, WGPlayerPanelIds.Record, "PersonalFiles", WGPlayerPanelIds.Tools }));
             window.Players.SetFilter(WGPlayerPanelFilter.Disconnected);
             Assert.That(window.Players.Shown, Does.Contain(user).And.Not.Contain(session.UserId));
             window.Players.SetFilter(null);

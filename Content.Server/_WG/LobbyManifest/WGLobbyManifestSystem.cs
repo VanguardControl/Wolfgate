@@ -104,6 +104,9 @@ public sealed partial class WGLobbyManifestSystem : EntitySystem
         return _list;
     }
 
+    /// <summary>Whether a company's members pass for Vagrants, in any list of who is in the round.</summary>
+    public static bool IsCovert(string? company) => company != null && CovertCompanies.Contains(company);
+
     /// <summary>The manifest: one entry per player-owned character body, disconnected players included.</summary>
     public List<WGLobbyManifestEntry> Entries()
     {
@@ -118,7 +121,7 @@ public sealed partial class WGLobbyManifestSystem : EntitySystem
                 continue;
 
             var company = CompOrNull<CompanyComponent>(body)?.CompanyName.Id;
-            var covert = company != null && CovertCompanies.Contains(company);
+            var covert = IsCovert(company);
 
             JobPrototype? job = null;
             if (!covert)

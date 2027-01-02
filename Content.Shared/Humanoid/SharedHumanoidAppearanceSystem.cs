@@ -8,6 +8,7 @@ using Content.Shared.Humanoid.Markings;
 using Content.Shared._Shitmed.Humanoid.Events; // Shitmed Change
 using Content.Shared._WG.Prototypes; // WOLFGATE(Prototypes)
 using Content.Shared._WG.Biotype; // WOLFGATE(Biotype)
+using Content.Shared._WG.PersonalFiles; // WOLFGATE(PersonalFiles)
 using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.IdentityManagement;
 using Content.Shared.IdentityManagement.Components; // WOLFGATE(Humanoid)
@@ -56,19 +57,20 @@ public abstract partial class SharedHumanoidAppearanceSystem : EntitySystem
         SubscribeLocalEvent<HumanoidAppearanceComponent, ExaminedEvent>(OnExamined);
     }
 
-    public DataNode ToDataNode(HumanoidCharacterProfile profile)
+    public DataNode ToDataNode(HumanoidCharacterProfile profile, WGPersonalFileData? file = null) // WOLFGATE(PersonalFiles): an export carries the character's file
     {
         var export = new HumanoidProfileExport()
         {
             ForkId = _cfgManager.GetCVar(CVars.BuildForkId),
             Profile = profile,
+            PersonalFile = file, // WOLFGATE(PersonalFiles)
         };
 
         var dataNode = _serManager.WriteValue(export, alwaysWrite: true, notNullableOverride: true);
         return dataNode;
     }
 
-    public HumanoidCharacterProfile FromStream(Stream stream, ICommonSession session)
+    public HumanoidCharacterProfile FromStream(Stream stream, ICommonSession session, out WGPersonalFileData? file) // WOLFGATE(PersonalFiles): and an import brings it back
     {
         using var reader = new StreamReader(stream, EncodingHelpers.UTF8);
         var yamlStream = new YamlStream();
@@ -82,6 +84,7 @@ public abstract partial class SharedHumanoidAppearanceSystem : EntitySystem
          */
 
         var profile = export.Profile;
+        file = WgImportedFile(export); // WOLFGATE(PersonalFiles)
         WGLegacyPrototypeIds.ResolveProfile(profile); // WOLFGATE(Prototypes): exports saved before a species or loadout rename
         var collection = IoCManager.Instance;
         profile.EnsureValid(session, collection!);

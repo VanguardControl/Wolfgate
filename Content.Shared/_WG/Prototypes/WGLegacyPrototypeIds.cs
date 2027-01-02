@@ -109,6 +109,12 @@ public static class WGLegacyPrototypeIds
         ["WGSilkGland"] = "WGProducerGland",
     };
 
+    /// <summary>wgFilePrompt ids that saved answers and character exports hold.</summary>
+    public static readonly IReadOnlyDictionary<string, string> FilePrompts = new Dictionary<string, string>();
+
+    /// <summary>wgFileSide ids that saved personal files, their entries and character exports hold.</summary>
+    public static readonly IReadOnlyDictionary<string, string> FileSides = new Dictionary<string, string>();
+
     /// <summary>shipAlertCode ids stored in ShipAlertComponent.Code on saved grids.</summary>
     public static readonly IReadOnlyDictionary<string, string> ShipAlertCodes = new Dictionary<string, string>
     {

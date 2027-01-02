@@ -1,0 +1,105 @@
+# Who keeps copies of whom, and whose card counts as a doctor's, an officer's or a head's. What each of them reads is in
+# WGFileReaders. One set of access levels is enough; a job needs the side's crew access as well. No side has an access level
+# for its medics, so doctors go by job.
+
+- type: wgFileSide
+  id: WGFileSideFederation
+  name: wg-file-side-federation
+  letter: U
+  companies: [ TSF, TSFHighComm, TSFCivilian ]
+  reckoning: WGReckoningUnitedNations
+  crew: [ Tsfmc ]
+  order: 0
+  doctors:
+    jobs: [ Brigmedic ] # Corpsman
+  cyborgDoctors: [ tsfmedical, medical ]
+  # Whoever leads others, from Fireteam Leader up, and the detective. The access of the armory would let MARSOC in.
+  officers:
+    levels: [ [ TsfmcCaptain ] ] # Captain and Colonel
+    jobs: [ SeniorOfficer, NFDetective ] # Fireteam Leader, Detective
+  heads:
+    levels: [ [ TsfmcColonel ] ]
+  chaplains:
+    jobs: [ Chaplain ]
+
+- type: wgFileSide
+  id: WGFileSideDynasty
+  name: wg-file-side-dynasty
+  letter: D
+  companies: [ PDV, PDVHighComm, PDVCivilian ]
+  reckoning: WGReckoningDynasty
+  crew: [ PDV ]
+  order: 1
+  doctors:
+    jobs: [ WGPdvJarrah ]
+  cyborgDoctors: [ pdvmedical, medical ]
+  officers:
+    levels: [ [ PDVCommand ] ] # Denasvar, Asvaran, Tarkhan, Ambassador, Prince, Grand Vizier
+    jobs: [ PDVInfiltrator ] # Spasaka, who root out heretics
+  heads:
+    levels: [ [ GrandVizier ] ]
+  chaplains:
+    jobs: [ Chaplain ]
+
+- type: wgFileSide
+  id: WGFileSideUnion
+  name: wg-file-side-union
+  letter: S
+  companies: [ USSP ]
+  reckoning: WGReckoningUnion
+  crew: [ USSP ]
+  order: 2
+  # The Union has no medic. Its Serzhants stand in.
+  doctors:
+    jobs: [ USSPSergeant ]
+  cyborgDoctors: [ medical ]
+  officers:
+    levels: [ [ USSPHigh ] ] # Serzhant and Commissar
+  heads:
+    levels: [ [ USSPCommand ] ]
+  chaplains:
+    jobs: [ Chaplain ]
+
+- type: wgFileSide
+  id: WGFileSideAstraeus
+  name: wg-file-side-astraeus
+  letter: A
+  companies: [ WGAsf ]
+  reckoning: WGReckoningAstraeus
+  crew: [ WGAsf ]
+  order: 3
+  # The Federation has no medic here either. Its field researchers stand in.
+  doctors:
+    jobs: [ WGAsfFieldResearcher ]
+  cyborgDoctors: [ medical ]
+  officers:
+    levels: [ [ WGAsfSecurity ] ] # Enforcer and Envoy
+  heads:
+    levels: [ [ WGAsfCommand ] ]
+  chaplains:
+    jobs: [ Chaplain ]
+
+# Everyone without a side of their own is filed here: Vagrants, Mercenaries, the Mieyo and the Underground, whose members the
+# station takes for Vagrants. The Viper Group is filed with nobody.
+- type: wgFileSide
+  id: WGFileSideCaelestinus
+  name: wg-file-side-caelestinus
+  letter: C
+  companies: [ Colonial, MD, WGJudges ]
+  fallback: true
+  unfiled: [ TheViperGroup ]
+  reckoning: WGReckoningCivil
+  crew: [ Caelestinus ]
+  order: 4
+  doctors:
+    jobs: [ MdMedic, DirectorOfCare ]
+  cyborgDoctors: [ medical ]
+  # The Judges, as on the criminal records console. The service staff lack Mercenary.
+  officers:
+    levels: [ [ Caelestinus, Mercenary ] ]
+  # The Overseer alone. The Director of Care and the traffic controller have the same access.
+  heads:
+    jobs: [ StationRepresentative ]
+  chaplains:
+    jobs: [ Chaplain ]
+  pardons: true
