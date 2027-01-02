@@ -4,20 +4,28 @@ using Content.Server._WG.NpcCrew.Components;
 using Content.Server.NPC.HTN;
 using Content.Server.Shuttles.Events;
 using Content.Shared._NF.Shipyard.Components;
+using Content.Shared._WG.Drydock;
+using Content.Shared._WG.Wolfden;
+using Content.Shared.Construction.Components;
 using Content.Shared.Ghost;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Item;
 using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Projectiles;
 using Robust.Shared.Console;
+using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Placement;
+using Robust.Shared.Player;
 using Robust.Shared.Spawners;
 using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Cleanup;
 
-/// <summary>Marks the hulls staff made or worked on, those something came aboard from elsewhere, and those a player's ship docked to.</summary>
+/// <summary>
+/// Marks the hulls staff made or worked on and those a player built on, for good; and those something came aboard from
+/// elsewhere or a player's ship docked to, as visited.
+/// </summary>
 public sealed partial class WGHullSweepSystem
 {
     [Dependency] private IAdminManager _admins = default!;
@@ -44,6 +52,9 @@ public sealed partial class WGHullSweepSystem
         SubscribeLocalEvent<GhostComponent, ContactInteractionEvent>(OnGhostContact);
         SubscribeLocalEvent<EntParentChangedMessage>(OnParentChanged);
         SubscribeLocalEvent<DockEvent>(OnDock);
+        SubscribeLocalEvent<WGBuildHereAttemptEvent>(OnBuild);
+        SubscribeLocalEvent<FlatpackComponent, WGFlatpackUnpackedEvent>(OnUnpacked);
+        SubscribeLocalEvent<AnchorableComponent, UserAnchoredEvent>(OnAnchored);
         _console.AnyCommandExecuted += OnCommand;
     }
 
@@ -53,11 +64,47 @@ public sealed partial class WGHullSweepSystem
         _console.AnyCommandExecuted -= OnCommand;
     }
 
-    /// <summary>Marks a hull as somebody's for good, so the sweep never takes it. For what makes a hull for staff or a player.</summary>
-    public void MarkTouched(EntityUid grid)
+    /// <summary>
+    /// Marks a hull as visited, so the sweep leaves it longer once everybody has gone. With <paramref name="lasting"/> the
+    /// sweep never takes it: for what makes a hull for staff or a player, or turns it into somebody's.
+    /// </summary>
+    public void MarkTouched(EntityUid grid, bool lasting = false)
     {
-        if (!_touchedQuery.HasComp(grid) && !TerminatingOrDeleted(grid))
-            EnsureComp<WGHullTouchedComponent>(grid);
+        if (_touchedQuery.TryComp(grid, out var mark))
+        {
+            mark.Lasting |= lasting;
+            return;
+        }
+
+        if (!TerminatingOrDeleted(grid))
+            EnsureComp<WGHullTouchedComponent>(grid).Lasting = lasting;
+    }
+
+    /// <summary>Marks the hull a player is putting something up on, from the construction menu or with an RCD.</summary>
+    private void OnBuild(ref WGBuildHereAttemptEvent args)
+    {
+        if (args.Refused == null && HasComp<ActorComponent>(args.User))
+            MarkBuilt(args.Where);
+    }
+
+    /// <summary>Marks the hull a flatpack was unpacked on. Only players unpack them.</summary>
+    private void OnUnpacked(Entity<FlatpackComponent> ent, ref WGFlatpackUnpackedEvent args)
+    {
+        if (_xformQuery.TryComp(args.Spawned, out var xform) && xform.GridUid is { } grid)
+            MarkTouched(grid, lasting: true);
+    }
+
+    /// <summary>Marks the hull a player bolted something down on.</summary>
+    private void OnAnchored(Entity<AnchorableComponent> ent, ref UserAnchoredEvent args)
+    {
+        if (HasComp<ActorComponent>(args.User) && _xformQuery.TryComp(ent, out var xform) && xform.GridUid is { } grid)
+            MarkTouched(grid, lasting: true);
+    }
+
+    private void MarkBuilt(EntityCoordinates where)
+    {
+        if (where.IsValid(EntityManager) && _transform.GetGrid(where) is { } grid)
+            MarkTouched(grid, lasting: true);
     }
 
     /// <summary>Marks both hulls of a docking a player ordered from a helm, whoever the ships belong to and wherever that player is.</summary>
@@ -95,7 +142,7 @@ public sealed partial class WGHullSweepSystem
     private void OnGridInitialize(GridInitializeEvent args)
     {
         if (_staffTick == _timing.CurTick)
-            MarkTouched(args.EntityUid);
+            MarkTouched(args.EntityUid, lasting: true);
     }
 
     /// <summary>Only staff and mappers can use the placement tools.</summary>
@@ -103,8 +150,7 @@ public sealed partial class WGHullSweepSystem
     {
         foreach (var (_, coordinates) in args.Entities)
         {
-            if (coordinates.IsValid(EntityManager) && _transform.GetGrid(coordinates) is { } grid)
-                MarkTouched(grid);
+            MarkBuilt(coordinates);
         }
     }
 
@@ -113,7 +159,7 @@ public sealed partial class WGHullSweepSystem
         foreach (var (grid, _, indices) in args.Grids)
         {
             if (indices.Count > 0)
-                MarkTouched(grid);
+                MarkTouched(grid, lasting: true);
         }
     }
 
@@ -121,7 +167,7 @@ public sealed partial class WGHullSweepSystem
     private void OnGhostContact(Entity<GhostComponent> ent, ref ContactInteractionEvent args)
     {
         if (ent.Comp.CanGhostInteract && _xformQuery.TryComp(args.Other, out var xform) && xform.GridUid is { } grid)
-            MarkTouched(grid);
+            MarkTouched(grid, lasting: true);
     }
 
     /// <summary>Marks the hull an admin ghost has stayed on for long enough; one just passing through marks nothing.</summary>

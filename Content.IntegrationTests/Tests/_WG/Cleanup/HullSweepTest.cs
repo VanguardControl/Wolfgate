@@ -5,6 +5,8 @@ using System.Numerics;
 using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.CargoLoad;
 using Content.IntegrationTests.Tests._WG.TractorBeam;
+using Content.Server._Mono.Cleanup;
+using Content.Server._NF.StationEvents.Components;
 using Content.Server._WG.Administration.Systems;
 using Content.Server._WG.Cleanup;
 using Content.Server._WG.ColdStorage;
@@ -21,8 +23,12 @@ using Content.Shared._NF.Shipyard.Prototypes;
 using Content.Shared._WG.CCVar;
 using Content.Shared._WG.Cleanup;
 using Content.Shared._WG.Companies;
+using Content.Shared._WG.Drydock;
 using Content.Shared._WG.TractorBeam;
+using Content.Shared._WG.Wolfden;
 using Content.Shared.CCVar;
+using Content.Shared.Construction.Components;
+using Content.Shared.GameTicking.Components;
 using Content.Shared.Shuttles.Events;
 using Robust.Shared;
 using Robust.Shared.Console;
@@ -153,7 +159,7 @@ public sealed class HullSweepTest
         });
 
         // Too far off to keep it awake, and well within the sweep's range.
-        var viewer = await Planets.PlanetFixture.AttachViewer(pair, map.MapUid, new Vector2(1300f, 0f));
+        var viewer = await Planets.PlanetFixture.AttachViewer(pair, map.MapUid, new Vector2(700f, 0f));
 
         try
         {
@@ -191,6 +197,201 @@ public sealed class HullSweepTest
         {
             await server.WaitPost(sweep.SweepNow);
             await pair.RunTicksSync(10);
+        }
+    }
+
+    /// <summary>
+    /// A hull a player has only been at goes once it has slept for longer than one nobody has been at, or never with that
+    /// wait at 0. One somebody made or built on never goes.
+    /// </summary>
+    [TestCase(6f, true)]
+    [TestCase(0f, false)]
+    public async Task AVisitedHullGoesAfterALongerWait(float visitWait, bool goes)
+    {
+        const float wait = 1f;
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var sweep = server.System<WGHullSweepSystem>();
+        var map = await pair.CreateTestMap();
+        EntityUid visited = default, lasting = default;
+
+        await server.WaitPost(() =>
+        {
+            TurnOnStasis(pair);
+            visited = BuildHull(pair, map.MapId, new Vector2(300f, 0f), out _);
+            sweep.MarkTouched(visited);
+            lasting = BuildHull(pair, map.MapId, new Vector2(600f, 0f), out _);
+            sweep.MarkTouched(lasting, lasting: true);
+        });
+
+        try
+        {
+            await FallAsleep(pair);
+            await server.WaitPost(() =>
+            {
+                server.CfgMan.SetCVar(WGCleanupCVars.HullSweepAfter, wait / 60f);
+                server.CfgMan.SetCVar(WGFloorCleanupCVars.HullVisitMinutes, visitWait / 60f);
+            });
+            await server.WaitRunTicks(pair.SecondsToTicks(wait + 1f));
+            await Sweep();
+            Assert.That(sweep.WouldSweep, Is.Empty, "A hull a player had been at went as soon as one nobody had been at.");
+
+            await server.WaitRunTicks(pair.SecondsToTicks(6f));
+            await Sweep();
+            Assert.That(sweep.WouldSweep.Keys, Is.EquivalentTo(goes ? new[] { visited } : Array.Empty<EntityUid>()));
+        }
+        finally
+        {
+            await server.WaitPost(() => server.CfgMan.SetCVar(WGStasisCVars.Enabled, false));
+        }
+
+        await pair.CleanReturnAsync();
+        return;
+
+        async Task Sweep()
+        {
+            await server.WaitPost(sweep.SweepNow);
+            await server.WaitRunTicks(10);
+        }
+    }
+
+    /// <summary>What a contract, an event or an encounter brought goes like any other wreck once that is over, and not before.</summary>
+    [Test]
+    public async Task WhatAContractOrEventLeftGoesOnceItIsOver()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var sweep = server.System<WGHullSweepSystem>();
+        var map = await pair.CreateTestMap();
+        EntityUid wanted = default, finished = default, running = default, ended = default, fighting = default, beaten = default;
+        var rules = new List<EntityUid>();
+
+        await server.WaitPost(() =>
+        {
+            TurnOnStasis(pair);
+            server.CfgMan.SetCVar(WGStasisCVars.NpcShips, true);
+
+            wanted = Hull(300f);
+            entMan.AddComponent<WGContractWreckComponent>(wanted);
+            entMan.AddComponent<CleanupImmuneComponent>(wanted);
+            finished = Hull(600f);
+            entMan.AddComponent<WGContractWreckComponent>(finished);
+
+            running = Hull(900f);
+            Event(running);
+            ended = Hull(1200f);
+            entMan.AddComponent<EndedGameRuleComponent>(Event(ended));
+
+            fighting = Hull(1500f);
+            entMan.AddComponent<WGEncounterGridComponent>(fighting).Encounter = rules[0];
+            beaten = Hull(1800f);
+            entMan.AddComponent<WGEncounterGridComponent>(beaten);
+        });
+
+        try
+        {
+            await FallAsleep(pair);
+            await server.WaitRunTicks(pair.SecondsToTicks(2f));
+            await server.WaitPost(() =>
+            {
+                server.CfgMan.SetCVar(WGCleanupCVars.HullSweepAfter, 1f / 60f);
+                sweep.SweepNow();
+            });
+            await server.WaitRunTicks(30);
+            await server.WaitAssertion(() =>
+            {
+                Assert.Multiple(() =>
+                {
+                    Assert.That(sweep.WouldSweep.Keys, Has.No.Member(wanted), "The wreck of a contract under way would go.");
+                    Assert.That(sweep.WouldSweep.Keys, Has.Member(finished), "The wreck a finished contract left behind stays.");
+                    Assert.That(sweep.WouldSweep.Keys, Has.No.Member(running), "A hull of a running event would go.");
+                    Assert.That(sweep.WouldSweep.Keys, Has.Member(ended), "A hull left from an ended event stays.");
+                    Assert.That(sweep.WouldSweep.Keys, Has.No.Member(fighting), "A ship of a running encounter would go.");
+                    Assert.That(sweep.WouldSweep.Keys, Has.Member(beaten), "A ship left from an encounter that is over stays.");
+                });
+            });
+        }
+        finally
+        {
+            await server.WaitPost(() =>
+            {
+                server.CfgMan.SetCVar(WGStasisCVars.NpcShips, WGStasisCVars.NpcShips.DefaultValue);
+                server.CfgMan.SetCVar(WGStasisCVars.Enabled, false);
+                foreach (var rule in rules)
+                {
+                    entMan.DeleteEntity(rule);
+                }
+            });
+        }
+
+        await pair.CleanReturnAsync();
+        return;
+
+        EntityUid Hull(float x) => BuildHull(pair, map.MapId, new Vector2(x, 0f), out _);
+
+        EntityUid Event(EntityUid hull)
+        {
+            var rule = entMan.Spawn(null, MapCoordinates.Nullspace);
+            rules.Add(rule);
+#pragma warning disable RA0002
+            entMan.AddComponent<BluespaceErrorRuleComponent>(rule).GridsUid.Add(hull);
+#pragma warning restore RA0002
+            return rule;
+        }
+    }
+
+    /// <summary>
+    /// A hull a player builds on, bolts something down on, unpacks a flatpack on or comes into the round on is kept for
+    /// good. Nothing an NPC does counts, nor does building that wasn't allowed.
+    /// </summary>
+    [Test]
+    public async Task AHullAPlayerMadeTheirsIsKeptForGood()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        EntityUid home = default;
+        await server.WaitPost(() => home = BuildHull(pair, map.MapId, new Vector2(300f, 0f), out _));
+        var player = await Planets.PlanetFixture.AttachViewer(pair, home, new Vector2(1.5f, 1.5f));
+
+        await server.WaitAssertion(() =>
+        {
+            var built = BuildHull(pair, map.MapId, new Vector2(600f, 0f), out _);
+            Build(player, built, null);
+            var refused = BuildHull(pair, map.MapId, new Vector2(900f, 0f), out _);
+            Build(player, refused, "no");
+            var npcs = BuildHull(pair, map.MapId, new Vector2(1200f, 0f), out _);
+            Build(entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(npcs, new Vector2(1.5f, 1.5f))), npcs, null);
+
+            var bolted = BuildHull(pair, map.MapId, new Vector2(1500f, 0f), out var machine);
+            entMan.EnsureComponent<AnchorableComponent>(machine);
+            entMan.EventBus.RaiseLocalEvent(machine, new UserAnchoredEvent(player, player));
+
+            var unpacked = BuildHull(pair, map.MapId, new Vector2(1800f, 0f), out var flatpack);
+            entMan.EnsureComponent<FlatpackComponent>(flatpack);
+            var made = new WGFlatpackUnpackedEvent(flatpack);
+            entMan.EventBus.RaiseLocalEvent(flatpack, ref made);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(IsLasting(entMan, home), Is.True, "The hull a player came into the round on isn't kept.");
+                Assert.That(IsLasting(entMan, built), Is.True, "A hull a player built on isn't kept.");
+                Assert.That(IsLasting(entMan, bolted), Is.True, "A hull a player bolted something down on isn't kept.");
+                Assert.That(IsLasting(entMan, unpacked), Is.True, "A hull a flatpack was unpacked on isn't kept.");
+                Assert.That(IsLasting(entMan, refused), Is.Null, "Building that wasn't allowed marked a hull.");
+                Assert.That(IsLasting(entMan, npcs), Is.Null, "An NPC's building marked a hull.");
+            });
+        });
+
+        await pair.CleanReturnAsync();
+        return;
+
+        void Build(EntityUid who, EntityUid hull, string? refused)
+        {
+            var attempt = new WGBuildHereAttemptEvent(who, new EntityCoordinates(hull, new Vector2(2.5f, 1.5f))) { Refused = refused };
+            entMan.EventBus.RaiseEvent(EventSource.Local, ref attempt);
         }
     }
 
@@ -421,10 +622,10 @@ public sealed class HullSweepTest
             Assert.Multiple(() =>
             {
                 Assert.That(entMan.HasComponent<WGHullTouchedComponent>(games), Is.False, "A hull the game made was marked.");
-                Assert.That(entMan.HasComponent<WGHullTouchedComponent>(spawned), Is.True, "A vessel staff spawned wasn't marked.");
+                Assert.That(IsLasting(entMan, spawned), Is.True, "A vessel staff spawned isn't kept.");
                 foreach (var grid in loaded)
                 {
-                    Assert.That(entMan.HasComponent<WGHullTouchedComponent>(grid), Is.True, "A grid loaded by command wasn't marked.");
+                    Assert.That(IsLasting(entMan, grid), Is.True, "A grid loaded by command isn't kept.");
                 }
             });
         });
@@ -456,7 +657,7 @@ public sealed class HullSweepTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>A piece that breaks off a company's or a lent ship is marked; one off a wreck isn't.</summary>
+    /// <summary>A piece that breaks off a company's or a lent ship is kept for good; one off a wreck gets the mark the wreck had.</summary>
     [Test]
     public async Task PiecesOfSomebodysShipAreMarked()
     {
@@ -473,17 +674,18 @@ public sealed class HullSweepTest
 
             Assert.Multiple(() =>
             {
-                Assert.That(PieceMarked(100f, _ => { }), Is.False, "A piece of a wreck was marked.");
-                Assert.That(PieceMarked(200f, hull => entMan.AddComponent<WGCompanyShipComponent>(hull)), Is.True, "A piece of a company's ship wasn't marked.");
-                Assert.That(PieceMarked(300f, hull => entMan.AddComponent<WGCompanyHangarShipComponent>(hull)), Is.True, "A piece of a company's hangar ship wasn't marked.");
-                Assert.That(PieceMarked(400f, hull => entMan.AddComponent<WGContractLoanerComponent>(hull)), Is.True, "A piece of a lent ship wasn't marked.");
+                Assert.That(PieceIsLasting(100f, _ => { }), Is.Null, "A piece of a wreck was marked.");
+                Assert.That(PieceIsLasting(200f, hull => entMan.AddComponent<WGCompanyShipComponent>(hull)), Is.True, "A piece of a company's ship isn't kept.");
+                Assert.That(PieceIsLasting(300f, hull => entMan.AddComponent<WGCompanyHangarShipComponent>(hull)), Is.True, "A piece of a company's hangar ship isn't kept.");
+                Assert.That(PieceIsLasting(400f, hull => entMan.AddComponent<WGContractLoanerComponent>(hull)), Is.True, "A piece of a lent ship isn't kept.");
+                Assert.That(PieceIsLasting(500f, hull => entMan.AddComponent<WGHullTouchedComponent>(hull)), Is.False, "A piece of a hull a player had been at isn't marked as visited.");
             });
         });
 
         await pair.CleanReturnAsync();
 
-        // Cuts the middle column out of a hull and says whether the piece that broke off is marked.
-        bool PieceMarked(float y, Action<EntityUid> own)
+        // Cuts the middle column out of a hull and says how the piece that broke off is marked.
+        bool? PieceIsLasting(float y, Action<EntityUid> own)
         {
             var hull = BuildHull(pair, map.MapId, new Vector2(300f, y), out _);
             own(hull);
@@ -503,12 +705,12 @@ public sealed class HullSweepTest
             }
 
             Assert.That(broken.IsValid(), Is.True, "Precondition: the hull did not split.");
-            var marked = entMan.HasComponent<WGHullTouchedComponent>(broken);
+            var lasting = IsLasting(entMan, broken);
 
             // Gone before the company and loan systems look at ships that are only half set up.
             entMan.DeleteEntity(broken);
             entMan.DeleteEntity(hull);
-            return marked;
+            return lasting;
         }
     }
 
@@ -553,10 +755,17 @@ public sealed class HullSweepTest
         cfg.SetCVar(WGCleanupCVars.HullSweepAfter, 0f);
         cfg.SetCVar(WGCleanupCVars.HullSweepDryRun, false);
         cfg.SetCVar(WGCleanupCVars.HullSweepDryRun, WGCleanupCVars.HullSweepDryRun.DefaultValue);
+        cfg.SetCVar(WGFloorCleanupCVars.HullVisitMinutes, WGFloorCleanupCVars.HullVisitMinutes.DefaultValue);
         cfg.SetCVar(WGStasisCVars.Enabled, true);
 
         // The test map's own grid is a hull like any other.
-        pair.Server.EntMan.EnsureComponent<WGHullTouchedComponent>(pair.TestMap!.Grid);
+        pair.Server.System<WGHullSweepSystem>().MarkTouched(pair.TestMap!.Grid, lasting: true);
+    }
+
+    /// <summary>Whether a hull's mark keeps it for good, or null if it has none.</summary>
+    private static bool? IsLasting(IEntityManager entMan, EntityUid hull)
+    {
+        return entMan.TryGetComponent(hull, out WGHullTouchedComponent? mark) ? mark.Lasting : null;
     }
 
     /// <summary>Has stasis look at every grid a few times, a tick apart: enough to notice, idle and pause.</summary>
