@@ -73,6 +73,17 @@ Powder Toy keeps its window, so no drawing is lost. The moproach from the connec
 - A queued player who disconnects keeps their place for `wg.join_queue.hold_seconds` (120). A slot that opens while
   they are away goes to the next connected player, and their place stays.
 - The queue holds `wg.join_queue.max_size` (50) players; past that the server refuses the connection as before.
+  `wg.join_queue.enabled` turns the queue off, and everyone waiting is then let in.
+- Waiting players don't count towards the cap or the lobby's player count. The count the hub and launcher show
+  includes them, so a full server with a queue reads over its cap (120/100); `wg.join_queue.count_in_status` off
+  shows only players in the game.
+- Staff see the queue in the SSymphony panel's Join queue tab and can let a waiting player in at once, past the queue and
+  the cap. Admins in game see who did it, and it goes in the admin log. It doesn't count as an opening for the estimate.
+- Players whose Discord role holds the panel's Skip the queue permission never wait, as long as their Discord is linked to
+  their account. They join past the cap, also when the queue itself is full or off. The panel sends who they are to
+  `POST /symphony/queue/skip`; one who is already waiting when the list arrives is let in.
+- The engine's `net.max_connections` must be above the cap plus the queue size, or the engine refuses the connection
+  before the queue sees it.
 - Waiting players don't count towards the cap or the lobby's player count. The hub and launcher show the seats as the
   cap, and count everyone who is connected, so a full server with players waiting reads over its cap (180/140).
   `wg.join_queue.count_in_status` off leaves out those in either line.
@@ -82,6 +93,11 @@ would call `JoinGame`. It lets players in when someone disconnects, when the cap
 held places and the estimate are `JoinQueueLine`, which seats use too; the estimate is the pace of the last ten openings (players let in together count as one) times the player's
 place, and is unknown until two slots have opened. Each change sends every waiting player a `MsgJoinQueueUpdate`, and
 at least every ten seconds.
+
+The panel reads `GET /symphony/queue` (`SymphonyQueueSystem`): `enabled`, `players`, `cap`, `places` (held places included),
+`max_size`, `hold_seconds` and `waiting`, the connected players in order, each with `user_id`, `name`, `position`,
+`waited_seconds`, `estimate_seconds` (null while unknown) and `admin`. `POST /symphony/queue/admit` calls
+`JoinQueueManager.LetIn`.
 
 `LobbyIdleSystem` checks the lobby once a second, and `LobbyIdleList` keeps the clocks and picks who is warned and
 removed; seats without a body go by it too. The client's `LobbyActivitySystem` sends `LobbyActivityEvent` at most every ten seconds.
@@ -100,6 +116,7 @@ the player was let in: the screen says so until the lobby or the game takes over
 - [`Content.Server/_WG/JoinQueue/GameTicker.JoinQueue.cs`](GameTicker.JoinQueue.cs)
 - [`Content.Server/_WG/JoinQueue/JoinQueueLine.cs`](JoinQueueLine.cs)
 - [`Content.Server/_WG/JoinQueue/JoinQueueManager.cs`](JoinQueueManager.cs)
+- [`Content.Server/_WG/JoinQueue/JoinQueueManager.Panel.cs`](JoinQueueManager.Panel.cs)
 - [`Content.Server/_WG/JoinQueue/JoinQueueSystem.cs`](JoinQueueSystem.cs)
 - [`Content.Server/_WG/JoinQueue/LobbyIdleList.cs`](LobbyIdleList.cs)
 - [`Content.Server/_WG/JoinQueue/LobbyIdleSystem.cs`](LobbyIdleSystem.cs)
