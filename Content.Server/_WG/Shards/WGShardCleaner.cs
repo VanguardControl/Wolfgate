@@ -143,7 +143,8 @@ public sealed class WGShardCleaner(
 
     /// <summary>
     /// Strikes what isn't in the file from the containers that held it: what the game no longer has, what is never saved, and
-    /// what was deleted in the middle of the save, after its container was written.
+    /// what was deleted in the middle of the save, after its container was written. A body is written in one piece, but a
+    /// locker isn't.
     /// </summary>
     private static void LetGo(MappingDataNode thing, HashSet<string> here)
     {

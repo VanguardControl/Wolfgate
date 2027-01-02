@@ -8,6 +8,7 @@ using Content.IntegrationTests.Pair;
 using Content.Server._WG.Shards;
 using Content.Server._WG.Shards.Load;
 using Content.Shared._WG.Shards;
+using Content.Shared.Actions;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid;
 using Content.Shared.Mind;
@@ -336,12 +337,61 @@ public sealed class ShardCrossingTest
 
 
     /// <summary>
-    /// A save takes more than one tick. What is deleted after its holder was written and before it is its own turn is listed in
-    /// the file, but isn't in it. Here it is taken out of a whole file, as how a save is split depends on the machine. They come
-    /// back without it, and without an empty place in their hand where it was.
+    /// A save takes more than one tick. What somebody held and one of their actions are deleted right after their body was
+    /// written and before it is their own turn. They come back without both, and nothing on them points at what isn't there.
     /// </summary>
     [Test]
     public async Task WhatIsGoneHalfwayLeavesNoTrace()
+    {
+        await using var pair = await Pair();
+        var server = pair.Server;
+        var ents = server.EntMan;
+        var shards = server.System<WGShardSystem>();
+        var actions = server.System<SharedActionsSystem>();
+        var zone = await Zone(pair, 73);
+        var told = 0;
+        var left = 0;
+        await server.WaitPost(() =>
+        {
+            var body = Person(pair, zone);
+            var wrench = server.System<SharedHandsSystem>().EnumerateHeld(body).Single(held => ents.GetComponent<MetaDataComponent>(held).EntityPrototype?.ID == Carried);
+            var action = actions.AddAction(body, "WGActionShipmaster")!.Value;
+            left = ents.GetComponent<ActionsComponent>(body).Actions.Count - 1;
+            shards.Taken = uid =>
+            {
+                if (uid != body)
+                    return;
+
+                told++;
+                ents.DeleteEntity(wrench);
+                actions.RemoveAction(body, action);
+                ents.DeleteEntity(action);
+            };
+        });
+        await Blink(pair, zone);
+        await server.WaitPost(() => shards.Taken = null);
+        Assert.That(told, Is.EqualTo(1));
+
+        var zones = await KillAndWake(pair);
+        Assert.That(Count(pair, zones), Is.EqualTo((1, 0, 0, 10)));
+        await server.WaitAssertion(() =>
+        {
+            var query = ents.AllEntityQueryEnumerator<HumanoidAppearanceComponent, ActionsComponent>();
+            Assert.That(query.MoveNext(out _, out _, out var comp), Is.True);
+            var listed = comp!.Actions;
+            Assert.That(listed, Has.Count.GreaterThanOrEqualTo(left));
+            foreach (var action in listed)
+            {
+                Assert.That(ents.EntityExists(action), Is.True);
+            }
+        });
+        await AllHeldIsThere(pair);
+        await Return(pair);
+    }
+
+    /// <summary>A file from before that was written otherwise: it lists something in a hand that isn't in it.</summary>
+    [Test]
+    public async Task WhatAFileDoesNotHoldLeavesNoTrace()
     {
         await using var pair = await Pair();
         var server = pair.Server;
