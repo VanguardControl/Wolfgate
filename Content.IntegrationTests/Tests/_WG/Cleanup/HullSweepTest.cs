@@ -549,6 +549,7 @@ public sealed class HullSweepTest
         var cfg = pair.Server.CfgMan;
         cfg.SetCVar(CCVars.NPCEnabled, false);
         cfg.SetCVar(WGStasisCVars.Idle, 0f);
+        cfg.SetCVar(WGStasisCVars.PlayerIdle, 0f);
         cfg.SetCVar(WGStasisCVars.Budget, 1000f);
         cfg.SetCVar(WGCleanupCVars.HullSweepAfter, 0f);
         cfg.SetCVar(WGCleanupCVars.HullSweepDryRun, false);
