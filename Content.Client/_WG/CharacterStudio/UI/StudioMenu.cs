@@ -1,7 +1,9 @@
 using System.Numerics;
 using Content.Client._WG.FontAwesome;
 using Content.Client._WG.Stylesheets;
+using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
+using Robust.Client.UserInterface.CustomControls;
 using Robust.Shared.Timing;
 
 namespace Content.Client._WG.CharacterStudio.UI;
@@ -14,6 +16,7 @@ public sealed partial class StudioMenu : Button
     [Dependency] private IGameTiming _timing = default!;
 
     private readonly Popup _popup = new();
+    private readonly HashSet<Control> _tipped = new();
     private readonly PanelContainer _card = new() { StyleClasses = { StyleWolfgate.StyleClassCreatorCard } };
     private uint _closedFrame;
     private bool _closing;
@@ -25,6 +28,8 @@ public sealed partial class StudioMenu : Button
     public StudioMenu(string text)
     {
         IoCManager.InjectDependencies(this);
+        // Its own tooltip would hide what it opened.
+        TooltipSupplier = _ => IsOpen || string.IsNullOrWhiteSpace(ToolTip) ? null : new Tooltip { Text = ToolTip };
         var row = new BoxContainer { SeparationOverride = 6, HorizontalAlignment = HAlignment.Center };
         if (text.Length > 0)
             row.AddChild(new Label { Text = text });
@@ -55,7 +60,9 @@ public sealed partial class StudioMenu : Button
         if (Root is not { } root || _popup.Visible)
             return;
 
+        HideTooltip();
         root.ModalRoot.AddChild(_popup);
+        StudioTips.KeepBeside(_popup, Items, _tipped);
         // The popup itself has no size while it is hidden.
         _card.Measure(root.Size);
         // Lined up with the button's right side here where the screen ends, as the container forgets that once it opens the

@@ -110,9 +110,10 @@ public sealed partial class CharacterStudioWindow
         FillVisor(part); // WOLFGATE(RaceProtogen)
         for (var f = 0; f < BodyRigRules.Facings; f++)
         {
-            _depth[f].SelectId((int) part.Depth[f]);
             _order[f].OverrideValue(part.Order[f]);
         }
+
+        FillDepth(body, part);
     }
 
     /// <summary>
@@ -372,9 +373,14 @@ public sealed partial class CharacterStudioWindow
     private void PickAnchor((BodyRigAnchorSlot, int) anchor)
     {
         _pickedAnchor = anchor;
+        _clicked = null;
+        // Only the picked item is shown as one of its kinds.
+        ForgetShapes();
         FillAnchors();
         FinishPanel();
         FollowGarment();
+        FillBar();
+        HoverAgain();
     }
 
     /// <summary>Runs an edit of the picked anchor, as the body stands or in the frame picked.</summary>
@@ -554,9 +560,11 @@ public sealed partial class CharacterStudioWindow
             hint += "\n" + Loc.GetString("wg-custom-marking-editor-reach", ("margin", CustomMarkingSections.Margin));
 
         // Underwear is a garment, on every side alike.
-        for (var f = 0; f < _placementAt.Length && _placementCells.Visible; f++)
+        for (var f = 0; f < BodyRigRules.Facings && _placementCells.Visible; f++)
         {
-            _placementAt[f].SelectId((int) marking.PlacementAt(f));
+            var at = marking.PlacementAt(f);
+            _places.Set(f, PlaceName(at), PlaceName(NextPlace(at)),
+                Loc.GetString("wg-custom-marking-editor-sides-tooltip"));
         }
 
         _placementSummary.Visible = marking.Sides != 0;

@@ -735,6 +735,14 @@ public sealed partial class CharacterStudioWindow
     {
         var grab = _organGrab;
         _organGrab = null;
+        if (!moved && grab == null)
+        {
+            // Picking a part lists what fits it.
+            _dragFrom = null;
+            ClickAt(pixel);
+            return;
+        }
+
         if (!moved)
         {
             var place = grab?.From == _organFilter ? null : grab?.From;

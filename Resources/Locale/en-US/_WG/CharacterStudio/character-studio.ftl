@@ -118,14 +118,14 @@ wg-character-studio-chip-front = front
 
 ## Canvas
 
-wg-character-studio-hint-arrange = Drag to move the artwork in this view. Use the arrow keys to move one pixel at a time.
-wg-character-studio-hint-arrange-all = Drag to move the artwork in all views. Use the arrow keys to move one pixel at a time.
+wg-character-studio-hint-arrange = Drag to move it in this view, or use the arrow keys. Click to pick something, again for what is under it.
+wg-character-studio-hint-arrange-all = Drag to move it in all views, or use the arrow keys. Click to pick something, again for what is under it.
 wg-character-studio-arrange-all-tooltip = Move all views together. The back mirrors the front, and side views only move vertically. Turn off to edit this view alone.
 wg-character-studio-arrange-attached-tooltip = Move attached parts and the items they hold as well.
-wg-character-studio-hint-clothing = Pick a part, then the area of the figure whose cloth it wears. Hatched parts don't wear this garment.
-wg-character-studio-hint-anchors = Drag an item to move it in this view. Use the arrow keys to move one pixel at a time.
+wg-character-studio-hint-clothing = Click a part, again for what is under it. Then click the area of the figure whose cloth it wears. Hatched parts wear none.
+wg-character-studio-hint-anchors = Drag an item to move it in this view, or use the arrow keys. Click to pick one, again for what is under it.
 wg-character-studio-hint-frame = Drag the square to where a person would stand. Use the arrow keys to move one pixel at a time.
-wg-character-studio-hint-pick = Select a part or a marking to draw on it.
+wg-character-studio-hint-pick = Click a part or a marking to draw on it.
 wg-character-studio-hint-ctrl = Ctrl+click picks a layer.
 wg-character-studio-view-body-tooltip = Show the character behind and in front of the art.
 wg-character-studio-view-dressed-tooltip = Show the outfit picked in Dress on the canvas and on the characters below. New artwork is on top of clothing until the preview catches up.
@@ -184,7 +184,6 @@ wg-character-studio-motion-make-run-tooltip = Add the first frame of the run. It
 wg-character-studio-motion-make-talk-tooltip = Add the first frame of the talking animation. It plays when speaking aloud while standing still. Walking and poses take priority.
 wg-character-studio-motion-standing = Standing
 wg-character-studio-motion-standing-tooltip = Edit the standing body. Frames use this artwork unless you redraw a part in that frame.
-wg-character-studio-motion-frame-tooltip = Edit only this frame. Drag a part to move it and its attachments. In Paint, drawing on a part changes its artwork for this frame.
 wg-character-studio-motion-play = Play the animation on the characters below (Space).
 wg-character-studio-motion-add = Insert a copy after the selected frame.
 wg-character-studio-motion-remove = Remove the selected frame.

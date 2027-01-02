@@ -38,8 +38,12 @@ public static class StudioThumbnail
     /// <summary>A picture of a body, or of one part of it, from all four sides next to each other.</summary>
     public static OwnedTexture MakeFacings(IClyde clyde, BodyRigData body, int? part, Color skin, Color eyes)
     {
-        var tinted = BodyRigRules.Tint(body, skin, eyes);
-        var canvas = body.Canvas;
+        return Facings(clyde, BodyRigRules.Tint(body, skin, eyes), part);
+    }
+
+    private static OwnedTexture Facings(IClyde clyde, BodyRigData tinted, int? part)
+    {
+        var canvas = tinted.Canvas;
         var sheet = new byte[BodyRigRules.SheetBytes(canvas)];
         var side = MinSide;
         for (var f = 0; f < BodyRigRules.Facings; f++)
@@ -59,6 +63,67 @@ public static class StudioThumbnail
         }
 
         return clyde.LoadTextureFromImage(image, "wg-character-studio-thumbnail");
+    }
+
+    /// <summary>
+    /// A body from all four sides next to each other, with one part as it is and the rest darkened, to see what the part goes in
+    /// front of. Each side is a square as high as the picture, with a pixel between them.
+    /// </summary>
+    public static OwnedTexture MakeDepths(IClyde clyde, BodyRigData body, int part, Color skin, Color eyes)
+    {
+        const float dark = 0.4f;
+        var shown = StudioDocument.Copy(BodyRigRules.Tint(body, skin, eyes));
+        for (var i = 0; i < shown.Parts.Count; i++)
+        {
+            if (i == part)
+                continue;
+
+            var pixels = (byte[]) shown.Parts[i].Pixels.Clone();
+            for (var at = 0; at < pixels.Length; at++)
+            {
+                if (at % 4 != 3)
+                    pixels[at] = (byte) (pixels[at] * dark);
+            }
+
+            shown.Parts[i].Pixels = pixels;
+        }
+
+        return Facings(clyde, shown, null);
+    }
+
+    /// <summary>A body as it is in one facing, cut to a square of the canvas.</summary>
+    public static OwnedTexture MakeFrame(IClyde clyde, BodyRigData body, HashSet<int> hidden, int facing, UIBox2i box, Color skin, Color eyes)
+    {
+        var tinted = BodyRigRules.Tint(body, skin, eyes);
+        var sheet = new byte[BodyRigRules.SheetBytes(body.Canvas)];
+        var order = new List<int>(CustomMarkingSystem.RigOrder(tinted, facing));
+        order.RemoveAll(hidden.Contains);
+        BodyRigBaker.Composite(tinted, order, facing, sheet);
+        using var image = new Image<Rgba32>(box.Width, box.Width);
+        Draw(sheet, body.Canvas, facing, box, image);
+        return clyde.LoadTextureFromImage(image, "wg-character-studio-thumbnail");
+    }
+
+    /// <summary>The square of the canvas with all that a body draws in a facing and a pixel to spare, as far as the canvas goes.</summary>
+    public static UIBox2i SquareAround(BodyRigData body, int facing)
+    {
+        int left = body.Canvas, top = body.Canvas, right = 0, bottom = 0;
+        foreach (var part in body.Parts)
+        {
+            if (StudioBody.Bounds(part.Pixels, body.Canvas, facing) is not { } bounds)
+                continue;
+
+            (left, top) = (Math.Min(left, bounds.Left), Math.Min(top, bounds.Top));
+            (right, bottom) = (Math.Max(right, bounds.Right), Math.Max(bottom, bounds.Bottom));
+        }
+
+        if (right == 0)
+            return new UIBox2i(0, 0, body.Canvas, body.Canvas);
+
+        var side = Math.Min(body.Canvas, Math.Max(MinSide, Math.Max(right - left, bottom - top) + 2));
+        var x = Math.Clamp((left + right - side) / 2, 0, body.Canvas - side);
+        var y = Math.Clamp((top + bottom - side) / 2, 0, body.Canvas - side);
+        return new UIBox2i(x, y, x + side, y + side);
     }
 
     /// <summary>Draws a square of a facing, as high as an image and with a box in its middle where the canvas allows, into it.</summary>

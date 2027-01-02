@@ -111,6 +111,18 @@ public sealed partial class StudioSamples
         return _arts[(state, facing)] = new BodyRigItemArt(min, max, points, grip, BodyRigGrip.LongAxis(points, both), OnlyHand: only);
     }
 
+    /// <summary>Tells whether an item's sprite shows anything at a point of it, or null for one with no sample, such as anatomy.</summary>
+    public Func<Vector2, bool>? OpaqueIn(BodyRigAnchorSlot slot, BodyRigPart? part, int facing, BodyRigItemKind kind)
+    {
+        if (BodyRigRules.IsAnatomy(slot) || StateOf(slot, part, kind) is not var (rsi, state))
+            return null;
+
+        var direction = DirectionOf(state, facing);
+        var size = rsi.Size;
+        return at => at.X >= 0 && at.Y >= 0 && at.X < size.X && at.Y < size.Y
+                     && _clickMap.IsOpaque(rsi, state.StateId, direction, 0, new Vector2i((int) at.X, (int) at.Y));
+    }
+
     private (RSI Rsi, RSI.State State)? StateOf(BodyRigAnchorSlot slot, BodyRigPart? part, BodyRigItemKind kind)
     {
         string path, name;

@@ -14,7 +14,7 @@ public sealed partial class CharacterStudioWindow
     /// <summary>How near the cursor an anchor's pin has to be to be grabbed, in pixels.</summary>
     private const float GrabRange = 5;
 
-    /// <summary>How strongly the items at the anchors are drawn over the body.</summary>
+    /// <summary>How strongly the items besides the picked one are drawn over the body, unless they are faded.</summary>
     private const float ItemAlpha = 0.85f;
 
     private static readonly Color BoneColour = Color.FromHex("#4FD3FF").WithAlpha(0.45f);
@@ -60,6 +60,7 @@ public sealed partial class CharacterStudioWindow
     private void UpdateStack()
     {
         _centres.Clear();
+        ForgetShapes();
         var body = ShownBody;
         if (body != null)
         {
@@ -187,7 +188,10 @@ public sealed partial class CharacterStudioWindow
             DrawOrgans(handle, cell);
 
         if (_doc.Body is not { } body)
+        {
+            DrawPicks(handle, cell);
             return;
+        }
 
         DrawGhost(handle);
         if (_showBones.Pressed && _mode is StudioMode.Draw or StudioMode.Arrange or StudioMode.Look)
@@ -207,6 +211,8 @@ public sealed partial class CharacterStudioWindow
                 handle.DrawRect(CustomMarkingCanvas.Cells(corner.X, corner.Y, BodyRigRules.FrameSize, cell), FrameColour, false);
                 break;
         }
+
+        DrawPicks(handle, cell);
     }
 
     /// <summary>A line from each part's middle to what it is attached to. The hovered part's own lines stand out.</summary>
@@ -293,6 +299,7 @@ public sealed partial class CharacterStudioWindow
     private List<((BodyRigAnchorSlot Slot, int Part) Anchor, float Alpha)> ShownItems()
     {
         var shown = new List<((BodyRigAnchorSlot Slot, int Part) Anchor, float Alpha)>();
+        // They are only samples, to place the picked one among.
         var others = _fadeItems.Pressed && PickedAnchor != null ? StudioStack.IsolatedAlpha : ItemAlpha;
         foreach (var anchor in _anchorChoices)
         {
@@ -301,7 +308,7 @@ public sealed partial class CharacterStudioWindow
         }
 
         if (PickedAnchor is { } picked)
-            shown.Add((picked, ItemAlpha));
+            shown.Add((picked, 1));
 
         return shown;
     }
@@ -347,29 +354,26 @@ public sealed partial class CharacterStudioWindow
             if (stroke.Erase)
                 return;
 
-            switch (_mode)
+            if (_mode is StudioMode.Organs or StudioMode.Frame)
             {
-                case StudioMode.Arrange:
-                    _stroking = true;
-                    _dragArt = Art.Clone();
-                    break;
-                case StudioMode.Clothing:
-                    PickLimb(stroke.Pixel);
-                    return;
-                case StudioMode.Anchors:
-                    if (GrabAnchor(stroke.Pixel) is not { } grabbed)
-                        return;
-
-                    PickAnchor(grabbed);
-                    _dragAnchor = grabbed;
-                    break;
-                case StudioMode.Organs:
+                if (_mode == StudioMode.Organs)
                     GrabOrgan(stroke.Pixel);
-                    break;
+
+                _dragFrom = stroke.Pixel;
+                return;
             }
 
-            _dragFrom = stroke.Pixel;
+            _press = (stroke.Pixel, stroke.Point);
             return;
+        }
+
+        if (_press is { } press)
+        {
+            if (stroke.Pixel == press.Pixel || (stroke.Point - press.Point).Length() < DragStart)
+                return;
+
+            _press = null;
+            StartDrag(press.Pixel);
         }
 
         if (_dragFrom is not { } from)
@@ -516,49 +520,5 @@ public sealed partial class CharacterStudioWindow
         }
 
         return nearest;
-    }
-
-    /// <summary>The top marking or part drawn at a pixel of the canvas, or the body where there is none.</summary>
-    private StudioPick LayerAt(Vector2i pixel)
-    {
-        if (MarkingAt(pixel, false) is { } over)
-            return StudioPick.Marking(over);
-
-        if (ShownBody is { } body)
-        {
-            var at = Art.Size == body.Canvas ? pixel : pixel + new Vector2i(body.FrameX, body.FrameY);
-            var order = CustomMarkingSystem.RigOrder(body, Facing);
-            for (var i = order.Length - 1; i >= 0; i--)
-            {
-                if (!_hidden.Contains(order[i]) && CustomMarkingArt.InFrame(at.X, at.Y, body.Canvas)
-                    && BodyRigRules.Opaque(body.Parts[order[i]], body.Canvas, Facing, at.X, at.Y))
-                    return StudioPick.Part(order[i]);
-            }
-        }
-
-        return MarkingAt(pixel, true) is { } behind ? StudioPick.Marking(behind) : StudioPick.Body;
-    }
-
-    /// <summary>The marking drawn last at a pixel, among those behind the body or those over it.</summary>
-    private int? MarkingAt(Vector2i pixel, bool behind)
-    {
-        for (var i = _doc.Markings.Count - 1; i >= 0; i--)
-        {
-            var marking = _doc.Markings[i];
-            if (marking.Art is not { } art || behind != (marking.PlacementAt(Facing) == CustomMarkingPlacement.Behind) || _hiddenMarkings.Contains(marking.Key))
-                continue;
-
-            var at = pixel;
-            if (_doc.Body is { } body && art.Size != Art.Size)
-            {
-                var frame = new Vector2i(body.FrameX, body.FrameY);
-                at = art.Size < Art.Size ? pixel - frame : pixel + frame;
-            }
-
-            if (CustomMarkingArt.InFrame(at.X, at.Y, art.Size) && art.GetPixel(0, Facing, at.X, at.Y).A != 0)
-                return marking.Key;
-        }
-
-        return null;
     }
 }

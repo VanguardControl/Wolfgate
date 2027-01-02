@@ -26,8 +26,7 @@ public sealed partial class CharacterStudioWindow
             ToolField("animation", _motionPick),
             Row(_newPose, _newLoop),
             _poseSettings,
-            Mark("make-frames", _makeMotion),
-            _poseControls,
+            _resetPose,
             _strideRow,
             _movementButton);
 
@@ -40,7 +39,7 @@ public sealed partial class CharacterStudioWindow
         fold.Count(_loopFollow, () => _loopLeader.SelectedId != 0);
         fold.Count(_carryPanel, () => PickedPart != null && PoseFrame?.Get(_pick.Id) is { } part && (part.Turn[Facing] != 0 || part.Cloth != null));
         fold.Count(_markingOrder, () => PickedMarking?.Art?.PingPong == true);
-        return Column(Mark("marking-frames", _frames), _posePanel, _animateArrange, fold);
+        return Column(_posePanel, _animateArrange, fold, _panelHint);
     }
 
     /// <summary>Makes the list of animations, and what is set for a pose or a loop.</summary>
@@ -101,7 +100,6 @@ public sealed partial class CharacterStudioWindow
     /// <summary>Makes the frames of the animation worked on, and what can be done to them.</summary>
     private void BuildPoseFrames()
     {
-        _poseRow = new WrapContainer { SeparationOverride = 2, CrossSeparationOverride = 2 };
         _playMotion = new CustomMarkingIconButton("play", Loc.GetString("wg-character-studio-motion-play"), IconScale) { ToggleMode = true };
         _playMotion.AddStyleClass(StyleWolfgate.StyleClassCreatorToggle);
         _playMotion.OnToggled += args => SetPlayingMotion(args.Pressed);
@@ -114,11 +112,13 @@ public sealed partial class CharacterStudioWindow
             if (PoseFrame is { } picked)
                 EditBody(body => FramesOf(body)!.ForEach(frame => frame.Time = picked.Time));
         });
-        _ghostBox = ToolCheck("last-frame", true, _ => UpdateStack());
+        _ghostBox = GhostToggle(true, _ => UpdateStack());
         _ghostBox.ToolTip = Loc.GetString("wg-character-studio-motion-ghost-tooltip");
+        ToolRow("last-frame", _ghostBox);
         _poseTime = new FloatSpinBox(0.01f, 2)
         {
             Name = "PoseTime",
+            MinWidth = FrameTimeWidth,
             IsValid = seconds => MathF.Round(seconds * 1000) is >= BodyRigRules.MinFrameTime and <= BodyRigRules.MaxFrameTime,
         };
         _poseTime.OnValueChanged += args =>
@@ -133,12 +133,32 @@ public sealed partial class CharacterStudioWindow
             if (PickedPart != null)
                 EditFrame((body, frame) => StudioBody.ResetPart(body, frame, _pick.Id));
         });
-        _poseTimeRow = ToolField("frame-time", Row(Wide(_poseTime), _poseTimeAll));
-        _poseControls = Column(
-            Mark("frames", _poseRow),
-            Row(ToolRow("play", _playMotion), ToolRow("edit-frames", Row(_addPose, _removePose, _poseEarlier, _poseLater)), _ghostBox),
-            _poseTimeRow,
-            _resetPose);
+        _poseTimeRow = ToolRow("frame-time", Row(_poseTime, _poseTimeAll));
+        _poseControls = FrameControls(ToolRow("play", _playMotion), ToolRow("edit-frames", Row(_addPose, _removePose, _poseEarlier, _poseLater)), _ghostBox, _poseTimeRow);
+        BuildPoseStrip();
+    }
+
+    /// <summary>The buttons under a row of frames, on two lines where one is too narrow.</summary>
+    private static WrapContainer FrameControls(params Control[] controls)
+    {
+        var row = new WrapContainer { SeparationOverride = 4, CrossSeparationOverride = 0 };
+        foreach (var control in controls)
+        {
+            row.AddChild(control);
+        }
+
+        return row;
+    }
+
+    /// <summary>A switch for the faint copy of the frame before.</summary>
+    private static ContainerButton GhostToggle(bool pressed, Action<bool> toggled)
+    {
+        var button = GlyphButton("ghost", () => { });
+        button.ToggleMode = true;
+        button.Pressed = pressed;
+        button.AddStyleClass(StyleWolfgate.StyleClassCreatorToggle);
+        button.OnToggled += args => toggled(args.Pressed);
+        return button;
     }
 
     /// <summary>What the animation worked on is called.</summary>

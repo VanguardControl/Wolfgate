@@ -123,12 +123,17 @@ public sealed partial class CharacterStudioWindow
     {
         _canvas = new CustomMarkingCanvas(0, true) { ShowGrid = true };
         _canvas.Stroke += OnStroke;
-        _canvas.StrokeEnded += EndStroke;
+        _canvas.StrokeEnded += OnStrokeEnded;
+        _canvas.HoverChanged += OnHover;
         _canvas.Overlay = DrawOverlay;
         _canvasHost = new StudioCanvasHost(_canvas);
-        _canvasHeading = Heading(FacingNames[0]);
-        _canvasHeading.HorizontalExpand = true;
-        _canvasHeading.VAlign = Label.VAlignMode.Center;
+        _canvasHeading = new StudioText(true)
+        {
+            Text = Loc.GetString(FacingNames[0]),
+            HorizontalExpand = true,
+            VAlign = Label.VAlignMode.Center,
+            StyleClasses = { StyleWolfgate.StyleClassCreatorHeading },
+        };
         _sampler = new CustomMarkingBodySampler();
         UserInterfaceManager.RootControl.AddChild(_sampler);
     }
@@ -318,7 +323,8 @@ public sealed partial class CharacterStudioWindow
 
     /// <summary>
     /// Left click does what the tool does on the layer picked and right click takes it back. Alt+click picks a colour
-    /// with any tool, Shift+click starts the line where the last one ended, and Ctrl+click picks the layer there.
+    /// with any tool, Shift+click starts the line where the last one ended, and Ctrl+click picks the layer there. While there
+    /// is nothing to draw on, a plain click picks too.
     /// </summary>
     private void OnStroke(CustomMarkingStroke stroke)
     {
@@ -329,9 +335,9 @@ public sealed partial class CharacterStudioWindow
             FlushColour();
             StopPlaying();
             _picking = false;
-            if (stroke.Ctrl)
+            if (stroke.Ctrl || _mode == StudioMode.Draw && !CanDraw && !stroke.Erase)
             {
-                Pick(LayerAt(pixel));
+                ClickAt(pixel, true);
                 // Set last, as picking a layer ends what was under way.
                 _picking = true;
                 return;
@@ -388,6 +394,7 @@ public sealed partial class CharacterStudioWindow
     {
         _last = null;
         _picking = false;
+        _press = null;
         EndDrag();
         FlushColour();
         if (!_stroking)
@@ -555,7 +562,7 @@ public sealed partial class CharacterStudioWindow
         _canvas.Facing = facing;
         _sampler.Facing = facing;
         _canvas.Placement = _sampler.Placement = Placement;
-        _canvasHeading.Text = Loc.GetString(FacingNames[facing]);
+        _clicked = null;
         _lineEnd = null;
         if (_body is { } body)
             _bodies.SetFacing(body, Directions[facing]);
@@ -679,7 +686,8 @@ public sealed partial class CharacterStudioWindow
             _ when !CanDraw => Loc.GetString("wg-character-studio-hint-pick"),
             _ => $"{Loc.GetString($"wg-custom-marking-hint-{_tool.ToString().ToLowerInvariant()}", ("layer", name))} {Loc.GetString("wg-custom-marking-hint-keys")}",
         };
-        SetHint($"{hint} {Loc.GetString("wg-character-studio-hint-ctrl")}");
+        SetHint(ClicksDraw ? $"{hint} {Loc.GetString("wg-character-studio-hint-ctrl")}" : hint);
+        _canvas.ShowTip = ClicksDraw;
     }
 
     /// <summary>Why there is nothing to draw on, or null when there is.</summary>

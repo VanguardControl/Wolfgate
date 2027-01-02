@@ -1,3 +1,4 @@
+using System.Numerics;
 using Content.Client._WG.CustomMarkings.UI;
 using Content.Client._WG.Stylesheets;
 using Content.Client._WG.UserInterface.Controls;
@@ -20,7 +21,10 @@ public sealed partial class CharacterStudioWindow
     private OptionButton _placement = default!;
     private Label _placementSummary = default!;
     private Control _placementCells = default!;
-    private readonly OptionButton[] _placementAt = new OptionButton[CustomMarkingRules.Facings];
+    private StudioFourViews _places = default!;
+
+    /// <summary>The character from each side beside its place, which are the dolls once more.</summary>
+    private readonly StudioDollView[] _placeViews = new StudioDollView[CustomMarkingRules.Facings];
     private CheckBox _largeCanvas = default!;
     private Control _lineRow = default!;
     private Fader _fade = default!;
@@ -215,30 +219,28 @@ public sealed partial class CharacterStudioWindow
         fold.Count(_largeCanvas, () => _largeCanvas.Pressed);
     }
 
+    private static CustomMarkingPlacement NextPlace(CustomMarkingPlacement place)
+    {
+        var choices = CustomMarkingSides.Choices;
+        return choices[(Array.IndexOf(choices, place) + 1) % choices.Length];
+    }
+
+    /// <summary>What a place is called under a picture, where the longest name doesn't fit.</summary>
+    private static string PlaceName(CustomMarkingPlacement place)
+    {
+        return Loc.GetString(place == CustomMarkingPlacement.Hands ? "wg-studio-four-hands" : CustomMarkingPlacementNames.Name(place));
+    }
+
     private Control BuildPlacementViews()
     {
-        var cells = new GridContainer { Columns = 2, HSeparationOverride = 4 };
-        for (var f = 0; f < _placementAt.Length; f++)
+        _places = new StudioFourViews(RightWidth - 44, FacingTitles,
+            f => _placeViews[f] = new StudioDollView(_entMan, Directions[f], new Vector2(StudioFourViews.Side, StudioFourViews.Side)), true);
+        _places.Next += facing => EditMarking(marking =>
         {
-            var facing = f;
-            var places = new OptionButton();
-            foreach (var choice in CustomMarkingSides.Choices)
-            {
-                places.AddItem(Loc.GetString(CustomMarkingPlacementNames.Name(choice)), (int) choice);
-            }
-
-            places.OnItemSelected += args => EditMarking(marking =>
-            {
-                var (placement, sides) = CustomMarkingSides.Set(marking.Placement, marking.Sides, facing, (CustomMarkingPlacement) args.Id);
-                return marking with { Placement = placement, Sides = sides };
-            });
-            _placementAt[f] = places;
-            var cell = Column(FieldLabel(FacingNames[f]), places);
-            cell.SetWidth = (RightWidth - 44) / 2;
-            cells.AddChild(cell);
-        }
-
-        var block = ToolBlock("placement-views", cells);
+            var (placement, sides) = CustomMarkingSides.Set(marking.Placement, marking.Sides, facing, NextPlace(marking.PlacementAt(facing)));
+            return marking with { Placement = placement, Sides = sides };
+        });
+        var block = ToolBlock("placement-views", _places);
         block.ToolTip = Loc.GetString("wg-custom-marking-editor-sides-tooltip");
         return block;
     }

@@ -31,6 +31,7 @@ public sealed partial class CharacterStudioWindow
     };
 
     private readonly Dictionary<StudioRoom, Button> _roomButtons = new();
+    private readonly Dictionary<StudioRoom, Label> _roomIcons = new();
     private readonly Dictionary<StudioRoom, Control> _roomPanels = new();
     private readonly Dictionary<StudioTab, Button> _tabButtons = new();
     private readonly List<StudioFold> _folds = new();
@@ -83,6 +84,9 @@ public sealed partial class CharacterStudioWindow
     private bool HasFrames => KeepsFrame && _doc.Body != null && PickedMarking == null
                               && (MaxPoseFrames > 0 || _doc.Body.Animations.Count > 0);
 
+    /// <summary>The hue of the room open, as the skin has it.</summary>
+    private Color RoomColour => _roomIcons[_room].TryGetStyleProperty(Label.StylePropertyFontColor, out Color hue) ? hue : Color.White;
+
     private Control BuildRail()
     {
         var group = new ButtonGroup();
@@ -94,6 +98,7 @@ public sealed partial class CharacterStudioWindow
             var glyph = WGFontAwesome.Label(icon, 16);
             glyph.HorizontalAlignment = HAlignment.Center;
             glyph.AddStyleClass(StyleWolfgate.StyleClassHue(hue));
+            _roomIcons[room] = glyph;
             var name = new Label { Text = StudioTools.RoomName(room), HorizontalAlignment = HAlignment.Center };
             var button = new Button
             {
@@ -264,6 +269,7 @@ public sealed partial class CharacterStudioWindow
     private void EnterRoom(StudioRoom room, StudioTab tab = StudioTab.None)
     {
         _room = room;
+        _clicked = null;
         _placingFrame = false;
         if (tab != StudioTab.None)
             _tabs[room] = tab;

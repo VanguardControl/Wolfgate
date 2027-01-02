@@ -61,7 +61,7 @@ public sealed class CustomMarkingWindowsTest
             Assert.That(shared.Pressed, Is.True, "saved with no character, the marking is offered to all of them");
             Assert.That(Descendants(editor).OfType<CustomMarkingCanvas>().Count(), Is.EqualTo(2),
                 "the studio shows the drawing and its one frame");
-            Assert.That(Descendants(editor).OfType<StudioDollView>().Count(view => view.Doll != null), Is.EqualTo(CustomMarkingRules.Facings),
+            Assert.That(Descendants(editor).OfType<StudioDollView>().Select(view => view.Doll).Where(doll => doll != null).Distinct().Count(), Is.EqualTo(CustomMarkingRules.Facings),
                 "and the character in each facing");
 
             // A window opens at its own size, whatever the screen's: the text above the library's list wraps
