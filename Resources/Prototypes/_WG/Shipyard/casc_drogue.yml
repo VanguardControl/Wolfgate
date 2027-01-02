@@ -1,0 +1,43 @@
+# Vessel prototype made in mapping mode from "casc_drogue". Check every field before it goes in the game.
+# Grid: put casc_drogue.yml at Resources/SharedMaps/_WG/Community/casc_drogue.yml
+# Prototype: put this file, casc_drogue.vessel.yml, at Resources/Prototypes/_WG/Community/casc_drogue.yml
+# Guessed from the grid (503 tiles), not set by the mapper: category, engine. Check them.
+# Set by the mapper in the export wizard: name, description, price, class, group, access, requireCrew.
+
+- type: vessel
+  id: Drogue
+  parent: BaseVessel
+  name: 'CASC Drogue'
+  description: 'The CASC Drogue is a patrol frigate, originally a mercenary freighter, confiscated from a smuggling ring and refit to assume Judge duties. It features: a cargo bay-turned command center, a Pinch reactor, a barebones medbay, crew quarters and break room, armory, prison wing, plastitanium hull, EVA access points, two AK820 100mm autocannons, two RUBICON EMP launchers, two SUNNY flare systems, and finally, a frontal AC-35 chaingun. This vessel has not been equipped with an FTL drive nor a shield generator.'
+  price: 135000 # appraised at 100578
+  category: Large # 503 tiles
+  group: Sr
+  access: Caelestinus
+  shuttlePath: /SharedMaps/_WG/Shipyard/Shuttles/casc_drogue.yml
+  guidebookPage: null
+  class:
+  - Detainment
+  - Patrol
+  - Pursuit
+  - Frigate
+  - Brawler
+  engine:
+  - Plasma
+
+- type: gameMap
+  id: Drogue
+  mapName: 'CASC Drogue'
+  mapPath: /SharedMaps/_WG/Shipyard/Shuttles/casc_drogue.yml
+  minPlayers: 0
+  stations:
+    Drogue:
+      stationProto: StandardFrontierVessel
+      components:
+      - type: StationNameSetup
+        mapNameTemplate: 'CASC Drogue {1}'
+        nameGenerator:
+          !type:NanotrasenNameGenerator
+          prefixCreator: '14'
+      - type: StationJobs
+        availableJobs:
+          Contractor: [ 0, 0 ]
