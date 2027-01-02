@@ -121,6 +121,7 @@ public sealed partial class WGEncounterSystem : EntitySystem
             before: [typeof(Content.Shared._Onyx.Wounds.WoundDamageRoutingSystem)]);
         InitializeExtort();
         InitializeSimulation();
+        InitializeFarShips();
     }
 
     /// <summary>A hidden encounter shows itself once one of its crews raises the alarm.</summary>
@@ -134,6 +135,8 @@ public sealed partial class WGEncounterSystem : EntitySystem
         if (TryComp<WGEncounterComponent>(marker.Encounter, out var encounter) && encounter.Ships.TryGetValue(marker.Key, out var ship))
         {
             ship.LastFought = _timing.CurTime;
+            if (args.Hostiles.Any(ComesFromPlayers))
+                ship.LastFoughtPlayers = ship.LastFought;
             // A ship lying in wait that is found and fired on shows itself.
             Unmask(ship);
             CallForHelp(encounter, ship);
@@ -280,7 +283,7 @@ public sealed partial class WGEncounterSystem : EntitySystem
 
     /// <summary>
     /// Encounters that have not resolved yet and count against the storyteller's cap. A persistent one, such as
-    /// the patrol that stays all round, does not.
+    /// the patrol that stays all round, does not, and nor does one whose ships are asleep with nobody near.
     /// </summary>
     public int ActiveCount()
     {
@@ -288,21 +291,21 @@ public sealed partial class WGEncounterSystem : EntitySystem
         var query = EntityQueryEnumerator<WGEncounterComponent>();
         while (query.MoveNext(out _, out var encounter))
         {
-            if (encounter.Resolution == null && !encounter.OffBudget)
+            if (encounter.Resolution == null && !encounter.OffBudget && !AreShipsAsleep(encounter, TimeSpan.Zero))
                 count++;
         }
 
         return count;
     }
 
-    /// <summary>Freight runs that have not resolved yet, which count against their own cap.</summary>
+    /// <summary>Freight runs that have not resolved yet and aren't asleep, which count against their own cap.</summary>
     public int ActiveFreight()
     {
         var count = 0;
         var query = EntityQueryEnumerator<WGEncounterComponent>();
         while (query.MoveNext(out _, out var encounter))
         {
-            if (encounter.Resolution == null && encounter.Freight)
+            if (encounter.Resolution == null && encounter.Freight && !AreShipsAsleep(encounter, TimeSpan.Zero))
                 count++;
         }
 
@@ -316,7 +319,7 @@ public sealed partial class WGEncounterSystem : EntitySystem
         var query = EntityQueryEnumerator<WGEncounterComponent>();
         while (query.MoveNext(out _, out var encounter))
         {
-            if (encounter.Resolution == null && !encounter.OffBudget)
+            if (encounter.Resolution == null && !encounter.OffBudget && !AreShipsAsleep(encounter, TimeSpan.Zero))
                 cost += encounter.Cost;
         }
 
@@ -509,6 +512,7 @@ public sealed partial class WGEncounterSystem : EntitySystem
 
         state.HasOrders = true;
         state.Flown = false;
+        state.Ordered = false;
         return true;
     }
 
@@ -521,6 +525,7 @@ public sealed partial class WGEncounterSystem : EntitySystem
 
         state.HasOrders = true;
         state.Flown = false;
+        state.Ordered = false;
         return true;
     }
 
@@ -1445,7 +1450,7 @@ public sealed partial class WGEncounterSystem : EntitySystem
     /// <summary>
     /// How the encounter has ended, if it has. Its orders are done once every ship with orders that can finish has
     /// flown them or is gone; a ship left on an endless task, such as an escort, doesn't hold the rest up. Its time
-    /// does not run out while players are on its open warrant.
+    /// does not run out while players are on its open warrant. It is ended early if its ships have long been asleep.
     /// </summary>
     private WGEncounterResolution? Judge(EntityUid uid, WGEncounterComponent encounter, List<WGCrewSetupCrew> crews)
     {
@@ -1513,7 +1518,7 @@ public sealed partial class WGEncounterSystem : EntitySystem
             return WGEncounterResolution.Completed;
         if (encounter.Expires is { } expires && _timing.CurTime >= expires && !WarrantContested(uid, encounter))
             return WGEncounterResolution.Expired;
-        return null;
+        return LeftAlone(uid, encounter) ? WGEncounterResolution.Ended : null;
     }
 
     /// <summary>

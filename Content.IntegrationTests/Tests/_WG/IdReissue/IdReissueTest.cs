@@ -5,6 +5,7 @@ using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.ShipAccess;
+using Content.Server._WG.ColdStorage;
 using Content.Server._WG.IdReissue;
 using Content.Server._WG.NanoChat;
 using Content.Server._WG.Traders;
@@ -16,6 +17,7 @@ using Content.Shared._WG.Traders;
 using Content.Shared.Access.Components;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Mind;
+using Content.Shared.PDA;
 using Content.Shared.Players;
 using Content.Shared.Stacks;
 using Content.Shared.StationRecords;
@@ -95,6 +97,7 @@ public sealed class IdReissueTest
             farCard = SpawnCard(entMan, map, key);
             owners.Stamp(farCard, body);
             ShipAccessTest.GiveDeed(entMan, farCard, farShip);
+            entMan.System<MetaDataSystem>().SetEntityPaused(farCard, true); // as on a ship in stasis
 
             // Someone else copied the near ship's deed onto their own card.
             thief = entMan.SpawnAttachedTo(CardProto, map.GridCoords);
@@ -200,6 +203,56 @@ public sealed class IdReissueTest
             Assert.That(reprinted, Has.Count.EqualTo(2), "Both ships' deeds come back, one card each.");
             Assert.That(reprinted, Does.Contain(chatNumber), "The reissued ID keeps the character's ColoTalk number, not the extra card's.");
         });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Staff's Provide ID/PDA brings back one left on a ship in stasis, and hands it over awake.</summary>
+    [Test]
+    public async Task StaffBringBackAPdaFromAShipInStasis()
+    {
+        // Dirty: stasis is turned on.
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var stasis = entMan.System<WGGridStasisSystem>();
+        var map = await pair.CreateTestMap();
+        var body = await AttachPlayer(pair, map.GridCoords);
+
+        EntityUid ship = default, pda = default, card = default;
+        await server.WaitPost(() =>
+        {
+            ship = MakeShip(entMan, map, new Vector2(5000f, 0f));
+            pda = entMan.SpawnAttachedTo("PassengerPDA", new EntityCoordinates(ship, 0.5f, 0.5f));
+            card = entMan.GetComponent<PdaComponent>(pda).IdSlot.Item!.Value;
+            entMan.System<IdCardOwnerSystem>().Stamp(card, body, overwrite: true);
+            server.CfgMan.SetCVar(WGStasisCVars.Idle, 0f);
+            server.CfgMan.SetCVar(WGStasisCVars.Budget, 1000f);
+            server.CfgMan.SetCVar(WGStasisCVars.Enabled, true);
+        });
+
+        bool Paused(EntityUid uid) => entMan.GetComponent<MetaDataComponent>(uid).EntityPaused;
+
+        try
+        {
+            for (var i = 0; i < 3; i++)
+            {
+                await server.WaitPost(stasis.EvaluateNow);
+                await pair.RunTicksSync(1);
+            }
+
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(stasis.IsInStasis(ship) && Paused(pda) && Paused(card), Is.True, "Precondition: the PDA lies on a ship in stasis.");
+                Assert.That(entMan.System<WGIdReissueSystem>().Provide(body, out var result), Is.True, result);
+                Assert.That(entMan.System<SharedHandsSystem>().IsHolding(body, pda), Is.True, "The PDA wasn't brought back.");
+                Assert.That(Paused(pda) || Paused(card), Is.False, "The PDA was handed over paused.");
+            });
+        }
+        finally
+        {
+            await server.WaitPost(() => server.CfgMan.SetCVar(WGStasisCVars.Enabled, false));
+        }
 
         await pair.CleanReturnAsync();
     }

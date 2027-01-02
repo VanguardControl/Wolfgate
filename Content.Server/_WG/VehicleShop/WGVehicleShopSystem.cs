@@ -472,11 +472,11 @@ public sealed partial class WGVehicleShopSystem : EntitySystem
         buyer.Terminal = terminal;
     }
 
-    /// <summary>Every vehicle still in the world that a player bought at a terminal.</summary>
+    /// <summary>Every vehicle still in the world that a player bought at a terminal, those on a ship in stasis included.</summary>
     public List<EntityUid> VehiclesBoughtBy(NetUserId user)
     {
         var found = new List<EntityUid>();
-        var query = EntityQueryEnumerator<WGVehicleBuyerComponent>();
+        var query = AllEntityQuery<WGVehicleBuyerComponent>();
         while (query.MoveNext(out var uid, out var buyer))
         {
             if (buyer.Buyer == user && !TerminatingOrDeleted(uid) && !EntityManager.IsQueuedForDeletion(uid))
@@ -496,7 +496,7 @@ public sealed partial class WGVehicleShopSystem : EntitySystem
             return new Entity<WGVehicleShopComponent>(terminal, shop);
         }
 
-        var query = EntityQueryEnumerator<WGVehicleShopComponent>();
+        var query = AllEntityQuery<WGVehicleShopComponent>();
         if (query.MoveNext(out var any, out var anyShop))
             return new Entity<WGVehicleShopComponent>(any, anyShop);
 

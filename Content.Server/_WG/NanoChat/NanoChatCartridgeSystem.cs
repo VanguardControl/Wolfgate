@@ -437,11 +437,11 @@ public sealed partial class NanoChatCartridgeSystem : EntitySystem
         return CanSend(sender, channel) ? Reachable(sender, channel, number) : new List<Entity<NanoChatCardComponent>>();
     }
 
-    /// <summary>The cards holding a number whose PDA hears the channel, for a sender that can send.</summary>
+    /// <summary>The cards holding a number whose PDA hears the channel, for a sender that can send; one left on a grid in stasis still does.</summary>
     private List<Entity<NanoChatCardComponent>> Reachable(EntityUid sender, RadioChannelPrototype channel, uint number)
     {
         var found = new List<Entity<NanoChatCardComponent>>();
-        var query = EntityQueryEnumerator<NanoChatCardComponent>();
+        var query = AllEntityQuery<NanoChatCardComponent>();
         while (query.MoveNext(out var uid, out var card))
         {
             if (card.Number != number
@@ -560,7 +560,7 @@ public sealed partial class NanoChatCartridgeSystem : EntitySystem
     /// <summary>The name and job on the ID card holding a number.</summary>
     private NanoChatRecipient? GetCardInfo(uint number)
     {
-        var query = EntityQueryEnumerator<NanoChatCardComponent>();
+        var query = AllEntityQuery<NanoChatCardComponent>();
         while (query.MoveNext(out var uid, out var card))
         {
             if (card.Number == number)
@@ -662,7 +662,7 @@ public sealed partial class NanoChatCartridgeSystem : EntitySystem
     {
         var contacts = new List<NanoChatRecipient>();
         var seen = new HashSet<uint>();
-        var query = EntityQueryEnumerator<NanoChatCardComponent, IdCardComponent>();
+        var query = AllEntityQuery<NanoChatCardComponent, IdCardComponent>();
         while (query.MoveNext(out var uid, out var card, out var id))
         {
             if (card.ListNumber

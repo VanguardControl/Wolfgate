@@ -33,6 +33,7 @@ public sealed class PhotographyTest
         await server.WaitPost(() =>
         {
             first = SpawnOwnedAlbum(entMan, map.GridCoords, "album-a");
+            entMan.System<MetaDataSystem>().SetEntityPaused(first, true); // as on a ship in stasis
             second = SpawnOwnedAlbum(entMan, map.GridCoords, "album-a");
         });
 
@@ -68,6 +69,9 @@ public sealed class PhotographyTest
             gallery.Photos.Add(new PhotoGalleryEntry { Hash = Hash });
             gallery.Photos.Add(new PhotoGalleryEntry { Hash = new string('B', 64) });
 
+            // One on a ship in stasis is blanked as well.
+            entMan.System<MetaDataSystem>().SetEntityPaused(photoUid, true);
+            entMan.System<MetaDataSystem>().SetEntityPaused(holder, true);
             Assert.That(store.Blank(Hash), Is.EqualTo(2));
             Assert.Multiple(() =>
             {

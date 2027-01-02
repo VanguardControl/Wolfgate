@@ -842,6 +842,7 @@ public sealed class WGBoardingTubeTest
                 server.CfgMan.SetCVar(WGStasisCVars.Idle, 0f);
                 server.CfgMan.SetCVar(WGStasisCVars.Budget, 1000f);
                 server.CfgMan.SetCVar(WGStasisCVars.PlayerShips, true);
+                server.CfgMan.SetCVar(WGStasisCVars.PlayerIdle, 0f);
                 server.CfgMan.SetCVar(WGStasisCVars.Enabled, true);
             });
             for (var i = 0; i < 3; i++)

@@ -81,6 +81,10 @@ sorties turn on it. It adds 10 to the threat score while out. Destroying it pays
 for the round: nothing more is founded or launched, and what still stands fights on until broken. `wg_ads dreadnought`
 activates one by hand.
 
+Ships nobody is near may sleep (`Encounters`, `ColdStorage`). `.FarShips` keeps the campaign's encounters from ending for
+it, and has deployments, sweeps, interdictors on their way, sentinels off their rounds or on the way back to them, and a
+dreadnought with a target or on the way to its node fly on.
+
 Each storyteller preset has its own `wgAdsCampaign` (`Resources/Prototypes/_WG/AdsIncursion/campaigns.yml`). It runs
 only while `wg.encounters.enabled` and `wg.sector.enabled` are on, the round is in progress and rule
 `WGAdsCampaignRule` runs (in preset `WGContestedSector`; `addgamerule` elsewhere; `wg.ads.enabled` forces it on).
@@ -121,6 +125,7 @@ challenge [q r] | dreadnought | pause | resume | clear`, and see every campaign 
 - [`Content.Server/_WG/AdsIncursion/Systems/WGAdsCampaignSystem.Deployments.cs`](Systems/WGAdsCampaignSystem.Deployments.cs)
 - [`Content.Server/_WG/AdsIncursion/Systems/WGAdsCampaignSystem.Disputes.cs`](Systems/WGAdsCampaignSystem.Disputes.cs)
 - [`Content.Server/_WG/AdsIncursion/Systems/WGAdsCampaignSystem.Dreadnought.cs`](Systems/WGAdsCampaignSystem.Dreadnought.cs)
+- [`Content.Server/_WG/AdsIncursion/Systems/WGAdsCampaignSystem.FarShips.cs`](Systems/WGAdsCampaignSystem.FarShips.cs)
 - [`Content.Server/_WG/AdsIncursion/Systems/WGAdsCampaignSystem.Hijack.cs`](Systems/WGAdsCampaignSystem.Hijack.cs)
 - [`Content.Server/_WG/AdsIncursion/Systems/WGAdsCampaignSystem.Hold.cs`](Systems/WGAdsCampaignSystem.Hold.cs)
 - [`Content.Server/_WG/AdsIncursion/Systems/WGAdsCampaignSystem.Interdicts.cs`](Systems/WGAdsCampaignSystem.Interdicts.cs)
@@ -146,6 +151,7 @@ challenge [q r] | dreadnought | pause | resume | clear`, and see every campaign 
 - [`Content.IntegrationTests/Tests/_WG/AdsIncursion/WGAdsChallengeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/AdsIncursion/WGAdsChallengeTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/AdsIncursion/WGAdsContentTest.cs`](../../../Content.IntegrationTests/Tests/_WG/AdsIncursion/WGAdsContentTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/AdsIncursion/WGAdsDreadnoughtTest.cs`](../../../Content.IntegrationTests/Tests/_WG/AdsIncursion/WGAdsDreadnoughtTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/AdsIncursion/WGAdsFarShipsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/AdsIncursion/WGAdsFarShipsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/AdsIncursion/WGAdsHijackTest.cs`](../../../Content.IntegrationTests/Tests/_WG/AdsIncursion/WGAdsHijackTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/AdsIncursion/WGAdsInterrogationTest.cs`](../../../Content.IntegrationTests/Tests/_WG/AdsIncursion/WGAdsInterrogationTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/AdsIncursion/WGAdsMiningTest.cs`](../../../Content.IntegrationTests/Tests/_WG/AdsIncursion/WGAdsMiningTest.cs)

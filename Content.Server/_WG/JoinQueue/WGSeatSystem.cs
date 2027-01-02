@@ -257,7 +257,8 @@ public sealed partial class WGSeatSystem : EntitySystem
             session.UserId,
             PlaceOf(session),
             _cfg.GetCVar(CCVars.AdminsCountForMaxPlayers) || !_admins.IsAdmin(session),
-            !_cfg.GetCVar(CCVars.AdminBypassMaxPlayers) || !_admins.IsAdmin(session, includeDeAdmin: true));
+            !_queue.Skips(session.UserId)
+                && (!_cfg.GetCVar(CCVars.AdminBypassMaxPlayers) || !_admins.IsAdmin(session, includeDeAdmin: true)));
     }
 
     private WGSeatPlace PlaceOf(ICommonSession session)
@@ -292,7 +293,7 @@ public sealed partial class WGSeatSystem : EntitySystem
             WGSeatNews.Offered => Loc.GetString("wg-seat-chat-offered", ("seconds", (int) _book.Rules.Offer.TotalSeconds)),
             WGSeatNews.Missed => Loc.GetString("wg-seat-chat-missed"),
             WGSeatNews.Ending => Loc.GetString("wg-seat-chat-ending", ("seconds", (int) Math.Ceiling(_book.Rules.Notice.TotalSeconds))),
-            WGSeatNews.Ended => Loc.GetString("wg-seat-chat-ended"),
+            WGSeatNews.Ended => Loc.GetString(PersonOf(session).Waits ? "wg-seat-chat-ended" : "wg-seat-chat-ended-skips"),
             _ => null,
         };
         if (message == null)
@@ -315,7 +316,7 @@ public sealed partial class WGSeatSystem : EntitySystem
         var person = PersonOf(session);
         var state = new WGSeatStateEvent();
 
-        // A body needs no seat panel, and staff who skip the line have nothing to wait for.
+        // A body needs no seat panel, and whoever never waits has nothing to be told of a full round.
         var view = _book.ViewOf(session.UserId, now);
         if (person.Place != WGSeatPlace.Body && (person.Waits || view.Status is not WGSeatStatus.Out))
         {

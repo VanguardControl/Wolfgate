@@ -149,6 +149,7 @@ public sealed partial class WGAdsCampaignSystem : EntitySystem
         SubscribeLocalEvent<StationsGeneratedEvent>(OnStationsGenerated);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundCleanup);
         SubscribeLocalEvent<WGEncounterResolvedEvent>(OnResolved);
+        SubscribeLocalEvent<WGEncounterLeftAloneEvent>(OnLeftAlone);
         SubscribeLocalEvent<WGSectorClaimAttemptEvent>(OnClaimAttempt);
         SubscribeLocalEvent<WGSectorResetEvent>(OnSectorReset);
         SubscribeLocalEvent<WGSectorRetakeAttemptEvent>(OnRetakeAttempt);

@@ -243,6 +243,10 @@ threats expire after sixty seconds without further attacks.
 An explicit hostile-docking response overrides faction friendship for that visitor. Captain interruptions during
 automatic departure preserve the intended next order and its destination beyond the temporary undocking maneuver.
 
+A crew whose ship sleeps with nobody near (`ColdStorage`) is paused at its posts. Its orders wait, and its pilot keeps the
+helm without giving thrust. A ship with orders left from Crew Setup carries them out first (`IsUnderWay`), from its queue
+or given to its pilot at once. `WGCrewOrderedEvent` tells `Encounters` that an admin gave one of its ships orders there.
+
 Crew AI stays awake away from player bodies (`KeepActive`, default true; opt out in VV for intentionally dormant
 crew), answering numob's `NPCStayAwakeEvent` (`WGCrewSleepSystem`). A patient, active cooking job,
 air errand or recoverable outfit keeps a crewman awake. With no player near, a chore (a repair, a patient, a meal,

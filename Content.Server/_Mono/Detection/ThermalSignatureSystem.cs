@@ -1,3 +1,4 @@
+using Content.Server._WG.ColdStorage; // WOLFGATE(ColdStorage)
 using Content.Server.Power.Components;
 using Content.Server.Shuttles.Components;
 using Content.Shared._Mono.Detection;
@@ -20,6 +21,7 @@ public sealed partial class ThermalSignatureSystem : EntitySystem
 {
     [Dependency] private SharedPowerReceiverSystem _power = default!;
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private WGGridStasisSystem _stasis = default!; // WOLFGATE(ColdStorage)
 
     private const float UpdateIntervalSeconds = 1f;
 
@@ -37,6 +39,9 @@ public sealed partial class ThermalSignatureSystem : EntitySystem
     private uint _roundStart;
     // WOLFGATE END
 
+    /// <summary>Grids that left stasis since the last totals, whose parts may have missed their turn while paused.</summary>
+    private readonly HashSet<EntityUid> _woken = new(); // WOLFGATE(ColdStorage)
+
     private EntityQuery<ThermalSignatureComponent> _sigQuery;
     private EntityQuery<GunComponent> _gunQuery;
     private EntityQuery<MapGridComponent> _mapGridQuery;
@@ -46,6 +51,7 @@ public sealed partial class ThermalSignatureSystem : EntitySystem
         base.Initialize();
 
         SubscribeLocalEvent<GridInitializeEvent>(OnGridInitialized);
+        SubscribeLocalEvent<ThermalSignatureComponent, WGGridStasisChangedEvent>(OnGridStasisChanged); // WOLFGATE(ColdStorage)
 
         // some of this could also be handled in shared but there's no point since PVS is a thing
         SubscribeLocalEvent<MachineThermalSignatureComponent, GetThermalSignatureEvent>(OnMachineGetSignature);
@@ -65,6 +71,14 @@ public sealed partial class ThermalSignatureSystem : EntitySystem
     {
         EnsureComp<ThermalSignatureComponent>(args.EntityUid);
     }
+
+    // WOLFGATE(ColdStorage) START: a grid's heat isn't totalled from the parts that woke in time for their turn
+    private void OnGridStasisChanged(Entity<ThermalSignatureComponent> ent, ref WGGridStasisChangedEvent args)
+    {
+        if (!args.InStasis)
+            _woken.Add(ent);
+    }
+    // WOLFGATE END
 
     private void OnGunShot(Entity<ThermalSignatureComponent> ent, ref GunShotEvent args)
     {
@@ -117,6 +131,7 @@ public sealed partial class ThermalSignatureSystem : EntitySystem
 
             _roundStart = tick.Value;
             _totals.Clear();
+            _woken.Clear();
             var query = EntityQueryEnumerator<ThermalSignatureComponent>();
             while (query.MoveNext(out var filed, out _))
             {
@@ -168,6 +183,10 @@ public sealed partial class ThermalSignatureSystem : EntitySystem
         var grids = EntityQueryEnumerator<MapGridComponent, ThermalSignatureComponent>();
         while (grids.MoveNext(out var gridUid, out _, out var gridSig))
         {
+            // WOLFGATE(ColdStorage): a grid in stasis keeps the heat it went in with, until all its parts have had a turn again
+            if (_stasis.IsAsleep(gridUid) || _woken.Contains(gridUid))
+                continue;
+
             var ent = new Entity<ThermalSignatureComponent>(gridUid, gridSig);
             ent.Comp.TotalHeat = _totals.GetValueOrDefault(gridUid);
             // WOLFGATE END

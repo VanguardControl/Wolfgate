@@ -147,8 +147,10 @@ public sealed partial class WGGridStasisSystem : EntitySystem
         Subs.CVar(_cfg, CVars.NetMaxUpdateRange, value => _pvsRange = value, true);
         Subs.CVar(_cfg, WGStasisCVars.DrainBudget, value => _drainBudget = MathF.Max(value, 0.1f), true);
 
+        InitializePlayerShips();
         InitializeAttendance();
         InitializeWakes();
+        InitializeFar();
     }
 
     /// <summary>Whether a grid is in stasis or going into it.</summary>
@@ -295,6 +297,7 @@ public sealed partial class WGGridStasisSystem : EntitySystem
         _draining = _grids.Count > 0;
         _arrivals.Clear();
         _viewers.Clear();
+        ClearFar();
         SampleGauges();
     }
 
@@ -481,6 +484,12 @@ public sealed partial class WGGridStasisSystem : EntitySystem
                        || _pins.ContainsKey(grid)
                        || _ftlQuery.HasComp(grid);
 
+            if (rec.Policy == WGStasisPolicy.PlayerShip)
+            {
+                EvaluatePlayerShip(rec, xform, busy);
+                continue;
+            }
+
             switch (rec.State)
             {
                 case WGGridStasisState.Awake:
@@ -488,15 +497,15 @@ public sealed partial class WGGridStasisSystem : EntitySystem
                     {
                         rec.IdleSince = null;
                     }
-                    else if (rec.IdleSince is { } since && (now - since).TotalSeconds >= _idle * _worldBudget.WaitShare)
+                    else if (rec.IdleSince is { } since && (now - since).TotalSeconds >= IdleOf(grid) * _worldBudget.WaitShare)
                     {
                         // The policy is from the last registry refresh; a grid that has landed on a planet since
                         // must not go.
                         rec.Policy = PolicyOf(grid, xform);
                         if (!Allowed(rec.Policy))
                             rec.IdleSince = null;
-                        else if (rec.Policy == WGStasisPolicy.PlayerShip && IsWorking(grid))
-                            rec.IdleSince = now;
+                        else if (rec.Policy == WGStasisPolicy.PlayerShip)
+                            rec.IdleSince = now; // bought or claimed since, and a player's ship waits longer
                         else
                             BeginPausing(rec);
                     }
@@ -507,9 +516,9 @@ public sealed partial class WGGridStasisSystem : EntitySystem
                     break;
                 case WGGridStasisState.Pausing:
                 case WGGridStasisState.Paused:
-                    if (busy || distance <= WakeRange)
+                    if (busy || distance <= WakeRange || _approached.Contains(grid))
                     {
-                        var reason = !busy ? distance <= UrgentRange ? "viewer_near" : "viewer"
+                        var reason = !busy ? distance <= UrgentRange ? "viewer_near" : distance <= WakeRange ? "viewer" : "far"
                             : _pins.ContainsKey(grid) ? "pin"
                             : hold > now ? "hold"
                             : _ftlQuery.HasComp(grid) ? "ftl"
@@ -556,6 +565,9 @@ public sealed partial class WGGridStasisSystem : EntitySystem
     private void BeginPausing(WGStasisGrid rec)
     {
         rec.State = WGGridStasisState.Pausing;
+        rec.PausedSince = _timing.CurTime;
+        rec.Far = _far.Contains(rec.Grid);
+        KeepGoals(rec);
         rec.Cycles++;
         PausesCounter.Inc();
         rec.Map = _xformQuery.TryComp(rec.Grid, out var xform) ? xform.MapUid : null;
@@ -620,6 +632,7 @@ public sealed partial class WGGridStasisSystem : EntitySystem
         rec.Growing = default;
         rec.IdleSince = null;
         _inFlight.Remove(rec);
+        ResumeHull(rec);
 
         // Told once it is awake, so a listener asking back gets the same answer.
         RaiseChanged(rec.Grid, false);
@@ -709,6 +722,7 @@ public sealed partial class WGGridStasisSystem : EntitySystem
             rec.Cursor = 0;
             rec.NextSweep = _timing.CurTime + TimeSpan.FromSeconds(_sweep);
             _inFlight.Remove(rec);
+            StopHull(rec);
         }
 
         if (!sweep)
@@ -831,12 +845,14 @@ public sealed partial class WGGridStasisSystem : EntitySystem
         GridsGauge.WithLabels("waking").Set(_stateCounts[(int) WGGridStasisState.Waking]);
         GridsGauge.WithLabels("excluded").Set(_stateCounts[4]);
         EntitiesGauge.Set(paused);
+        SamplePlayerShips();
         var cycles = 0;
         foreach (var rec in _grids.Values)
         {
             cycles = Math.Max(cycles, rec.Cycles);
         }
 
+        SampleHelmed();
         MaxCyclesGauge.Set(cycles);
         WorstTickGauge.Set(_sampleWorst);
         _sampleWorst = 0;

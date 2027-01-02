@@ -231,7 +231,7 @@ public sealed partial class NanoChatGroupSystem : EntitySystem
     public List<Entity<NanoChatCardComponent>> CardsWith(uint number)
     {
         var cards = new List<Entity<NanoChatCardComponent>>();
-        var query = EntityQueryEnumerator<NanoChatCardComponent>();
+        var query = AllEntityQuery<NanoChatCardComponent>();
         while (query.MoveNext(out var uid, out var card))
         {
             if (card.Number == number)
