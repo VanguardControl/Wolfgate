@@ -30,7 +30,6 @@ public sealed partial class WGDenCommand : LocalizedEntityCommands
     private const string SubCalm = "calm";
     private const string SubEvent = "event";
 
-
     /// <summary>Stands for whatever the number gives.</summary>
     private const string Any = "any";
 

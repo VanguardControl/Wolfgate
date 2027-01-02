@@ -18,7 +18,7 @@ public sealed partial class WGDenHomeSystem
         if (shard.Kind == WGDenSystem.HubKind)
             return Loc.GetString(shard == _den.NextHubZone ? "wg-den-zone-next-hub" : "wg-den-zone-old-hub");
         if (TryGetHome(shard, out var home))
-            return home.Shared ? home.Name : Loc.GetString("wg-den-homes-of", ("owner", home.OwnerName));
+            return home.Shared ? home.Name : Loc.GetString("wg-den-homes-of", ("owner", OwnerOf(home)));
 
         return Loc.GetString("wg-den-board-zone", ("kind", KindOf(shard)), ("id", $"{shard.Id}"[..8]));
     }
