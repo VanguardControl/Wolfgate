@@ -3,10 +3,12 @@ using System.Numerics;
 using Content.Server._Mono.Cleanup;
 using Content.Server._Mono.GridClaimer;
 using Content.Server._NF.CryoSleep;
+using Content.Server._NF.StationEvents.Components;
 using Content.Server._WG.ColdStorage;
 using Content.Server._WG.Companies;
 using Content.Server._WG.Contracts;
 using Content.Server._WG.Drydock;
+using Content.Server._WG.EngineCompat;
 using Content.Server._WG.Encounters.Components;
 using Content.Server._WG.NpcCrew.Components;
 using Content.Server._WG.Performance;
@@ -25,12 +27,14 @@ using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.Cleanup;
 using Content.Shared._WG.Companies;
 using Content.Shared._WG.SafetyDepositBox.Components;
+using Content.Shared._WG.ShipAccess;
 using Content.Shared._WG.ShipRepair;
 using Content.Shared._WG.TradeGoods;
 using Content.Shared._WG.Vehicles.Core;
 using Content.Shared._WG.Waypoints;
 using Content.Shared.Bed.Cryostorage;
 using Content.Shared.GameTicking;
+using Content.Shared.GameTicking.Components;
 using Content.Shared.Ghost;
 using Content.Shared.Mind;
 using Content.Shared.Mind.Components;
@@ -53,8 +57,9 @@ namespace Content.Server._WG.Cleanup;
 /// </summary>
 /// <remarks>
 /// By default it only logs what it would delete (<see cref="WGCleanupCVars.HullSweepDryRun"/>).
-/// Anything unclear keeps the hull: a player only has to have come within reach of it, towed it or docked to it once. What
-/// is kept is counted by reason in the log.
+/// A hull a player has been at waits longer (<see cref="WGFloorCleanupCVars.HullVisitMinutes"/>). One staff made, a player
+/// built on or came into the round on, or with anything of a player's aboard stays: a body they were in or something bought
+/// or traded, but not loose gear without such a mark. What is kept is counted by reason in the log.
 /// </remarks>
 public sealed partial class WGHullSweepSystem : EntitySystem
 {
@@ -66,6 +71,7 @@ public sealed partial class WGHullSweepSystem : EntitySystem
     [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGGridDeleteSystem _gridDelete = default!;
+    [Dependency] private WGGridSplitOriginSystem _origins = default!;
     [Dependency] private WGGridStasisSystem _stasis = default!;
 
     /// <summary>Metres from a player's body within which a grid counts as touched: a throw or a tool's reach, and a second's walk.</summary>
@@ -92,6 +98,7 @@ public sealed partial class WGHullSweepSystem : EntitySystem
     private TimeSpan _nextTouch;
     private TimeSpan _nextPass;
     private float _wait;
+    private float _visitWait;
     private float _range;
 
     /// <summary>Hulls taken away since the server started, for tests and tuning.</summary>
@@ -101,6 +108,7 @@ public sealed partial class WGHullSweepSystem : EntitySystem
     {
         base.Initialize();
         Subs.CVar(_cfg, WGCleanupCVars.HullSweepAfter, value => _wait = value, true);
+        Subs.CVar(_cfg, WGFloorCleanupCVars.HullVisitMinutes, value => _visitWait = value, true);
         Subs.CVar(_cfg, WGCleanupCVars.HullSweepRange, value => _range = value, true);
         Subs.CVar(_cfg, WGCleanupCVars.HullSweepDryRun, OnDryRun, true);
         SubscribeLocalEvent<PostGridSplitEvent>(OnPostSplit);
@@ -114,20 +122,21 @@ public sealed partial class WGHullSweepSystem : EntitySystem
         _nextPass = TimeSpan.Zero;
     }
 
-    /// <summary>A piece of a hull somebody has been on, or owns, is as much theirs.</summary>
+    /// <summary>A piece of an owned ship or a station is kept for good; one of a hull with a mark gets the same mark.</summary>
     private void OnPostSplit(ref PostGridSplitEvent args)
     {
-        if (HasComp<WGHullTouchedComponent>(args.OldGrid)
-            || HasComp<StationMemberComponent>(args.OldGrid)
-            || IsOwned(args.OldGrid))
-            MarkTouched(args.Grid);
+        if (HasComp<StationMemberComponent>(args.OldGrid) || IsOwned(args.OldGrid))
+            MarkTouched(args.Grid, lasting: true);
+        else if (_touchedQuery.TryComp(args.OldGrid, out var mark))
+            MarkTouched(args.Grid, mark.Lasting);
     }
 
     /// <summary>Whether a ship is a player's or a company's, bought or lent.</summary>
-    private bool IsOwned(EntityUid grid)
+    public bool IsOwned(EntityUid grid)
     {
         return HasComp<ShuttleDeedComponent>(grid)
                || HasComp<ShipOwnershipComponent>(grid)
+               || TryComp<WGShipAccessComponent>(grid, out var access) && access.OwnerUsers.Count > 0
                || HasComp<WGCompanyShipComponent>(grid)
                || HasComp<WGCompanyHangarShipComponent>(grid)
                || HasComp<WGContractLoanerComponent>(grid);
@@ -174,7 +183,7 @@ public sealed partial class WGHullSweepSystem : EntitySystem
 
         foreach (var (uid, rec) in _stasis.Grids)
         {
-            if (IsDue(rec, now) && !_notBefore.ContainsKey(uid))
+            if (IsDue(uid, rec, now) && !_notBefore.ContainsKey(uid))
                 _candidates.Enqueue(uid);
         }
     }
@@ -225,19 +234,31 @@ public sealed partial class WGHullSweepSystem : EntitySystem
     }
 
     /// <summary>Whether a hull has slept long enough to be looked at.</summary>
-    private bool IsDue(WGStasisGrid rec, TimeSpan now)
+    private bool IsDue(EntityUid grid, WGStasisGrid rec, TimeSpan now)
     {
         return rec.State == WGGridStasisState.Paused
                && rec.Policy is WGStasisPolicy.Ownerless or WGStasisPolicy.NpcShip
                && rec.IdleSince is { } since
-               && (now - since).TotalMinutes >= _wait;
+               && (now - since).TotalMinutes >= WaitOf(grid);
+    }
+
+    /// <summary>Minutes a hull has to sleep before it goes: longer if a player has been there.</summary>
+    private float WaitOf(EntityUid grid)
+    {
+        return _visitWait > _wait && IsVisited(grid) ? _visitWait : _wait;
+    }
+
+    /// <summary>Whether a player has been at a hull at all.</summary>
+    private bool IsVisited(EntityUid grid)
+    {
+        return _touchedQuery.HasComp(grid) || HasComp<WGShipVisitedComponent>(grid);
     }
 
     /// <summary>Takes a hull away, or counts why it stays.</summary>
     private void Judge(EntityUid grid)
     {
         // It may have woken since it was listed.
-        if (TerminatingOrDeleted(grid) || !_stasis.Grids.TryGetValue(grid, out var rec) || !IsDue(rec, _timing.CurTime))
+        if (TerminatingOrDeleted(grid) || !_stasis.Grids.TryGetValue(grid, out var rec) || !IsDue(grid, rec, _timing.CurTime))
             return;
 
         if (KeepReason(grid, out var aboard) is { } reason)
@@ -247,7 +268,7 @@ public sealed partial class WGHullSweepSystem : EntitySystem
             _kept[reason] = (hulls + 1, asleep + rec.Paused.Count);
 
             // Whoever is about may be on their way to it, so it waits its whole time again, not just until the next look.
-            _notBefore[grid] = _timing.CurTime + (reason == SomeoneInRange ? TimeSpan.FromMinutes(_wait) : JudgeAgainAfter);
+            _notBefore[grid] = _timing.CurTime + (reason == SomeoneInRange ? TimeSpan.FromMinutes(WaitOf(grid)) : JudgeAgainAfter);
             return;
         }
 
@@ -275,12 +296,14 @@ public sealed partial class WGHullSweepSystem : EntitySystem
         if (_stasis.PolicyOf(grid, Transform(grid)) is not (WGStasisPolicy.Ownerless or WGStasisPolicy.NpcShip))
             return "owned or a station";
 
-        if (HasComp<WGHullTouchedComponent>(grid)
-            || HasComp<WGShipVisitedComponent>(grid)
+        if (_touchedQuery.TryComp(grid, out var mark) && mark.Lasting
             || HasComp<WGHulkComponent>(grid)
             || HasComp<WGHullSectionComponent>(grid)
             || HasComp<WGPaidRebuildComponent>(grid)
             || HasComp<WGWaypointsComponent>(grid))
+            return "staff or a player worked on it or came into the round there";
+
+        if (!(_visitWait > 0f) && IsVisited(grid))
             return "a player has been there";
 
         if (IsOwned(grid)
@@ -288,19 +311,8 @@ public sealed partial class WGHullSweepSystem : EntitySystem
             || TryComp<ClaimableGridComponent>(grid, out var claimable) && claimable.Claimed)
             return "owned or a station";
 
-        if (HasComp<BecomesStationComponent>(grid)
-            || HasComp<ProtectedGridComponent>(grid)
-            || HasComp<CleanupImmuneComponent>(grid)
-            || HasComp<WGDerelictComponent>(grid)
-            || HasComp<WGContractWreckComponent>(grid)
-            || HasComp<WGBluespaceEventGridComponent>(grid)
-            || HasComp<LinkedLifecycleGridParentComponent>(grid)
-            || HasComp<LinkedLifecycleGridChildComponent>(grid)
-            || HasComp<SalvageMagnetTargetComponent>(grid)
-            || _stasis.IsPinned(grid)
-            || IsRuleGrid(grid)
-            || !IsEncounterOver(grid))
-            return "part of an event, contract or encounter";
+        if (NeededFor(grid) is { } need)
+            return need;
 
         // Its chunk deletes it on unloading, and lays out a whole new field if it finds none of its wrecks left.
         if (_debris.GetDebrisOwner(grid) != null)
@@ -340,10 +352,41 @@ public sealed partial class WGHullSweepSystem : EntitySystem
         return null;
     }
 
+    /// <summary>What a hull that is nobody's is still there for, or null once that is over.</summary>
+    private string? NeededFor(EntityUid grid)
+    {
+        if (HasComp<BecomesStationComponent>(grid) || HasComp<ProtectedGridComponent>(grid))
+            return "a station or a protected place";
+
+        // A finished contract takes this off the wreck it leaves behind.
+        if (HasComp<CleanupImmuneComponent>(grid))
+            return HasComp<WGContractWreckComponent>(grid) ? "a contract's wreck" : "a site cleanup is told to leave alone";
+
+        if (HasComp<WGDerelictComponent>(grid) || HasComp<SalvageMagnetTargetComponent>(grid))
+            return "a rift's or a salvage magnet's";
+
+        // Deleting one deletes the others, wherever they are.
+        if (HasComp<LinkedLifecycleGridParentComponent>(grid) || HasComp<LinkedLifecycleGridChildComponent>(grid))
+            return "one of several pieces that go together";
+
+        if (IsEventGrid(grid))
+            return "part of a running event";
+
+        // Kept when the rule is over too: some end at once, and their grid is the home of whoever wakes there.
+        if (IsRuleGrid(grid))
+            return "loaded by a game rule";
+
+        if (!IsEncounterOver(grid))
+            return "an encounter's ship";
+
+        return _stasis.IsPinned(grid) ? "held awake" : null;
+    }
+
     /// <summary>A body someone plays or played, a cryo pod, or a thing bought, traded, lent, deeded or stored.</summary>
     private bool IsSomebodys(EntityUid uid)
     {
         return HasComp<ActorComponent>(uid)
+               || HasComp<WGPlayedBodyComponent>(uid)
                || TryComp<MindContainerComponent>(uid, out var mind) && mind.HasMind
                || HasComp<BankAccountComponent>(uid)
                || HasComp<CryoSleepComponent>(uid)
@@ -363,6 +406,25 @@ public sealed partial class WGHullSweepSystem : EntitySystem
     private bool IsLivingCrew(EntityUid uid)
     {
         return HasComp<WGCrewComponent>(uid) && !(TryComp<MobStateComponent>(uid, out var mob) && mob.CurrentState == MobState.Dead);
+    }
+
+    /// <summary>Whether a bluespace event that hasn't ended brought this grid, or the one it broke off.</summary>
+    private bool IsEventGrid(EntityUid grid)
+    {
+        var events = AllEntityQuery<BluespaceErrorRuleComponent>();
+        while (events.MoveNext(out var uid, out var rule))
+        {
+            if (HasComp<EndedGameRuleComponent>(uid))
+                continue;
+
+            foreach (var brought in rule.GridsUid)
+            {
+                if (_origins.TryGetOffset(grid, brought, out _))
+                    return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Whether a game rule loaded this grid for itself.</summary>

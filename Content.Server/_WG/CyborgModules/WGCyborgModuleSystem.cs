@@ -358,6 +358,22 @@ public sealed partial class WGCyborgModuleSystem : EntitySystem
         return Lose(new WGAugmentOwner(user, ent.Comp.Slot), [ent.Comp.Module], "wg-cyborg-modules-destroyed");
     }
 
+    /// <summary>
+    /// For staff who take a module out of somebody's cyborg: its character goes on owning it, and the module is one like any
+    /// other from then on.
+    /// </summary>
+    public void TakenByStaff(EntityUid module)
+    {
+        if (!TryComp<WGCyborgModulePaidComponent>(module, out var paid))
+            return;
+
+        if (paid.User is { } user && _played.TryGetValue(new WGAugmentOwner(user, paid.Slot), out var played))
+            played.Fitted.Remove(paid.Module);
+
+        // Without a mark nothing that becomes of it is a loss.
+        RemComp<WGCyborgModulePaidComponent>(module);
+    }
+
     private void OnCryosleep(Entity<WGCyborgModulesComponent> ent, ref CryosleepBeforeMindRemovedEvent args)
     {
         if (!_played.TryGetValue(ent.Comp.Character, out var played) || played.Chassis != ent.Owner && played.Body != ent.Owner || played.Asleep)

@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Server._NF.Station.Components;
+using Content.Server._WG.JoinQueue;
 using Content.Server._WG.RoundSetup;
 using Content.Server.Administration.Managers;
 using Content.Server.Cargo.Systems;
@@ -42,6 +43,7 @@ public sealed partial class WGCompanySystem
     [Dependency] private SharedMindSystem _minds = default!;
     [Dependency] private StationRecordsSystem _records = default!;
     [Dependency] private WGRoundSetupSystem _roundSetup = default!;
+    [Dependency] private WGSeatSystem _seats = default!;
 
     /// <summary>The shared input channel, routed to a separate group for each company.</summary>
     public const string CompanyChannel = WGCompanyRadioComponent.Channel;
@@ -198,6 +200,8 @@ public sealed partial class WGCompanySystem
         }
         if (station == null)
             return "wg-company-error-no-slot";
+        if (!_seats.TryTake(session))
+            return "wg-company-error-seat";
         _rankJoins[session.UserId] = TitleOf(company, member) is { Length: > 0 } joinTitle ? joinTitle : job;
         _ticker.MakeJoinGame(session, station.Value, job);
         if (_ticker.UserHasJoinedGame(session))

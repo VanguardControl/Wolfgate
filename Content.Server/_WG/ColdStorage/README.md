@@ -19,40 +19,46 @@ within 128 m of for five minutes.
   deeded ship something steers count as attended.
 - The grid itself stays awake: it drifts, collides, shows on radar with the heat it went in with, and answers to its deed
   and to cleanup. Atmos leaves it out.
-- A viewer (a body, ghost, camera or announced jump exit) within `wg.stasis.range` (128 m) keeps a grid awake, and one
-  within `wg.stasis.wake_range` (96 m, never less than what players are sent) wakes it. A grid someone is about to see
-  is woken ahead of the budget, at most 20 ms a tick. Docked ships share the nearest viewer of any of them, and a
-  station has those of the ships docked to it.
+- A viewer (a body, camera, signed-in admin's ghost or announced jump exit) within `wg.stasis.range` (128 m) keeps a grid
+  awake, and one within `wg.stasis.wake_range` (96 m, never less than what players are sent) wakes it. A grid someone is
+  about to see is woken ahead of the budget, at most 20 ms a tick. Docked ships share the nearest viewer of any of them,
+  and a station has those of the ships docked to it.
+- Any other ghost wakes nothing and keeps nothing awake. It sees a grid in stasis standing still, and is never paused
+  itself. `Viewers` lists ghosts too, for the hull sweep, which deletes nothing anyone is looking at.
 - It also wakes for a split, a blast, a hit on its hull or shield, a collision, and a player taking a body aboard. An
   attack keeps it awake for two minutes, whether or not it was asleep.
-- A ship an NPC steers or fires the guns of (an encounter's crew, a drone core) goes by ranges of its own
-  (`WGGridStasisSystem.Far.cs`). It sleeps once nobody has been within `wg.stasis.far_range` (3,500 m) for
-  `wg.stasis.far_idle` (60 s). Its hull is stopped, and gets its speed back when it wakes, which is once someone is within
-  `wg.stasis.far_wake_range` (3,000 m; weapons lock on from up to 2,560 m) or plots a jump to there.
-- Such a ship flies on with nobody near while it steers for or fires at a ship with people aboard, or while a handler of
-  `WGFarShipEvent` asks for it, as `Encounters` does for ships with something left to do. Asleep, it wakes once people are
-  aboard the ship it was after. What two of them do to each other out of everyone's sight wakes neither.
 - A system that acts on a grid from afar calls `Wake`, or holds it with `Pin` and `Unpin`: ropes, tractor beams, the
   drydock, the hack harpoon, autopilot docking and orbits, hailing, armed warheads and nukes, salvage magnets, ship sales, deeds
   and the ship admin and Crew Setup panels do.
 - On waking, rot, plants and self-charging batteries move on by the time away (`WGCatchUpSystem`,
   `wg.stasis.catch_up`).
 
+## Ships NPCs fly
+
+A ship an NPC steers or fires the guns of (an encounter's crew, a drone core) goes by ranges of its own
+(`WGGridStasisSystem.AiShips.cs`).
+
+- It sleeps once nobody has been within `wg.stasis.far_range` (3,500 m) for `wg.stasis.far_idle` (60 s). Its hull is
+  stopped, and gets its speed back when it wakes, which is once someone is within `wg.stasis.far_wake_range` (3,000 m;
+  weapons lock on from up to 2,560 m) or plots a jump to there.
+- It flies on with nobody near while it steers for or fires at a ship with people aboard, or while a handler of
+  `WGFarShipEvent` asks for it, as `Encounters` does for ships with something left to do. Asleep, it wakes once people are
+  aboard the ship it was after. What two of them do to each other out of everyone's sight wakes neither.
+- `wg.stasis.npc_ships` covers them too, unless `wg.stasis.far_ships` is turned off. The numbers are on the Dials page under
+  Far AI Ships. The gauge `wg_stasis_npc_helmed{state}` counts them: `near` someone, `flying_on` with nobody near, left
+  `alone` and about to sleep, `asleep`.
+
 ## Turning it on
 
 `wg.stasis.enabled` alone covers grids with no owner: wrecks, derelicts and event grids. Then, one at a time,
-`wg.stasis.stations` (stations and points of interest) and `wg.stasis.npc_ships` (encounter ships and other ships with an
-NPC crew). Ships NPCs are flying sleep with them unless `wg.stasis.far_ships` is turned off; its numbers are on the Dials
-page under Far AI Ships. `wg.stasis.player_ships` adds deeded ships whose power is off. Keep each stage for a busy shift
-and compare with the one before: the p99 tick should be no worse, `wg_stasis_worst_tick_ms` under 20 (it counts wakes
-other systems ask for too), and no grid should still be asleep when a player can see it.
+`wg.stasis.stations` (stations and points of interest) and `wg.stasis.npc_ships`. `wg.stasis.player_ships` adds deeded ships whose power is off. Keep each
+stage for a busy shift and compare with the one before: the p99 tick should be no worse, `wg_stasis_worst_tick_ms` under
+20 (it counts wakes other systems ask for too), and no grid should still be asleep when a player in a body can see it.
 
 Turning `wg.stasis.enabled` off wakes everything over the next ticks (`wg.stasis.drain_ms`, 5); `wg_stasis wakeall` does
 it at once. `wg_stasis` (Debug flag) counts grids by state, lists the largest asleep, and wakes, pins or unpins one.
 Gauges: `wg_stasis_grids{state}`, `wg_stasis_entities`, `wg_stasis_wakes_total{reason}`, `wg_stasis_pauses_total`,
-`wg_stasis_max_cycles`, `wg_stasis_worst_tick_ms` and `wg_stasis_npc_helmed{state}` (ships NPCs fly: `near` someone,
-`flying_on` with nobody near, left `alone` and about to sleep, `asleep`). The `Entity census` log line gives the grids and
-entities asleep.
+`wg_stasis_max_cycles` and `wg_stasis_worst_tick_ms`. The `Entity census` log line gives the grids and entities asleep.
 
 ## Limits
 

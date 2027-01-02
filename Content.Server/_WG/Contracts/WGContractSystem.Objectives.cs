@@ -841,6 +841,18 @@ public sealed partial class WGContractSystem
             LetGo(wreck);
     }
 
+    /// <summary>Whether a contract on offer or under way is about something: its quarry, a target, its cargo or a hostile of its site.</summary>
+    public bool IsWanted(EntityUid uid)
+    {
+        foreach (var contract in _contracts.Values)
+        {
+            if (contract.Quarry == uid || contract.Targets.Contains(uid) || contract.Items.Contains(uid) || contract.Spawned.Contains(uid))
+                return true;
+        }
+
+        return false;
+    }
+
     /// <summary>Deletes a finished contract's wreck unless a player is near; one kept goes back to grid cleanup.</summary>
     private void LetGo(EntityUid wreck)
     {

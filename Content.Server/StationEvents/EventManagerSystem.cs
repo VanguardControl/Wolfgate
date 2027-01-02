@@ -3,7 +3,6 @@ using Content.Server.GameTicking;
 using Content.Server.RoundEnd;
 using Content.Server.StationEvents.Components;
 using Content.Shared.CCVar;
-using Robust.Server.Player;
 using Robust.Shared.Configuration;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
@@ -11,19 +10,20 @@ using Content.Shared.EntityTable.EntitySelectors;
 using Content.Shared.EntityTable;
 using Content.Server.Station.Systems; // Frontier
 using Content.Server.Station.Components; // Frontier
+using Content.Server._WG.JoinQueue; // WOLFGATE(JoinQueue)
 
 namespace Content.Server.StationEvents;
 
 public sealed partial class EventManagerSystem : EntitySystem
 {
     [Dependency] private IConfigurationManager _configurationManager = default!;
-    [Dependency] private IPlayerManager _playerManager = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private IPrototypeManager _prototype = default!;
     [Dependency] private EntityTableSystem _entityTable = default!;
     [Dependency] public GameTicker GameTicker = default!;
     [Dependency] private RoundEndSystem _roundEnd = default!;
     [Dependency] private StationJobsSystem _stationJobs = default!; // Frontier
+    [Dependency] private WGSeatSystem _seats = default!; // WOLFGATE(JoinQueue)
 
     public bool EventsEnabled { get; private set; }
     private void SetEnabled(bool value) => EventsEnabled = value;
@@ -190,9 +190,8 @@ public sealed partial class EventManagerSystem : EntitySystem
         int? playerCountOverride = null,
         TimeSpan? currentTimeOverride = null)
     {
-        var playerCount = playerCountOverride ?? _playerManager.PlayerCount;
+        var playerCount = playerCountOverride ?? _seats.InPlay; // WOLFGATE(JoinQueue): those in the lobby and the ghosts don't count
 
-        // playerCount does a lock so we'll just keep the variable here
         var currentTime = currentTimeOverride ?? (!ignoreEarliestStart
             ? GameTicker.RoundDuration()
             : TimeSpan.Zero);

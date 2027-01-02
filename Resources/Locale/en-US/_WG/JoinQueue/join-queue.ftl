@@ -24,6 +24,7 @@ join-queue-arcade-play = PLAY { $game }
 
 join-queue-admin-waiting = Player {$name} is waiting in the join queue.
 join-queue-admin-admitted = Player {$name} joined from the join queue.
+join-queue-admin-let-in = Player {$name} was let in from the join queue by {$actor}.
 join-queue-admin-idle = Player {$name} was disconnected to make room for the join queue after { $minutes ->
     [one] 1 inactive minute
    *[other] { $minutes } inactive minutes

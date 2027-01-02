@@ -237,13 +237,43 @@ public sealed partial class WGShardSystem
         var made = new WGNewFile(shard, name, file, sleepers, things.Count - (whole ? 1 : 0));
         joint.Files.Add(made);
         var slice = new Dictionary<string, SequenceDataNode>();
-        foreach (var uid in things)
+        var bodies = new HashSet<Guid>();
+        foreach (var part in Parts(serializer, things))
         {
-            if (Take(serializer, uid, lifted) is { } thing)
+            var taken = new List<(string Proto, Guid? Body, MappingDataNode Thing)>(part.Count);
+            void Add(EntityUid uid)
             {
-                if (uid == map)
-                    TakeOutPause(thing);
-                slice.GetOrNew(MetaData(uid).EntityPrototype?.ID ?? "").Add(thing);
+                if (Take(serializer, uid, lifted) is { } thing)
+                    taken.Add((MetaData(uid).EntityPrototype?.ID ?? "", CompOrNull<WGShardSleeperComponent>(uid)?.Body, thing));
+            }
+
+            foreach (var uid in part)
+            {
+                Add(uid);
+                if (uid == map && taken.Count > 0)
+                    TakeOutPause(taken[0].Thing);
+
+                Taken?.Invoke(uid);
+                if (part.Count > 1 && Spent)
+                    yield return default;
+            }
+
+            // The body may have been written with something that is gone by now, in its hands or on a list. Once more then, in one go.
+            if (part.Count > 1 && part.RemoveAll(uid => IsGone(serializer, uid)) > 0)
+            {
+                taken.Clear();
+                foreach (var uid in part)
+                {
+                    Forget(serializer, uid);
+                    Add(uid);
+                }
+            }
+
+            foreach (var (proto, body, thing) in taken)
+            {
+                slice.GetOrNew(proto).Add(thing);
+                if (body != null)
+                    bodies.Add(body.Value);
             }
 
             if (!Spent)
@@ -256,6 +286,12 @@ public sealed partial class WGShardSystem
         HandOver(file, slice, roots);
         if (serializer.ErroringEntities.Contains(map))
             throw new InvalidOperationException("Its ground could not be written.");
+
+        // Nobody is listed as being in this file whose body was deleted on the way.
+        foreach (var number in sleepers.Keys.Except(bodies).ToList())
+        {
+            sleepers.Remove(number);
+        }
 
         // A thing that can't be written is left out. Somebody's body never is: the zone rather stays as it is.
         foreach (var uid in serializer.ErroringEntities)
@@ -301,6 +337,73 @@ public sealed partial class WGShardSystem
         return grids;
     }
 
+
+    /// <summary>Told of each thing once it was its turn in a save. For tests.</summary>
+    internal Action<EntityUid>? Taken;
+
+    /// <summary>
+    /// What is written together: a body with everything in and on it, or a single thing. Each is put together when it is its
+    /// turn, without what is gone by then.
+    /// </summary>
+    private IEnumerable<List<EntityUid>> Parts(EntitySerializer serializer, HashSet<EntityUid> things)
+    {
+        var part = new List<EntityUid>();
+        var body = EntityUid.Invalid;
+
+        // What is in something comes right after it.
+        foreach (var uid in things)
+        {
+            if (IsGone(serializer, uid))
+                continue;
+
+            if (body.IsValid() && IsIn(uid, body))
+            {
+                part.Add(uid);
+                continue;
+            }
+
+            if (part.Count > 0)
+                yield return part;
+
+            part = new List<EntityUid> { uid };
+            body = GoesAlong(uid) ? uid : EntityUid.Invalid;
+        }
+
+        if (part.Count > 0)
+            yield return part;
+    }
+
+    /// <summary>Whether something was deleted since the save began. Whatever still points at it then points at nothing.</summary>
+    private bool IsGone(EntitySerializer serializer, EntityUid uid)
+    {
+        if (!TerminatingOrDeleted(uid))
+            return false;
+
+        Forget(serializer, uid);
+        serializer.YamlUidMap.Remove(uid);
+        return true;
+    }
+
+    private bool IsIn(EntityUid uid, EntityUid holder)
+    {
+        for (var at = Transform(uid).ParentUid; at.IsValid(); at = Transform(at).ParentUid)
+        {
+            if (at == holder)
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Has the serializer forget that it wrote something, so that it can again.</summary>
+    private static void Forget(EntitySerializer serializer, EntityUid uid)
+    {
+        if (!serializer.YamlUidMap.TryGetValue(uid, out var id) || !serializer.EntityData.Remove(id))
+            return;
+
+        serializer.Orphans.Remove(id);
+        serializer.Nullspace.Remove(id);
+    }
 
     /// <summary>Has one thing written and takes the result away from the serializer. Null if it is gone or broken.</summary>
     private MappingDataNode? Take(EntitySerializer serializer, EntityUid uid, HashSet<EntityPrototype> lifted)
@@ -438,9 +541,7 @@ public sealed partial class WGShardSystem
         yield return default;
         var cost = Count(shard, WGShardPhase.Load);
         SetState(shard, WGShardState.Building);
-        _migrations.WGTryGetMigrations(out var migrations);
-        var aliases = _proto.EnumeratePrototypes<TileAliasPrototype>().ToDictionary(alias => alias.ID, alias => alias.Target);
-        var cleaner = new WGShardCleaner(_proto, _tiles, _components, migrations ?? new List<MappingDataNode>(), aliases);
+        var cleaner = Cleaner();
         var saved = _store.Read(shard.Id, shard.File!);
         var reading = Task.Run(() =>
         {

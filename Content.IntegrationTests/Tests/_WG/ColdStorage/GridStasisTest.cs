@@ -6,6 +6,7 @@ using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._WG.ColdStorage;
 using Content.Server._WG.NpcCrew.Components;
+using Content.Server.Administration.Managers;
 using Content.Server.Atmos.Components;
 using Content.Server.Atmos.Rotting;
 using Content.Server.Shuttles.Components;
@@ -135,6 +136,67 @@ public sealed class GridStasisTest
         finally
         {
             await server.WaitPost(() => server.CfgMan.SetCVar(WGStasisCVars.Enabled, false));
+        }
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A ghost aboard a wreck leaves it asleep and isn't paused with it; one a signed-in admin is in wakes it.</summary>
+    [Test]
+    public async Task OnlyAnAdminsGhostWakesAWreck()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var stasis = server.System<WGGridStasisSystem>();
+        var admins = server.ResolveDependency<IAdminManager>();
+        var session = pair.Player!;
+        var map = await pair.CreateTestMap();
+        var origin = new Vector2(300f, 0f);
+        Wreck wreck = default!;
+
+        // The local test client is an admin otherwise.
+        await server.WaitPost(() => admins.DeAdmin(session));
+        await PlanetFixture.AttachViewer(pair, map.MapUid, Far);
+        await Enable(pair);
+        await server.WaitPost(() => wreck = BuildWreck(pair, map.MapId, origin));
+        await server.WaitRunTicks(5);
+
+        try
+        {
+            await Look(pair);
+            Assert.That(stasis.IsInStasis(wreck.Grid), Is.True, "Precondition: the wreck sleeps.");
+
+            var ghost = await PlanetFixture.AttachViewer(pair, wreck.Grid, new Vector2(1.5f, 1.5f), "MobObserver");
+            await server.WaitRunTicks(pair.SecondsToTicks(1.5f));
+            await Look(pair);
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(entMan.GetComponent<TransformComponent>(ghost).GridUid, Is.EqualTo(wreck.Grid), "Precondition: the ghost is aboard.");
+                Assert.Multiple(() =>
+                {
+                    Assert.That(stasis.IsInStasis(wreck.Grid), Is.True, "A ghost woke the wreck.");
+                    Assert.That(Paused(entMan, wreck.Goat), Is.True, "A ghost woke the goat beside it.");
+                    Assert.That(Paused(entMan, ghost), Is.False, "The ghost was paused with the wreck it watches.");
+                    Assert.That(stasis.Viewers, Has.Count.EqualTo(1), "The ghost is missing from the viewers the hull sweep asks about.");
+                });
+            });
+
+            await server.WaitPost(() => admins.ReAdmin(session));
+            await Look(pair);
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(stasis.IsInStasis(wreck.Grid), Is.False, "An admin's ghost left the wreck asleep.");
+                Assert.That(Paused(entMan, wreck.Goat), Is.False, "An admin's ghost left the goat paused.");
+            });
+        }
+        finally
+        {
+            await server.WaitPost(() =>
+            {
+                server.CfgMan.SetCVar(WGStasisCVars.Enabled, false);
+                admins.ReAdmin(session);
+            });
         }
 
         await pair.CleanReturnAsync();

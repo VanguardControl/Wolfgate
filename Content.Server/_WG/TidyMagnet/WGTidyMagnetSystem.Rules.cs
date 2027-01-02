@@ -213,7 +213,7 @@ public sealed partial class WGTidyMagnetSystem
         return bare;
     }
 
-    private bool FindBareFloor(Entity<MapGridComponent> grid, Vector2i tile)
+    internal bool FindBareFloor(Entity<MapGridComponent> grid, Vector2i tile)
     {
         var anchored = _map.GetAnchoredEntities(grid, grid.Comp, tile);
         while (anchored.MoveNext(out var uid))
@@ -243,7 +243,8 @@ public sealed partial class WGTidyMagnetSystem
         var trash = false;
         foreach (var rule in rules.Rules)
         {
-            if (!Fits(rule, item, ref facts))
+            var maxPrice = rule.Action == WGTidyAction.Laser && _laserMaxPrice >= 0f ? _laserMaxPrice : rule.MaxPrice;
+            if (!Fits(rule, item, maxPrice, ref facts))
                 continue;
 
             // With the laser off, its rules are passed over and a later one decides. It is still trash.
@@ -280,15 +281,34 @@ public sealed partial class WGTidyMagnetSystem
                TryComp<StackPriceComponent>(item, out var stackPrice) && stackPrice is { Price: <= 0, VendPrice: <= 0 };
     }
 
+    /// <summary>
+    /// What a set of rules says about an item, whatever a magnet may be set to: the action of the first rule that fits, or
+    /// Leave. For other features that sort loose things this way.
+    /// </summary>
+    internal WGTidyVerdict JudgeBy(ProtoId<WGTidyMagnetRulesPrototype> id, EntityUid item)
+    {
+        var leave = new WGTidyVerdict(WGTidyAction.Leave, false, 0f);
+        if (HasComp<UnremoveableComponent>(item) || IsProtected(item, 0) || !_prototypes.TryIndex(id, out var rules))
+            return leave;
+
+        var facts = new TidyFacts(CachedKinds(item), (float) _pricing.GetPrice(item));
+        foreach (var rule in rules.Rules)
+        {
+            if (Fits(rule, item, rule.MaxPrice, ref facts))
+                return new WGTidyVerdict(rule.Action, rule.Action != WGTidyAction.Leave, facts.Price);
+        }
+
+        return leave;
+    }
+
     /// <summary>Whether an item meets every condition of a rule. What takes long to find out is asked last, and once.</summary>
-    private bool Fits(WGTidyRule rule, EntityUid item, ref TidyFacts facts)
+    private bool Fits(WGTidyRule rule, EntityUid item, float? maxPrice, ref TidyFacts facts)
     {
         if (rule.Kinds != WGTidyKinds.None && (facts.Kinds & rule.Kinds) == 0 ||
             rule.OnlyKinds != WGTidyKinds.None && (facts.Kinds & ~rule.OnlyKinds) != 0)
             return false;
 
         // Not a price that says anything, so no limit is met.
-        var maxPrice = rule.Action == WGTidyAction.Laser && _laserMaxPrice >= 0f ? _laserMaxPrice : rule.MaxPrice;
         if (rule.MinPrice is { } min && !(facts.Price >= min) || maxPrice is { } max && !(facts.Price <= max))
             return false;
 
