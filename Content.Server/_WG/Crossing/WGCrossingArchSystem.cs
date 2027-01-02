@@ -84,6 +84,9 @@ public sealed partial class WGCrossingArchSystem : EntitySystem
         SubscribeLocalEvent<WGCrossingCameEvent>(OnCame);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(_ =>
         {
+            // To close one is a no, which goes on the list that is cleared next.
+            _asked.Values.ToList().ForEach(question => question.Close());
+            _asked.Clear();
             _stay.Clear();
             _left.Clear();
         });

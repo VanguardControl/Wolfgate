@@ -122,6 +122,9 @@ public sealed partial class WGCrossingSystem : EntitySystem
         }
     }
 
+    /// <summary>Whether somebody has said that they go and is about to.</summary>
+    public bool IsLeaving(NetUserId user) => _leaving.Contains(user);
+
     /// <summary>Has the other server asked at once. For tests.</summary>
     internal void AskNow() => _nextRoom = default;
 

@@ -41,15 +41,23 @@ public sealed partial class WGDenAwaySystem : EntitySystem
         SubscribeLocalEvent<WGGateLeadsEvent>(OnLeads);
         SubscribeLocalEvent<WGGateAwayEvent>(OnAway);
         SubscribeLocalEvent<WGGateComponent, ExaminedEvent>(OnExamined);
-        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => _stay.Clear());
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ =>
+        {
+            // To close one is a no, which goes on the list that is cleared next.
+            _asked.Values.ToList().ForEach(question => question.Close());
+            _asked.Clear();
+            _stay.Clear();
+        });
     }
 
     private void OnLeads(ref WGGateLeadsEvent args)
     {
-        if (!_crossing.Open || args.Marked || !TryComp<ActorComponent>(args.Who, out var actor) || _stay.Contains((actor.PlayerSession.UserId, args.Gate)))
+        if (args.Marked || !TryComp<ActorComponent>(args.Who, out var actor) || _stay.Contains((actor.PlayerSession.UserId, args.Gate)))
             return;
 
-        args.Away = LandingBehind(args.From, args.Index) != null && _crossing.WhyNot(args.Who) == null;
+        // Whoever is about to go isn't taken into the wild meanwhile.
+        args.Away = (_crossing.IsLeaving(actor.PlayerSession.UserId) || _crossing.Open && _crossing.WhyNot(args.Who) == null)
+                    && LandingBehind(args.From, args.Index) != null;
     }
 
     /// <summary>The planet on Wolfgate that an arch leads to, or null if it leads to none. It is the same each time.</summary>
@@ -73,7 +81,8 @@ public sealed partial class WGDenAwaySystem : EntitySystem
 
     private void OnAway(ref WGGateAwayEvent args)
     {
-        if (!TryComp<ActorComponent>(args.Who, out var actor) || LandingBehind(args.From, args.Index) is not { } landing || _asked.ContainsKey(actor.PlayerSession.UserId))
+        if (!TryComp<ActorComponent>(args.Who, out var actor) || LandingBehind(args.From, args.Index) is not { } landing || _asked.ContainsKey(actor.PlayerSession.UserId)
+            || _crossing.IsLeaving(actor.PlayerSession.UserId))
             return;
 
         var (player, who, gate) = (actor.PlayerSession, args.Who, args.Gate);

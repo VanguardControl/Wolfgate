@@ -771,8 +771,10 @@ public sealed class ShardPeopleTest
         var away = new HashSet<Guid>();
         var settled = new Dictionary<Guid, WGJourneyEnd>();
         shards.ReadInNoFile = () => System.Threading.Tasks.Task.FromResult(away.ToHashSet());
-        shards.WriteArrivals = journeys =>
+        var answer = System.Threading.Tasks.Task.CompletedTask;
+        shards.WriteArrivals = async journeys =>
         {
+            await answer;
             lock (settled)
             {
                 foreach (var (ended, how) in journeys)
@@ -780,8 +782,6 @@ public sealed class ShardPeopleTest
                     settled[ended] = how;
                 }
             }
-
-            return System.Threading.Tasks.Task.CompletedTask;
         };
 
         var user = server.ResolveDependency<IPlayerManager>().Sessions.Single().UserId;
@@ -856,6 +856,21 @@ public sealed class ShardPeopleTest
         await Until(pair, () => settled.Count > 0, "it is written down");
         Assert.That(settled, Is.EqualTo(new Dictionary<Guid, WGJourneyEnd> { [journey] = WGJourneyEnd.NoMore }), "they are no more");
         await Crash(0, "and an older file doesn't bring them back");
+
+        // The database takes its time, and they have left, come again and been saved again before it has answered.
+        settled.Clear();
+        var slow = new System.Threading.Tasks.TaskCompletionSource();
+        answer = slow.Task;
+        await Come();
+        await Blink(pair, zone);
+        var first = journey;
+        await Leave();
+        await Come();
+        await Blink(pair, zone);
+        Assert.That(settled, Is.Empty);
+        slow.SetResult();
+        await Until(pair, () => settled.Count == 2, "both are written down");
+        Assert.That(settled, Is.EqualTo(new Dictionary<Guid, WGJourneyEnd> { [first] = WGJourneyEnd.InFile, [journey] = WGJourneyEnd.InFile }));
         (shards.ReadInNoFile, shards.WriteArrivals) = (read, write);
         await Return(pair);
     }
