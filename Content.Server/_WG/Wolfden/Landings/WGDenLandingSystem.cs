@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Numerics;
+using Content.Server._WG.Crossing;
 using Content.Server._WG.Shards;
 using Content.Server._WG.Shards.Load;
 using Content.Shared._WG.Wolfden;
@@ -12,6 +13,7 @@ using Robust.Shared.Configuration;
 using Robust.Shared.Enums;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
+using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
@@ -47,6 +49,9 @@ public sealed partial class WGDenLandingSystem : EntitySystem
     /// <summary>Players on their way, and where to.</summary>
     private readonly Dictionary<ICommonSession, ProtoId<WGDenLandingPrototype>> _bound = new();
 
+    /// <summary>Where those were who left for Wolfgate on this run. Whoever never gets there comes back to the same spot.</summary>
+    private readonly Dictionary<NetUserId, (WGShard Zone, Vector2 At)> _left = new();
+
     private TimeSpan _nextLook;
     private bool _enabled;
 
@@ -58,7 +63,11 @@ public sealed partial class WGDenLandingSystem : EntitySystem
         {
             _now.Clear();
             _bound.Clear();
+            _left.Clear();
         });
+        SubscribeLocalEvent<WGCrossingLeftEvent>(OnLeft);
+        SubscribeLocalEvent<WGCrossingArrivalEvent>(OnArrival);
+        SubscribeLocalEvent<WGCrossingCameEvent>(OnCame);
     }
 
     /// <summary>The landing zone of a planet, made or woken if need be. Null if the server has too much to do for a new one.</summary>
@@ -79,6 +88,47 @@ public sealed partial class WGDenLandingSystem : EntitySystem
             return null;
 
         return _now[landing] = _shards.Create(kind, _random.Next(1, int.MaxValue));
+    }
+
+    private void OnLeft(ref WGCrossingLeftEvent args)
+    {
+        if (_enabled && _maps.TryGetMap(args.From.MapId, out var map) && _shards.TryGetShard(map.Value, out var zone))
+            _left[args.User] = (zone, args.From.Position);
+    }
+
+    /// <summary>Whoever comes from Wolfgate comes out in the landing zone of the planet they left.</summary>
+    private void OnArrival(ref WGCrossingArrivalEvent args)
+    {
+        if (!_enabled || args.Where != null)
+            return;
+
+        if (args.Home && _left.TryGetValue(args.Player.UserId, out var left) && _shards.TryGetShard(left.Zone.Id, out var zone)
+            && zone is { Goal: not WGShardGoal.Gone } and not { State: WGShardState.Stored, Fault: not null })
+        {
+            _shards.Wake(zone);
+            if (_shards.IsOpen(zone))
+                args.Where = new EntityCoordinates(zone.Map!.Value, left.At);
+            return;
+        }
+
+        // A planet without a landing zone may have been one that had one when they left.
+        var planet = args.Planet;
+        var landings = _proto.EnumeratePrototypes<WGDenLandingPrototype>().OrderBy(one => one.ID, StringComparer.Ordinal).ToList();
+        if ((landings.Find(one => one.Planet.Id == planet) ?? landings.FirstOrDefault()) is { } landing
+            && Ready(landing.ID) is { } there && _shards.IsOpen(there))
+            args.Where = Arrival(there.Map!.Value, landing.ID);
+    }
+
+    private void OnCame(ref WGCrossingCameEvent args)
+    {
+        _left.Remove(args.User);
+        if (!args.Home && Transform(args.Body).MapUid is { } map && TryComp<WGDenLandingComponent>(map, out var landing))
+            Welcome(args.Body, landing.Landing);
+    }
+
+    private void Welcome(EntityUid who, ProtoId<WGDenLandingPrototype> landing)
+    {
+        _popup.PopupEntity(Loc.GetString("wg-den-landing-arrived", ("planet", Loc.GetString(_proto.Index(landing).Name))), who, who, PopupType.Large);
     }
 
     /// <summary>Sends a player to the landing zone of a planet as soon as it is there. False if it can't be.</summary>
@@ -113,7 +163,7 @@ public sealed partial class WGDenLandingSystem : EntitySystem
                 continue;
 
             _bound.Remove(player);
-            _popup.PopupEntity(Loc.GetString("wg-den-landing-arrived", ("planet", Loc.GetString(_proto.Index(landing).Name))), who, who, PopupType.Large);
+            Welcome(who, landing);
         }
     }
 

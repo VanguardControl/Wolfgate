@@ -17,7 +17,7 @@ public record struct WGCrossingArrivalEvent(ICommonSession Player, string Planet
 
 /// <summary>Somebody is on their way to the other server. Their body is deleted right after this.</summary>
 [ByRefEvent]
-public readonly record struct WGCrossingLeftEvent(EntityUid Body, NetUserId User, string Planet);
+public readonly record struct WGCrossingLeftEvent(EntityUid Body, NetUserId User, string Planet, MapCoordinates From);
 
 /// <summary>Somebody has come from the other server and is in their body.</summary>
 [ByRefEvent]

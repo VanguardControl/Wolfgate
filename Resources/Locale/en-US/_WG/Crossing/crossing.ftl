@@ -8,6 +8,7 @@ wg-crossing-dropped = { $items } { $count ->
     [one] stays
     *[other] stay
 } behind.
+wg-crossing-wait = The place where you come out is being made. You are taken there as soon as it is ready.
 wg-crossing-lost = Your character can't be unpacked here. Nothing of it is lost. Please tell the staff.
 wg-crossing-no-closed = Nothing happens.
 wg-crossing-no-alive = Only the living get through.

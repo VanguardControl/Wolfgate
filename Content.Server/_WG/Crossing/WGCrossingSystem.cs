@@ -64,6 +64,9 @@ public sealed partial class WGCrossingSystem : EntitySystem
     /// <summary>Those of them who have left only now, from here. They are taken back in when they ask to join.</summary>
     private readonly HashSet<NetUserId> _justLeft = new();
 
+    /// <summary>Those who know that the place where they come out isn't ready yet.</summary>
+    private readonly HashSet<NetUserId> _told = new();
+
     private readonly HashSet<NetUserId> _unpacking = new();
     private readonly HashSet<NetUserId> _leaving = new();
     private TimeSpan _nextLook;
@@ -190,6 +193,7 @@ public sealed partial class WGCrossingSystem : EntitySystem
             _pulling.TryStopPull(pulled, pullable);
 
         var at = Transform(who).Coordinates;
+        var from = _transform.ToMapCoordinates(at);
         var packing = _shards.Pack(who);
 
         // What they have from here on would be there twice, so nobody can get at them.
@@ -209,7 +213,7 @@ public sealed partial class WGCrossingSystem : EntitySystem
             _shards.Gone(user, body);
             _expected[user] = crossing;
             _justLeft.Add(user);
-            var ev = new WGCrossingLeftEvent(who, user, planet);
+            var ev = new WGCrossingLeftEvent(who, user, planet, from);
             RaiseLocalEvent(ref ev);
             Send(player);
             return true;
@@ -287,6 +291,7 @@ public sealed partial class WGCrossingSystem : EntitySystem
         // The other server may have them by the time they are back.
         _expected.Remove(args.Session.UserId);
         _justLeft.Remove(args.Session.UserId);
+        _told.Remove(args.Session.UserId);
     }
 
     /// <summary>Nobody gets a new body while theirs is on the record.</summary>
@@ -307,7 +312,11 @@ public sealed partial class WGCrossingSystem : EntitySystem
 
         var home = crossing.FromServerId == _side.ServerId;
         if (WhereTo(player, crossing, home) == null)
+        {
+            if (_told.Add(player.UserId))
+                _chat.DispatchServerMessage(player, Loc.GetString("wg-crossing-wait"));
             return;
+        }
 
         _unpacking.Add(player.UserId);
         _shards.Unpack(crossing.Data, $"{player}, who comes from the other server", () => WhereTo(player, crossing, home), body => OnUnpacked(player, crossing, home, body));
