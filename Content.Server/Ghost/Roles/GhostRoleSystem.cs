@@ -282,6 +282,10 @@ public sealed partial class GhostRoleSystem : EntitySystem
         if (player.AttachedEntity == null || !HasComp<GhostComponent>(player.AttachedEntity))
             return false;
 
+        // WOLFGATE(JoinQueue): can't win without a seat in the round, which may be someone else's since they entered
+        if (!_seats.CanTake(player))
+            return false;
+
         if (Takeover(player, identifier))
         {
             // takeover successful, we have a winner! remove the winner from other raffles they might be in

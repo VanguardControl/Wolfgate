@@ -187,8 +187,10 @@ public sealed class WGSeatBookTest
         var people = new[] { Ghost(A), Lobby(B) };
         book.Sync(people, Sec(5001));
         Assert.That(book.TakeNews(), Is.EqualTo(new[] { (A, WGSeatNews.Ending) }));
+        Assert.That(book.ViewOf(A, Sec(5001)).Left, Is.EqualTo(Sec(60)), "the countdown leaves out the warning");
         book.Sync(people, Sec(5060));
         Assert.That(book.HasSeat(A), Is.True);
+        Assert.That(book.ViewOf(A, Sec(5060)).Left, Is.EqualTo(Sec(1)));
         book.Sync(people, Sec(5061));
         Assert.That(book.HasSeat(A), Is.False);
     }
@@ -245,7 +247,7 @@ public sealed class WGSeatBookTest
         var rest = new[] { Body(A), Lobby(C) };
         book.Sync(rest, Sec(10));
         Assert.That(book.Waiting, Is.EqualTo(2));
-        Assert.That(book.WaitingPresent, Is.EqualTo(1), "someone who isn't connected is taken off the player count");
+        Assert.That(book.InLine, Is.EqualTo(1), "someone who isn't connected is taken off the player count");
         Assert.That(book.ViewOf(C, Sec(10)).Position, Is.EqualTo(2));
 
         book.Sync(rest, Sec(131));
@@ -264,6 +266,26 @@ public sealed class WGSeatBookTest
         Assert.That(book.ViewOf(B, Sec(2)).Status, Is.EqualTo(WGSeatStatus.Offered));
         Assert.That(book.ViewOf(A, Sec(2)).Status, Is.EqualTo(WGSeatStatus.Paused));
         Assert.That(book.ViewOf(A, Sec(2)).Position, Is.EqualTo(1));
+        Assert.That(book.InLine, Is.EqualTo(2), "someone who lets others go first, or has an offer, left the line");
+    }
+
+    [Test]
+    public void AskingForASeatLeavesEveryoneWhereTheyAre()
+    {
+        var book = Book(1);
+        Assert.That(book.CanTake(Ghost(A), Sec(0)), Is.True);
+        Assert.That(book.HasSeat(A), Is.False);
+
+        book.TryTake(Ghost(A), Sec(1));
+        Assert.That(book.CanTake(Ghost(B), Sec(2)), Is.False);
+        Assert.That(book.Line, Is.Empty, "asking put someone in line");
+
+        // A hands the seat on to B: A can't have it any more, and isn't made ready by asking.
+        book.Wait(B, Sec(3));
+        book.Pause(A, Sec(4));
+        Assert.That(book.CanTake(Ghost(A), Sec(5)), Is.False);
+        Assert.That(book.ViewOf(A, Sec(5)).Status, Is.EqualTo(WGSeatStatus.Paused));
+        Assert.That(book.CanTake(Ghost(B), Sec(5)), Is.True, "someone with an offer was refused");
     }
 
     [Test]
