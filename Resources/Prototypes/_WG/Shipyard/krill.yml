@@ -1,0 +1,36 @@
+#Author: SUI  (Discord)
+- type: vessel
+  id: WGKrill
+  parent: BaseVessel
+  name: 'AI Krill'
+  description: 'The Krill is a small drydock vessel designed by Ale Industrie, powered by a uranium generator and piloted by an AI, it is equipped with a single Phalanx laser close-in weapon system.'
+  price: 76188 # appraised at 63490
+  category: Small # 158 tiles
+  group: Shipyard
+  shuttlePath: /SharedMaps/_WG/Shipyard/Shuttles/krill.yml
+  tags:
+  - WGAiVessel
+  guidebookPage: null
+  class:
+  - Salvage
+  - Civilian
+  engine:
+  - Uranium
+
+- type: gameMap
+  id: WGKrill
+  mapName: 'Krill'
+  mapPath: /SharedMaps/_WG/Shipyard/Shuttles/krill.yml
+  minPlayers: 0
+  stations:
+    WGKrill:
+      stationProto: StandardFrontierVessel
+      components:
+      - type: StationNameSetup
+        mapNameTemplate: 'Krill CIV{1}'
+        nameGenerator:
+          !type:NanotrasenNameGenerator
+          prefixCreator: '14'
+      - type: StationJobs
+        availableJobs:
+          Contractor: [ 0, 0 ]

@@ -227,7 +227,7 @@ itself, the gripper, carried mech gear, harpoon guns, rope and anchor eyes, modu
   figures are the `WGAiHologram` entities in `ai_holograms.yml`, from art already in the game.
 - **AI ship cyborgs** (`ai_ship.yml`): each ship with an AI core that players can buy or redeem carries a cyborg its AI
   can take over from Remote Devices: `WGBorgAiShip`, with the civilian types, on the Scarab, Vrakritatat, Arkansaw,
-  Skelraak and Horseshoe Crab, and `WGBorgAiShipTSF`, with the TSF ones, on the Flyssa and Luda. The AI picks the type as any
+  Skelraak, Krill and Horseshoe Crab, and `WGBorgAiShipTSF`, with the TSF ones, on the Flyssa and Luda. The AI picks the type as any
   cyborg does, from the window that opens each time it takes the cyborg over until it has picked. `WGShipCyborgSystem` puts
   the ID card in the chassis before that, since the gripper module that carries it comes with the type, and adds the
   munitions module to every type in a slot of its own. Its brain slot holds the network device, so
