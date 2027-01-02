@@ -143,7 +143,7 @@ the player was let in: the screen says so until the lobby or the game takes over
 
 ## Non-modular edits
 
-- [`Content.Client/_NF/CryoSleep/CryosleepWakeupWindow.cs`](../../../Content.Client/_NF/CryoSleep/CryosleepWakeupWindow.cs): no seat in the round is free
+- [`Content.Client/_NF/CryoSleep/CryosleepWakeupWindow.cs`](../../../Content.Client/_NF/CryoSleep/CryosleepWakeupWindow.cs): no seat in the round is free, and one may be later
 - [`Content.Client/Entry/EntryPoint.cs`](../../../Content.Client/Entry/EntryPoint.cs): register the queue message
 - [`Content.Client/IoC/ClientContentIoC.cs`](../../../Content.Client/IoC/ClientContentIoC.cs): shows the queue screen when the server is full
 - [`Content.Client/Lobby/UI/LobbyGui.xaml`](../../../Content.Client/Lobby/UI/LobbyGui.xaml)
@@ -168,7 +168,9 @@ the player was let in: the screen says so until the lobby or the game takes over
   - players waiting in the queue get no lobby status until let in
 - [`Content.Server/GameTicking/GameTicker.Spawning.cs`](../../GameTicking/GameTicker.Spawning.cs): those without a seat in the round stay in the lobby
 - [`Content.Server/GameTicking/GameTicker.StatusShell.cs`](../../GameTicking/GameTicker.StatusShell.cs): waiting players only count when wg.join_queue.count_in_status is on
-- [`Content.Server/Ghost/Roles/GhostRoleSystem.cs`](../../Ghost/Roles/GhostRoleSystem.cs): a full round gives the player a place in line instead
+- [`Content.Server/Ghost/Roles/GhostRoleSystem.cs`](../../Ghost/Roles/GhostRoleSystem.cs)
+  - can't win without a seat in the round, which may be someone else's since they entered
+  - a full round gives the player a place in line instead
 - [`Content.Server/IoC/ServerContentIoC.cs`](../../IoC/ServerContentIoC.cs): holds players a full server has no slot for
 - [`Content.Server/StationEvents/EventManagerSystem.cs`](../../StationEvents/EventManagerSystem.cs): those in the lobby and the ghosts don't count
 - [`Content.Shared/_NF/CryoSleep/SharedCryoSleepSystem.cs`](../../../Content.Shared/_NF/CryoSleep/SharedCryoSleepSystem.cs): no seat in the round is free
