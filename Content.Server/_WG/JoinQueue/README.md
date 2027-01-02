@@ -75,8 +75,9 @@ Every five seconds `WGSeatLoadSystem` takes the limit, `wg.join_queue.load_limit
   are there when a round starts are part of its own growth.
 
 What is left, divided by `wg.join_queue.load_seat_ms` (0.19) a player, is how many more players fit. Seats for them open
-at `wg.join_queue.load_seats_a_minute` (3). There are never fewer seats than `wg.join_queue.seats`, and never more than
-`wg.join_queue.load_most_seats` (200) or `game.soft_max_players`.
+at `wg.join_queue.load_seats_a_minute` (3), also when this is turned on in the middle of a round. There are never fewer
+seats than `wg.join_queue.seats` and never more than `wg.join_queue.load_most_seats` (200), which opens none when it is the
+lower of the two. `game.soft_max_players` limits both.
 
 When the server gets busier, seats nobody has close at once. Nobody loses a seat they have or were offered, but the seat
 of someone who leaves closes too while there are more than `wg.join_queue.seats`. Each round starts with that number.

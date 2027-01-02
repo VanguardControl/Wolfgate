@@ -57,6 +57,12 @@ public sealed class WGSeatPlanner
         _tickMs = _weight = _seats = 0;
     }
 
+    /// <summary>Seats open from this many on, a few at a time, however many the plan had come to.</summary>
+    public void StartFrom(int seats)
+    {
+        _seats = seats;
+    }
+
     /// <summary>Notes the work of a tick.</summary>
     public void Note(double ms, TimeSpan passed, TimeSpan average)
     {

@@ -452,7 +452,16 @@ public sealed class SeatTest
         Assert.That(seats.IsWaiting(other.UserId), Is.True);
         Assert.That(seats.ReadyInLine, Is.EqualTo(1));
 
-        await server.WaitPost(() => cfg.SetCVar(WGSeatLoadCVars.Enabled, true));
+        // Turned on, it doesn't open what it came to at once.
+        await server.WaitPost(() =>
+        {
+            cfg.SetCVar(WGSeatLoadCVars.AMinute, 1f);
+            cfg.SetCVar(WGSeatLoadCVars.Enabled, true);
+        });
+        await WaitFor(pair, () => load.Plan is { Seats: 1 }, "the plan to start from the seats there are");
+        Assert.That(queue.Seats, Is.EqualTo(1));
+
+        await server.WaitPost(() => cfg.SetCVar(WGSeatLoadCVars.AMinute, 1000f));
         await WaitFor(pair, () => queue.Seats == 3, "the seats to open");
         await WaitFor(pair, () => seats.ViewOf(other).Status == WGSeatStatus.Offered, "the one who waits to be offered a seat");
         Assert.That(seats.ReadyInLine, Is.Zero, "Someone with an offer still counts as waiting for one.");

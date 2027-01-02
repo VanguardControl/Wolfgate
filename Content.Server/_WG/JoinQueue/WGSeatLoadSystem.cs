@@ -39,6 +39,7 @@ public sealed partial class WGSeatLoadSystem : EntitySystem
     private TimeSpan _lastLook;
     private TimeSpan _nextSay;
     private int _said;
+    private bool _followed;
 
     /// <summary>How many seats there may be by the load, or null without a round or without seats.</summary>
     public WGSeatPlan? Plan { get; private set; }
@@ -76,11 +77,15 @@ public sealed partial class WGSeatLoadSystem : EntitySystem
     private void Look(TimeSpan now)
     {
         var rules = Rules();
+        var follows = _cfg.GetCVar(WGSeatLoadCVars.Enabled);
+        // While that is off, the plan gets ahead of the seats there are. They don't all open at once when it is turned on.
+        if (follows && !_followed)
+            _planner.StartFrom(_seats.Used);
+
+        _followed = follows;
         var plan = _planner.Look(rules, _seats.Used, _ticker.RoundDuration(), now - _lastLook);
         _lastLook = now;
         Plan = plan;
-
-        var follows = _cfg.GetCVar(WGSeatLoadCVars.Enabled);
         _queue.ExtraSeats = follows ? plan.Seats - rules.Least : 0;
 
         SeatGauge.WithLabels("open").Set(_queue.Seats);

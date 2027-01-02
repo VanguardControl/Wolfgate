@@ -32,6 +32,23 @@ public sealed class WGSeatPlannerTest
     }
 
     [Test]
+    public void SeatsOpenAFewAtATimeWhenTurnedOnLate()
+    {
+        var planner = Busy(20f);
+        Assert.That(planner.Look(Rules, 140, Old, 60 * Minute).Seats, Is.EqualTo(180).Within(1));
+
+        planner.StartFrom(140);
+        Assert.That(planner.Look(Rules, 140, Old, Minute).Seats, Is.EqualTo(143));
+        Assert.That(planner.Look(Rules, 140, Old, Minute).Seats, Is.EqualTo(146));
+
+        // Off for a moment, with more players than the base: the next seats are on top of theirs.
+        planner.StartFrom(160);
+        Assert.That(planner.Look(Rules, 160, Old, Minute).Seats, Is.EqualTo(163));
+        planner.StartFrom(90);
+        Assert.That(planner.Look(Rules, 90, Old, Minute).Seats, Is.EqualTo(140), "There are fewer seats than the base.");
+    }
+
+    [Test]
     public void ThereIsALeastAndAMost()
     {
         var idle = Busy(2f);

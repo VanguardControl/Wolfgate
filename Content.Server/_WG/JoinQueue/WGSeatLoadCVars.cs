@@ -14,7 +14,7 @@ public sealed class WGSeatLoadCVars
     public static readonly CVarDef<bool> Enabled =
         CVarDef.Create("wg.join_queue.load_seats", false, CVar.SERVERONLY);
 
-    /// <summary>The most seats there may be then, and never more than the soft player cap.</summary>
+    /// <summary>The most seats there may be then, up to the soft player cap. Below <c>wg.join_queue.seats</c> it opens none.</summary>
     [WGDial(Dials, Min = 0, Max = 1000)]
     public static readonly CVarDef<int> Most =
         CVarDef.Create("wg.join_queue.load_most_seats", 200, CVar.SERVERONLY);
