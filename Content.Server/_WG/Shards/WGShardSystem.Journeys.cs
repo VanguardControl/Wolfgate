@@ -17,6 +17,9 @@ public sealed partial class WGShardSystem
     internal Func<Task<HashSet<Guid>>> ReadInNoFile = default!;
     internal Func<IReadOnlyDictionary<Guid, bool>, Task> WriteArrivals = default!;
 
+    /// <summary>Whether this server has zones, and with them files that outlast a round.</summary>
+    public bool Enabled => _enabled;
+
     /// <summary>Bodies that no file of this server counts for.</summary>
     private HashSet<Guid> _inNoFile = new();
 
