@@ -7,7 +7,7 @@ network addresses, wires, nav map data, charged machines such as gravity generat
 after which the ship's gunnery relinks as Shipmaster's fix does (`WGShipAdminSystem.QueueGunneryRelink`). The `ShipyardSystem` partials
 let an NPC trader stand in for a console and register a spawned ship to an owner with a deed. Also holds the medical
 responder ship voucher, the MMC Dredger (`WGDredger`), a salvage ship sold at the MMC shipyard, and the Carabela
-(`WGCarabela`), a salvage frigate with a mobile drydock sold at the civilian shipyard beside the Caracara.
+(`WGCarabela`), a salvage frigate with a mobile drydock sold at the civilian shipyard.
 
 The seller is paid at once. `WGHullRetireSystem` then parks the sold hull on a paused map and copies and deletes it 4 ms
 per tick, so a sale doesn't stall the server. Before a copy, after `BeforeSerializationEvent` has run,
@@ -104,6 +104,7 @@ between players keep their own air.
 - [`Resources/Prototypes/_WG/Shipyard/baron.yml`](../../../Resources/Prototypes/_WG/Shipyard/baron.yml)
 - [`Resources/Prototypes/_WG/Shipyard/brute.yml`](../../../Resources/Prototypes/_WG/Shipyard/brute.yml)
 - [`Resources/Prototypes/_WG/Shipyard/bucket.yml`](../../../Resources/Prototypes/_WG/Shipyard/bucket.yml)
+- [`Resources/Prototypes/_WG/Shipyard/carabela.yml`](../../../Resources/Prototypes/_WG/Shipyard/carabela.yml)
 - [`Resources/Prototypes/_WG/Shipyard/dread.yml`](../../../Resources/Prototypes/_WG/Shipyard/dread.yml)
 - [`Resources/Prototypes/_WG/Shipyard/echidna.yml`](../../../Resources/Prototypes/_WG/Shipyard/echidna.yml)
 - [`Resources/Prototypes/_WG/Shipyard/Entities/Objects/Devices/ship_vouchers.yml`](../../../Resources/Prototypes/_WG/Shipyard/Entities/Objects/Devices/ship_vouchers.yml)
@@ -156,6 +157,7 @@ between players keep their own air.
 - [`Resources/SharedMaps/_WG/Shipyard/Shuttles/baron.yml`](../../../Resources/SharedMaps/_WG/Shipyard/Shuttles/baron.yml)
 - [`Resources/SharedMaps/_WG/Shipyard/Shuttles/brute.yml`](../../../Resources/SharedMaps/_WG/Shipyard/Shuttles/brute.yml)
 - [`Resources/SharedMaps/_WG/Shipyard/Shuttles/bucket.yml`](../../../Resources/SharedMaps/_WG/Shipyard/Shuttles/bucket.yml)
+- [`Resources/SharedMaps/_WG/Shipyard/Shuttles/carabela.yml`](../../../Resources/SharedMaps/_WG/Shipyard/Shuttles/carabela.yml)
 - [`Resources/SharedMaps/_WG/Shipyard/Shuttles/dread.yml`](../../../Resources/SharedMaps/_WG/Shipyard/Shuttles/dread.yml)
 - [`Resources/SharedMaps/_WG/Shipyard/Shuttles/echidna.yml`](../../../Resources/SharedMaps/_WG/Shipyard/Shuttles/echidna.yml)
 - [`Resources/SharedMaps/_WG/Shipyard/Shuttles/excelsior.yml`](../../../Resources/SharedMaps/_WG/Shipyard/Shuttles/excelsior.yml)

@@ -276,7 +276,7 @@ The hull is peeled tile by tile from its edges inward: each crane takes the near
 side and whose loss leaves the hull in one piece, so the grid never splits. Tiles out of reach are skipped, and only
 tiles that are the last link between parts out of reach are left with them. A hull being broken only has to overlap
 the berth, since peeling moves its centre. A crane strips everything anchored on the tile, 0.45 s per repairable entity plus 0.1 s for the tile,
-divided by crane speed and capped at 10 minutes (`maxBreakDuration`), so a Caracara is about 3 crane-minutes of work. Signs, wall lockers and buttons
+divided by crane speed and capped at 10 minutes (`maxBreakDuration`). Signs, wall lockers and buttons
 hung on the tile go with it, and a wall locker's contents drift off. People and loose things drift off as their tiles
 go, mobs are taken out of stripped containers, and anything still aboard is set adrift before the last tile, which
 takes the grid with it.

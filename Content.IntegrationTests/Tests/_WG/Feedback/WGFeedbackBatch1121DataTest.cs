@@ -1,6 +1,8 @@
 #nullable enable
 using System.Linq;
 using System.Text.RegularExpressions;
+using Content.Shared._NF.Shipyard.Prototypes;
+using Content.Shared.Maps;
 using Content.Shared.Research.Prototypes;
 using Content.Shared.Xenoarchaeology.Artifact.XAT.Components;
 using Robust.Shared.ContentPack;
@@ -22,9 +24,9 @@ public sealed class WGFeedbackBatch1121DataTest
         return match.Value;
     }
 
-    /// <summary>#1259: the Caracara's air mixer is set to 21% oxygen, 79% nitrogen, not the 50/50 default.</summary>
+    /// <summary>#1259: the Carabela loads its map and supplies air at 21% oxygen, 79% nitrogen.</summary>
     [Test]
-    public async Task CaracaraMixerIsAir()
+    public async Task CarabelaMapAndMixerAreCorrect()
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
@@ -32,8 +34,11 @@ public sealed class WGFeedbackBatch1121DataTest
 
         await server.WaitAssertion(() =>
         {
-            var map = resources.ContentFileReadText(new ResPath("/SharedMaps/_Mono/Shuttles/Civilian/caracara.yml")).ReadToEnd();
-            var mixer = EntityBlock(map, "293");
+            var vessel = server.ProtoMan.Index<VesselPrototype>("WGCarabela");
+            var gameMap = server.ProtoMan.Index<GameMapPrototype>("WGCarabela");
+            Assert.That(gameMap.MapPath, Is.EqualTo(vessel.ShuttlePath));
+            var map = resources.ContentFileReadText(vessel.ShuttlePath).ReadToEnd();
+            var mixer = EntityBlock(map, "303");
             Assert.That(mixer, Does.Contain("inletOneConcentration: 0.21"));
             Assert.That(mixer, Does.Contain("inletTwoConcentration: 0.79"));
         });

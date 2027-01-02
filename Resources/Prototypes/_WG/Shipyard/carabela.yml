@@ -1,0 +1,36 @@
+# Author: UnicornOnLSD (Github, Discord)
+# Modified by: Macaronicritter (Github, Discord)
+
+- type: vessel
+  id: WGCarabela
+  parent: BaseVessel
+  name: 'Carabela'
+  description: 'A Militia Ironworks salvage frigate fitted with an M40 Prospector mining laser for cracking asteroids and mobile drydock for cracking ships. Its forward cockpit offers a clear view of the dig site. Includes an ultra-efficient pinch reactor, basic FTL, and a compact galley for long shifts in the belt. Its three 20 mm mounts provide light defensive fire.'
+  price: 117774 # appraised at 98145
+  category: Medium # 223 tiles
+  group: Shipyard
+  shuttlePath: /SharedMaps/_WG/Shipyard/Shuttles/carabela.yml
+  guidebookPage: null
+  class:
+  - Salvage
+  - Civilian
+  engine:
+  - Plasma
+
+- type: gameMap
+  id: WGCarabela
+  mapName: 'Carabela'
+  mapPath: /SharedMaps/_WG/Shipyard/Shuttles/carabela.yml
+  minPlayers: 0
+  stations:
+    WGCarabela:
+      stationProto: StandardFrontierVessel
+      components:
+      - type: StationNameSetup
+        mapNameTemplate: 'Carabela CIV{1}'
+        nameGenerator:
+          !type:NanotrasenNameGenerator
+          prefixCreator: '14'
+      - type: StationJobs
+        availableJobs:
+          Contractor: [ 0, 0 ]

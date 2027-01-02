@@ -1759,7 +1759,6 @@ Resources/Prototypes/_Mono/Roles/Jobs/ViperGroup/infanteer.yml
 Resources/Prototypes/_Mono/Roles/Jobs/ViperGroup/lieutenant.yml
 Resources/Prototypes/_Mono/Shaders/black_flash.yml
 Resources/Prototypes/_Mono/Shaders/personal_shields.yml
-Resources/Prototypes/_Mono/Shipyard/Civilian/caracara.yml
 Resources/Prototypes/_Mono/Shipyard/Civilian/noble.yml
 Resources/Prototypes/_Mono/Shipyard/Civilian/pillbox.yml
 Resources/Prototypes/_Mono/Shipyard/CivilianMed/velios.yml

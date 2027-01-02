@@ -231,7 +231,7 @@
     # Retrofitted civilian hulls at the low tiers, gunships from tier 3, the full black-market line from tier 4.
     tiers:
     - minTier: 0
-      vessels: [ WGPibb, WGDespot, Sakuratsu, WGKetch, WGJackal, Caracara, Takeaway ]
+      vessels: [ WGPibb, WGDespot, Sakuratsu, WGKetch, WGJackal, WGCarabela, Takeaway ]
       skills: [ Green ]
       retrofit: WGPirateRetrofitLight
     - minTier: 2
@@ -324,7 +324,7 @@
     # Retrofitted civilian hulls at the low tiers, gunships from tier 3, the full black-market line from tier 4.
     tiers:
     - minTier: 0
-      vessels: [ WGPibb, WGDespot, Sakuratsu, WGKetch, WGJackal, Caracara, Takeaway ]
+      vessels: [ WGPibb, WGDespot, Sakuratsu, WGKetch, WGJackal, WGCarabela, Takeaway ]
       skills: [ Green ]
       retrofit: WGPirateRetrofitLight
     - minTier: 2
@@ -411,7 +411,7 @@
     # Retrofitted civilian hulls at the low tiers, gunships from tier 3, the full black-market line from tier 4.
     tiers:
     - minTier: 0
-      vessels: [ WGPibb, WGDespot, Sakuratsu, WGKetch, WGJackal, Caracara, Takeaway ]
+      vessels: [ WGPibb, WGDespot, Sakuratsu, WGKetch, WGJackal, WGCarabela, Takeaway ]
       skills: [ Green ]
       retrofit: WGPirateRetrofitLight
     - minTier: 2
@@ -503,7 +503,7 @@
     vessels: [Metis, Mudskipper]
     tiers:
     - minTier: 0
-      vessels: [ WGPibb, Takeaway, Caracara ]
+      vessels: [ WGPibb, Takeaway, WGCarabela ]
       skills: [ Green ]
       retrofit: WGPirateRetrofitLight
     - minTier: 2
@@ -543,7 +543,7 @@
     # Retrofitted civilian hulls at the low tiers, gunships from tier 3, the full black-market line from tier 4.
     tiers:
     - minTier: 0
-      vessels: [ WGPibb, WGDespot, Sakuratsu, WGKetch, WGJackal, Caracara, Takeaway ]
+      vessels: [ WGPibb, WGDespot, Sakuratsu, WGKetch, WGJackal, WGCarabela, Takeaway ]
       skills: [ Green ]
       retrofit: WGPirateRetrofitLight
     - minTier: 2
