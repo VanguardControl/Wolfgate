@@ -5,6 +5,7 @@ using Content.Client.Lobby;
 using Content.Client.UserInterface.Systems.Ghost.Widgets;
 using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.SideServer;
+using Content.Server._WG.Crossing;
 using Content.Server._WG.JoinQueue;
 using Content.Server._WG.SideServer;
 using Content.Server.Administration.Managers;
@@ -14,6 +15,7 @@ using Content.Server.Ghost.Roles;
 using Content.Server.Ghost.Roles.Components;
 using Content.Server.Station.Components;
 using Content.Server.Station.Systems;
+using Content.Shared._WG.Crossing;
 using Content.Shared._WG.JoinQueue;
 using Content.Shared.CCVar;
 using Content.Shared.Ghost;
@@ -334,16 +336,52 @@ public sealed class SeatTest
         var server = pair.Server;
         var queue = server.ResolveDependency<ServerQueue>();
         await server.WaitAssertion(() => Assert.That(queue.SeatsOn, Is.True, "Precondition: a server with a lobby has seats."));
-        await using (await SideGameTest.InRole.Begin(pair, WGSideRole.Side))
+        await using (var role = await SideGameTest.InRole.Begin(pair, WGSideRole.Side))
         {
+            var cap = server.CfgMan.GetCVar(CCVars.SoftMaxPlayers);
             await server.WaitAssertion(() =>
             {
                 Assert.That(queue.SeatsOn, Is.False);
-                Assert.That(queue.Cap, Is.EqualTo(server.CfgMan.GetCVar(CCVars.SoftMaxPlayers)), "More people can connect than the cap says.");
+                Assert.That(queue.Cap, Is.EqualTo(cap), "More people can connect than the cap says.");
             });
+            await AssertTold(pair, role, 1, cap, "The main server is told of seats.");
         }
 
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Whoever comes over from the other server needs a seat, so it is told of those and not of who is connected.</summary>
+    [Test]
+    public async Task TheOtherServerIsToldOfTheSeats()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
+        var server = pair.Server;
+        await using (var role = await SideGameTest.InRole.Begin(pair, WGSideRole.Main))
+        {
+            await StartWithOneSeat(pair);
+            await AssertTold(pair, role, 0, 1, "Someone in the lobby counts as taking a seat.");
+            await server.WaitAssertion(() => Assert.That(server.System<WGSeatSystem>().TryTake(pair.Player!), Is.True, "Precondition: the seat is free."));
+            await AssertTold(pair, role, 1, 1, "The seat that was taken counts as free.");
+        }
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>Waits until the other server on the database reads these numbers of this one.</summary>
+    private static async Task AssertTold(TestPair pair, SideGameTest.InRole role, int players, int cap, string message)
+    {
+        var crossing = pair.Server.System<WGCrossingSystem>();
+        await pair.Server.WaitPost(() => pair.Server.CfgMan.SetCVar(WGCrossingCVars.Enabled, true));
+        var there = default(WGOtherSide);
+        for (var i = 0; i < 100 && (there.Players, there.Cap) != (players, cap); i++)
+        {
+            await pair.Server.WaitPost(crossing.AskNow);
+            await pair.RunTicksSync(5);
+            await Task.Delay(20);
+            await role.AsOther(async () => there = await role.Db.WGLookOver());
+        }
+
+        Assert.That((there.Players, there.Cap), Is.EqualTo((players, cap)), message);
     }
 
     private static async Task OneSeat(TestPair pair)
