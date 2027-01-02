@@ -185,6 +185,8 @@ public sealed partial class WGBenchSystem : EntitySystem
         Notify(actor.PlayerSession, offender, ticket);
         _adminLog.Add(LogType.Action, LogImpact.Medium,
             $"{ToPrettyString(judge):judge} issued Bench ticket #{ticket.Number} to {ToPrettyString(offender):offender}: {total} fine, {level}, {ticket.Paid} taken");
+        var ev = new WGBenchTicketIssuedEvent(ticket, requests);
+        RaiseLocalEvent(ref ev);
         return null;
     }
 
@@ -211,6 +213,8 @@ public sealed partial class WGBenchSystem : EntitySystem
 
         Escalate(ticket.User);
         _adminLog.Add(LogType.Action, LogImpact.Medium, $"{by} pardoned Bench ticket #{number} to {ticket.Offender}, refunding {ticket.Paid}");
+        var ev = new WGBenchTicketPardonedEvent(ticket);
+        RaiseLocalEvent(ref ev);
         return true;
     }
 

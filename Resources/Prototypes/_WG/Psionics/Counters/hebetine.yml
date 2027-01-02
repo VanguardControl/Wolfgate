@@ -1,0 +1,27 @@
+# The dulling drug. A psion with it in their blood draws no new Hold for a few minutes, and keeps what they carry.
+
+- type: reagent
+  id: WGHebetine
+  name: wg-reagent-name-hebetine
+  group: Medicine
+  desc: wg-reagent-desc-hebetine
+  physicalDesc: reagent-physical-desc-opaque
+  flavor: medicine
+  color: "#9aa8b8"
+  metabolisms:
+    Medicine:
+      effects:
+      - !type:WGPsionicDull
+        duration: 120
+
+- type: reaction
+  id: WGHebetine
+  reactants:
+    Haloperidol:
+      amount: 1
+    Lithium:
+      amount: 1
+    Silicon:
+      amount: 1
+  products:
+    WGHebetine: 2

@@ -321,6 +321,7 @@ public sealed partial class HealthAnalyzerSystem : EntitySystem
             Augments = _wgAugments.ReadInstalled(target), // WOLFGATE(Augments): the cyberware in the body
             BioAugments = _wgAugments.ReadMutations(target), // WOLFGATE(BioAugments): include mutation stages in the scan
             BloodChemistry = WGScanBloodChemistry(target), // WOLFGATE(BloodChemistry): the body's blood chemistry
-            HemophageReserve = WGScanHemophageReserve(target) }); // WOLFGATE(MeridianTraits): a hemophage's tumor and reserve
+            HemophageReserve = WGScanHemophageReserve(target), // WOLFGATE(MeridianTraits): a hemophage's tumor and reserve
+            Esper = WGScanEsper(healthAnalyzer, target) }); // WOLFGATE(Psionics): what the Espers' register says about them
     }
 }

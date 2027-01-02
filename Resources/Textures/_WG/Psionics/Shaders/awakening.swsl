@@ -1,0 +1,178 @@
+// Behind an Esper's eyes while they find their path: the clouds of the constellations, the thin stream between them and
+// the cloud round the body that takes the shape of their answers. All of it is laid on a ramp of twelve flat steps at the
+// game's own pixel size. All sums are on a scale of 0 to 255, in sRGB. Everything is measured in game pixels from the top
+// left corner. The stars and the lines between them are drawn over it.
+
+light_mode unshaded;
+
+uniform highp vec2 whole;           // What is drawn, in game pixels. The window may show less of it.
+uniform highp vec2 origin;          // Where the part that shows begins.
+uniform highp vec2 size;            // The part that shows, which is the picture.
+uniform highp float time;
+uniform highp vec3 own;
+uniform highp vec3 pale;
+uniform highp vec2[7] middles;
+uniform highp vec2[7] halves;
+uniform highp vec2[7] weights;      // How thick each cloud is, and how much of it is in the Esper's own colour.
+uniform highp float[7] soul;        // What the cloud round the body is made of.
+uniform highp float opened;         // How far Mend is opened, which leaves one end of it open too.
+uniform highp float soulShown;
+uniform highp vec2 body;
+uniform highp float flow;           // How strongly the stream runs, down the middle.
+uniform highp float sky;
+uniform highp float mine;           // How much of everything is in the Esper's own colour.
+
+const highp float tau = 6.2831853;
+
+highp float half_bayer(highp vec2 at) {
+    at = floor(at);
+    return fract(at.x * 0.5 + at.y * at.y * 0.75);
+}
+
+highp float bayer(highp vec2 at) {
+    return half_bayer(at * 0.5) * 0.25 + half_bayer(at);
+}
+
+highp vec3 to_linear(highp vec3 c) {
+    return pow(max(c, vec3(0.0)), vec3(2.2));
+}
+
+// Twelve flat steps from the dark, through the colour, to nearly white.
+highp vec3 ramp(highp vec3 colour, highp float value) {
+    highp float t = floor(clamp(value, 0.0, 255.0) / 256.0 * 12.0) / 11.0;
+    t -= 0.045 * sin(t * tau);
+    highp vec3 low = mix(vec3(0.016, 0.02, 0.047), colour * 0.42, 0.55);
+    if (t < 0.4) {
+        return mix(vec3(0.012, 0.012, 0.035), low, t / 0.4);
+    }
+    if (t < 0.75) {
+        return mix(low, colour, (t - 0.4) / 0.35);
+    }
+    return mix(colour, vec3(1.0), (t - 0.75) / 0.25 * 0.85);
+}
+
+// How far a stitch at this distance lets the stream part.
+highp float held(highp float off) {
+    return 1.0 - 0.42 * exp(-off * off / 0.0064);
+}
+
+// Mend: the stream itself, parted, and drawn together wherever a stitch crosses it. Closed at both ends, or with the far
+// end still open and room for its last star at the top. WGAwakeningSky.Parted has the same sums.
+highp float parted(highp vec2 at, highp float wide) {
+    highp float shut = 0.2 * pow(max(sin(clamp((at.y + 1.0) / 2.1, 0.0, 1.0) * tau * 0.5), 0.0001), 0.8);
+    highp float gap = mix(shut, 0.22 * pow(max(clamp((at.y + 0.74) / 1.7, 0.0, 1.0), 0.0001), 0.75), wide);
+    gap *= held(at.y - 0.67) * held(at.y - 0.37) * held(at.y - 0.075) * held(at.y + 0.225);
+    highp float off = abs(abs(at.x) - gap) / mix(0.045, 0.027, wide);
+    highp float ends = clamp((at.y + 1.12) * 8.0, 0.0, 1.0) * clamp((1.2 - at.y) * 8.0, 0.0, 1.0);
+    highp float loose = clamp((at.y + 1.42) * 5.0, 0.0, 1.0) * clamp((1.0 - at.y) * 6.0, 0.0, 1.0) * clamp((abs(at.y + 0.76) - 0.2) * 14.0, 0.0, 1.0);
+    return (exp(-off * off) * mix(0.8, 0.72, wide) + exp(-off * off * 0.08) * mix(0.26, 0.34, wide)) * mix(ends, loose, wide);
+}
+
+// How thick each discipline's cloud is. `at` runs from -1 to 1 across the constellation, y down.
+highp float cloud(highp int which, highp vec2 at, highp float wide) {
+    highp float r = length(at);
+    if (which == 0) {
+        // Hush: shells round an empty middle.
+        highp float shell = 0.5 + 0.5 * cos(r * 13.0 + time * 0.5);
+        return shell * shell * shell * exp(-r * r * 0.9) * clamp((r - 0.12) * 5.0, 0.0, 1.0) * 1.05;
+    }
+    if (which == 1) {
+        // Null: two lobes, and nothing between them.
+        highp float far = abs(at.y) - 0.62;
+        highp float fault = at.y > 0.0 && sin(time * 7.0) * sin(time * 1.7) > 0.82 ? 0.35 : 1.0;
+        return at.y * at.y / (r * r + 0.03) * exp(-(far * far * 7.0 + at.x * at.x * 3.2)) * fault * 1.05;
+    }
+    if (which == 2) {
+        // Stasis: a lattice. It never moves.
+        highp float waves = cos(12.0 * at.x) + cos(15.0 * (at.x * 0.4 + at.y * 0.7)) + cos(15.0 * (at.x * 0.4 - at.y * 0.7));
+        highp float q = (waves + 1.5) / 4.5;
+        return q * q * q * 1.3 * exp(-r * r * 1.1);
+    }
+    if (which == 3) {
+        // Kinesis: one heavy heart.
+        highp float low = at.y - 0.25;
+        return exp(-(at.x * at.x + low * low) * 11.0) * 1.15 + exp(-r * r * 1.7) * 0.34;
+    }
+    if (which == 4) {
+        // Fold: two funnels with one throat.
+        highp float off = abs(at.x) - (0.1 + 0.75 * at.y * at.y);
+        highp float walls = exp(-off * off * 42.0) * (0.62 + 0.38 * cos(abs(at.y) * 17.0 + time * 2.2));
+        return (walls + exp(-(at.x * at.x * 60.0 + at.y * at.y * 26.0)) * 0.9) * exp(-at.y * at.y * 1.05) * 0.95;
+    }
+    if (which == 6) {
+        return parted(at, wide);
+    }
+    // Echo: two hearts in one cloud, with a dark pupil.
+    highp float first = length(at + vec2(0.52, 0.0));
+    highp float second = length(at - vec2(0.52, 0.0));
+    highp float beat = (cos(first * 14.0 - time * 1.5) + cos(second * 14.0 - time * 1.5)) * 0.5;
+    return beat * beat * exp(-r * r * 1.05) * 1.1 * clamp((r - 0.13) * 7.0, 0.0, 1.0);
+}
+
+void fragment() {
+    highp vec2 at = floor(vec2(UV.x, 1.0 - UV.y) * whole) - origin;
+    highp vec2 coarse = floor(at * 0.5) * 2.0;
+    highp float grain = bayer(at) * 20.0;
+    highp float v = 0.0;
+    bool lit = mine * 22.0 > grain;
+    highp float sway = sin(at.y * 0.017 + time * 0.12) * 4.8 + sin(at.y * 0.041 - time * 0.2) * 3.2;
+
+    for (highp int i = 0; i < 6; i++) {
+        if (weights[i].x > 0.03) {
+            highp vec2 to = (coarse - middles[i]) / halves[i];
+            highp float r = length(to);
+            if (r < 1.75) {
+                v += cloud(i, to, 0.0) * weights[i].x * 150.0;
+                lit = lit || weights[i].y * (1.75 - r) * 22.0 > grain;
+            }
+        }
+    }
+
+    // Mend is as fine as the stream it is made of, and as much the Esper's own.
+    highp vec2 stitched = (at - vec2(sway, 0.0) - middles[6]) / halves[6];
+    if (weights[6].x > 0.03 && abs(stitched.x) < 1.0 && abs(stitched.y) < 1.5) {
+        highp float thick = parted(stitched, opened);
+        v += thick * weights[6].x * 150.0;
+        lit = lit || thick * 60.0 > grain;
+    }
+
+    if (soulShown > 0.02) {
+        highp vec2 to = (coarse - body) / vec2(min(size.x * 0.3, 150.0), min(size.y * 0.36, 120.0));
+        highp float r = length(to);
+        if (r < 1.6) {
+            highp float q = exp(-r * r * 9.0) * 0.55;
+            for (highp int i = 0; i < 7; i++) {
+                if (soul[i] > 0.09) {
+                    q += cloud(i, to, 0.0) * soul[i] * 1.15;
+                }
+            }
+            v += (1.0 - exp(-q * 1.25)) * soulShown * 150.0;
+        }
+    }
+
+    // A little haze, thicker towards the surface.
+    highp vec2 far = floor(at * 0.25) * 4.0;
+    highp float up = far.y / size.y;
+    highp float drift = sin(far.x * 0.021 + sin(far.y * 0.03 - time * 0.2) * 1.4 + time * 0.3) * sin(far.y * 0.047 - far.x * 0.008 + time * 0.27);
+    v += max(0.0, drift) * 24.0 * (1.1 - up) + clamp(0.5 - up, 0.0, 1.0) * 20.0 * sky;
+
+    if (flow > 0.03) {
+        highp float u = abs(at.x - size.x * 0.5 - sway) / 6.0;
+        if (u < 1.0) {
+            // It goes round the middle of Mend, and is quieter behind its name.
+            highp float left = 1.0;
+            if (abs(middles[6].x - size.x * 0.5) < 1.0) {
+                highp float gone = max(clamp((1.13 - abs(stitched.y - 0.04)) * 8.0, 0.0, 1.0), 0.85 * clamp((0.24 - abs(stitched.y + 1.25)) * 12.0, 0.0, 1.0));
+                left -= gone * clamp(weights[6].x, 0.0, 1.0);
+            }
+            v += flow * left * (1.0 - u * u) * (92.0 + 56.0 * sin(at.y * 0.11 + time * 2.6 + u * 4.0) * sin(at.x * 0.5 + at.y * 0.045));
+            lit = lit || left > 0.1;
+        }
+    }
+
+    if (v > 0.0) {
+        v += grain - 10.0;
+    }
+
+    COLOR = vec4(to_linear(ramp(lit ? own : pale, v)), 1.0);
+}

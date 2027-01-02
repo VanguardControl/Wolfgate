@@ -1,0 +1,413 @@
+# Esper wetsuits: four for the ranks (Spark, Luminary, Radiant, Astral) and two the ASF researches. Zip state is Foldable; the client picks the cut.
+# Focus comes back faster in each: 5, 10 and 15% for the first three ranks, 20 and 25% for the researched two, 30% for the Astral (Kiki, 2026-12-31).
+- type: entity
+  parent: ClothingUniformBase
+  id: WGClothingUniformJumpsuitEsperSounding
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Clothing/esper_sounding.rsi
+    layers:
+    - state: icon
+    - state: icon-1-c1
+      color: "#C17BFF"
+    - state: icon-2-c1
+      color: "#C17BFF"
+      shader: unshaded
+  - type: Clothing
+    sprite: _WG/Psionics/Clothing/esper_sounding.rsi
+    clothingVisuals:
+      jumpsuit:
+      - state: equipped-INNERCLOTHING
+      - state: equipped-INNERCLOTHING-1-c1
+        color: "#C17BFF"
+      - state: equipped-INNERCLOTHING-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+  - type: Item
+    inhandVisuals:
+      left:
+      - state: inhand-left
+      - state: inhand-left-1-c1
+        color: "#C17BFF"
+      - state: inhand-left-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+      right:
+      - state: inhand-right
+      - state: inhand-right-1-c1
+        color: "#C17BFF"
+      - state: inhand-right-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+  - type: Appearance
+  - type: WGEsperWetsuit
+    focusBonus: 0.05
+  - type: Foldable
+    canFoldInsideContainer: true
+    foldVerbText: wg-esper-suit-unzip
+    unfoldVerbText: wg-esper-suit-zip
+  - type: GenitalCoverage
+    regions: All
+    foldedRegions: Groin
+  - type: WGGags
+    colors:
+    - "#C17BFF"
+
+- type: entity
+  parent: ClothingUniformBase
+  id: WGClothingUniformJumpsuitEsperCurrent
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Clothing/esper_current.rsi
+    layers:
+    - state: icon
+    - state: icon-1-c1
+      color: "#C17BFF"
+    - state: icon-2-c1
+      color: "#C17BFF"
+      shader: unshaded
+  - type: Clothing
+    sprite: _WG/Psionics/Clothing/esper_current.rsi
+    clothingVisuals:
+      jumpsuit:
+      - state: equipped-INNERCLOTHING
+      - state: equipped-INNERCLOTHING-1-c1
+        color: "#C17BFF"
+      - state: equipped-INNERCLOTHING-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+  - type: Item
+    inhandVisuals:
+      left:
+      - state: inhand-left
+      - state: inhand-left-1-c1
+        color: "#C17BFF"
+      - state: inhand-left-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+      right:
+      - state: inhand-right
+      - state: inhand-right-1-c1
+        color: "#C17BFF"
+      - state: inhand-right-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+  - type: Appearance
+  - type: WGEsperWetsuit
+    focusBonus: 0.1
+  - type: Foldable
+    canFoldInsideContainer: true
+    foldVerbText: wg-esper-suit-unzip
+    unfoldVerbText: wg-esper-suit-zip
+  - type: GenitalCoverage
+    regions: All
+    foldedRegions: Groin
+  - type: WGGags
+    colors:
+    - "#C17BFF"
+
+- type: entity
+  parent: ClothingUniformBase
+  id: WGClothingUniformJumpsuitEsperMantle
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Clothing/esper_mantle.rsi
+    layers:
+    - state: icon
+    - state: icon-1-c1
+      color: "#C17BFF"
+    - state: icon-2-c1
+      color: "#C17BFF"
+      shader: unshaded
+  - type: Clothing
+    sprite: _WG/Psionics/Clothing/esper_mantle.rsi
+    clothingVisuals:
+      jumpsuit:
+      - state: equipped-INNERCLOTHING
+      - state: equipped-INNERCLOTHING-1-c1
+        color: "#C17BFF"
+      - state: equipped-INNERCLOTHING-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+  - type: Item
+    inhandVisuals:
+      left:
+      - state: inhand-left
+      - state: inhand-left-1-c1
+        color: "#C17BFF"
+      - state: inhand-left-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+      right:
+      - state: inhand-right
+      - state: inhand-right-1-c1
+        color: "#C17BFF"
+      - state: inhand-right-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+  - type: Appearance
+  - type: WGEsperWetsuit
+    focusBonus: 0.15
+  - type: Foldable
+    canFoldInsideContainer: true
+    foldVerbText: wg-esper-suit-unzip
+    unfoldVerbText: wg-esper-suit-zip
+  - type: GenitalCoverage
+    regions: All
+    foldedRegions: Groin
+  - type: WGGags
+    colors:
+    - "#C17BFF"
+
+- type: entity
+  parent: ClothingUniformBase
+  id: WGClothingUniformJumpsuitEsperAstral
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Clothing/esper_astral.rsi
+    layers:
+    - state: icon
+    - state: icon-1-c1
+      color: "#C17BFF"
+    - state: icon-2-c1
+      color: "#C17BFF"
+      shader: unshaded
+  - type: Clothing
+    sprite: _WG/Psionics/Clothing/esper_astral.rsi
+    clothingVisuals:
+      jumpsuit:
+      - state: equipped-INNERCLOTHING
+      - state: equipped-INNERCLOTHING-1-c1
+        color: "#C17BFF"
+      - state: equipped-INNERCLOTHING-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+  - type: Item
+    inhandVisuals:
+      left:
+      - state: inhand-left
+      - state: inhand-left-1-c1
+        color: "#C17BFF"
+      - state: inhand-left-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+      right:
+      - state: inhand-right
+      - state: inhand-right-1-c1
+        color: "#C17BFF"
+      - state: inhand-right-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+  - type: Appearance
+  - type: WGEsperWetsuit
+    focusBonus: 0.3
+  - type: WGAstralOnly
+  - type: Foldable
+    canFoldInsideContainer: true
+    foldVerbText: wg-esper-suit-unzip
+    unfoldVerbText: wg-esper-suit-zip
+  - type: GenitalCoverage
+    regions: All
+    foldedRegions: Groin
+  - type: WGGags
+    colors:
+    - "#C17BFF"
+
+- type: entity
+  parent: ClothingUniformBase
+  id: WGClothingUniformJumpsuitEsperRiptide
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Clothing/esper_riptide.rsi
+    layers:
+    - state: icon
+    - state: icon-1-c1
+      color: "#C17BFF"
+    - state: icon-2-c1
+      color: "#C17BFF"
+      shader: unshaded
+  - type: Clothing
+    sprite: _WG/Psionics/Clothing/esper_riptide.rsi
+    clothingVisuals:
+      jumpsuit:
+      - state: equipped-INNERCLOTHING
+      - state: equipped-INNERCLOTHING-1-c1
+        color: "#C17BFF"
+      - state: equipped-INNERCLOTHING-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+  - type: Item
+    inhandVisuals:
+      left:
+      - state: inhand-left
+      - state: inhand-left-1-c1
+        color: "#C17BFF"
+      - state: inhand-left-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+      right:
+      - state: inhand-right
+      - state: inhand-right-1-c1
+        color: "#C17BFF"
+      - state: inhand-right-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+  - type: Appearance
+  - type: WGEsperWetsuit
+    focusBonus: 0.2
+  - type: WGTakesEsperLight
+  - type: Foldable
+    canFoldInsideContainer: true
+    foldVerbText: wg-esper-suit-unzip
+    unfoldVerbText: wg-esper-suit-zip
+  - type: GenitalCoverage
+    regions: All
+    foldedRegions: Groin
+  - type: WGGags
+    colors:
+    - "#C17BFF"
+
+- type: entity
+  parent: ClothingUniformBase
+  id: WGClothingUniformJumpsuitEsperNacre
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Clothing/esper_nacre.rsi
+    layers:
+    - state: icon
+    - state: icon-1-c1
+      color: "#C17BFF"
+    - state: icon-2-c1
+      color: "#C17BFF"
+      shader: unshaded
+  - type: Clothing
+    sprite: _WG/Psionics/Clothing/esper_nacre.rsi
+    clothingVisuals:
+      jumpsuit:
+      - state: equipped-INNERCLOTHING
+      - state: equipped-INNERCLOTHING-1-c1
+        color: "#C17BFF"
+      - state: equipped-INNERCLOTHING-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+  - type: Item
+    inhandVisuals:
+      left:
+      - state: inhand-left
+      - state: inhand-left-1-c1
+        color: "#C17BFF"
+      - state: inhand-left-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+      right:
+      - state: inhand-right
+      - state: inhand-right-1-c1
+        color: "#C17BFF"
+      - state: inhand-right-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+  - type: Appearance
+  - type: WGEsperWetsuit
+    focusBonus: 0.25
+  - type: WGTakesEsperLight
+  - type: Foldable
+    canFoldInsideContainer: true
+    foldVerbText: wg-esper-suit-unzip
+    unfoldVerbText: wg-esper-suit-zip
+  - type: GenitalCoverage
+    regions: All
+    foldedRegions: Groin
+  - type: WGGags
+    colors:
+    - "#C17BFF"
+
+# The judges' own, picked in their loadout. No step on the ladder: 10%, like the Current suit (Kiki, 2026-12-31).
+- type: entity
+  parent: ClothingUniformBase
+  id: WGClothingUniformJumpsuitEsperJudge
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Clothing/esper_judge.rsi
+    layers:
+    - state: icon
+    - state: icon-1-c1
+      color: "#7DE8FF"
+    - state: icon-2-c1
+      color: "#7DE8FF"
+      shader: unshaded
+  - type: Clothing
+    sprite: _WG/Psionics/Clothing/esper_judge.rsi
+    clothingVisuals:
+      jumpsuit:
+      - state: equipped-INNERCLOTHING
+      - state: equipped-INNERCLOTHING-1-c1
+        color: "#7DE8FF"
+      - state: equipped-INNERCLOTHING-2-c1
+        color: "#7DE8FF"
+        shader: unshaded
+  - type: Item
+    inhandVisuals:
+      left:
+      - state: inhand-left
+      - state: inhand-left-1-c1
+        color: "#7DE8FF"
+      - state: inhand-left-2-c1
+        color: "#7DE8FF"
+        shader: unshaded
+      right:
+      - state: inhand-right
+      - state: inhand-right-1-c1
+        color: "#7DE8FF"
+      - state: inhand-right-2-c1
+        color: "#7DE8FF"
+        shader: unshaded
+  - type: Appearance
+  - type: WGEsperWetsuit
+    focusBonus: 0.1
+  - type: Foldable
+    canFoldInsideContainer: true
+    foldVerbText: wg-esper-suit-unzip
+    unfoldVerbText: wg-esper-suit-zip
+  - type: GenitalCoverage
+    regions: All
+    foldedRegions: Groin
+  - type: WGGags
+    colors:
+    - "#7DE8FF"
+
+# Riptide and Nacre are researched on Lantern Post's server and printed at its fabricator.
+- type: technology
+  id: WGAsfEsperWetsuits
+  name: wg-asf-research-esper-wetsuits
+  entityIcon: WGClothingUniformJumpsuitEsperNacre
+  discipline: WGAsf
+  tier: 1
+  cost: 7500
+  recipeUnlocks:
+  - WGClothingUniformJumpsuitEsperRiptide
+  - WGClothingUniformJumpsuitEsperNacre
+  - WGClothingHandsEsperRiptide
+  - WGClothingShoesEsperRiptide
+  - WGClothingHandsEsperNacre
+  - WGClothingShoesEsperNacre
+  position: -2, -7
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: WGClothingUniformJumpsuitEsperRiptide
+  result: WGClothingUniformJumpsuitEsperRiptide
+  completetime: 10
+  materials:
+    Cloth: 400
+    Durathread: 200
+    Silver: 100
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: WGClothingUniformJumpsuitEsperNacre
+  result: WGClothingUniformJumpsuitEsperNacre
+  completetime: 10
+  materials:
+    Cloth: 400
+    Durathread: 200
+    Silver: 100

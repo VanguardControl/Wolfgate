@@ -1,0 +1,83 @@
+# How the sensor floor lights under Espers, what happens to it, and the marks people leave on the rest of the lab.
+# Only the hexagon tiles light (Kiki, 2026-12-24). Another kind of sensor tile takes a wgLivingTile with its own ID and its
+# masks in response.rsi.
+- type: wgLivingTile
+  id: WGEsperLabSensitive
+  states: [edge-1-c1, link-1-c1, ring-1-c1, heart-1-c1]
+
+- type: entity
+  abstract: true
+  id: WGEsperLabCellBase
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+    noRot: true
+  - type: Clickable
+  - type: InteractionOutline
+  - type: WGFloorCell
+
+# An Esper who blacks out from Overdraw burns out the cell under them. The break is the one in the flash they see.
+- type: entity
+  parent: WGEsperLabCellBase
+  id: WGEsperLabCellBurnt
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Lab/Floor/cell.rsi
+    state: burnt
+    drawdepth: FloorTiles
+  - type: Construction
+    graph: WGEsperLabCell
+    node: burnt
+    deconstructionTarget: null
+
+- type: entity
+  parent: WGEsperLabCellBase
+  id: WGEsperLabCellMended
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Lab/Floor/cell.rsi
+    drawdepth: FloorTiles
+    layers:
+    - state: mended
+    - state: mended-light
+      map: [ "enum.WGFloorCellLayers.Seam" ]
+      shader: unshaded
+      color: "#FFFFFF00"
+  - type: WGFloorCell
+    mended: true
+  - type: Construction
+    graph: WGEsperLabCell
+    node: mended
+    deconstructionTarget: null
+
+- type: constructionGraph
+  id: WGEsperLabCell
+  start: burnt
+  graph:
+  - node: burnt
+    entity: WGEsperLabCellBurnt
+    edges:
+    - to: mended
+      steps:
+      - material: Gold
+        amount: 1
+        doAfter: 5
+  - node: mended
+    entity: WGEsperLabCellMended
+
+# Somebody the floor feels and nobody sees.
+- type: entity
+  id: WGFloorVisitor
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WGFloorVisitor
+
+# The mended cell's gold, as a mark for mappers. The other marks are in the ASF's room kit.
+- type: decal
+  id: WGEsperLabGoldSeam
+  tags: [ station, markings ]
+  sprite:
+    sprite: _WG/Psionics/Lab/Floor/marks.rsi
+    state: gold

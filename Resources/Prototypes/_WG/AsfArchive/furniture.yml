@@ -1,0 +1,107 @@
+# The furniture of an ASF reading room. Using a piece opens the lore book at the page its GuideHelp names; the records
+# reader beside them is WGAsfArchiveConsole in archive.yml. All of it turns to four sides, so face it into the room.
+- type: entity
+  abstract: true
+  parent: BaseStructure
+  id: WGAsfArchiveFurnitureBase
+  components:
+  - type: GuideHelp
+    openOnActivation: true
+    guides:
+    - WGAsf
+  - type: InteractionOutline
+  - type: Physics
+    bodyType: Static
+  - type: Damageable
+    damageContainer: StructuralInorganic
+    damageModifierSet: Metallic
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 80
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalBreak
+      - !type:SpawnEntitiesBehavior
+        spawn:
+          SheetSteel1:
+            min: 1
+            max: 2
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+
+- type: entity
+  abstract: true
+  parent: WGAsfArchiveFurnitureBase
+  id: WGAsfArchiveShelfBase
+  components:
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.45,-0.45,0.45,0.45"
+        density: 190
+        mask:
+        - MachineMask
+        layer:
+        - MachineLayer
+
+# The tape drive at its foot is what the lamps belong to; the other two shelves hold only folders.
+- type: entity
+  parent: WGAsfArchiveShelfBase
+  id: WGAsfArchiveShelf
+  suffix: Tape Drive
+  components:
+  - type: Sprite
+    sprite: _WG/AsfArchive/shelf.rsi
+    layers:
+    - state: shelf
+    - state: shelf-unshaded
+      shader: unshaded
+
+- type: entity
+  parent: WGAsfArchiveShelfBase
+  id: WGAsfArchiveShelfFull
+  suffix: Full
+  components:
+  - type: Sprite
+    sprite: _WG/AsfArchive/shelf.rsi
+    state: shelf-full
+
+- type: entity
+  parent: WGAsfArchiveShelfBase
+  id: WGAsfArchiveShelfGaps
+  suffix: Gaps
+  components:
+  - type: Sprite
+    sprite: _WG/AsfArchive/shelf.rsi
+    state: shelf-gaps
+
+- type: entity
+  parent: WGAsfArchiveFurnitureBase
+  id: WGAsfArchiveStand
+  components:
+  - type: Sprite
+    sprite: _WG/AsfArchive/stand.rsi
+    layers:
+    - state: stand
+    - state: stand-unshaded
+      shader: unshaded
+  - type: PointLight
+    color: "#FFC46B"
+    energy: 0.8
+    radius: 2.2
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.35,-0.35,0.35,0.35"
+        density: 100
+        mask:
+        - TableMask
+        layer:
+        - TableLayer

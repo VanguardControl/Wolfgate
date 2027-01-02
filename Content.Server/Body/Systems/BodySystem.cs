@@ -120,6 +120,11 @@ public sealed partial class BodySystem : SharedBodySystem // Shitmed change: mad
             return new HashSet<EntityUid>();
         }
 
+        // WOLFGATE(Psionics) START: nobody comes apart inside an Esper's Harbour
+        if (HasComp<Content.Server._WG.Psionics.Mend.WGPsionicHarbouredComponent>(bodyId))
+            return new HashSet<EntityUid>();
+        // WOLFGATE END
+
         var xform = Transform(bodyId);
         if (xform.MapUid is null)
             return new HashSet<EntityUid>();

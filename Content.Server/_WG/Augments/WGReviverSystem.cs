@@ -41,13 +41,24 @@ public sealed partial class WGReviverSystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<WGReviverComponent, EmpPulseEvent>(OnEmp);
+        SubscribeLocalEvent<WGReviverComponent, WGAugmentPowerLostEvent>(OnPowerLost);
     }
 
     private void OnEmp(Entity<WGReviverComponent> ent, ref EmpPulseEvent args)
     {
         args.Affected = true;
+        Lock(ent, ent.Comp.EmpLockout);
+    }
+
+    private void OnPowerLost(Entity<WGReviverComponent> ent, ref WGAugmentPowerLostEvent args)
+    {
+        Lock(ent, args.Time);
+    }
+
+    private void Lock(Entity<WGReviverComponent> ent, TimeSpan time)
+    {
         ent.Comp.NextShock = null;
-        var until = _timing.CurTime + ent.Comp.EmpLockout;
+        var until = _timing.CurTime + time;
         if (ent.Comp.ReadyAt < until)
             ent.Comp.ReadyAt = until;
     }

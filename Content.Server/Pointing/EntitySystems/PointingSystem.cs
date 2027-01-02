@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Server._WG.AiSight; // WOLFGATE(AiSight)
+using Content.Server._WG.Psionics.Undertow; // WOLFGATE(Psionics)
 using Content.Server.Administration.Logs;
 using Content.Server.Pointing.Components;
 using Content.Shared.CCVar;
@@ -44,6 +45,7 @@ namespace Content.Server.Pointing.EntitySystems
         [Dependency] private IAdminLogManager _adminLogger = default!;
         [Dependency] private ExamineSystemShared _examine = default!;
         [Dependency] private WGAiSightSystem _wgAiSight = default!; // WOLFGATE(AiSight)
+        [Dependency] private WGPsionicUndertowSystem _wgUndertow = default!; // WOLFGATE(Psionics)
 
         private TimeSpan _pointDelay = TimeSpan.FromSeconds(0.5f);
 
@@ -156,6 +158,11 @@ namespace Content.Server.Pointing.EntitySystems
                 // this is a pointing arrow. no pointing here...
                 return false;
             }
+
+            // WOLFGATE(Psionics) START: what only Espers can see is pointed at as a place, or the line names it to everybody near
+            if (_wgUndertow.IsHidden(pointed))
+                pointed = EntityUid.Invalid;
+            // WOLFGATE END
 
             if (!CanPoint(player))
             {

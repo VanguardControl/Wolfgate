@@ -1,0 +1,399 @@
+# The Esper lab's furniture and wearables. Art by OpenAI Codex (Astra) for Kiki; see Docs/_WG/Psionics/LAB.md.
+
+# Isolation chamber: a bed with straps and a separate canopy. Lie down, buckle in, bring the canopy down. The shell keeps
+# Drift off the occupant even while it is being hauled around; docked and powered, it shuts out noise too, so an Esper
+# inside draws as if in silence. Nothing is cast into or out of it. The canopy is moved by hand and never needs power.
+- type: entity
+  id: WGMeditationChamber
+  parent: BaseStructureDynamic
+  components:
+  - type: Transform
+    noRot: true
+  - type: Sprite
+    sprite: _WG/Psionics/Equipment/isolation_chamber.rsi
+    noRot: true
+    offset: 0, 0.25
+    layers:
+    - state: open
+      map: ["enum.WGChamberLayers.Pod"]
+    - state: strap
+      map: ["enum.WGChamberLayers.Strap"]
+      visible: false
+    - state: canopy
+      map: ["enum.WGChamberLayers.Canopy"]
+      visible: false
+    - state: pulse-1-c1
+      map: ["enum.WGEsperLabLayers.Channel"]
+      shader: unshaded
+      color: "#6FB6FF"
+      visible: false
+  - type: Icon
+    sprite: _WG/Psionics/Equipment/isolation_chamber.rsi
+    state: icon
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.WGEsperLabVisuals.Active:
+        enum.WGEsperLabLayers.Channel:
+          True: { visible: true }
+          False: { visible: false }
+  - type: Strap
+    position: Down
+    rotation: 0
+    buckleOffset: 0, 0.40625
+    maintainSpriteLayers: true
+  - type: InteractionOutline
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.25,-0.48,0.25,0.48"
+        density: 75
+        mask:
+        - MachineMask
+        layer:
+        - MachineLayer
+  - type: MovedByPressure
+  - type: Pullable
+  - type: Anchorable
+  - type: Damageable
+    damageContainer: StructuralInorganic
+    damageModifierSet: StructuralMetallic
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 300
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+    - trigger:
+        !type:DamageTrigger
+        damage: 150
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalBreak
+          params:
+            volume: -6
+      - !type:SpawnEntitiesBehavior
+        spawn:
+          SheetSteel1:
+            min: 1
+            max: 1
+  - type: ApcPowerReceiver
+    powerLoad: 400
+  - type: ExtensionCableReceiver
+  - type: WGMeditationChamber
+    driftReduction: 0.5
+  - type: StaticPrice
+    price: 900
+
+# The well behind somebody lying in the chamber. Each client puts its own there while the bed is taken.
+- type: entity
+  id: WGMeditationChamberBack
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Transform
+    noRot: true
+  - type: Sprite
+    sprite: _WG/Psionics/Equipment/isolation_chamber.rsi
+    noRot: true
+    offset: 0, 0.25
+    drawdepth: HighFloorObjects
+    layers:
+    - state: open
+
+# The patient monitor. Wheeled up beside an isolation chamber, it watches that one bed: vital signs for whoever is strapped
+# in, and a vague reading of their mind once they have lain sealed in for a while.
+- type: entity
+  id: WGEsperPatientMonitor
+  parent: BaseStructureDynamic
+  components:
+  - type: Transform
+    noRot: true
+  - type: Sprite
+    sprite: _WG/Psionics/Lab/bedside.rsi
+    noRot: true
+    layers:
+    - state: body
+    - state: idle-1-c1
+      map: ["enum.WGEsperLabLayers.Channel"]
+      shader: unshaded
+      visible: false
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.WGPatientMonitorVisuals.Screen:
+        enum.WGEsperLabLayers.Channel:
+          Dark: { visible: false }
+          Idle: { state: idle-1-c1, visible: true }
+          Live: { state: live-1-c1, visible: true }
+  - type: InteractionOutline
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.25,-0.45,0.25,0.25"
+        density: 60
+        mask:
+        - MachineMask
+        layer:
+        - MachineLayer
+  - type: MovedByPressure
+  - type: Pullable
+  - type: Anchorable
+  - type: AccessReader # Anyone may read it. Talking somebody through their paths takes this.
+    access: [ [ "WGAsf" ] ]
+  - type: ActivatableUI
+    key: enum.WGPatientMonitorUiKey.Key
+  - type: ActivatableUIRequiresPower
+  - type: UserInterface
+    interfaces:
+      enum.WGPatientMonitorUiKey.Key:
+        type: WGPatientMonitorBoundUserInterface
+  - type: Damageable
+    damageContainer: StructuralInorganic
+    damageModifierSet: StructuralMetallic
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 80
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalBreak
+          params:
+            volume: -6
+      - !type:SpawnEntitiesBehavior
+        spawn:
+          SheetSteel1:
+            min: 1
+            max: 1
+  - type: ApcPowerReceiver
+    powerLoad: 100
+  - type: ExtensionCableReceiver
+  - type: WGPatientMonitor
+  - type: StaticPrice
+    price: 300
+
+# The scanning chair. Powered, it sweeps whoever sits in it; an Esper who stays Still for a whole session gets a
+# research record printed beside the chair.
+- type: entity
+  id: WGEsperMindScanner
+  parent: ChairBase
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Equipment/mind_scanner.rsi
+    layers:
+    - state: base
+    - state: scan-1-c1
+      map: ["enum.WGEsperLabLayers.Channel"]
+      shader: unshaded
+      color: "#6FB6FF"
+      visible: false
+    - state: overlay
+  - type: Icon
+    sprite: _WG/Psionics/Equipment/mind_scanner.rsi
+    state: icon
+  - type: Rotatable
+    rotateWhileAnchored: true
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.WGEsperLabVisuals.Active:
+        enum.WGEsperLabLayers.Channel:
+          True: { visible: true }
+          False: { visible: false }
+  - type: ApcPowerReceiver
+    powerLoad: 300
+  - type: ExtensionCableReceiver
+  - type: WGMindScanner
+  - type: StaticPrice
+    price: 750
+
+- type: entity
+  id: WGEsperScanRecord
+  parent: ResearchDisk
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Lab/scan_record.rsi
+    layers:
+    - state: icon
+    - state: icon-1-c1
+      shader: unshaded
+      color: "#6FB6FF"
+  - type: ResearchDisk
+    points: 1500
+  - type: StaticPrice
+    price: 50
+
+# Kinetic balance: two ceramic points and a rotor. It spins in the colour of whoever grips it.
+- type: entity
+  id: WGEsperKineticBalance
+  parent: BaseItem
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Equipment/kinetic_balance.rsi
+    layers:
+    - state: icon
+      map: ["enum.WGEsperLabLayers.Shell"]
+    - state: icon-1-c1
+      map: ["enum.WGEsperLabLayers.Channel"]
+      shader: unshaded
+      color: "#6FB6FF"
+  - type: Item
+    size: Small
+    sprite: _WG/Psionics/Equipment/kinetic_balance.rsi
+    inhandVisuals:
+      left:
+      - state: inhand-left
+      - state: inhand-left-1-c1
+        shader: unshaded
+        color: "#6FB6FF"
+      right:
+      - state: inhand-right
+      - state: inhand-right-1-c1
+        shader: unshaded
+        color: "#6FB6FF"
+  - type: Appearance
+  - type: WGKineticBalance
+  - type: StaticPrice
+    price: 120
+
+# Survey fork: strike it and it reads how loud the room is. Anyone can use it.
+- type: entity
+  id: WGEsperSurveyFork
+  parent: BaseItem
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Equipment/survey_fork.rsi
+    layers:
+    - state: icon
+    - state: meter-0-c1
+      map: ["enum.WGEsperLabLayers.Channel"]
+      shader: unshaded
+      color: "#6FB6FF"
+      visible: false
+  - type: Item
+    size: Small
+    sprite: _WG/Psionics/Equipment/survey_fork.rsi
+    inhandVisuals:
+      left:
+      - state: inhand-left
+      - state: inhand-left-1-c1
+        shader: unshaded
+        color: "#6FB6FF"
+      right:
+      - state: inhand-right
+      - state: inhand-right-1-c1
+        shader: unshaded
+        color: "#6FB6FF"
+  - type: Clothing
+    sprite: _WG/Psionics/Equipment/survey_fork.rsi
+    quickEquip: false
+    slots:
+    - belt
+    clothingVisuals:
+      belt:
+      - state: equipped-BELT
+      - state: equipped-BELT-1-c1
+        shader: unshaded
+        color: "#6FB6FF"
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.WGEsperLabVisuals.Level:
+        enum.WGEsperLabLayers.Channel:
+          0: { state: meter-0-c1, visible: true }
+          1: { state: meter-1-c1, visible: true }
+          2: { state: meter-2-c1, visible: true }
+          3: { state: meter-3-c1, visible: true }
+  - type: WGSurveyFork
+  - type: StaticPrice
+    price: 60
+
+# Research mantle: a split lab coat. The clasp takes its wearer's chosen colour.
+- type: entity
+  id: WGEsperMantle
+  parent: ClothingOuterStorageBase
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Equipment/field_mantle.rsi
+    layers:
+    - state: icon
+    - state: icon-1-c1
+      shader: unshaded
+      color: "#6FB6FF"
+  - type: Item
+    sprite: _WG/Psionics/Equipment/field_mantle.rsi
+    inhandVisuals:
+      left:
+      - state: inhand-left
+      - state: inhand-left-1-c1
+        shader: unshaded
+        color: "#6FB6FF"
+      right:
+      - state: inhand-right
+      - state: inhand-right-1-c1
+        shader: unshaded
+        color: "#6FB6FF"
+  - type: Clothing
+    sprite: _WG/Psionics/Equipment/field_mantle.rsi
+    clothingVisuals:
+      outerClothing:
+      - state: equipped-OUTERCLOTHING
+      - state: equipped-OUTERCLOTHING-1-c1
+        shader: unshaded
+        color: "#6FB6FF"
+  - type: Armor
+    modifiers:
+      coefficients:
+        Caustic: 0.75
+  - type: WGGags
+    colors:
+    - "#6FB6FF"
+
+# Temple band: the chair's contacts made portable. Cosmetic.
+- type: entity
+  id: WGEsperTempleBand
+  parent: ClothingHeadBase
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Equipment/sensor_band.rsi
+    layers:
+    - state: icon
+    - state: icon-1-c1
+      shader: unshaded
+      color: "#6FB6FF"
+  - type: Item
+    sprite: _WG/Psionics/Equipment/sensor_band.rsi
+    inhandVisuals:
+      left:
+      - state: inhand-left
+      - state: inhand-left-1-c1
+        shader: unshaded
+        color: "#6FB6FF"
+      right:
+      - state: inhand-right
+      - state: inhand-right-1-c1
+        shader: unshaded
+        color: "#6FB6FF"
+  - type: Clothing
+    sprite: _WG/Psionics/Equipment/sensor_band.rsi
+    clothingVisuals:
+      head:
+      - state: equipped-HELMET
+      - state: equipped-HELMET-1-c1
+        shader: unshaded
+        color: "#6FB6FF"
+  - type: WGGags
+    colors:
+    - "#6FB6FF"

@@ -30,6 +30,9 @@ public sealed class WGBenchPersonView
 {
     public NetEntity Entity;
     public string Name = string.Empty;
+
+    /// <summary>What the Espers' register says about them, or null when it has nothing to say.</summary>
+    public string? Esper;
 }
 
 /// <summary>An ordinance the Bench posted this round.</summary>

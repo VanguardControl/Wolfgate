@@ -1,0 +1,62 @@
+# The ripple at the edge of the screen when a power lands nearby (WGPsionicTellOverlay).
+- type: shader
+  id: WGPsionicTell
+  kind: source
+  path: "/Textures/_WG/Psionics/Shaders/tell.swsl"
+
+# Eyes, vignette and flash (WGFieldResponseVisionOverlay).
+- type: shader
+  id: WGFieldResponseEyes
+  kind: source
+  path: "/Textures/_WG/Psionics/Shaders/observation.swsl"
+
+# The Undercurrent on the reached person's own screen: a tint, a feeling and a thread at the edge (WGUndercurrentOverlay).
+- type: shader
+  id: WGUndercurrentEdge
+  kind: source
+  path: "/Textures/_WG/Psionics/Shaders/undercurrent.swsl"
+
+# The overdraw flash: the view breaks like glass for less than half a second (WGPsionicBreachOverlay).
+- type: shader
+  id: WGPsionicBreach
+  kind: source
+  path: "/Textures/_WG/Psionics/Shaders/breach.swsl"
+
+# An Esper with their eyes shut (WGPsionicMindOverlay): the whole view, something felt in the room, and the Esper.
+- type: shader
+  id: WGPsionicMind
+  kind: source
+  path: "/Textures/_WG/Psionics/Shaders/mind.swsl"
+
+- type: shader
+  id: WGPsionicMindFelt
+  kind: source
+  path: "/Textures/_WG/Psionics/Shaders/mind_felt.swsl"
+
+- type: shader
+  id: WGPsionicMindBody
+  kind: source
+  path: "/Textures/_WG/Psionics/Shaders/mind_body.swsl"
+
+- type: shader
+  id: WGPsionicAwakening
+  kind: source
+  path: "/Textures/_WG/Psionics/Shaders/awakening.swsl"
+
+# Colour bleed: an Esper's own burn, in cracks of colour from the edge of their view (WGPsionicBleedOverlay).
+- type: shader
+  id: WGPsionicBleed
+  kind: source
+  path: "/Textures/_WG/Psionics/Shaders/bleed.swsl"
+
+# The sea round a shrine, for an Esper with Sense on (WGPsionicShrineOverlay).
+- type: shader
+  id: WGPsionicShrineWater
+  kind: source
+  path: "/Textures/_WG/Psionics/Shaders/shrine_water.swsl"
+
+# The rings and the light round the lanterns that show an Esper the way to a shrine (WGPsionicLanternOverlay).
+- type: shader
+  id: WGPsionicLanternWater
+  kind: source
+  path: "/Textures/_WG/Psionics/Shaders/lantern_water.swsl"

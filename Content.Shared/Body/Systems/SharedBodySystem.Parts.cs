@@ -835,9 +835,15 @@ public partial class SharedBodySystem
             if (!TryComp<MovementBodyPartComponent>(legEntity, out var legModifier))
                 continue;
 
-            walkSpeed += legModifier.WalkSpeed;
-            sprintSpeed += legModifier.SprintSpeed;
-            acceleration += legModifier.Acceleration;
+            // WOLFGATE(Augments) START: a dormant leg is no faster than a plain one
+            // walkSpeed += legModifier.WalkSpeed;
+            // sprintSpeed += legModifier.SprintSpeed;
+            // acceleration += legModifier.Acceleration;
+            var leg = _wgDormant.LegSpeed(bodyId, legEntity, legModifier);
+            walkSpeed += leg.Walk;
+            sprintSpeed += leg.Sprint;
+            acceleration += leg.Acceleration;
+            // WOLFGATE END
         }
         walkSpeed /= body.RequiredLegs;
         sprintSpeed /= body.RequiredLegs;

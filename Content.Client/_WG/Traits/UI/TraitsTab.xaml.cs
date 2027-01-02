@@ -1,7 +1,10 @@
 using System.Linq;
 using Content.Client._WG.AdultContent;
 using Content.Client._WG.Newbie;
+using Content.Client._WG.Stylesheets;
 using Content.Client.Players.PlayTimeTracking;
+using Content.Shared._WG.Augments;
+using Content.Shared._WG.CCVar;
 using Content.Shared._WG.Traits;
 using Content.Shared._WG.Traits.Conditions;
 using Content.Shared._WG.Biotype;
@@ -108,6 +111,9 @@ public sealed partial class TraitsTab : BoxContainer
             Rebuild();
         else
         {
+            // What was picked on another tab meanwhile may change a trait's notes.
+            SyncProfile();
+            RefreshEntries();
             // The editor is reused after it closes, so a stale measure would cram the rows together.
             InvalidateLayoutTree(this);
         }
@@ -540,7 +546,27 @@ public sealed partial class TraitsTab : BoxContainer
         if (overLimit)
             lines.Add(Note(Loc.GetString("trait-editor-not-enough-points"), true));
 
+        if (DormantNote(trait) is { } dormant)
+            lines.Add($"[color={WolfgateSkins.Get(_cfg.GetCVar(WolfgateCVars.UiStyle)).Caution.ToHex()}]! {dormant}[/color]");
+
         return lines;
+    }
+
+    /// <summary>
+    /// What a trait that leaves augments dormant says once the character has both, and so does a trait that is an augment.
+    /// Neither is refused.
+    /// </summary>
+    private string? DormantNote(TraitPrototype trait)
+    {
+        if (_profile == null || !_selected.Contains(trait.ID) || WGAugmentRules.DormantBy(_profile, _prototype) is not { } cause)
+            return null;
+
+        if (cause == trait.ID)
+            return WGAugmentRules.HasAdvantage(_profile, _prototype) ? Loc.GetString("wg-augments-dormant-picked") : null;
+
+        return WGAugmentRules.IsAugment(trait.ID, _prototype)
+            ? Loc.GetString("wg-augments-dormant-trait", ("trait", Loc.GetString(_prototype.Index(cause).Name)))
+            : null;
     }
 
     private void AddBodyNote(EntityWhitelist? list, bool isWhitelist, List<string> lines)

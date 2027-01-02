@@ -1,0 +1,9 @@
+- files: ["crush.ogg", "grip.ogg", "lift.ogg", "manifest.ogg", "pressure.ogg", "pull.ogg", "release.ogg", "slam.ogg", "throw.ogg", "wrest.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Original music and sound synthesis by Dot (OpenAI Codex) for Kiki and Aphelion Wolfgate, 2026. No sampled recordings."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
+- files: ["surge.ogg", "ebb.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Synthesized for Wolfgate by Claude (Anthropic), 2026, with Tools/_WG/Psionics/Waves/gen_sounds.py. No sampled recordings."
+  source: "https://github.com/VanguardControl/Wolfgate"

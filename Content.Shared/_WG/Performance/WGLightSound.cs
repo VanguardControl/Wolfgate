@@ -39,8 +39,8 @@ public abstract class SharedWGLightSoundSystem : EntitySystem
     public abstract void PlayPvs(SoundSpecifier? sound, EntityUid source, AudioParams? audioParams = null);
 
     /// <summary>
-    /// Whether any player is near enough an entity to hear a short sound there, so one nobody would hear can be left
-    /// out. Always true on a client. Not for loops, or for grid or map sounds.
+    /// Whether any player is near enough an entity they can see to hear a short sound there, so one nobody would hear
+    /// can be left out. Always true on a client. Not for loops, or for grid or map sounds.
     /// </summary>
     public abstract bool AnyoneNear(EntityUid source);
 }

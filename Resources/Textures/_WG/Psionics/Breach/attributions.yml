@@ -1,0 +1,4 @@
+- files: ["glass-0.png", "glass-1.png", "glass-2.png", "glass-3.png", "glass-4.png", "glass-5.png", "glass-6.png", "cells.png"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Drawn with code for Wolfgate by Claude (Anthropic) for Kiki, 2026. See Tools/_WG/Psionics/Breach."
+  source: "https://github.com/Layla-Veridian/Wolfgate"

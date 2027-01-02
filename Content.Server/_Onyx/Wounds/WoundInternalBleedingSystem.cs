@@ -77,8 +77,8 @@ public sealed partial class WoundInternalBleedingSystem : EntitySystem
 
             if (TryGetBody(core.HoldingPart, out var body) && TryComp(body, out BloodstreamComponent? bloodstream))
             {
-                // WOLFGATE(Wolfmed) START: a medical pod holds internal bleeds too
-                if (HasComp<WolfmedBleedHeldComponent>(body))
+                // WOLFGATE(Wolfmed) START: a medical pod holds internal bleeds too, and a psion one part's
+                if (HasComp<WolfmedBleedHeldComponent>(body) || HasComp<WolfmedBleedHeldComponent>(core.HoldingPart))
                     continue;
                 // WOLFGATE END
 

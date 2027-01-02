@@ -1,0 +1,313 @@
+# Fold: tunnelling. WGPsionicFoldSystem does the work; the gate does the rest.
+
+# Depth 1. Step to a spot in sight up to six tiles away, stopping short of walls, glass and doors.
+- type: wgPsionicPower
+  id: WGPsionicBlink
+  context: Point
+  name: wg-psionics-power-blink
+  description: wg-psionics-power-blink-desc
+  discipline: WGPsionicFold
+  depth: 1
+  cost: 1
+  action: WGActionPsionicBlink
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: blink
+  effects:
+  - !type:WGPsionicBlinkStep {}
+
+- type: entity
+  id: WGActionPsionicBlink
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WorldTargetAction
+    autoPopulate: false
+    useDelay: 1
+    range: 6
+    checkCanAccess: false
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: blink
+    event: !type:WGPsionicWorldActionEvent
+      power: WGPsionicBlink
+
+# Depth 1. Somebody who is down, up to twenty tiles away in sight, is at the psion's side at once.
+- type: wgPsionicPower
+  id: WGPsionicFetch
+  context: Person
+  name: wg-psionics-power-fetch
+  description: wg-psionics-power-fetch-desc
+  discipline: WGPsionicFold
+  depth: 1
+  cost: 2
+  order: 1
+  helpsDying: true
+  action: WGActionPsionicFetch
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: fetch
+  effects:
+  - !type:WGPsionicFetchDown
+    range: 20
+
+- type: entity
+  id: WGActionPsionicFetch
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EntityTargetAction
+    autoPopulate: false
+    useDelay: 4
+    range: 20
+    canTargetSelf: false
+    checkCanAccess: false
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    whitelist:
+      components:
+      - MobState
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: fetch
+    event: !type:WGPsionicEntityActionEvent
+      power: WGPsionicFetch
+
+# Depth 2. Mark one person or loose thing in sight, free and silent. The mark lasts ten minutes.
+- type: wgPsionicPower
+  id: WGPsionicEntangle
+  context: Movable
+  name: wg-psionics-power-entangle
+  description: wg-psionics-power-entangle-desc
+  discipline: WGPsionicFold
+  depth: 2
+  cost: 0
+  tell: None
+  action: WGActionPsionicEntangle
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: entangle
+  effects:
+  - !type:WGPsionicEntangleMark {}
+
+- type: entity
+  id: WGActionPsionicEntangle
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EntityTargetAction
+    autoPopulate: false
+    useDelay: 1
+    range: 6
+    canTargetSelf: false
+    checkCanAccess: false
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: entangle
+    iconOn:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: entangle_on
+    event: !type:WGPsionicEntityActionEvent
+      power: WGPsionicEntangle
+
+# Entangle's mode. Trade places with what you marked, within twelve tiles, and spend the mark.
+- type: wgPsionicPower
+  id: WGPsionicSwap
+  name: wg-psionics-power-swap
+  description: wg-psionics-power-swap-desc
+  parent: WGPsionicEntangle
+  discipline: WGPsionicFold
+  depth: 2
+  cost: 2
+  hostile: true
+  needsSight: false
+  action: WGActionPsionicSwap
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: swap
+  effects:
+  - !type:WGPsionicSwapPlaces {}
+
+- type: entity
+  id: WGActionPsionicSwap
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    autoPopulate: false
+    useDelay: 2
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: swap
+    event: !type:WGPsionicInstantActionEvent
+      power: WGPsionicSwap
+
+# Depth 3. A still wind-up of 1.5 s on someone within three tiles, then ten seconds in the Deep.
+- type: wgPsionicPower
+  id: WGPsionicExile
+  context: Person
+  name: wg-psionics-power-exile
+  description: wg-psionics-power-exile-desc
+  discipline: WGPsionicFold
+  depth: 3
+  cost: 3
+  hostile: true
+  needsMind: true
+  syntheticImmune: true
+  chromeResists: true
+  consent: WGPsionicHorror
+  action: WGActionPsionicExile
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: exile
+  effects:
+  - !type:WGPsionicExileWindUp {}
+
+- type: entity
+  id: WGActionPsionicExile
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EntityTargetAction
+    autoPopulate: false
+    useDelay: 4
+    range: 3
+    canTargetSelf: false
+    checkCanAccess: false
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: exile
+    event: !type:WGPsionicEntityActionEvent
+      power: WGPsionicExile
+
+# Depth 4, ship-scale. A pair of rifts for 20 s between you and your Seam, wherever it is.
+- type: wgPsionicPower
+  id: WGPsionicGate
+  name: wg-psionics-power-gate
+  description: wg-psionics-power-gate-desc
+  discipline: WGPsionicFold
+  depth: 4
+  cost: 6
+  tell: Capstone
+  shipScale: true
+  safeVariant: WGPsionicRecall
+  action: WGActionPsionicGate
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: gate
+  effects:
+  - !type:WGPsionicOpenGate {}
+
+- type: entity
+  id: WGActionPsionicGate
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    autoPopulate: false
+    useDelay: 5
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: gate
+    event: !type:WGPsionicInstantActionEvent
+      power: WGPsionicGate
+
+# Gate while ship-scale powers are off: the same rifts, only to a Seam on the grid you stand on.
+- type: wgPsionicPower
+  id: WGPsionicRecall
+  name: wg-psionics-power-recall
+  description: wg-psionics-power-recall-desc
+  discipline: WGPsionicFold
+  depth: 4
+  cost: 6
+  tell: Capstone
+  action: WGActionPsionicRecall
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: recall
+  effects:
+  - !type:WGPsionicOpenGate
+    sameGrid: true
+
+- type: entity
+  id: WGActionPsionicRecall
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    autoPopulate: false
+    useDelay: 5
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: recall
+    event: !type:WGPsionicInstantActionEvent
+      power: WGPsionicRecall
+
+# Gate's mode. Press a Seam into the floor where you stand: three seconds, keeping still.
+- type: wgPsionicPower
+  id: WGPsionicSeam
+  name: wg-psionics-power-seam
+  description: wg-psionics-power-seam-desc
+  parent: WGPsionicGate
+  discipline: WGPsionicFold
+  depth: 4
+  cost: 0
+  tell: None
+  action: WGActionPsionicSeam
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: seam
+  effects:
+  - !type:WGPsionicPressSeam {}
+
+- type: entity
+  id: WGActionPsionicSeam
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    autoPopulate: false
+    useDelay: 1
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: seam
+    event: !type:WGPsionicInstantActionEvent
+      power: WGPsionicSeam
+
+# Recall's mode: the same Seam, the same effect. A power has one parent, so each gets its own.
+- type: wgPsionicPower
+  id: WGPsionicSeamHere
+  name: wg-psionics-power-seam-here
+  description: wg-psionics-power-seam-here-desc
+  parent: WGPsionicRecall
+  discipline: WGPsionicFold
+  depth: 4
+  cost: 0
+  tell: None
+  action: WGActionPsionicSeamHere
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: seam
+  effects:
+  - !type:WGPsionicPressSeam {}
+
+- type: entity
+  id: WGActionPsionicSeamHere
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    autoPopulate: false
+    useDelay: 1
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: seam
+    event: !type:WGPsionicInstantActionEvent
+      power: WGPsionicSeamHere

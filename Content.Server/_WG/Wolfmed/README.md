@@ -1342,7 +1342,7 @@ Skipped ("dirty-disposed").
   - M1a
   - M1a: P22. A per-frame amount (0.2 u/s is 0.0067 u at 30 Hz) rounds to nothing in FixedPoint2,
   - M1a: P22, once a second; see TickInterval.
-  - a medical pod holds internal bleeds too
+  - a medical pod holds internal bleeds too, and a psion one part's
   - Wolfgate's TryModifyBloodLevel takes (EntityUid, amount, component?); the tuple
 - [`Content.Server/_Shitmed/Cybernetics/CyberneticsSystem.cs`](../../_Shitmed/Cybernetics/CyberneticsSystem.cs): clients predict cuffing hands that are off
 - [`Content.Server/_Shitmed/DelayedDeath/DelayedDeathSystem.cs`](../../_Shitmed/DelayedDeath/DelayedDeathSystem.cs)

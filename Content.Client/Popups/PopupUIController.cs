@@ -94,6 +94,7 @@ public sealed class PopupUIController : UIController, IOnStateEntered<GameplaySt
             // WOLFGATE END
         }
 
+        color = popup.WgColor ?? color; // WOLFGATE(Psionics): a popup's own colour, over the type's
         var dimensions = handle.GetDimensions(font, popup.Text, scale);
         handle.DrawString(font, updatedPosition - dimensions / 2f, popup.Text, scale, color.WithAlpha(alpha));
     }

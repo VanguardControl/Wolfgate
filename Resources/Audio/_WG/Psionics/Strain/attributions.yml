@@ -1,0 +1,4 @@
+- files: ["ringing.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Synthesised with code for Wolfgate by Claude (Anthropic) for Kiki, 2026. See Tools/_WG/Psionics/gen_ringing.py."
+  source: "https://github.com/Layla-Veridian/Wolfgate"

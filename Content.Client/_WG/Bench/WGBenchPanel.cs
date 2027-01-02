@@ -34,6 +34,7 @@ public sealed partial class WGBenchPanel : BoxContainer
     private readonly OptionButton _offender = new() { HorizontalExpand = true };
     private readonly List<NetEntity> _offenders = new();
     private NetEntity? _selectedOffender;
+    private readonly RichTextLabel _esper = new() { HorizontalExpand = true, Visible = false };
     private readonly LineEdit _ship = new() { HorizontalExpand = true };
     private readonly LineEdit _notes = new() { HorizontalExpand = true };
     private readonly List<LawRow> _lawRows = new();
@@ -229,10 +230,12 @@ public sealed partial class WGBenchPanel : BoxContainer
     {
         var page = new BoxContainer { Orientation = LayoutOrientation.Vertical, VerticalExpand = true };
         page.AddChild(Field("wg-bench-field-offender", _offender));
+        page.AddChild(_esper);
         _offender.OnItemSelected += args =>
         {
             _offender.SelectId(args.Id);
             _selectedOffender = args.Id >= 0 && args.Id < _offenders.Count ? _offenders[args.Id] : null;
+            UpdateEsper();
             UpdateSummary();
         };
         _ship.PlaceHolder = Loc.GetString("wg-bench-field-ship-placeholder");
@@ -376,6 +379,7 @@ public sealed partial class WGBenchPanel : BoxContainer
             _offender.AddItem(Loc.GetString("wg-bench-no-one-near"), -1);
             _offender.SelectId(-1);
             _selectedOffender = null;
+            UpdateEsper();
             return;
         }
 
@@ -386,6 +390,16 @@ public sealed partial class WGBenchPanel : BoxContainer
         }
 
         _offender.SelectId(selected);
+        UpdateEsper();
+    }
+
+    /// <summary>What the Espers' register says about whoever is picked. Nothing for most people.</summary>
+    private void UpdateEsper()
+    {
+        var line = _state?.Nearby.FirstOrDefault(p => p.Entity == _selectedOffender)?.Esper;
+        _esper.Visible = line != null;
+        if (line != null)
+            _esper.SetMessage(line);
     }
 
     private void UpdateOrdinanceRows(WGBenchUiState state)

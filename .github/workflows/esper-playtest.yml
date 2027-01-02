@@ -1,0 +1,113 @@
+# WOLFGATE(Psionics) START: isolated playtest build for the Esper controls
+name: Esper Windows playtest
+on:
+  push:
+    branches: [codex/esper-playtest]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Get pinned engine resources
+        run: git -c core.longpaths=true submodule update --init --recursive --depth 1
+      - name: Build the game and tests from this checkout
+        run: dotnet build Content.IntegrationTests/Content.IntegrationTests.csproj -c Debug --nologo -m:4 -nr:false -clp:ErrorsOnly
+      - name: Run psionics unit tests
+        run: dotnet test Content.Tests/Content.Tests.csproj --no-build -c Debug --filter "FullyQualifiedName~Psionics" --nologo
+      - name: Exercise the wheel, Grip, Thermal Exchange and Pair
+        shell: pwsh
+        run: |
+          $env:DOTNET_gcServer = '1'
+          $where = "test =~ 'Tests[.]_WG[.]Psionics[.](WGEsperBenchTest|WGPsionicWheelTest|WGPsionicKinesisTest[.]GripHoldsLooseThingsAndNeverAStandingPerson)'"
+          dotnet test --no-build -c Debug Content.IntegrationTests/Content.IntegrationTests.csproj --logger "trx;LogFileName=demo.trx" --results-directory ./esper-results -- "NUnit.Where=$where" NUnit.AssemblySelectLimit=100000 NUnit.ConsoleOut=0 NUnit.NumberOfTestWorkers=1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          [xml]$report = Get-Content ./esper-results/demo.trx -Raw
+          if ([int]$report.TestRun.ResultSummary.Counters.passed -lt 4) { throw 'Expected all four playtest cases to run.' }
+      - name: Add an isolated x64 runtime and launcher
+        if: ${{ !contains(github.event.head_commit.message, '[test only]') || github.run_attempt > 1 }}
+        shell: pwsh
+        run: |
+          "https://github.com/Layla-Veridian/Wolfgate/tree/$env:GITHUB_SHA" | Set-Content SOURCE.txt
+          if ((git -C RobustToolbox rev-parse HEAD) -ne '10a1c5129632c6f4f1625f572674340d44ea6984') { throw 'Unexpected engine revision' }
+          $src = Split-Path (Get-Command dotnet.exe).Source
+          $fx = Get-ChildItem "$src/shared/Microsoft.NETCore.App" -Directory | Where-Object { $_.Name -match '^10\.0\.\d+$' } | Sort-Object { [version]$_.Name } | Select-Object -Last 1
+          if (!$fx) { throw 'Missing .NET 10' }
+          $v = $fx.Name
+          New-Item -Type Directory -Force runtime/host/fxr,runtime/shared/Microsoft.NETCore.App | Out-Null
+          Copy-Item "$src/dotnet.exe","$src/LICENSE.txt","$src/ThirdPartyNotices.txt" runtime/
+          Copy-Item "$src/host/fxr/$v" runtime/host/fxr/ -Recurse
+          Copy-Item $fx.FullName runtime/shared/Microsoft.NETCore.App/ -Recurse
+          ./runtime/dotnet.exe --list-runtimes
+          Copy-Item Tools/_WG/Psionics/Playtest/* . -Recurse -Force
+          foreach ($p in @('Start-Esper.cmd','console/esper.cfg','Resources/keybinds.yml','RobustToolbox/Resources','bin/Content.Server/Content.Server.dll','bin/Content.Client/Content.Client.dll')) {
+            if (!(Test-Path $p)) { throw "Missing $p" }
+          }
+          "Launcher https://github.com/Layla-Veridian/Wolfgate/tree/$env:GITHUB_SHA" | Add-Content SOURCE.txt
+      - name: Save complete playtest with stock assets
+        if: ${{ !contains(github.event.head_commit.message, '[test only]') || github.run_attempt > 1 }}
+        uses: actions/upload-artifact@v4
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        with:
+          name: Wolfgate-Esper-Playtest-Windows-x64
+          compression-level: 1
+          retention-days: 1
+          if-no-files-found: error
+          path: |
+            Start-Esper.cmd
+            README.txt
+            console/
+            runtime/
+            bin/Content.Server/
+            bin/Content.Client/
+            Resources/
+            RobustToolbox/Resources/
+            RobustToolbox/LICENSE*
+            !bin/Content.Client/user_data/**
+            !bin/Content.Server/data/**
+            !bin/Content.Server/logs/**
+            SOURCE.txt
+            LICENSES/
+            README.md
+            LEGAL.md
+      - name: Start the actual playtest launcher and connect a headless client
+        if: ${{ !contains(github.event.head_commit.message, '[test only]') || github.run_attempt > 1 }}
+        timeout-minutes: 9
+        shell: pwsh
+        env:
+          WG_ESPER_CI: '1'
+        run: |
+          $client = $null
+          try {
+            ./Start-Esper.cmd
+            if ($LASTEXITCODE) { throw "Launcher returned $LASTEXITCODE" }
+            $sid = [int](Get-Content ./esper-runner-pid.txt)
+            $server = Get-Process -Id $sid
+            $log = (Get-ChildItem bin/Content.Server/logs/esper-*.txt | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName
+            $listen = @(Get-NetUDPEndpoint -OwningProcess $sid | Where-Object { $_.LocalPort -eq 18149 })
+            if ($listen.Count -ne 1 -or $listen[0].LocalAddress -ne '127.0.0.1') { throw 'Expected one loopback socket' }
+            $client = Start-Process -FilePath ./runtime/dotnet.exe -ArgumentList 'bin/Content.Client/Content.Client.dll --headless --self-contained --username EsperDemo --connect --connect-address udp://127.0.0.1:18149' -PassThru -RedirectStandardOutput client-log.txt -RedirectStandardError client-errors.txt
+            $ok = $false
+            for ($i = 0; $i -lt 155; $i++) {
+              Start-Sleep -Seconds 1
+              if ($server.HasExited -or $client.HasExited) { break }
+              if (Select-String -LiteralPath $log -Pattern 'Approved .*localhost@EsperDemo' -Quiet) { $ok = $true; break }
+            }
+            if (!$ok) { throw 'Headless handshake did not complete' }
+            Write-Host 'The loopback server accepted the local EsperDemo client.'
+            Start-Sleep -Seconds 12
+            if ($server.HasExited -or $client.HasExited) { throw 'Early disconnect' }
+          } finally {
+            if ($client -and !$client.HasExited) { $client.Kill() }
+            if (Test-Path ./esper-runner-pid.txt) { Stop-Process -Id ([int](Get-Content ./esper-runner-pid.txt)) -ErrorAction SilentlyContinue }
+            Get-ChildItem bin/Content.Server/logs/esper-*.txt,client-log.txt,client-errors.txt -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 24 }
+          }
+# WOLFGATE END

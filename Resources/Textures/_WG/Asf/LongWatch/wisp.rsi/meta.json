@@ -1,0 +1,195 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Original Long Watch artwork for Wolfgate, Dot (AI assisted), redrawn by Claude (AI) after a pistol by Toriate and Cephalo, December 2026. Pixel source in the ASF Atelier art pack. Placeholder until Cephalo's own sprites are ready.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "icon"
+    },
+    {
+      "name": "base"
+    },
+    {
+      "name": "mag-0"
+    },
+    {
+      "name": "mag-unshaded-0",
+      "delays": [
+        [
+          0.2,
+          0.12,
+          0.15,
+          0.15
+        ]
+      ]
+    },
+    {
+      "name": "mag-1"
+    },
+    {
+      "name": "mag-unshaded-1",
+      "delays": [
+        [
+          0.2,
+          0.12,
+          0.15,
+          0.15
+        ]
+      ]
+    },
+    {
+      "name": "mag-2"
+    },
+    {
+      "name": "mag-unshaded-2",
+      "delays": [
+        [
+          0.2,
+          0.12,
+          0.15,
+          0.15
+        ]
+      ]
+    },
+    {
+      "name": "inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "inhand-left-glow",
+      "directions": 4,
+      "delays": [
+        [
+          0.2,
+          0.12,
+          0.15,
+          0.15
+        ],
+        [
+          0.2,
+          0.12,
+          0.15,
+          0.15
+        ],
+        [
+          0.2,
+          0.12,
+          0.15,
+          0.15
+        ],
+        [
+          0.2,
+          0.12,
+          0.15,
+          0.15
+        ]
+      ]
+    },
+    {
+      "name": "inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right-glow",
+      "directions": 4,
+      "delays": [
+        [
+          0.2,
+          0.12,
+          0.15,
+          0.15
+        ],
+        [
+          0.2,
+          0.12,
+          0.15,
+          0.15
+        ],
+        [
+          0.2,
+          0.12,
+          0.15,
+          0.15
+        ],
+        [
+          0.2,
+          0.12,
+          0.15,
+          0.15
+        ]
+      ]
+    },
+    {
+      "name": "equipped-BELT",
+      "directions": 4
+    },
+    {
+      "name": "equipped-BELT-glow",
+      "directions": 4,
+      "delays": [
+        [
+          0.2,
+          0.12,
+          0.15,
+          0.15
+        ],
+        [
+          0.2,
+          0.12,
+          0.15,
+          0.15
+        ],
+        [
+          0.2,
+          0.12,
+          0.15,
+          0.15
+        ],
+        [
+          0.2,
+          0.12,
+          0.15,
+          0.15
+        ]
+      ]
+    },
+    {
+      "name": "equipped-SUITSTORAGE",
+      "directions": 4
+    },
+    {
+      "name": "equipped-SUITSTORAGE-glow",
+      "directions": 4,
+      "delays": [
+        [
+          0.2,
+          0.12,
+          0.15,
+          0.15
+        ],
+        [
+          0.2,
+          0.12,
+          0.15,
+          0.15
+        ],
+        [
+          0.2,
+          0.12,
+          0.15,
+          0.15
+        ],
+        [
+          0.2,
+          0.12,
+          0.15,
+          0.15
+        ]
+      ]
+    }
+  ]
+}

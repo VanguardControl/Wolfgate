@@ -69,8 +69,9 @@ public sealed partial class WGLockOnSystem
 
             // A sound playing in space is an entity too, named for its file ("Audio (/Audio/...)"); it is no target.
             // Nor is loose clutter that can be picked up (cable, sheets, severed limbs): it would win the lock over the
-            // ship behind it. Rocks, wrecks, mobs and missiles aren't items and still lock.
-            if (HasComp<AudioComponent>(uid) || HasComp<ItemComponent>(uid))
+            // ship behind it. Rocks, wrecks, mobs and missiles aren't items and still lock. What only Espers can see would be
+            // given away by a lock.
+            if (HasComp<AudioComponent>(uid) || HasComp<ItemComponent>(uid) || _undertow.IsHidden(uid))
                 continue;
 
             // For grid entities, use the center of the grid's AABB instead of its origin

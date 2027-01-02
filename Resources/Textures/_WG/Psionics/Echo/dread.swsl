@@ -1,0 +1,50 @@
+// Dread. The Undertow bleeding into one person's view: colour drained, hex seams creeping in from the edges, and a
+// slow dark shape passing beneath.
+
+light_mode unshaded;
+
+uniform sampler2D SCREEN_TEXTURE;
+// 0 to 1: fades in at the start and out at the end.
+uniform highp float strength;
+// 0 to 1: how far the seams have crept in.
+uniform highp float creep;
+// Seconds, for the shape's drift; held still with reduced motion.
+uniform highp float time;
+// The screen's width over its height.
+uniform highp float aspect;
+
+// Distance to the nearest edge of a pointy-top hex lattice, in lattice units.
+highp float hexEdge(highp vec2 p) {
+    highp vec2 r = vec2(1.0, 1.7320508);
+    highp vec2 h = r * 0.5;
+    highp vec2 a = mod(p, r) - h;
+    highp vec2 b = mod(p - h, r) - h;
+    highp vec2 g = dot(a, a) < dot(b, b) ? a : b;
+    g = abs(g);
+    return 0.5 - max(dot(g, normalize(r)), g.x);
+}
+
+void fragment() {
+    highp vec2 coord = FRAGCOORD.xy * SCREEN_PIXEL_SIZE;
+    highp vec3 colour = zTextureSpec(SCREEN_TEXTURE, coord).rgb;
+    highp float grey = dot(colour, vec3(0.299, 0.587, 0.114));
+    highp vec3 drained = mix(colour, vec3(grey) * vec3(0.85, 0.9, 1.0), 0.8);
+
+    // 0 at the edge of the view, 0.5 at its centre.
+    highp vec2 c = coord - vec2(0.5);
+    highp float inward = 0.5 - max(abs(c.x), abs(c.y));
+    highp float reach = 0.06 + 0.3 * creep;
+    highp float near = 1.0 - smoothstep(reach * 0.4, reach, inward);
+    highp vec2 lattice = vec2(c.x * aspect, c.y) * 14.0;
+    highp float seam = 1.0 - smoothstep(0.0, 0.06, hexEdge(lattice));
+    highp vec3 seamColour = vec3(0.25, 0.42, 0.6);
+
+    // The shape: a long soft darkness drifting slowly across.
+    highp vec2 centre = vec2(0.5 + 0.35 * sin(time * 0.11), 0.5 + 0.25 * sin(time * 0.07 + 1.3));
+    highp vec2 d = (coord - centre) * vec2(aspect * 0.6, 1.4);
+    highp float shape = 1.0 - smoothstep(0.05, 0.35, length(d));
+
+    highp vec3 result = drained * (1.0 - 0.45 * shape) * (1.0 - 0.5 * near);
+    result = mix(result, seamColour, seam * near * 0.7);
+    COLOR = vec4(mix(colour, result, strength), 1.0);
+}

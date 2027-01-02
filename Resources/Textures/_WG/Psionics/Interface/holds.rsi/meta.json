@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Original pixel art for Wolfgate, directed by Oriana Faeryline and drawn with OpenAI Codex (2026). Source in ASF-Handler-R1/Source.",
+  "states": [
+    {
+      "name": "c1h0"
+    },
+    {
+      "name": "c1h1"
+    },
+    {
+      "name": "c1d1"
+    },
+    {
+      "name": "c1d2"
+    },
+    {
+      "name": "c1x"
+    },
+    {
+      "name": "c2h0"
+    },
+    {
+      "name": "c2h1"
+    },
+    {
+      "name": "c2h2"
+    },
+    {
+      "name": "c2d1"
+    },
+    {
+      "name": "c2d2"
+    },
+    {
+      "name": "c2x"
+    },
+    {
+      "name": "c3h0"
+    },
+    {
+      "name": "c3h1"
+    },
+    {
+      "name": "c3h2"
+    },
+    {
+      "name": "c3h3"
+    },
+    {
+      "name": "c3d1"
+    },
+    {
+      "name": "c3d2"
+    },
+    {
+      "name": "c3x"
+    },
+    {
+      "name": "c4h0"
+    },
+    {
+      "name": "c4h1"
+    },
+    {
+      "name": "c4h2"
+    },
+    {
+      "name": "c4h3"
+    },
+    {
+      "name": "c4h4"
+    },
+    {
+      "name": "c4d1"
+    },
+    {
+      "name": "c4d2"
+    },
+    {
+      "name": "c4x"
+    },
+    {
+      "name": "c6h0"
+    },
+    {
+      "name": "c6h1"
+    },
+    {
+      "name": "c6h2"
+    },
+    {
+      "name": "c6h3"
+    },
+    {
+      "name": "c6h4"
+    },
+    {
+      "name": "c6h5"
+    },
+    {
+      "name": "c6h6"
+    },
+    {
+      "name": "c6d1"
+    },
+    {
+      "name": "c6d2"
+    },
+    {
+      "name": "c6x"
+    }
+  ],
+  "size": {
+    "x": 32,
+    "y": 32
+  }
+}

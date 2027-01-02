@@ -330,6 +330,11 @@ public sealed partial class ChatSystem : SharedChatSystem
             }
         }
 
+        // WOLFGATE(Psionics) START: a voice a psion threw comes out where it was thrown
+        if (desiredType == InGameICChatType.Speak && WgSayThrown(source, message, range, language, hideLog, ignoreActionBlocker))
+            return;
+        // WOLFGATE END
+
         if (desiredType == InGameICChatType.Speak && WgSpeechMuffledByVacuum(source, language)) // WOLFGATE(Speech): thin air only carries a whisper
             desiredType = InGameICChatType.Whisper; // WOLFGATE(Speech)
         if (desiredType == InGameICChatType.Speak && WgVoiceIsQuiet(source, language)) // WOLFGATE(Speech): a speaker who can only whisper, such as a Vox with its throat shut
@@ -972,6 +977,10 @@ public sealed partial class ChatSystem : SharedChatSystem
         if (checkEmote)
             TryEmoteChatInput(source, typedAction); // WOLFGATE(Emotes): match the trigger on what was typed
         SendInVoiceRange(ChatChannel.Emotes, name, action, wrappedMessage, obfuscated: "", obfuscatedWrappedMessage: "", source, range, author, wgPortraits: nameOverride == null && WgOwnVoice(source)); // Einstein Engines - Language // WOLFGATE(ChatPortraits): the headshot, unless the emote is under another name or voice
+        // WOLFGATE(Psionics) START: emotes in company count towards progression and eligibility for an offer
+        var wgEmoted = new Content.Server._WG.Psionics.Progression.WGPsionicEmotedEvent(source);
+        RaiseLocalEvent(ref wgEmoted);
+        // WOLFGATE END
         if (!hideLog)
             if (name != Name(source))
                 _adminLogger.Add(LogType.Chat, LogImpact.Low, $"Emote from {ToPrettyString(source):user} as {name}: {action}");

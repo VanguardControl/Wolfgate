@@ -1,0 +1,101 @@
+# The ways in that need no storyteller. Each leaves someone a latent: the core powers and one Hold.
+
+# Its description gives nothing away, on purpose. Keep it as it is.
+- type: trait
+  id: WGStillMind
+  name: wg-trait-still-mind-name
+  description: wg-trait-still-mind-desc
+  category: Physical
+  cost: 2
+  biotypeBlacklist:
+  - Synthetic
+  components:
+  - type: WGStillMind
+
+# The quiescent lobe: set into a living body it wakes them, once, then is spent.
+- type: entity
+  id: WGOrganPsionicLobe
+  parent: BaseHumanOrgan
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Ways/lobe.rsi
+    layers:
+    - state: lobe
+      map: [ "base" ]
+  - type: Organ
+    slotId: psionic_lobe
+  - type: WGPsionicLobe
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.WGPsionicLobeVisuals.Spent:
+        base:
+          True: { state: lobe_spent }
+          False: { state: lobe }
+  - type: StaticPrice
+    price: 2500
+
+# Surgery for the lobe, in the head: carve a cavity for it, set it, take it out.
+- type: entity
+  parent: SurgeryBase
+  id: WGSurgeryCarveLobeCavity
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Surgery
+    requirement: SurgeryOpenIncision
+    steps:
+    - SurgeryStepSawBones
+    - SurgeryStepOpenOrganSlot
+  - type: SurgeryPartCondition
+    part: Head
+  - type: SurgeryOrganSlotCondition
+    organSlot: psionic_lobe
+    inverse: true
+
+- type: entity
+  parent: SurgeryBase
+  id: WGSurgeryInsertPsionicLobe
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Surgery
+    requirement: SurgeryOpenIncision
+    steps:
+    - SurgeryStepSawBones
+    - SurgeryStepInsertOrgan
+    - SurgeryStepSealOrganWound
+  - type: SurgeryPartCondition
+    part: Head
+  - type: SurgeryOrganSlotCondition
+    organSlot: psionic_lobe
+  - type: SurgeryOrganCondition
+    organ:
+    - type: WGPsionicLobe
+    inverse: true
+    reattaching: true
+
+- type: entity
+  parent: SurgeryBase
+  id: WGSurgeryRemovePsionicLobe
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Surgery
+    requirement: SurgeryOpenIncision
+    steps:
+    - SurgeryStepSawBones
+    - SurgeryStepClampInternalBleeders
+    - SurgeryStepRemoveOrgan
+  - type: SurgeryPartCondition
+    part: Head
+  - type: SurgeryOrganCondition
+    organ:
+    - type: WGPsionicLobe
+
+# The relic: an artifact node that falls silent, and may leave whoever is near it latent.
+- type: entity
+  id: WGXenoArtifactStillness
+  parent: BaseXenoArtifactEffect
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WGXAEStillness
+    range: 4
+    chance: 0.15

@@ -575,4 +575,9 @@ public enum LogType
     /// <summary>A player hid another from their ghost, asked for that to be undone, or staff undid it.</summary>
     WGGhostHide = 12510,
     // WOLFGATE END
+
+    // WOLFGATE(Psionics) START: powers used, changes to Espers and field responses
+    /// <summary>Psionic powers used on others, Undercurrent lines with their words, psions made or changed, field responses.</summary>
+    WGPsionics = 12520,
+    // WOLFGATE END
 }

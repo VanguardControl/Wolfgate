@@ -1,4 +1,5 @@
 using Content.Shared.Buckle.Components;
+using Content.Shared._WG.Psionics.Lab;
 using Content.Shared._WG.Vehicles.Grid.Components;
 using Content.Shared.Climbing.Components;
 using Content.Shared.Projectiles;
@@ -20,9 +21,10 @@ public abstract partial class SharedBuckleSystem
             args.OtherEntity == component.BuckledTo)
             return false;
 
-        // A rider on a driven vehicle (a tug) is carried through loose crates and passers-by; only bullets and thrown
-        // things still reach them.
-        if (HasComp<GridVehicleMoverComponent>(component.BuckledTo) &&
+        // A rider on a driven vehicle (a tug) is carried through loose crates and passers-by, and a monitor wheeled up to
+        // an isolation chamber doesn't knock the patient out of the straps; only bullets and thrown things still reach them.
+        if ((HasComp<GridVehicleMoverComponent>(component.BuckledTo) ||
+             HasComp<WGMeditationChamberComponent>(component.BuckledTo)) &&
             !HasComp<ProjectileComponent>(args.OtherEntity) &&
             !HasComp<ThrownItemComponent>(args.OtherEntity))
         {

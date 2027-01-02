@@ -1,0 +1,162 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Original Lantern Anchor sprites for Aphelion Wolfgate. Design direction by Kiki (Oriana Faeryline), pixel artwork generated with OpenAI Codex. Source in ASF-Lantern-Anchor/Source.",
+  "size": {
+    "x": 64,
+    "y": 96
+  },
+  "states": [
+    {
+      "name": "icon"
+    },
+    {
+      "name": "foundation"
+    },
+    {
+      "name": "frame"
+    },
+    {
+      "name": "resonator"
+    },
+    {
+      "name": "asleep"
+    },
+    {
+      "name": "asleep-glow"
+    },
+    {
+      "name": "listening"
+    },
+    {
+      "name": "listening-glow"
+    },
+    {
+      "name": "awake"
+    },
+    {
+      "name": "awake-glow"
+    },
+    {
+      "name": "still"
+    },
+    {
+      "name": "still-glow"
+    },
+    {
+      "name": "failure"
+    },
+    {
+      "name": "failure-glow"
+    },
+    {
+      "name": "channel-1"
+    },
+    {
+      "name": "channel-2"
+    },
+    {
+      "name": "channel-3"
+    },
+    {
+      "name": "channel-4"
+    },
+    {
+      "name": "channel-5"
+    },
+    {
+      "name": "channel-6"
+    },
+    {
+      "name": "spin",
+      "delays": [
+        [
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ]
+      ]
+    },
+    {
+      "name": "spin-channel-1",
+      "delays": [
+        [
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ]
+      ]
+    },
+    {
+      "name": "spin-channel-2",
+      "delays": [
+        [
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ]
+      ]
+    },
+    {
+      "name": "spin-channel-3",
+      "delays": [
+        [
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ]
+      ]
+    },
+    {
+      "name": "spin-channel-4",
+      "delays": [
+        [
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ]
+      ]
+    },
+    {
+      "name": "spin-channel-5",
+      "delays": [
+        [
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ]
+      ]
+    },
+    {
+      "name": "spin-channel-6",
+      "delays": [
+        [
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ]
+      ]
+    }
+  ]
+}

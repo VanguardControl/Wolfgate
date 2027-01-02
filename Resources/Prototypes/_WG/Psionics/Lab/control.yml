@@ -1,0 +1,242 @@
+# The lab as one system (Kiki, 2026-12-21): a control console, the machines it runs, and the cat. The console finds
+# everything here on its own grid within reach, so none of it needs linking.
+
+# Two tiles wide, running to the right of the tile it stands on as you face it.
+- type: entity
+  id: WGEsperLabControl
+  parent: BaseStructure
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: Sprite
+    sprite: _WG/Psionics/Lab/lab_console.rsi
+    offset: 0.5, 0
+    layers:
+    - state: body
+    - state: keys-idle
+      map: [ "enum.WGEsperLabControlLayers.Keys" ]
+      shader: unshaded
+    - state: stick
+      map: [ "enum.WGEsperLabControlLayers.Stick" ]
+    - state: screen-idle
+      map: [ "enum.WGEsperLabControlLayers.Screen" ]
+      shader: unshaded
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.45,-0.4,1.45,0.4"
+        density: 200
+        mask:
+        - TabletopMachineMask
+        layer:
+        - TabletopMachineLayer
+  - type: Appearance
+  - type: AnimationPlayer
+  - type: WGEsperLabControl
+  - type: WGEsperLabControlVisuals
+  - type: AccessReader
+    access: [ [ "WGAsf" ] ]
+  - type: ActivatableUI
+    key: enum.WGEsperLabControlUiKey.Key
+  - type: ActivatableUIRequiresPower
+  - type: UserInterface
+    interfaces:
+      enum.WGEsperLabControlUiKey.Key:
+        type: WGEsperLabControlBoundUserInterface
+  - type: InteractionOutline
+  - type: ApcPowerReceiver
+    powerLoad: 400
+  - type: ExtensionCableReceiver
+  - type: PointLight
+    radius: 2
+    energy: 0.7
+    color: "#8CE6FD"
+    offset: 0.5, 0.2
+  - type: LitOnPowered
+  - type: Damageable
+    damageContainer: StructuralInorganic
+    damageModifierSet: StructuralMetallic
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 200
+      behaviors:
+      - !type:DoActsBehavior
+        acts: ["Destruction"]
+      - !type:SpawnEntitiesBehavior
+        spawn:
+          SheetSteel1:
+            min: 2
+            max: 4
+          SheetGlass1:
+            min: 1
+            max: 2
+  - type: StaticPrice
+    price: 800
+
+# A service panel, as far as anyone but an Esper can tell. It hangs on the wall above its tile and needs power.
+- type: entity
+  id: WGEsperInterference
+  parent: BaseStructure
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: Sprite
+    sprite: _WG/Psionics/Lab/interference.rsi
+    noRot: true
+    offset: 0, 0.9
+    drawdepth: WallMountedItems
+    layers:
+    - state: panel
+    - sprite: _WG/Psionics/Lab/interference_aura.rsi
+      state: aura-c1
+      map: [ "enum.WGEsperLabControlLayers.Aura" ]
+      shader: unshaded
+      visible: false
+  - type: Physics
+    canCollide: false
+  - type: Fixtures
+    fixtures: {}
+  - type: Appearance
+  - type: WGEsperInterference
+  - type: WGEsperInterferenceVisuals
+  - type: InteractionOutline
+  - type: ApcPowerReceiver
+    powerLoad: 300
+  - type: ExtensionCableReceiver
+  - type: Damageable
+    damageContainer: StructuralInorganic
+    damageModifierSet: StructuralMetallic
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 100
+      behaviors:
+      - !type:DoActsBehavior
+        acts: ["Destruction"]
+      - !type:SpawnEntitiesBehavior
+        spawn:
+          SheetSteel1:
+            min: 1
+            max: 1
+          CableApcStack1:
+            min: 1
+            max: 2
+  - type: StaticPrice
+    price: 400
+
+# Set flush in the floor. Its levels are WGEsperPlateState.
+- type: entity
+  id: WGEsperTestPlate
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: Clickable
+  - type: Sprite
+    sprite: _WG/Psionics/Lab/test_plate.rsi
+    drawdepth: FloorTiles
+    layers:
+    - state: base
+    - state: idle-c1
+      map: [ "enum.WGEsperLabLayers.Channel" ]
+      shader: unshaded
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.WGEsperLabVisuals.Level:
+        enum.WGEsperLabLayers.Channel:
+          0: { state: idle-c1 }
+          1: { state: armed-c1 }
+          2: { state: recording-c1 }
+          3: { state: interrupted-c1 }
+  - type: WGEsperTestPlate
+  - type: WGFieldSource
+    watts: 5
+  - type: StaticPrice
+    price: 120
+
+- type: entity
+  id: WGEsperLabBlastDoor
+  parent: BlastDoorOpen
+  components:
+  - type: WGEsperLabDoor
+
+- type: entity
+  id: WGEsperLabBlastDoorClosed
+  parent: BlastDoor
+  suffix: Closed
+  components:
+  - type: WGEsperLabDoor
+
+- type: entity
+  id: WGEsperLabLamp
+  parent: WGEsperLabStrip
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Lab/instruments.rsi
+    noRot: true
+    offset: 0, 1
+    drawdepth: WallMountedItems
+    layers:
+    - state: strip
+    - state: strip-1-c1
+      map: [ "enum.WGEsperLabLayers.Channel" ]
+      shader: unshaded
+      color: "#E1D8FF"
+  - type: PointLight
+    radius: 11
+    energy: 2.6
+    color: "#E1D8FF"
+    offset: 0, 0.3 # Any further and the wall it hangs on swallows it.
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.WGEsperLabControlVisuals.Lights:
+        enum.WGEsperLabLayers.Channel:
+          Normal: { color: "#E1D8FF", visible: true }
+          Low: { color: "#7A6BD6", visible: true }
+          Emergency: { color: "#FF9A4A", visible: true }
+          Off: { visible: false }
+  - type: WGEsperLabLamp
+  - type: WGFieldSource
+    watts: 60
+
+# Perhaps.
+- type: entity
+  id: WGEsperLabCat
+  parent: MobCat
+  components:
+  - type: Sprite
+    drawdepth: Mobs
+    sprite: _WG/Psionics/Lab/perhaps.rsi
+    layers:
+    - map: [ "enum.DamageStateVisualLayers.Base" ]
+      state: perhaps
+  - type: DamageStateVisuals
+    states:
+      Alive:
+        Base: perhaps
+      Critical:
+        Base: perhaps_dead
+      Dead:
+        Base: perhaps_dead
+  - type: Grammar
+    attributes:
+      proper: true
+      gender: female
+  - type: WGEsperLabCat
+
+- type: entity
+  id: WGEsperLabCatEcho
+  parent: WGEsperLabCat
+  categories: [ HideSpawnMenu ]

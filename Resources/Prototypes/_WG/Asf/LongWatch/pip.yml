@@ -1,0 +1,76 @@
+- type: entity
+  parent: BaseItem
+  id: WGAsfPropMoth
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/moth.rsi
+    state: active
+  - type: Item
+    sprite: _WG/Asf/LongWatch/moth.rsi
+    size: Small
+  - type: Clothing
+    sprite: _WG/Asf/LongWatch/moth.rsi
+    slots: [neck]
+  - type: StaticPrice
+    price: 100
+  - type: WGSurveyMoth
+
+- type: entity
+  id: WGActionPipSurvey
+  components:
+  - type: WorldTargetAction
+    icon:
+      sprite: _WG/Asf/LongWatch/moth.rsi
+      state: icon
+    itemIconStyle: NoItem
+    range: 5
+    useDelay: 0.35
+    event: !type:WGPipSurveyEvent
+
+# A short-lived visual. The wearable remains the only physical item.
+- type: entity
+  id: WGAsfPipFlight
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: TimedDespawn
+    lifetime: 12
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/pip_flight.rsi
+    noRot: true
+    drawdepth: OverMobs
+    layers:
+    - state: lift
+      map: [pip]
+    - state: sweep
+      shader: unshaded
+      visible: false
+      map: [scan]
+    - state: hello
+      shader: unshaded
+      visible: false
+      map: [greeting]
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.WGPipVisuals.Phase:
+        pip:
+          Lift: { state: lift }
+          Fly: { state: flight }
+          Survey: { state: survey }
+          Greet: { state: survey }
+          Return: { state: home }
+          Land: { state: land }
+        scan:
+          Lift: { visible: false }
+          Fly: { visible: false }
+          Survey: { visible: true }
+          Greet: { visible: false }
+          Return: { visible: false }
+          Land: { visible: false }
+        greeting:
+          Lift: { visible: false }
+          Fly: { visible: false }
+          Survey: { visible: false }
+          Greet: { visible: true }
+          Return: { visible: false }
+          Land: { visible: false }

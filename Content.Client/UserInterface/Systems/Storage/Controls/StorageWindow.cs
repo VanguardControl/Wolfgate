@@ -410,7 +410,8 @@ public sealed partial class StorageWindow : BaseWindow
         _contained.AddRange(storageComp.Container.ContainedEntities.Reverse());
 
         // Build the grid representation
-        if (_pieceGrid.Rows - 1 != boundingGrid.Height || _pieceGrid.Columns - 1 != boundingGrid.Width)
+        // WOLFGATE(Asf): a grid container starts at 1x1, so a one-slot storage never built its slot and crashed the client
+        if (_controlGrid.Count == 0 || _pieceGrid.Rows - 1 != boundingGrid.Height || _pieceGrid.Columns - 1 != boundingGrid.Width)
         {
             _pieceGrid.Rows = boundingGrid.Height + 1;
             _pieceGrid.Columns = boundingGrid.Width + 1;

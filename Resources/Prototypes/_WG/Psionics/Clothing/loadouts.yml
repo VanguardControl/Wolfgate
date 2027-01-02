@@ -1,0 +1,15 @@
+# The judges' Esper suit, picked in the judge's loadout: the groups are in _Mono and _NF.
+- type: loadout
+  id: WGLoadoutJudgeEsperSuit
+  equipment:
+    jumpsuit: WGClothingUniformJumpsuitEsperJudge
+
+- type: loadout
+  id: WGLoadoutJudgeEsperGloves
+  equipment:
+    gloves: WGClothingHandsEsperJudge
+
+- type: loadout
+  id: WGLoadoutJudgeEsperBoots
+  equipment:
+    shoes: WGClothingShoesEsperJudge

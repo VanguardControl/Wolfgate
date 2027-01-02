@@ -1,0 +1,30 @@
+# Psionic consent. The Undercurrent set sits together straight after the Adult content block in the Consent tab; the
+# gentle half needs nothing else, the thoughts, urges and touch need Adult content for both people. Psionic horror lets
+# a player opt out of Dread and Exile. Names and descriptions are overridden from Fluent (consent-<id>).
+- type: consentToggle
+  id: WGPsionicUndercurrent
+  name: Let Espers reach me
+  description: Allow colours, feelings and a sense of where they are. You stay in control. Shake it off at any time.
+  sortKey: 0-psionic-0
+
+- type: consentToggle
+  id: WGPsionicAskFirst
+  name: Ask me first for each Esper
+  description: Choose the first time each Esper reaches for you this round.
+  sortKey: 0-psionic-1
+  requires: WGPsionicUndercurrent
+  defaultOn: true
+
+- type: consentToggle
+  id: WGPsionicSuggestions
+  name: Allow thoughts, urges and touch
+  description: Allow written thoughts, optional urges and phantom touches. Both of you need this, Adult content and “Let Espers reach me”.
+  sortKey: 0-psionic-2
+  requires: GenitalMarkings
+
+- type: consentToggle
+  id: WGPsionicHorror
+  name: Psionic horror
+  description: Allow Dread and Exile. One brings on fear, the other takes you somewhere dark and silent. If you decline, nobody is told why.
+  sortKey: 1-psionic-0
+  defaultOn: true

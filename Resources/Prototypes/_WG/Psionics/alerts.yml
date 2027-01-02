@@ -1,0 +1,146 @@
+# The hex gauge of Holds (WGPsionicsSystem.UpdateAlert). One alert for each number of edges a psion can light; its
+# severity is the Holds they carry, then one and two edges of debt, then the grey hex of someone shut out. Clicking it
+# toggles Be Still, and its cooldown sweep is the next edge lighting.
+- type: alertCategory
+  id: WGPsionicHolds
+
+- type: alert
+  id: WGPsionicHolds1
+  category: WGPsionicHolds
+  icons:
+  - sprite: /Textures/_WG/Psionics/Interface/holds.rsi
+    state: c1h0
+  - sprite: /Textures/_WG/Psionics/Interface/holds.rsi
+    state: c1h1
+  - sprite: /Textures/_WG/Psionics/Interface/holds.rsi
+    state: c1d1
+  - sprite: /Textures/_WG/Psionics/Interface/holds.rsi
+    state: c1d2
+  - sprite: /Textures/_WG/Psionics/Interface/holds.rsi
+    state: c1x
+  minSeverity: 0
+  maxSeverity: 4
+  name: alerts-wg-psionic-holds-name
+  description: alerts-wg-psionic-holds-desc
+  clickEvent: !type:WGPsionicHoldsAlertEvent
+
+- type: alert
+  id: WGPsionicHolds2
+  category: WGPsionicHolds
+  icons:
+  - sprite: /Textures/_WG/Psionics/Interface/holds.rsi
+    state: c2h0
+  - sprite: /Textures/_WG/Psionics/Interface/holds.rsi
+    state: c2h1
+  - sprite: /Textures/_WG/Psionics/Interface/holds.rsi
+    state: c2h2
+  - sprite: /Textures/_WG/Psionics/Interface/holds.rsi
+    state: c2d1
+  - sprite: /Textures/_WG/Psionics/Interface/holds.rsi
+    state: c2d2
+  - sprite: /Textures/_WG/Psionics/Interface/holds.rsi
+    state: c2x
+  minSeverity: 0
+  maxSeverity: 5
+  name: alerts-wg-psionic-holds-name
+  description: alerts-wg-psionic-holds-desc
+  clickEvent: !type:WGPsionicHoldsAlertEvent
+
+- type: alert
+  id: WGPsionicHolds3
+  category: WGPsionicHolds
+  icons:
+  - sprite: /Textures/_WG/Psionics/Interface/holds.rsi
+    state: c3h0
+  - sprite: /Textures/_WG/Psionics/Interface/holds.rsi
+    state: c3h1
+  - sprite: /Textures/_WG/Psionics/Interface/holds.rsi
+    state: c3h2
+  - sprite: /Textures/_WG/Psionics/Interface/holds.rsi
+    state: c3h3
+  - sprite: /Textures/_WG/Psionics/Interface/holds.rsi
+    state: c3d1
+  - sprite: /Textures/_WG/Psionics/Interface/holds.rsi
+    state: c3d2
+  - sprite: /Textures/_WG/Psionics/Interface/holds.rsi
+    state: c3x
+  minSeverity: 0
+  maxSeverity: 6
+  name: alerts-wg-psionic-holds-name
+  description: alerts-wg-psionic-holds-desc
+  clickEvent: !type:WGPsionicHoldsAlertEvent
+
+- type: alert
+  id: WGPsionicHolds4
+  category: WGPsionicHolds
+  icons:
+  - sprite: /Textures/_WG/Psionics/Interface/holds.rsi
+    state: c4h0
+  - sprite: /Textures/_WG/Psionics/Interface/holds.rsi
+    state: c4h1
+  - sprite: /Textures/_WG/Psionics/Interface/holds.rsi
+    state: c4h2
+  - sprite: /Textures/_WG/Psionics/Interface/holds.rsi
+    state: c4h3
+  - sprite: /Textures/_WG/Psionics/Interface/holds.rsi
+    state: c4h4
+  - sprite: /Textures/_WG/Psionics/Interface/holds.rsi
+    state: c4d1
+  - sprite: /Textures/_WG/Psionics/Interface/holds.rsi
+    state: c4d2
+  - sprite: /Textures/_WG/Psionics/Interface/holds.rsi
+    state: c4x
+  minSeverity: 0
+  maxSeverity: 7
+  name: alerts-wg-psionic-holds-name
+  description: alerts-wg-psionic-holds-desc
+  clickEvent: !type:WGPsionicHoldsAlertEvent
+
+- type: alert
+  id: WGPsionicHolds6
+  category: WGPsionicHolds
+  icons:
+  - sprite: /Textures/_WG/Psionics/Interface/holds.rsi
+    state: c6h0
+  - sprite: /Textures/_WG/Psionics/Interface/holds.rsi
+    state: c6h1
+  - sprite: /Textures/_WG/Psionics/Interface/holds.rsi
+    state: c6h2
+  - sprite: /Textures/_WG/Psionics/Interface/holds.rsi
+    state: c6h3
+  - sprite: /Textures/_WG/Psionics/Interface/holds.rsi
+    state: c6h4
+  - sprite: /Textures/_WG/Psionics/Interface/holds.rsi
+    state: c6h5
+  - sprite: /Textures/_WG/Psionics/Interface/holds.rsi
+    state: c6h6
+  - sprite: /Textures/_WG/Psionics/Interface/holds.rsi
+    state: c6d1
+  - sprite: /Textures/_WG/Psionics/Interface/holds.rsi
+    state: c6d2
+  - sprite: /Textures/_WG/Psionics/Interface/holds.rsi
+    state: c6x
+  minSeverity: 0
+  maxSeverity: 9
+  name: alerts-wg-psionic-holds-name
+  description: alerts-wg-psionic-holds-desc
+  clickEvent: !type:WGPsionicHoldsAlertEvent
+
+# An appointment an admin makes in the Esper panel. It has no power behind it.
+- type: alert
+  id: WGPsionicAstral
+  icons:
+  - sprite: /Textures/_WG/Psionics/Handler/astral_pin.rsi
+    state: icon
+  name: alerts-wg-psionic-astral-name
+  description: alerts-wg-psionic-astral-desc
+
+# Somebody is keeping a Vigil over you. Clicking it sends them away.
+- type: alert
+  id: WGPsionicVigil
+  icons:
+  - sprite: /Textures/_WG/Psionics/Interface/powers.rsi
+    state: vigil
+  name: alerts-wg-psionic-vigil-name
+  description: alerts-wg-psionic-vigil-desc
+  clickEvent: !type:WGPsionicVigilAlertEvent

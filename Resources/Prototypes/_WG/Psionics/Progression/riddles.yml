@@ -1,0 +1,108 @@
+# Default questions for the phantom trial.
+- type: wgPsionicRiddle
+  id: WGPsionicRiddleSilence
+  question: wg-psionics-riddle-silence
+  answers:
+  - wg-psionics-riddle-silence-1
+  - wg-psionics-riddle-silence-2
+  - wg-psionics-riddle-silence-3
+  - wg-psionics-riddle-silence-4
+
+- type: wgPsionicRiddle
+  id: WGPsionicRiddleEcho
+  question: wg-psionics-riddle-echo
+  answers:
+  - wg-psionics-riddle-echo-1
+  - wg-psionics-riddle-echo-2
+  - wg-psionics-riddle-echo-3
+  - wg-psionics-riddle-echo-4
+
+- type: wgPsionicRiddle
+  id: WGPsionicRiddleNoise
+  question: wg-psionics-riddle-noise
+  answers:
+  - wg-psionics-riddle-noise-1
+  - wg-psionics-riddle-noise-2
+  - wg-psionics-riddle-noise-3
+  - wg-psionics-riddle-noise-4
+
+- type: wgPsionicRiddle
+  id: WGPsionicRiddleHold
+  question: wg-psionics-riddle-hold
+  answers:
+  - wg-psionics-riddle-hold-1
+  - wg-psionics-riddle-hold-2
+  - wg-psionics-riddle-hold-3
+  - wg-psionics-riddle-hold-4
+
+- type: wgPsionicRiddle
+  id: WGPsionicRiddleBlood
+  question: wg-psionics-riddle-blood
+  answers:
+  - wg-psionics-riddle-blood-1
+  - wg-psionics-riddle-blood-2
+  - wg-psionics-riddle-blood-3
+  - wg-psionics-riddle-blood-4
+
+- type: wgPsionicRiddle
+  id: WGPsionicRiddleChrome
+  question: wg-psionics-riddle-chrome
+  answers:
+  - wg-psionics-riddle-chrome-1
+  - wg-psionics-riddle-chrome-2
+  - wg-psionics-riddle-chrome-3
+  - wg-psionics-riddle-chrome-4
+
+- type: wgPsionicRiddle
+  id: WGPsionicRiddleAnchor
+  question: wg-psionics-riddle-anchor
+  answers:
+  - wg-psionics-riddle-anchor-1
+  - wg-psionics-riddle-anchor-2
+  - wg-psionics-riddle-anchor-3
+  - wg-psionics-riddle-anchor-4
+
+- type: wgPsionicRiddle
+  id: WGPsionicRiddleBreath
+  question: wg-psionics-riddle-breath
+  answers:
+  - wg-psionics-riddle-breath-1
+  - wg-psionics-riddle-breath-2
+  - wg-psionics-riddle-breath-3
+  - wg-psionics-riddle-breath-4
+
+- type: wgPsionicRiddle
+  id: WGPsionicRiddleSecret
+  question: wg-psionics-riddle-secret
+  answers:
+  - wg-psionics-riddle-secret-1
+  - wg-psionics-riddle-secret-2
+  - wg-psionics-riddle-secret-3
+  - wg-psionics-riddle-secret-4
+
+- type: wgPsionicRiddle
+  id: WGPsionicRiddleDebt
+  question: wg-psionics-riddle-debt
+  answers:
+  - wg-psionics-riddle-debt-1
+  - wg-psionics-riddle-debt-2
+  - wg-psionics-riddle-debt-3
+  - wg-psionics-riddle-debt-4
+
+- type: wgPsionicRiddle
+  id: WGPsionicRiddleTomorrow
+  question: wg-psionics-riddle-tomorrow
+  answers:
+  - wg-psionics-riddle-tomorrow-1
+  - wg-psionics-riddle-tomorrow-2
+  - wg-psionics-riddle-tomorrow-3
+  - wg-psionics-riddle-tomorrow-4
+
+- type: wgPsionicRiddle
+  id: WGPsionicRiddleTell
+  question: wg-psionics-riddle-tell
+  answers:
+  - wg-psionics-riddle-tell-1
+  - wg-psionics-riddle-tell-2
+  - wg-psionics-riddle-tell-3
+  - wg-psionics-riddle-tell-4

@@ -26,6 +26,7 @@ public sealed class WolfgatePopoutWindow : OSWindow
 
     private readonly BaseWindow _window;
     private readonly float[] _dockedMargins = new float[MarginProperties.Length];
+    private Vector2 _dockedPosition;
     private Vector2 _dockedSetSize;
     private bool _dockedResizable;
     private bool _docking;
@@ -44,6 +45,7 @@ public sealed class WolfgatePopoutWindow : OSWindow
     /// </summary>
     public void PopOut()
     {
+        _dockedPosition = _window.Position;
         _dockedSetSize = _window.SetSize;
         _dockedResizable = _window.Resizable;
         for (var i = 0; i < MarginProperties.Length; i++)
@@ -105,7 +107,9 @@ public sealed class WolfgatePopoutWindow : OSWindow
 
         // Undo the popped-out layout so a later Open() in the game window looks as before. The margins are restored
         // as they were rather than through LayoutContainer.SetPosition, which shifts them by the control's current
-        // position and would walk an anchored window off-screen a little further on every pop out.
+        // position and would walk an anchored window off-screen a little further on every pop out. The position goes back
+        // first all the same: a window closed while popped out is placed by its next Open(), which counts from there.
+        LayoutContainer.SetPosition(_window, _dockedPosition);
         _window.Resizable = _dockedResizable;
         _window.SetSize = _dockedSetSize;
         for (var i = 0; i < MarginProperties.Length; i++)

@@ -1,0 +1,138 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Original Long Watch artwork for Wolfgate, Dot (AI assisted), redrawn by Claude (AI), December 2026. Pixel source in the ASF Atelier art pack.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "icon"
+    },
+    {
+      "name": "active",
+      "delays": [
+        [
+          0.7,
+          0.25,
+          0.3,
+          0.35
+        ]
+      ]
+    },
+    {
+      "name": "active-glow",
+      "delays": [
+        [
+          0.7,
+          0.25,
+          0.3,
+          0.35
+        ]
+      ]
+    },
+    {
+      "name": "inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "inhand-left-glow",
+      "directions": 4,
+      "delays": [
+        [
+          0.7,
+          0.25,
+          0.3,
+          0.35
+        ],
+        [
+          0.7,
+          0.25,
+          0.3,
+          0.35
+        ],
+        [
+          0.7,
+          0.25,
+          0.3,
+          0.35
+        ],
+        [
+          0.7,
+          0.25,
+          0.3,
+          0.35
+        ]
+      ]
+    },
+    {
+      "name": "inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right-glow",
+      "directions": 4,
+      "delays": [
+        [
+          0.7,
+          0.25,
+          0.3,
+          0.35
+        ],
+        [
+          0.7,
+          0.25,
+          0.3,
+          0.35
+        ],
+        [
+          0.7,
+          0.25,
+          0.3,
+          0.35
+        ],
+        [
+          0.7,
+          0.25,
+          0.3,
+          0.35
+        ]
+      ]
+    },
+    {
+      "name": "equipped-NECK",
+      "directions": 4
+    },
+    {
+      "name": "equipped-NECK-glow",
+      "directions": 4,
+      "delays": [
+        [
+          0.7,
+          0.25,
+          0.3,
+          0.35
+        ],
+        [
+          0.7,
+          0.25,
+          0.3,
+          0.35
+        ],
+        [
+          0.7,
+          0.25,
+          0.3,
+          0.35
+        ],
+        [
+          0.7,
+          0.25,
+          0.3,
+          0.35
+        ]
+      ]
+    }
+  ]
+}

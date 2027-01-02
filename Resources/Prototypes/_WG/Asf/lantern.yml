@@ -27,6 +27,7 @@
       gridComponents:
       - type: DeleteNearbyDrones
       components:
+      - type: WGWatchStation
       - type: StationNameSetup
         mapNameTemplate: 'ASF Lantern Post'
       - type: ExtraStationInformation
@@ -39,6 +40,7 @@
       - type: StationJobs
         availableJobs:
           WGAsfEnvoy: [1, 1]
+          WGAsfConcord: [-1, -1]
           WGAsfEnforcer: [-1, -1]
           WGAsfFieldResearcher: [-1, -1]
           WGAsfColonist: [-1, -1]

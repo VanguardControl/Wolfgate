@@ -511,6 +511,31 @@ public static class WGAugmentRules
         return claimed;
     }
 
+    /// <summary>The trait that leaves a character's augments dormant, if they have picked one.</summary>
+    public static ProtoId<TraitPrototype>? DormantBy(HumanoidCharacterProfile profile, IPrototypeManager proto)
+    {
+        foreach (var trait in profile.TraitPreferences)
+        {
+            if (proto.TryIndex<WGAugmentTraitSlotsPrototype>(trait.Id, out var slots) && slots.Dormant)
+                return trait;
+        }
+
+        return null;
+    }
+
+    /// <summary>Whether a trait is an augment, or fits some.</summary>
+    public static bool IsAugment(ProtoId<TraitPrototype> trait, IPrototypeManager proto)
+    {
+        return proto.TryIndex<WGAugmentTraitSlotsPrototype>(trait.Id, out var slots) && (slots.Implant || slots.Slots.Count > 0);
+    }
+
+    /// <summary>Whether a character has picked an augment that gives an advantage, which a dormant one doesn't.</summary>
+    public static bool HasAdvantage(HumanoidCharacterProfile profile, IPrototypeManager proto)
+    {
+        return Picked(profile).Any(pick => proto.TryIndex(pick.Augment, out var augment) && augment.Price > 0)
+               || profile.TraitPreferences.Any(trait => IsAugment(trait, proto));
+    }
+
     /// <summary>The style a trait's limb in a slot is drawn in: the player's pick, else <see cref="TraitLimbStyle"/>.</summary>
     public static ProtoId<WGAugmentStylePrototype> TraitStyle(HumanoidCharacterProfile profile, WGAugmentSlot slot)
     {

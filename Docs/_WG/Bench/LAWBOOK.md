@@ -33,6 +33,8 @@ Fines show a default and, in brackets, the range a judge may set.
 | **Trafficking in Unlawful Material** | Mining, refining, selling, carrying in bulk or fitting unlawful material to a vessel. | Impound | 75,000 (50,000–120,000) |
 | **Harbouring an Artifact** | Keeping, powering or wiring into a vessel any unregistered object recovered beyond the anchors. | Outlawry | – |
 | **Sedition against the Anchors** | Preaching the unmooring of the sector, or belonging to any congregation that does. | Outlawry | – |
+| **Unsanctioned Practice** | Practising as an Esper without a certificate from Academy Arxum, or refusing to show it to a judge. | Citation | 15,000 (5,000–30,000) |
+| **Rogue Esper** | Knowingly defying Academy Arxum's certification: practising after a certificate has been withdrawn, or refusing to be tested and practising anyway. | Outlawry | – |
 
 **Unlawful material** means:
 
@@ -42,6 +44,17 @@ Fines show a default and, in brackets, the range a judge may set.
 - remains recovered beyond the anchors that were not returned through the Bench.
 
 Surrendering unlawful material to the Bench is never a crime.
+
+**Espers.** Being one is no crime, and neither is not having known. The charge is for the practice, so somebody has to have
+seen it done. Going to be tested is never a crime, and a judge may let the charge go where a power saved a life. A
+certificate is no licence to harm: that is Assault or Murder, as it is for anyone. Added on 24 December 2026, with
+the permission of Wolfgate's project lead.
+
+**Unsanctioned Espers** have the power but no certificate, and often don't know any better, like somebody who has only
+just awakened. Send them to the ASF to be tested. A first time needs no ticket.
+
+**Rogue Espers** know better, and defy the ASF's certification on purpose. Apprehend and detain them, because they can damage the Lattice. Hold them until the ASF has tested them. Once they hold a certificate
+again, the Bench may pardon the ticket. Both added on 31 December 2026.
 
 ### Schedule of Unlawful Material
 

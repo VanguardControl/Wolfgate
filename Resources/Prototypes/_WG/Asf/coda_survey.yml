@@ -262,10 +262,15 @@
   id: WGAsfLatticePendant
   components:
   - type: Sprite
-    sprite: Clothing/Neck/Misc/dinkystar.rsi
-    color: "#7fd0ff"
+    sprite: _WG/Asf/Clothing/Neck/lantern_pendant.rsi
+    layers:
+    - state: icon
+    - state: icon-unshaded
+      shader: unshaded
   - type: Clothing
-    sprite: Clothing/Neck/Misc/dinkystar.rsi
+    sprite: _WG/Asf/Clothing/Neck/lantern_pendant.rsi
+  - type: WGGlowPartnerLayers
+    suffix: -unshaded
   - type: PointLight
     radius: 0.8
     energy: 0.5
@@ -281,11 +286,12 @@
   id: WGAsfLodestarPen
   components:
   - type: Sprite
-    sprite: Objects/Specific/Medical/medipen.rsi
+    sprite: _WG/Asf/LongWatch/pen.rsi
     layers:
     - state: medipen
-      color: "#c79dff"
       map: ["enum.SolutionContainerLayers.Fill"]
+  - type: Item
+    sprite: _WG/Asf/LongWatch/pen.rsi
   - type: SolutionContainerVisuals
     maxFillLevels: 1
     changeColor: false
@@ -339,6 +345,16 @@
 - type: latheRecipe
   id: WGAsfLatticePendant
   result: WGAsfLatticePendant
+  categories:
+  - Tools
+  completetime: 4
+  materials:
+    Silver: 100
+    Bluespace: 100
+
+- type: latheRecipe # the same charm in the Long Watch's shape (Entities/gadgets.yml)
+  id: WGAsfHomewardPendant
+  result: WGAsfHomewardPendant
   categories:
   - Tools
   completetime: 4
@@ -414,6 +430,7 @@
   recipeUnlocks:
   - WGAsfFlatpackLatticeStabiliser
   - WGAsfLatticePendant
+  - WGAsfHomewardPendant
   - WGAsfLodestarPen
   technologyPrerequisites:
   - UniversalMaterialResearchT1

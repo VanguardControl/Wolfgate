@@ -184,6 +184,7 @@ namespace Content.Shared.Popups
         public NetEntity Uid { get; }
 
         public bool WgInChat; // WOLFGATE(Pointing): the server writes this line to chat, so the client doesn't log the popup too
+        public Color? WgColor; // WOLFGATE(Psionics): the words in a colour of their own, over the type's
 
         public PopupEntityEvent(string message, PopupType type, NetEntity uid) : base(message, type)
         {

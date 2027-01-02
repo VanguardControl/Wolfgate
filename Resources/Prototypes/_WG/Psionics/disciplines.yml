@@ -1,0 +1,63 @@
+# The seven disciplines. A psion takes one as primary at rank 1 and a second at rank 3; each one's powers are in Powers/.
+- type: wgPsionicDiscipline
+  id: WGPsionicHush
+  name: wg-psionics-discipline-hush
+  description: wg-psionics-discipline-hush-desc
+  order: 1
+  icon:
+    sprite: _WG/Psionics/Interface/disciplines.rsi
+    state: hush
+
+- type: wgPsionicDiscipline
+  id: WGPsionicNull
+  name: wg-psionics-discipline-null
+  description: wg-psionics-discipline-null-desc
+  order: 2
+  icon:
+    sprite: _WG/Psionics/Interface/disciplines.rsi
+    state: "null"
+
+- type: wgPsionicDiscipline
+  id: WGPsionicStasis
+  name: wg-psionics-discipline-stasis
+  description: wg-psionics-discipline-stasis-desc
+  order: 3
+  icon:
+    sprite: _WG/Psionics/Interface/disciplines.rsi
+    state: stasis
+
+- type: wgPsionicDiscipline
+  id: WGPsionicKinesis
+  name: wg-psionics-discipline-kinesis
+  description: wg-psionics-discipline-kinesis-desc
+  order: 4
+  icon:
+    sprite: _WG/Psionics/Interface/disciplines.rsi
+    state: kinesis
+
+- type: wgPsionicDiscipline
+  id: WGPsionicFold
+  name: wg-psionics-discipline-fold
+  description: wg-psionics-discipline-fold-desc
+  order: 5
+  icon:
+    sprite: _WG/Psionics/Interface/disciplines.rsi
+    state: fold
+
+- type: wgPsionicDiscipline
+  id: WGPsionicEcho
+  name: wg-psionics-discipline-echo
+  description: wg-psionics-discipline-echo-desc
+  order: 6
+  icon:
+    sprite: _WG/Psionics/Interface/disciplines.rsi
+    state: echo
+
+- type: wgPsionicDiscipline
+  id: WGPsionicMend
+  name: wg-psionics-discipline-mend
+  description: wg-psionics-discipline-mend-desc
+  order: 7
+  icon:
+    sprite: _WG/Psionics/Interface/disciplines.rsi
+    state: mend

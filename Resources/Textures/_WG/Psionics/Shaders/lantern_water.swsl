@@ -1,0 +1,82 @@
+// What a lantern adrift does to the water nobody else sees (WGPsionicLanternOverlay): rings that fall behind it, its light
+// and its reflection. Everything is measured in game pixels from the lantern at its waterline, y down.
+
+light_mode unshaded;
+
+uniform highp float time;
+uniform highp float strength;       // How far it has come into view.
+uniform highp vec3 own;             // The Esper's own colour.
+uniform highp float lit;            // How brightly the lantern burns.
+uniform highp float seed;           // Tells one patch from another.
+uniform highp vec2 way;             // The way it drifts across the screen.
+
+const highp vec2 size = vec2(176.0, 112.0);
+const highp vec2 origin = vec2(88.0, 56.0);
+const highp float slant = 0.62;     // The sea is seen at a slant.
+const highp vec3 crest = vec3(0.725, 0.886, 0.949);
+
+highp float half_bayer(highp vec2 at) {
+    at = floor(at);
+    return fract(at.x * 0.5 + at.y * at.y * 0.75);
+}
+
+highp float bayer(highp vec2 at) {
+    return half_bayer(at * 0.5) * 0.25 + half_bayer(at) + 0.03;
+}
+
+highp float hash(highp vec2 at) {
+    return fract(sin(dot(at, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+highp float noise(highp vec2 at) {
+    highp vec2 cell = floor(at);
+    highp vec2 part = at - cell;
+    part = part * part * (3.0 - 2.0 * part);
+    return mix(mix(hash(cell), hash(cell + vec2(1.0, 0.0)), part.x),
+        mix(hash(cell + vec2(0.0, 1.0)), hash(cell + vec2(1.0, 1.0)), part.x), part.y);
+}
+
+highp vec3 to_linear(highp vec3 c) {
+    return pow(max(c, vec3(0.0)), vec3(2.2));
+}
+
+// One layer over the last, both with their colour already multiplied by their alpha.
+highp vec4 over(highp vec4 below, highp vec3 colour, highp float alpha) {
+    return vec4(below.rgb * (1.0 - alpha) + colour * alpha, below.a * (1.0 - alpha) + alpha);
+}
+
+void fragment() {
+    highp vec2 cell = floor(vec2(UV.x, 1.0 - UV.y) * size);
+    highp vec2 p = cell + 0.5 - origin;
+    highp vec2 on = normalize(vec2(way.x, way.y / slant));
+    highp vec2 g = vec2(p.x, p.y / slant);
+    highp float warp = noise(vec2(g.x * 0.045 + seed + time * 0.05, g.y * 0.045 - time * 0.07)) * 2.0 - 1.0;
+
+    // It lies on the water, and lights a little of it.
+    highp vec4 seen = vec4(0.0);
+    seen = over(seen, vec3(0.012, 0.024, 0.051), length(vec2(g.x, g.y - 1.0)) < 8.5 ? 0.4 * strength : 0.0);
+    highp float pool = clamp(1.05 - (length(g) + 3.0 * warp) / 30.0, 0.0, 1.0);
+    seen = over(seen, own, floor(pool * pool * 5.0 + bayer(cell)) / 5.0 * 0.42 * lit * strength);
+
+    // Rings go out from it as it bobs, and fall behind as it goes on.
+    highp float ring = 0.0;
+    for (int i = 0; i < 3; i++) {
+        highp float age = fract(time / 4.2 + seed * 0.37 + float(i) / 3.0);
+        highp vec2 from = g + on * age * 34.0;
+        highp float away = length(from);
+        highp vec2 slope = vec2(from.x, from.y / slant) / max(away, 0.001);
+        highp float off = abs(away - 7.0 - 32.0 * age + 2.0 * warp) / length(slope);
+        ring = max(ring, off < 0.62 ? pow(1.0 - age, 1.3) * min(age * 6.0, 1.0) : 0.0);
+    }
+    seen = over(seen, mix(own, crest, 0.35), ring * (0.45 + 0.4 * lit) * strength);
+
+    // The lantern again, broken by the swell.
+    highp vec2 q = p - vec2(0.0, 2.0);
+    highp float sway = floor(1.4 * sin(q.y * 0.9 + time * 2.6 + seed) + 0.5);
+    if (q.y > 0.0 && q.y < 24.0 && abs(q.x + sway) < 4.2 - q.y * 0.12) {
+        highp float gleam = (1.0 - q.y / 24.0) * (0.55 + 0.45 * sin(q.y * 1.25 - time * 3.0 + seed));
+        seen = over(seen, mix(own, crest, 0.25), clamp(floor(gleam * 4.0 + 0.5) / 4.0, 0.0, 1.0) * lit * strength);
+    }
+
+    COLOR = vec4(to_linear(clamp(seen.rgb / max(seen.a, 0.001), 0.0, 1.0)), seen.a);
+}

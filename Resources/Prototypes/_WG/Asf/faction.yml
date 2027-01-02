@@ -13,9 +13,10 @@
   weight: 60
   roles:
   - WGAsfEnvoy
-  - WGAsfEnforcer
+  - WGAsfConcord
   - WGAsfFieldResearcher
   - WGAsfColonist
+  - WGAsfEnforcer
   primary: false
 
 - type: accessLevel
@@ -34,22 +35,45 @@
   id: WGAsfCommand
   name: wg-asf-access-command
 
-# Colonist
+- type: accessLevel
+  id: WGAsfInfirmary
+  name: wg-asf-access-infirmary
+
+- type: accessLevel
+  id: WGAsfEsperLab
+  name: wg-asf-access-esper-lab
+
+- type: accessLevel
+  id: WGAsfHangar
+  name: wg-asf-access-hangar
+
+- type: accessLevel
+  id: WGAsfEngineering
+  name: wg-asf-access-engineering
+
+# One group per role. A job card can add doors of its own (Roles/cards.yml).
 - type: accessGroup
-  id: WGAsfCrew
+  id: WGAsfStewards
   tags:
   - WGAsf
+  - WGAsfEngineering
 
-# Field Researcher
 - type: accessGroup
-  id: WGAsfResearch
+  id: WGAsfPathfinders
   tags:
   - WGAsf
   - WGAsfBridge
+  - WGAsfHangar
 
-# Enforcer
 - type: accessGroup
-  id: WGAsfSecurity
+  id: WGAsfConcord
+  tags:
+  - WGAsf
+  - WGAsfInfirmary
+  - WGAsfEsperLab
+
+- type: accessGroup
+  id: WGAsfWardens
   tags:
   - WGAsf
   - WGAsfBridge
@@ -63,6 +87,10 @@
   - WGAsfBridge
   - WGAsfSecurity
   - WGAsfCommand
+  - WGAsfInfirmary
+  - WGAsfEsperLab
+  - WGAsfHangar
+  - WGAsfEngineering
 
 - type: radioChannel
   id: WGAsf

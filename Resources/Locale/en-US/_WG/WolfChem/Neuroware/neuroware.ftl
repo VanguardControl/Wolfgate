@@ -85,6 +85,7 @@ wg-neuroware-dose-set = You set the stick to { $percent ->
    *[other] { $percent }% of a load
 }.
 wg-neuroware-no-port = { CAPITALIZE(THE($target)) } has no port for this.
+wg-neuroware-port-dormant = Your jack has gone dormant.
 wg-neuroware-load-target = { CAPITALIZE(THE($user)) } is plugging something into your maintenance jack!
 wg-neuroware-copy-done = You copy the program onto the blank stick.
 wg-neuroware-copy-fail = You need a loaded stick and a blank one.

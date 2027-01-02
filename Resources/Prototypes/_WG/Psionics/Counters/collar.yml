@@ -1,0 +1,64 @@
+# The suppression collar: the lab's interference, for whoever wears it and nobody else. It behaves the same on anyone.
+- type: entity
+  parent: Clothing
+  id: WGPsionicSuppressionCollar
+  components:
+  - type: WGSuppressionCollar
+  - type: Item
+    size: Small
+    sprite: _WG/Psionics/Equipment/suppression_collar.rsi
+  - type: Sprite
+    sprite: _WG/Psionics/Equipment/suppression_collar.rsi
+    layers:
+    - state: icon
+    - state: icon-silence
+      shader: unshaded
+      map: [ "enum.WGCollarLayers.Light" ]
+  - type: Clothing
+    sprite: _WG/Psionics/Equipment/suppression_collar.rsi
+    quickEquip: false
+    slots: [ neck ]
+    equipDelay: 2
+    stripDelay: 4
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.WGCollarVisuals.Level:
+        enum.WGCollarLayers.Light:
+          Off: { visible: false }
+          Dampen: { visible: true, state: icon-dampen }
+          Suppress: { visible: true, state: icon-suppress }
+          Silence: { visible: true, state: icon-silence }
+  - type: AmbientSound
+    enabled: false
+    volume: -12
+    range: 2
+    sound:
+      path: /Audio/Ambience/Objects/emf_buzz.ogg
+  - type: StaticPrice
+    price: 150
+
+# Optional. Tapped on a collar it links it, and then sets it from as far as a small ship is long.
+- type: entity
+  parent: BaseItem
+  id: WGPsionicCollarController
+  components:
+  - type: WGCollarController
+  - type: Item
+    size: Small
+    sprite: _WG/Psionics/Equipment/collar_controller.rsi
+  - type: Sprite
+    sprite: _WG/Psionics/Equipment/collar_controller.rsi
+    layers:
+    - state: icon
+    - state: icon-light
+      shader: unshaded
+  - type: ActivatableUI
+    key: enum.WGCollarControllerUiKey.Key
+    inHandsOnly: true
+  - type: UserInterface
+    interfaces:
+      enum.WGCollarControllerUiKey.Key:
+        type: WGCollarControllerBoundUserInterface
+  - type: StaticPrice
+    price: 100

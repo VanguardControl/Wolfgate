@@ -1,0 +1,123 @@
+# Relay playtest equipment. All actions work with the ordinary inventory and verb menus.
+- type: entity
+  parent: WGAsfClothingNeckCloakRelay
+  id: WGEsperHandlerRelay
+  components:
+  - type: WGRelayMantle
+  - type: Sprite
+    sprite: _WG/Psionics/Handler/relay_mantle.rsi
+  - type: Clothing
+    sprite: _WG/Psionics/Handler/relay_mantle.rsi
+  - type: ToggleableClothing
+    requiredSlot: NECK
+    verbText: wg-asf-cloak-hood-toggle
+    clothingPrototypes:
+      head: WGEsperHandlerHood
+  - type: ContainerContainer
+    containers:
+      toggleable-clothing: !type:Container {}
+
+- type: entity
+  parent: WGAsfClothingHeadHoodRelay
+  id: WGEsperHandlerHood
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Handler/relay_hood.rsi
+  - type: Clothing
+    sprite: _WG/Psionics/Handler/relay_hood.rsi
+  - type: IdentityBlocker
+  - type: WGRelayHood
+
+# Only a storyteller has one to give. Pinned on an Esper at the highest power level it is theirs for good.
+- type: entity
+  parent: ClothingNeckBase
+  id: WGEsperAstralPin
+  suffix: Admin
+  components:
+  - type: WGAstralPin
+  - type: Sprite
+    sprite: _WG/Psionics/Handler/astral_pin.rsi
+  - type: Clothing
+    sprite: _WG/Psionics/Handler/astral_pin.rsi
+
+- type: entity
+  parent: WGPsionicDampingCuffs
+  id: WGEsperHandlerCuffs
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Handler/dampers.rsi
+    state: icon
+    color: "#FFFFFF"
+  - type: Item
+    sprite: _WG/Psionics/Handler/dampers.rsi
+
+- type: entity
+  parent: BaseItem
+  id: WGEsperFieldMeter
+  components:
+  - type: WGRelayMeter
+  - type: Item
+    size: Small
+    sprite: _WG/Psionics/Handler/field_meter.rsi
+  - type: Sprite
+    sprite: _WG/Psionics/Handler/field_meter.rsi
+    layers:
+    - state: icon
+      map: ["enum.WGEsperLabLayers.Channel"]
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.WGEsperLabVisuals.Level:
+        enum.WGEsperLabLayers.Channel:
+          0: { state: icon }
+          1: { state: trace }
+          2: { state: response }
+          3: { state: interrupted }
+
+- type: entity
+  parent: BaseItem
+  id: WGEsperTestMat
+  components:
+  - type: WGRelayRoll
+  - type: Item
+    size: Normal
+    sprite: _WG/Psionics/Handler/test_mat.rsi
+  - type: Sprite
+    sprite: _WG/Psionics/Handler/test_mat.rsi
+    state: icon
+
+- type: entity
+  id: WGEsperTestFloor
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: Clickable
+  - type: WGRelayFloor
+  - type: Sprite
+    sprite: _WG/Psionics/Handler/test_floor.rsi
+    drawdepth: FloorTiles
+    offset: 0, 0.5
+    layers:
+    - state: idle
+      map: ["enum.WGEsperLabLayers.Channel"]
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.WGEsperLabVisuals.Level:
+        enum.WGEsperLabLayers.Channel:
+          0: { state: idle }
+          1: { state: armed }
+          2: { state: recording }
+          3: { state: interrupted }
+
+- type: entity
+  parent: WGFieldCalibrationCoil
+  id: WGEsperHuntCoil
+  components:
+  - type: WGRelayNode
+  - type: WGMagneticSignature
+    requiresPower: true
+    radius: 0

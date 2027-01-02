@@ -8,6 +8,7 @@ using Content.Shared._WG.Wolfmed.Wounds;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Part;
 using Content.Shared.Body.Systems;
+using Content.Shared.Damage;
 using Content.Shared.FixedPoint;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Stunnable;
@@ -38,6 +39,29 @@ public sealed partial class WolfmedElectricalBurnSystem : EntitySystem
     [Dependency] private SharedStunSystem _stun = default!;
     [Dependency] private IGameTiming _timing = default!;
 
+    [Dependency] private DamageableSystem _damage = default!;
+
+    // Wounds are raised synchronously during TryChangeDamage. Scope the exception to this body
+    // and this call, so an ordinary shock on the same tick keeps its normal reflex.
+    private EntityUid? _withoutSpasm;
+
+    internal bool SuppressesSpasm(EntityUid body) => _withoutSpasm == body;
+
+    /// <summary>For sources with their own knockdown timing. Burns and heart damage still apply.</summary>
+    public void ApplyWithoutSpasm(EntityUid body, DamageSpecifier damage, EntityUid? origin)
+    {
+        var previous = _withoutSpasm;
+        _withoutSpasm = body;
+        try
+        {
+            _damage.TryChangeDamage(body, damage, origin: origin, canSever: false);
+        }
+        finally
+        {
+            _withoutSpasm = previous;
+        }
+    }
+
     private const string Shock = "Shock";
 
     /// <summary>How long after a spasm ends before another worsening burn can lock the patient up again.</summary>
@@ -65,7 +89,7 @@ public sealed partial class WolfmedElectricalBurnSystem : EntitySystem
 
         // Not while already stunned or just back up, so a fast shock weapon can't keep someone locked up.
         var now = _timing.CurTime;
-        if (HasComp<StunnedComponent>(body) ||
+        if (SuppressesSpasm(body) || HasComp<StunnedComponent>(body) ||
             now < (CompOrNull<WolfmedSpasmGraceComponent>(body)?.Until ?? TimeSpan.Zero))
             return;
 

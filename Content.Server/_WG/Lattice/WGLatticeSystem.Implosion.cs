@@ -82,14 +82,15 @@ public sealed partial class WGLatticeSystem
         _implosions[map] = new Implosion();
     }
 
-    /// <summary>A player-built relay, which holds as a haven after the Unstringing; a station's mapped anchor isn't one.</summary>
+    /// <summary>A player-built relay or other haven anchor, which holds after the Unstringing; a station's mapped anchor isn't one.</summary>
     private bool IsMobileRelay(EntityUid uid)
     {
-        return TryComp<WGLatticeRelayComponent>(uid, out var relay) && relay.NeedsFuel;
+        return TryComp<WGLatticeRelayComponent>(uid, out var relay) && relay.NeedsFuel ||
+               TryComp<WGLatticeAnchorComponent>(uid, out var anchor) && anchor.Haven;
     }
 
     /// <summary>How many times its usual draw a haven on this map pulls: doubling every so often after the Unstringing.</summary>
-    private float HavenLoadFactor(EntityUid? map)
+    public float HavenLoadFactor(EntityUid? map)
     {
         if (map is not { } m || !_unstrungAt.TryGetValue(m, out var since))
             return 1f;

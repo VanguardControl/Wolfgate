@@ -268,10 +268,10 @@ public sealed partial class WGLatticeSystem
     private void BurstBulbs(EntityUid map, float chance)
     {
         _havens.Clear();
-        var relays = EntityQueryEnumerator<WGLatticeRelayComponent, WGLatticeAnchorComponent, TransformComponent>();
-        while (relays.MoveNext(out var relay, out var anchor, out var relayXform))
+        var anchors = EntityQueryEnumerator<WGLatticeAnchorComponent, TransformComponent>();
+        while (anchors.MoveNext(out var holder, out var anchor, out var anchorXform))
         {
-            if (relay.NeedsFuel && anchor.Active && relayXform.GridUid is { } grid)
+            if (anchor.Active && IsMobileRelay(holder) && anchorXform.GridUid is { } grid)
                 _havens.Add(grid);
         }
 

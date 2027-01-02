@@ -1,0 +1,11 @@
+wg-relay-monitor-title = ASF / TRACE TERMINAL
+wg-relay-monitor-scope = 01 / FIELD HISTORY     −30 s
+wg-relay-monitor-room = 02 / ECHO HUNT
+wg-relay-monitor-study = 03 / PAIRED RESPONSE
+wg-relay-monitor-count = Casts · { $n }
+wg-relay-monitor-noise = Noise · { $n }%
+wg-relay-monitor-coils = Powered windings   { $live } / { $total }
+wg-relay-monitor-mats = Mats   { $mats }     Recording   { $active }
+wg-relay-monitor-found = Fault detected. Compare distance with Sense.
+wg-relay-monitor-idle = Start Echo Hunt on the meter.
+wg-relay-monitor-none = Waiting for a mat reading.

@@ -77,6 +77,9 @@ ship-distress-announcement = Distress call sent. This ship is marked on every ra
 ship-distress-announcement-cancel = Distress call cancelled.
 ship-distress-announcement-lapsed = Distress call lapsed. Send another if you still need help.
 ship-distress-cooldown = Wait {$seconds} seconds before sending another distress call.
+ship-distress-battery-send = Send SOS on Battery
+ship-distress-battery-cancel = Cancel SOS
+ship-distress-battery-tip = The helm has no power, but its emergency battery can still work the distress radio.
 ship-horn-cooldown = The horn needs {$seconds} more seconds.
 ship-distress-marker = SOS: {$ship}
 

@@ -37,7 +37,7 @@ public sealed class AsfLanternTest
     /// <summary>Lathe recipes the post researches and prints besides vouchers.</summary>
     private static readonly string[] Arms =
         ["WGAsfWeaponPistolCoil", "WGAsfWeaponRifleCoil", "WGAsfMagazinePistolCoil", "WGAsfMagazineRifleCoil",
-         "WGAsfBoxCoilSlug", "WGAsfClothingModsuitField", "WGAsfClothingModsuitAegis"];
+         "WGAsfBoxCoilSlug", "WGAsfClothingOuterHardsuitPathfinder", "WGAsfClothingOuterHardsuitAegis"];
 
     /// <summary>The post's armoury: racks and their guns, the slug boxes on its table, and the Pathfinder suit units.</summary>
     private static readonly (string Id, int Count)[] Armoury =
@@ -45,7 +45,7 @@ public sealed class AsfLanternTest
         ("WGAsfGunRackFilled", 1), ("WGAsfPistolRackFilled", 1), ("WGAsfWeaponRifleCoil", 3),
         ("WGAsfWeaponPistolCoil", 4), ("WGAsfBoxCoilSlug", 4), ("WGAsfBoxMagazineRifleCoil", 1),
         ("WGAsfBoxMagazinePistolCoil", 1), ("WGAsfSuitStoragePathfinder", 3),
-        ("WGAsfClothingModsuitFieldPowerCell", 3),
+        ("WGAsfClothingOuterHardsuitPathfinder", 3),
     ];
 
     private static readonly ProtoId<TagPrototype> WallTag = "Wall";
@@ -200,7 +200,7 @@ public sealed class AsfLanternTest
             Assert.That(plastitanium, Is.Positive, "Lantern Post has no plastitanium walls.");
             Assert.That(weakWalls, Is.Empty, "Lantern Post's hull should be plastitanium throughout.");
 
-            // The post's armoury: racked coil rifles and pistols, a table of slug and magazine boxes and three stored Pathfinder modsuits.
+            // The post's armoury: racked coil rifles and pistols, a table of slug and magazine boxes and three stored Pathfinder hardsuits.
             var armoury = new Dictionary<string, int>();
             var metaQuery = entities.EntityQueryEnumerator<MetaDataComponent, TransformComponent>();
             while (metaQuery.MoveNext(out var meta, out var xform))

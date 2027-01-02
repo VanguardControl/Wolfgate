@@ -1,0 +1,134 @@
+# The questions of the awakening, in the order they are asked. Their words are in
+# Resources/Locale/en-US/_WG/Psionics/awakening.ftl.
+#
+# Each answer leans towards one discipline, and a little towards another ("also"). At the end the one leant towards
+# most is suggested. A question can have two to six answers. To add one, copy a block, give it a new id and the next
+# order, and write its words under the same names in awakening.ftl.
+#
+# Keep it fair: every discipline should come first in as many answers as the others. Now it is four each, and four second.
+
+- type: wgPsionicQuestion
+  id: WGPsionicQuestionVoice
+  order: 1
+  question: wg-awakening-ask-voice
+  answers:
+  - text: wg-awakening-ask-voice-1
+    leans: WGPsionicEcho
+    also: WGPsionicFold
+  - text: wg-awakening-ask-voice-2
+    leans: WGPsionicMend
+    also: WGPsionicFold
+  - text: wg-awakening-ask-voice-3
+    leans: WGPsionicStasis
+    also: WGPsionicHush
+  - text: wg-awakening-ask-voice-4
+    leans: WGPsionicHush
+    also: WGPsionicNull
+
+- type: wgPsionicQuestion
+  id: WGPsionicQuestionLight
+  order: 2
+  question: wg-awakening-ask-light
+  answers:
+  - text: wg-awakening-ask-light-1
+    leans: WGPsionicNull
+    also: WGPsionicHush
+  - text: wg-awakening-ask-light-2
+    leans: WGPsionicKinesis
+    also: WGPsionicFold
+  - text: wg-awakening-ask-light-3
+    leans: WGPsionicMend
+    also: WGPsionicStasis
+  - text: wg-awakening-ask-light-4
+    leans: WGPsionicStasis
+    also: WGPsionicNull
+
+- type: wgPsionicQuestion
+  id: WGPsionicQuestionFall
+  order: 3
+  question: wg-awakening-ask-fall
+  answers:
+  - text: wg-awakening-ask-fall-1
+    leans: WGPsionicKinesis
+    also: WGPsionicStasis
+  - text: wg-awakening-ask-fall-2
+    leans: WGPsionicStasis
+    also: WGPsionicKinesis
+  - text: wg-awakening-ask-fall-3
+    leans: WGPsionicHush
+    also: WGPsionicEcho
+  - text: wg-awakening-ask-fall-4
+    leans: WGPsionicFold
+    also: WGPsionicEcho
+
+- type: wgPsionicQuestion
+  id: WGPsionicQuestionDoor
+  order: 4
+  question: wg-awakening-ask-door
+  answers:
+  - text: wg-awakening-ask-door-1
+    leans: WGPsionicEcho
+    also: WGPsionicHush
+  - text: wg-awakening-ask-door-2
+    leans: WGPsionicKinesis
+    also: WGPsionicNull
+  - text: wg-awakening-ask-door-3
+    leans: WGPsionicNull
+    also: WGPsionicKinesis
+  - text: wg-awakening-ask-door-4
+    leans: WGPsionicFold
+    also: WGPsionicEcho
+
+- type: wgPsionicQuestion
+  id: WGPsionicQuestionAfraid
+  order: 5
+  question: wg-awakening-ask-afraid
+  answers:
+  - text: wg-awakening-ask-afraid-1
+    leans: WGPsionicEcho
+    also: WGPsionicNull
+  - text: wg-awakening-ask-afraid-2
+    leans: WGPsionicFold
+    also: WGPsionicEcho
+  - text: wg-awakening-ask-afraid-3
+    leans: WGPsionicNull
+    also: WGPsionicKinesis
+  - text: wg-awakening-ask-afraid-4
+    leans: WGPsionicHush
+    also: WGPsionicStasis
+
+- type: wgPsionicQuestion
+  id: WGPsionicQuestionHurt
+  order: 6
+  question: wg-awakening-ask-hurt
+  answers:
+  - text: wg-awakening-ask-hurt-1
+    leans: WGPsionicMend
+    also: WGPsionicStasis
+  - text: wg-awakening-ask-hurt-2
+    leans: WGPsionicKinesis
+    also: WGPsionicMend
+  - text: wg-awakening-ask-hurt-3
+    leans: WGPsionicFold
+    also: WGPsionicMend
+  - text: wg-awakening-ask-hurt-4
+    leans: WGPsionicEcho
+    also: WGPsionicMend
+
+- type: wgPsionicQuestion
+  id: WGPsionicQuestionApart
+  order: 7
+  question: wg-awakening-ask-apart
+  answers:
+  - text: wg-awakening-ask-apart-1
+    leans: WGPsionicMend
+    also: WGPsionicKinesis
+  - text: wg-awakening-ask-apart-2
+    leans: WGPsionicHush
+    also: WGPsionicFold
+  - text: wg-awakening-ask-apart-3
+    leans: WGPsionicStasis
+    also: WGPsionicMend
+  - text: wg-awakening-ask-apart-4
+    leans: WGPsionicNull
+    also: WGPsionicHush

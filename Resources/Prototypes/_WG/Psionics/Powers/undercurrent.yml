@@ -1,0 +1,221 @@
+# The Undercurrent: roleplay between a psion and someone who has said yes. Every psion has the whole page, it costs
+# no Holds and makes no silence, and WGUndercurrentSystem checks every use. Reach is the centre of the page; the rest
+# open a picker and act on whoever is reached.
+
+- type: wgPsionicPower
+  id: WGPsionicReach
+  context: Person
+  name: wg-psionics-power-reach
+  description: wg-psionics-power-reach-desc
+  page: Undercurrent
+  order: 0
+  tell: None
+  needsMind: true
+  consent: WGPsionicUndercurrent
+  action: WGActionPsionicReach
+  icon:
+    sprite: _WG/Psionics/Interface/undercurrent.rsi
+    state: reach
+  effects:
+  - !type:WGPsionicReachOut {}
+
+- type: entity
+  id: WGActionPsionicReach
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EntityTargetAction
+    autoPopulate: false
+    useDelay: 2
+    range: 10
+    checkCanAccess: false
+    canTargetSelf: true
+    whitelist:
+      components:
+      - MobState
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/undercurrent.rsi
+      state: reach
+    event: !type:WGPsionicEntityActionEvent
+      power: WGPsionicReach
+
+- type: wgPsionicPower
+  id: WGPsionicTint
+  name: wg-psionics-power-tint
+  description: wg-psionics-power-tint-desc
+  page: Undercurrent
+  order: 1
+  tell: None
+  action: WGActionPsionicTint
+  icon:
+    sprite: _WG/Psionics/Interface/undercurrent.rsi
+    state: tint
+  effects:
+  - !type:WGPsionicUndercurrentPick
+    kind: Tint
+
+- type: entity
+  id: WGActionPsionicTint
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    autoPopulate: false
+    useDelay: 1
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/undercurrent.rsi
+      state: tint
+    event: !type:WGPsionicInstantActionEvent
+      power: WGPsionicTint
+
+- type: wgPsionicPower
+  id: WGPsionicFeeling
+  name: wg-psionics-power-feeling
+  description: wg-psionics-power-feeling-desc
+  page: Undercurrent
+  order: 2
+  tell: None
+  action: WGActionPsionicFeeling
+  icon:
+    sprite: _WG/Psionics/Interface/undercurrent.rsi
+    state: feeling
+  effects:
+  - !type:WGPsionicUndercurrentPick
+    kind: Feeling
+
+- type: entity
+  id: WGActionPsionicFeeling
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    autoPopulate: false
+    useDelay: 1
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/undercurrent.rsi
+      state: feeling
+    event: !type:WGPsionicInstantActionEvent
+      power: WGPsionicFeeling
+
+- type: wgPsionicPower
+  id: WGPsionicThread
+  name: wg-psionics-power-thread
+  description: wg-psionics-power-thread-desc
+  page: Undercurrent
+  order: 3
+  tell: None
+  action: WGActionPsionicThread
+  icon:
+    sprite: _WG/Psionics/Interface/undercurrent.rsi
+    state: thread
+  effects:
+  - !type:WGPsionicUndercurrentPick
+    kind: Thread
+
+- type: entity
+  id: WGActionPsionicThread
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    autoPopulate: false
+    useDelay: 1
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/undercurrent.rsi
+      state: thread
+    event: !type:WGPsionicInstantActionEvent
+      power: WGPsionicThread
+
+- type: wgPsionicPower
+  id: WGPsionicThought
+  name: wg-psionics-power-thought
+  description: wg-psionics-power-thought-desc
+  page: Undercurrent
+  order: 4
+  tell: None
+  action: WGActionPsionicThought
+  icon:
+    sprite: _WG/Psionics/Interface/undercurrent.rsi
+    state: thought
+  effects:
+  - !type:WGPsionicUndercurrentPick
+    kind: Thought
+
+- type: entity
+  id: WGActionPsionicThought
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    autoPopulate: false
+    useDelay: 1
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/undercurrent.rsi
+      state: thought
+    event: !type:WGPsionicInstantActionEvent
+      power: WGPsionicThought
+
+- type: wgPsionicPower
+  id: WGPsionicUrge
+  name: wg-psionics-power-urge
+  description: wg-psionics-power-urge-desc
+  page: Undercurrent
+  order: 5
+  tell: None
+  action: WGActionPsionicUrge
+  icon:
+    sprite: _WG/Psionics/Interface/undercurrent.rsi
+    state: urge
+  effects:
+  - !type:WGPsionicUndercurrentPick
+    kind: Urge
+
+- type: entity
+  id: WGActionPsionicUrge
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    autoPopulate: false
+    useDelay: 1
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/undercurrent.rsi
+      state: urge
+    event: !type:WGPsionicInstantActionEvent
+      power: WGPsionicUrge
+
+- type: wgPsionicPower
+  id: WGPsionicTouch
+  name: wg-psionics-power-touch
+  description: wg-psionics-power-touch-desc
+  page: Undercurrent
+  order: 6
+  tell: None
+  action: WGActionPsionicTouch
+  icon:
+    sprite: _WG/Psionics/Interface/undercurrent.rsi
+    state: touch
+  effects:
+  - !type:WGPsionicUndercurrentPick
+    kind: Touch
+
+- type: entity
+  id: WGActionPsionicTouch
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    autoPopulate: false
+    useDelay: 1
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/undercurrent.rsi
+      state: touch
+    event: !type:WGPsionicInstantActionEvent
+      power: WGPsionicTouch

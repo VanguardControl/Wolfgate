@@ -430,6 +430,24 @@ public sealed partial class WolfmedNecrosisSystem : EntitySystem
     }
 
     /// <summary>
+    /// Winds a severed limb's clocks back by this much, never past the moment it came off. What an Esper's Keep does,
+    /// once for each stretch of time it lasts.
+    /// </summary>
+    public void Postpone(EntityUid part, TimeSpan time)
+    {
+        if (!TryComp(part, out WolfmedNecrosisComponent? necrosis) || necrosis.Necrotic || necrosis.DetachedAt is not { } detached)
+            return;
+
+        var now = _timing.CurTime;
+        necrosis.DetachedAt = detached + time < now ? detached + time : now;
+        if (necrosis.Onset <= TimeSpan.Zero)
+            return;
+
+        necrosis.Progress = MathF.Max(0f, necrosis.Progress - (float) time.TotalSeconds * _config.GetCVar(WolfmedCVars.NecrosisRate));
+        Dirty(part, necrosis);
+    }
+
+    /// <summary>
     /// Checks a reattached limb against that stamp. A limb put back within the grace period is fine; one
     /// left on the floor too long is dead tissue the moment it goes back on.
     /// </summary>

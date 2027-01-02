@@ -1,0 +1,38 @@
+light_mode unshaded;
+
+// A tint at the very edge of the view.
+uniform highp vec4 tint;
+uniform highp float tintStrength;
+// A feeling: a little wider and softer.
+uniform highp vec4 feel;
+uniform highp float feelStrength;
+// A thread: a glow on the side of the view that faces someone. threadDir is a unit vector across the view, y down;
+// zero when they are right here, which lights every side a little.
+uniform highp vec4 thread;
+uniform highp float threadStrength;
+uniform highp vec2 threadDir;
+
+void fragment() {
+    // A screen rectangle's UV runs up from its bottom edge; turned over here so that c reads y down, as threadDir does.
+    highp vec2 c = vec2(UV.x - 0.5, 0.5 - UV.y) * 2.0;
+    highp vec2 p = abs(c);
+    // 0 at the edge of the view, 1 at its centre.
+    highp float inward = 1.0 - max(p.x, p.y);
+    highp float edge = 1.0 - smoothstep(0.0, 0.13, inward);
+    edge = edge * edge;
+    highp float wide = 1.0 - smoothstep(0.0, 0.2, inward);
+    wide = wide * wide;
+
+    highp float facing = 0.35;
+    if (dot(threadDir, threadDir) > 0.25) {
+        facing = max(0.0, dot(normalize(c + vec2(0.0001, 0.0)), threadDir));
+        facing = facing * facing * facing;
+    }
+
+    highp float a1 = edge * tintStrength;
+    highp float a2 = wide * feelStrength;
+    highp float a3 = wide * facing * threadStrength;
+    highp float total = a1 + a2 + a3;
+    highp vec3 colour = (tint.rgb * a1 + feel.rgb * a2 + thread.rgb * a3) / max(total, 0.0001);
+    COLOR = vec4(colour, clamp(total, 0.0, 0.75));
+}

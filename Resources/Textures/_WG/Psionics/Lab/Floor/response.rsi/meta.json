@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Original Aphelion Esper lab art for Kiki and Wolfgate, made with OpenAI Codex (2026). The glyphs follow an alphabet by Layla-Veridian.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "edge-1-c1"
+    },
+    {
+      "name": "link-1-c1"
+    },
+    {
+      "name": "ring-1-c1"
+    },
+    {
+      "name": "heart-1-c1"
+    },
+    {
+      "name": "glyph-a-c1"
+    },
+    {
+      "name": "glyph-e-c1"
+    },
+    {
+      "name": "glyph-i-c1"
+    },
+    {
+      "name": "glyph-o-c1"
+    },
+    {
+      "name": "glyph-u-c1"
+    },
+    {
+      "name": "glyph-y-c1"
+    },
+    {
+      "name": "glyph-t-c1"
+    },
+    {
+      "name": "glyph-n-c1"
+    },
+    {
+      "name": "glyph-s-c1"
+    },
+    {
+      "name": "glyph-h-c1"
+    },
+    {
+      "name": "glyph-r-c1"
+    },
+    {
+      "name": "glyph-d-c1"
+    },
+    {
+      "name": "glyph-l-c1"
+    },
+    {
+      "name": "glyph-c-c1"
+    },
+    {
+      "name": "glyph-m-c1"
+    },
+    {
+      "name": "glyph-w-c1"
+    },
+    {
+      "name": "glyph-f-c1"
+    },
+    {
+      "name": "glyph-g-c1"
+    },
+    {
+      "name": "glyph-p-c1"
+    },
+    {
+      "name": "glyph-b-c1"
+    },
+    {
+      "name": "glyph-v-c1"
+    },
+    {
+      "name": "glyph-k-c1"
+    },
+    {
+      "name": "glyph-j-c1"
+    },
+    {
+      "name": "glyph-x-c1"
+    },
+    {
+      "name": "glyph-q-c1"
+    },
+    {
+      "name": "glyph-z-c1"
+    }
+  ]
+}

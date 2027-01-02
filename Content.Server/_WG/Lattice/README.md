@@ -322,8 +322,9 @@ the bands creep inward instead of jumping.
 
 **The end** (`WGLatticeSystem.Endgame.cs`, `WGLatticeSystem.Implosion.cs`). When the last primary anchor falls, the
 Unstringing: every station anchor lets go too, all fading the same way, so over about 17 minutes the Coda, its hazards,
-its rot and its dead FTL close in from the edge. Mobile relays (player-built, fuelled) keep holding as the last havens,
-but their power draw doubles every `wg.lattice.haven_load_doubling` (10 minutes) for as long as they stand, and bulbs
+its rot and its dead FTL close in from the edge. Mobile relays (player-built, fuelled) and haven anchors
+(`WGLatticeAnchorComponent.Haven`, such as the Psionics module's Lantern anchor) keep holding as the last havens,
+but their power draw (the Lantern's exotic matter burn) doubles every `wg.lattice.haven_load_doubling` (10 minutes) for as long as they stand, and bulbs
 aboard them don't fail. Tacet comes 15 s after the Coda reaches the centre (`tacet_centre_delay`), or 15 to 30
 minutes after the Coda has the whole sector if a haven keeps it off the centre, timed by
 `WGLatticeImplosion` so clients draw what the server does: Kyphrus swells to four times its size for 18 s while

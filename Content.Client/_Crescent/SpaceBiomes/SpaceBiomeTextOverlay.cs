@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Numerics;
 using System.Runtime.ExceptionServices;
 using System.Text;
+using Content.Client._WG.Psionics.Mind; // WOLFGATE(Psionics)
 using Content.Client.Resources;
 using Robust.Client.Graphics;
 using Robust.Client.ResourceManagement;
@@ -17,6 +18,7 @@ public sealed partial class SpaceBiomeTextOverlay : Overlay
 {
     [Dependency] private IResourceCache _cache = default!;
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IEntityManager _entMan = default!; // WOLFGATE(Psionics)
 
     public override OverlaySpace Space => OverlaySpace.ScreenSpace;
     private Font _font;
@@ -59,6 +61,13 @@ public sealed partial class SpaceBiomeTextOverlay : Overlay
         PositionDescription = Vector2.Zero;
         _nextUpdDescription = TimeSpan.Zero;
     }
+
+    // WOLFGATE(Psionics) START: a place's name waits for an Esper's eyes to open
+    protected override bool BeforeDraw(in OverlayDrawArgs args)
+    {
+        return !(_entMan.TrySystem(out WGPsionicMindSystem? mind) && mind.Away);
+    }
+    // WOLFGATE END
 
     protected override void Draw(in OverlayDrawArgs args)
     {

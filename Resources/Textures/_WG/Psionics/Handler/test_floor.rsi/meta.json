@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Original pixel art for Wolfgate, directed by Oriana Faeryline and drawn with OpenAI Codex (2026). Source in ASF-Handler-R1/Source.",
+  "states": [
+    {
+      "name": "idle"
+    },
+    {
+      "name": "armed"
+    },
+    {
+      "name": "recording"
+    },
+    {
+      "name": "interrupted"
+    }
+  ],
+  "size": {
+    "x": 96,
+    "y": 64
+  }
+}

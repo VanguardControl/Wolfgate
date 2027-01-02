@@ -1,0 +1,42 @@
+// The overdraw flash. Each piece of glass shows the live screen from a little to one side, and `glass` lies on top of
+// it: the cut edges, the dark, and the few pieces that look somewhere else. Both are in glass pixels round the middle.
+
+light_mode unshaded;
+
+uniform sampler2D SCREEN_TEXTURE;
+uniform sampler2D cells;            // Red and green: how far each piece slides its view, 128 for nowhere. Blue: the Esper's own.
+uniform sampler2D glass;
+uniform highp vec2 view;            // The viewport, in its own pixels.
+uniform highp float pixel;          // Viewport pixels to one of glass.
+uniform highp float spread;         // How far the pieces have come apart.
+uniform highp vec2 slide;           // How far the whole view has been thrown, in glass pixels, up and right.
+uniform highp float light;          // What is left of the room's light in the broken pieces.
+uniform bool broken;
+uniform bool hollow;                // The Esper's own piece looks at the floor beside them.
+
+const highp vec2 canvas = vec2(800.0, 608.0);
+const highp vec3 dark = vec3(0.0035, 0.0035, 0.009);
+
+void fragment() {
+    highp vec2 at = (floor((UV - 0.5) * view / pixel) + 0.5 + canvas * 0.5) / canvas;
+    highp vec2 push = slide;
+    highp float lit = 1.0;
+    if (broken) {
+        highp vec3 cell = texture2D(cells, at).rgb;
+        if (cell.b > 0.5) {
+            push = hollow ? vec2(58.0, 0.0) : slide;
+        } else {
+            push += (floor(cell.rg * 255.0 + 0.5) - 128.0) * vec2(spread, -spread);
+            lit = light;
+        }
+    }
+
+    highp vec2 from = UV - push * pixel / view;
+    highp vec3 seen = dark;
+    if (from.x > 0.0 && from.x < 1.0 && from.y > 0.0 && from.y < 1.0) {
+        seen = mix(dark, zTextureSpec(SCREEN_TEXTURE, from).rgb, lit);
+    }
+
+    highp vec4 pane = zTextureSpec(glass, at);
+    COLOR = vec4(mix(seen, pane.rgb, pane.a), 1.0);
+}

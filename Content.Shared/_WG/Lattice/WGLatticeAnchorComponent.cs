@@ -23,6 +23,10 @@ public sealed partial class WGLatticeAnchorComponent : Component
     /// <summary>Whether FTL drives work in the space it holds. A Rest's doesn't: it calms the Coda without mending drives.</summary>
     [DataField]
     public bool MendsFtl = true;
+
+    /// <summary>Holds as a last haven after the Unstringing, as a mobile relay does, though it isn't one.</summary>
+    [DataField]
+    public bool Haven;
 }
 
 /// <summary>Caelestinus Central's own anchor: keeps corruption off the station while it stands.</summary>

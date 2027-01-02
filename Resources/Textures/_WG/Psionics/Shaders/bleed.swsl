@@ -1,0 +1,15 @@
+// Colour bleed: an Esper's own burn, in cracks that run in from the edge of the view. They breathe slowly, flare as a burn
+// deepens, and have no colour left in them once the Esper is burnt out.
+
+light_mode unshaded;
+
+uniform highp float strength;       // How much of this grade's cracks is showing.
+uniform highp float ash;            // 0 in colour, 1 with none left.
+uniform bool still;                 // Reduced motion: no breathing.
+
+void fragment() {
+    highp vec4 crack = zTexture(UV);
+    highp float grey = dot(crack.rgb, vec3(0.3, 0.55, 0.15));
+    highp float breath = still ? 0.92 : 0.86 + 0.14 * sin(TIME * 1.1 + UV.x * 7.0 - UV.y * 5.0);
+    COLOR = vec4(mix(crack.rgb, vec3(grey * 0.6), ash), crack.a * strength * breath);
+}

@@ -1,0 +1,253 @@
+# Mend: medical aid for living flesh. It reads, holds and hurries; the doctor still does the treating. Each power is a
+# wgPsionicPower and the action that performs it.
+
+# Depth 1. The health analyzer's own live report of a body, theirs or the psion's own, with nothing in hand.
+- type: wgPsionicPower
+  id: WGPsionicSounding
+  context: Person
+  name: wg-psionics-power-sounding
+  description: wg-psionics-power-sounding-desc
+  discipline: WGPsionicMend
+  depth: 1
+  cost: 1
+  order: 0
+  syntheticImmune: true
+  action: WGActionPsionicSounding
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: sounding
+  effects:
+  - !type:WGPsionicSoundBody
+    range: 8
+
+- type: entity
+  id: WGActionPsionicSounding
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EntityTargetAction
+    autoPopulate: false
+    useDelay: 1
+    range: 8
+    itemIconStyle: NoItem
+    canTargetSelf: true
+    checkCanAccess: false
+    checkCanInteract: false
+    whitelist:
+      components:
+      - MobState
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: sounding
+    event: !type:WGPsionicEntityActionEvent
+      power: WGPsionicSounding
+
+# Depth 1. One part stops bleeding, inside and out, while the psion holds it: the part they aim at, or the worst. 1 Hold,
+# then one every 20 s. Use it on them again to let go.
+- type: wgPsionicPower
+  id: WGPsionicStaunch
+  context: Person
+  name: wg-psionics-power-staunch
+  description: wg-psionics-power-staunch-desc
+  discipline: WGPsionicMend
+  depth: 1
+  cost: 1
+  order: 1
+  syntheticImmune: true
+  action: WGActionPsionicStaunch
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: staunch
+  effects:
+  - !type:WGPsionicHoldShut
+    range: 12
+    drain: 0.05
+
+- type: entity
+  id: WGActionPsionicStaunch
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EntityTargetAction
+    autoPopulate: false
+    useDelay: 1
+    range: 10
+    itemIconStyle: NoItem
+    canTargetSelf: true
+    checkCanAccess: false
+    checkCanInteract: false
+    whitelist:
+      components:
+      - MobState
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: staunch
+    iconOn:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: staunch_on
+    event: !type:WGPsionicEntityActionEvent
+      power: WGPsionicStaunch
+
+# Depth 2. As much pain gone as a strong painkiller takes, fading over ninety seconds. No anaesthetic.
+- type: wgPsionicPower
+  id: WGPsionicEase
+  context: Person
+  name: wg-psionics-power-ease
+  description: wg-psionics-power-ease-desc
+  discipline: WGPsionicMend
+  depth: 2
+  cost: 1
+  order: 2
+  syntheticImmune: true
+  action: WGActionPsionicEase
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: ease
+  effects:
+  - !type:WGPsionicEasePain
+    amount: 45
+    seconds: 90
+    recovery: 3
+
+- type: entity
+  id: WGActionPsionicEase
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EntityTargetAction
+    autoPopulate: false
+    useDelay: 2
+    range: 10
+    itemIconStyle: NoItem
+    canTargetSelf: true
+    checkCanAccess: false
+    checkCanInteract: false
+    whitelist:
+      components:
+      - MobState
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: ease
+    event: !type:WGPsionicEntityActionEvent
+      power: WGPsionicEase
+
+# Depth 2. For two minutes a body mends all over, whatever it could do by itself, and takes the food and water for it. About
+# thirty of its wounds, a hundred and twenty units of blood and thirty of poison in all.
+- type: wgPsionicPower
+  id: WGPsionicQuicken
+  context: Person
+  name: wg-psionics-power-quicken
+  description: wg-psionics-power-quicken-desc
+  discipline: WGPsionicMend
+  depth: 2
+  cost: 2
+  order: 3
+  syntheticImmune: true
+  action: WGActionPsionicQuicken
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: quicken
+  effects:
+  - !type:WGPsionicQuickenBody
+    seconds: 120
+    rates:
+      wounds: 0.25
+      blood: 1
+      poison: 0.25
+      organs: 0.03
+      appetite: 0.25
+
+- type: entity
+  id: WGActionPsionicQuicken
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EntityTargetAction
+    autoPopulate: false
+    useDelay: 5
+    range: 10
+    itemIconStyle: NoItem
+    canTargetSelf: true
+    checkCanAccess: false
+    checkCanInteract: false
+    whitelist:
+      components:
+      - MobState
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: quicken
+    event: !type:WGPsionicEntityActionEvent
+      power: WGPsionicQuicken
+
+# Depth 3. Somebody's worst wound, or the worst on the part the psion aims at, closes for good and opens on the psion at
+# half the size. A broken bone too, a grade less badly. Nothing that needs a surgeon, and never their own.
+- type: wgPsionicPower
+  id: WGPsionicTransference
+  context: Person
+  name: wg-psionics-power-transference
+  description: wg-psionics-power-transference-desc
+  discipline: WGPsionicMend
+  depth: 3
+  cost: 3
+  order: 4
+  syntheticImmune: true
+  action: WGActionPsionicTransference
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: transference
+  effects:
+  - !type:WGPsionicTakeWound
+    share: 0.5
+    most: 40
+
+- type: entity
+  id: WGActionPsionicTransference
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EntityTargetAction
+    autoPopulate: false
+    useDelay: 5
+    range: 10
+    itemIconStyle: NoItem
+    canTargetSelf: false
+    checkCanAccess: false
+    checkCanInteract: false
+    whitelist:
+      components:
+      - MobState
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: transference
+    event: !type:WGPsionicEntityActionEvent
+      power: WGPsionicTransference
+
+# Depth 4. Nobody of flesh within six tiles dies for thirty seconds, friend or not, while the psion stands still, unhurt,
+# and does nothing else. Their wounds are all there afterwards.
+- type: wgPsionicPower
+  id: WGPsionicHarbour
+  name: wg-psionics-power-harbour
+  description: wg-psionics-power-harbour-desc
+  discipline: WGPsionicMend
+  depth: 4
+  cost: 6
+  order: 5
+  tell: Capstone
+  action: WGActionPsionicHarbour
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: harbour
+  effects:
+  - !type:WGPsionicOpenHarbour
+    radius: 6
+    seconds: 30
+
+- type: entity
+  id: WGActionPsionicHarbour
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    autoPopulate: false
+    useDelay: 30
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: harbour
+    event: !type:WGPsionicInstantActionEvent
+      power: WGPsionicHarbour

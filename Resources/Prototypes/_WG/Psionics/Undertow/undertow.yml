@@ -1,0 +1,60 @@
+# The Undertow's own pieces: the Look view, the sunk as psion eyes see them, and the Deep. Look and Sink themselves are
+# in Powers/undertow.yml; WGPsionicUndertowSystem and WGPsionicDeepSystem do the rest.
+
+# The world graded to black and field blue while a psion looks (WGPsionicLookOverlay).
+- type: shader
+  id: WGPsionicLookView
+  kind: source
+  path: "/Textures/_WG/Psionics/Undertow/look.swsl"
+
+# A sunk psion as psion eyes see them: a dark shape rimmed in their colour (WGPsionicLookSystem).
+- type: shader
+  id: WGPsionicSunkRim
+  kind: source
+  path: "/Textures/_WG/Psionics/Undertow/sunk.swsl"
+
+# The Deep's floor: near-black, with the field's hexes faint in it. One repeat of the lattice is drawn across six
+# tiles, two across and three up, laid by position (WGPsionicDeepSystem.DeepTile).
+- type: tile
+  id: WGPsionicDeepFloor
+  name: tiles-wg-psionics-deep-floor
+  sprite: /Textures/_WG/Psionics/Undertow/deep_floor.png
+  variants: 6
+  placementVariants: [ 1, 1, 1, 1, 1, 1 ]
+  baseTurf: Plating
+  isSubfloor: false
+  deconstructTools: []
+  indestructible: true
+  footstepSounds:
+    collection: FootstepFloor
+  heatCapacity: 10000
+
+# What the banner calls the Deep on arrival, in place of uncharted space. Its name and description are Fluent keys,
+# which WGPsionicLookSystem puts into words; each island carries the source (WGPsionicDeepSystem).
+- type: ambientSpaceBiome
+  id: WGBiomePsionicDeep
+  name: wg-psionics-deep-banner
+  description: wg-psionics-deep-banner-desc
+
+# The edge of an island in the Deep: nothing to see, and no way past.
+- type: entity
+  id: WGPsionicDeepEdge
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Transform
+    anchored: true
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      edge:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.5,-0.5,0.5,0.5"
+        density: 1000
+        hard: true
+        layer:
+        - Impassable
+        - MidImpassable
+        - HighImpassable
+        - LowImpassable

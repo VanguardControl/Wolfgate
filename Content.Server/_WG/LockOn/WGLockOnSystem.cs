@@ -1,6 +1,7 @@
 using Content.Server.Chat.Systems;
 using Content.Server.Power.EntitySystems;
 using Content.Server.Shuttles.Components;
+using Content.Server._WG.Psionics.Undertow;
 using Content.Server._WG.ShipPa;
 using Content.Shared._Mono.FireControl;
 using Content.Shared._WG.LockOn;
@@ -42,6 +43,7 @@ public sealed partial class WGLockOnSystem : EntitySystem
     [Dependency] private ShipPaSystem _pa = default!;
     [Dependency] private ChatSystem _chat = default!;
     [Dependency] private AudioSystem _audio = default!;
+    [Dependency] private WGPsionicUndertowSystem _undertow = default!;
 
     /// <summary>How often a held lock is revalidated for a deleted, moved or distant target.</summary>
     public static readonly TimeSpan CheckInterval = TimeSpan.FromSeconds(0.5);

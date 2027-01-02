@@ -1,0 +1,236 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Original pixel art for Wolfgate, directed by Oriana Faeryline and drawn with OpenAI Codex (2026). Source in ASF-Handler-R1/Source. not_yet is the barrier sign with a crack added by Claude. rouse, fetch, phantom_hand, vigil, last_words, lull, keep, sounding, staunch, ease, quicken, transference, harbour, throw_voice, override, ward, eyes, afloat, surge and ebb drawn in the same style by Claude.",
+  "states": [
+    {
+      "name": "be_still"
+    },
+    {
+      "name": "be_still_on"
+    },
+    {
+      "name": "overdraw"
+    },
+    {
+      "name": "overdraw_on"
+    },
+    {
+      "name": "look"
+    },
+    {
+      "name": "look_on"
+    },
+    {
+      "name": "sink"
+    },
+    {
+      "name": "sink_on"
+    },
+    {
+      "name": "hush"
+    },
+    {
+      "name": "stillwater"
+    },
+    {
+      "name": "severance"
+    },
+    {
+      "name": "dead_air"
+    },
+    {
+      "name": "snuff"
+    },
+    {
+      "name": "jam"
+    },
+    {
+      "name": "blackout"
+    },
+    {
+      "name": "dead_ship"
+    },
+    {
+      "name": "dead_calm"
+    },
+    {
+      "name": "catch"
+    },
+    {
+      "name": "barrier"
+    },
+    {
+      "name": "barrier_on"
+    },
+    {
+      "name": "not_yet"
+    },
+    {
+      "name": "hold"
+    },
+    {
+      "name": "stop"
+    },
+    {
+      "name": "return"
+    },
+    {
+      "name": "grip"
+    },
+    {
+      "name": "grip_on"
+    },
+    {
+      "name": "pull"
+    },
+    {
+      "name": "wrest"
+    },
+    {
+      "name": "lift"
+    },
+    {
+      "name": "slam"
+    },
+    {
+      "name": "throw"
+    },
+    {
+      "name": "crush"
+    },
+    {
+      "name": "blink"
+    },
+    {
+      "name": "entangle"
+    },
+    {
+      "name": "entangle_on"
+    },
+    {
+      "name": "swap"
+    },
+    {
+      "name": "exile"
+    },
+    {
+      "name": "seam"
+    },
+    {
+      "name": "gate"
+    },
+    {
+      "name": "recall"
+    },
+    {
+      "name": "read"
+    },
+    {
+      "name": "read_on"
+    },
+    {
+      "name": "unobserved"
+    },
+    {
+      "name": "dread"
+    },
+    {
+      "name": "summon"
+    },
+    {
+      "name": "lance"
+    },
+    {
+      "name": "lance_on"
+    },
+    {
+      "name": "resonance"
+    },
+    {
+      "name": "exchange"
+    },
+    {
+      "name": "pair"
+    },
+    {
+      "name": "esper"
+    },
+    {
+      "name": "rouse"
+    },
+    {
+      "name": "fetch"
+    },
+    {
+      "name": "phantom_hand"
+    },
+    {
+      "name": "phantom_hand_on"
+    },
+    {
+      "name": "vigil"
+    },
+    {
+      "name": "vigil_on"
+    },
+    {
+      "name": "last_words"
+    },
+    {
+      "name": "lull"
+    },
+    {
+      "name": "keep"
+    },
+    {
+      "name": "sounding"
+    },
+    {
+      "name": "staunch"
+    },
+    {
+      "name": "staunch_on"
+    },
+    {
+      "name": "ease"
+    },
+    {
+      "name": "quicken"
+    },
+    {
+      "name": "transference"
+    },
+    {
+      "name": "harbour"
+    },
+    {
+      "name": "throw_voice"
+    },
+    {
+      "name": "override"
+    },
+    {
+      "name": "ward"
+    },
+    {
+      "name": "eyes"
+    },
+    {
+      "name": "afloat"
+    },
+    {
+      "name": "afloat_on"
+    },
+    {
+      "name": "surge"
+    },
+    {
+      "name": "ebb"
+    }
+  ],
+  "size": {
+    "x": 32,
+    "y": 32
+  }
+}

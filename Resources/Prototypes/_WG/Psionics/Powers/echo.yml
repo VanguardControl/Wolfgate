@@ -1,0 +1,250 @@
+# Echo: the observer. Minds, fear and summoning. Each power is a wgPsionicPower and the action that performs it.
+
+# Depth 1. What one person means to do, for a minute, and scraps of what they last said and heard. While Looking, every living
+# mind within ten tiles shows through walls as well.
+- type: wgPsionicPower
+  id: WGPsionicRead
+  context: Person
+  name: wg-psionics-power-read
+  description: wg-psionics-power-read-desc
+  discipline: WGPsionicEcho
+  depth: 1
+  cost: 1
+  order: 1
+  action: WGActionPsionicRead
+  needsMind: true
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: read
+  effects:
+  - !type:WGPsionicMarkMind
+    seconds: 60
+
+- type: entity
+  id: WGActionPsionicRead
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EntityTargetAction
+    autoPopulate: false
+    useDelay: 2
+    range: 10
+    itemIconStyle: NoItem
+    canTargetSelf: false
+    whitelist:
+      components:
+      - MobState
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: read
+    iconOn:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: read_on
+    event: !type:WGPsionicEntityActionEvent
+      power: WGPsionicRead
+
+# Depth 1. One person who has said yes: which way they are and how badly they're doing, until either of them ends it.
+- type: wgPsionicPower
+  id: WGPsionicVigil
+  context: Person
+  name: wg-psionics-power-vigil
+  description: wg-psionics-power-vigil-desc
+  discipline: WGPsionicEcho
+  depth: 1
+  cost: 1
+  order: 2
+  action: WGActionPsionicVigil
+  tell: None
+  shimmer: false
+  needsMind: true
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: vigil
+  effects:
+  - !type:WGPsionicAskVigil {}
+
+- type: entity
+  id: WGActionPsionicVigil
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EntityTargetAction
+    autoPopulate: false
+    useDelay: 1
+    range: 10
+    itemIconStyle: NoItem
+    canTargetSelf: false
+    checkCanAccess: false
+    checkCanInteract: false
+    whitelist:
+      components:
+      - MobState
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: vigil
+    iconOn:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: vigil_on
+    event: !type:WGPsionicEntityActionEvent
+      power: WGPsionicVigil
+
+# Depth 2. Where nobody is looking, step to a spot nobody is looking at either. No shimmer, no sound.
+- type: wgPsionicPower
+  id: WGPsionicUnobserved
+  context: Point
+  name: wg-psionics-power-unobserved
+  description: wg-psionics-power-unobserved-desc
+  discipline: WGPsionicEcho
+  depth: 2
+  cost: 1
+  order: 2
+  action: WGActionPsionicUnobserved
+  tell: None
+  needsSight: false
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: unobserved
+  effects:
+  - !type:WGPsionicStepUnobserved
+    range: 8
+
+- type: entity
+  id: WGActionPsionicUnobserved
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WorldTargetAction
+    autoPopulate: false
+    useDelay: 2
+    range: 8
+    checkCanAccess: false
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: unobserved
+    event: !type:WGPsionicWorldActionEvent
+      power: WGPsionicUnobserved
+
+# Depth 2. Echo of the Dead: what was last said where somebody died this round. With Sense on, the places show.
+- type: wgPsionicPower
+  id: WGPsionicLastWords
+  context: Point
+  name: wg-psionics-power-last-words
+  description: wg-psionics-power-last-words-desc
+  discipline: WGPsionicEcho
+  depth: 2
+  cost: 2
+  order: 3
+  action: WGActionPsionicLastWords
+  shimmer: false
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: last_words
+  effects:
+  - !type:WGPsionicListenBack
+    reach: 2
+
+- type: entity
+  id: WGActionPsionicLastWords
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WorldTargetAction
+    autoPopulate: false
+    useDelay: 4
+    range: 4
+    checkCanAccess: false
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: last_words
+    event: !type:WGPsionicWorldActionEvent
+      power: WGPsionicLastWords
+
+# Where somebody died, and what was said there. Only Espers are ever sent it.
+- type: entity
+  id: WGPsionicLastWordsMark
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: Transform
+  - type: WGPsionicLastWordsMark
+  - type: WGPsionicLastWords
+  - type: WGPsionicIntangible
+
+# Depth 3. Affects one other person, changing their view, their hearing and their hands, for twenty seconds.
+- type: wgPsionicPower
+  id: WGPsionicDread
+  context: Person
+  name: wg-psionics-power-dread
+  description: wg-psionics-power-dread-desc
+  discipline: WGPsionicEcho
+  depth: 3
+  cost: 3
+  order: 3
+  action: WGActionPsionicDread
+  hostile: true
+  chromeResists: true
+  syntheticImmune: true
+  needsMind: true
+  consent: WGPsionicHorror
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: dread
+  effects:
+  - !type:WGPsionicDread
+    seconds: 20
+
+- type: entity
+  id: WGActionPsionicDread
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EntityTargetAction
+    autoPopulate: false
+    useDelay: 10
+    range: 10
+    itemIconStyle: NoItem
+    canTargetSelf: false
+    whitelist:
+      components:
+      - MobState
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: dread
+    event: !type:WGPsionicEntityActionEvent
+      power: WGPsionicDread
+
+# Depth 4. Call an Angler up out of the Undertow for three minutes, bound to you.
+- type: wgPsionicPower
+  id: WGPsionicSummon
+  context: Point
+  name: wg-psionics-power-summon
+  description: wg-psionics-power-summon-desc
+  discipline: WGPsionicEcho
+  depth: 4
+  cost: 6
+  order: 4
+  action: WGActionPsionicSummon
+  tell: Capstone
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: summon
+  effects:
+  - !type:WGPsionicSummonAngler
+    seconds: 180
+    offerSeconds: 10
+
+- type: entity
+  id: WGActionPsionicSummon
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WorldTargetAction
+    autoPopulate: false
+    useDelay: 30
+    range: 4
+    checkCanAccess: false
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: summon
+    event: !type:WGPsionicWorldActionEvent
+      power: WGPsionicSummon

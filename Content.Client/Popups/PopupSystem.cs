@@ -97,7 +97,8 @@ namespace Content.Client.Popups
                 ("count", existingLabel.Repeats));
         }
 
-        private void PopupMessage(string? message, PopupType type, EntityCoordinates coordinates, EntityUid? entity, bool recordReplay, bool wgInChat = false) // WOLFGATE(Pointing): wgInChat
+        // WOLFGATE(Psionics): wgColor, the words in a colour of their own
+        private void PopupMessage(string? message, PopupType type, EntityCoordinates coordinates, EntityUid? entity, bool recordReplay, bool wgInChat = false, Color? wgColor = null) // WOLFGATE(Pointing): wgInChat
         {
             if (message == null || WgOverHidden(entity, coordinates)) // WOLFGATE(GhostHide): nothing pops up over somebody the player hid
                 return;
@@ -123,6 +124,7 @@ namespace Content.Client.Popups
                 var fontcolor = type is PopupType.LargeCaution or PopupType.MediumCaution or PopupType.SmallCaution
                     ? "#C62828"
                     : "#AEABC4";
+                fontcolor = wgColor?.ToHexNoAlpha() ?? fontcolor; // WOLFGATE(Psionics)
 
                 var wrappedMessage = $"[font size={fontsize}][color={fontcolor}]{message}[/color][/font]";
                 // WOLFGATE(Intimacy) START: the words of a trance sway in violet
@@ -147,6 +149,7 @@ namespace Content.Client.Popups
             {
                 Text = message,
                 Type = type,
+                WgColor = wgColor, // WOLFGATE(Psionics)
             };
 
             _aliveWorldLabels.Add(popupData, label);
@@ -319,7 +322,8 @@ namespace Content.Client.Popups
             var entity = GetEntity(ev.Uid);
 
             if (TryComp(entity, out TransformComponent? transform))
-                PopupMessage(ev.Message, ev.Type, transform.Coordinates, entity, false, ev.WgInChat); // WOLFGATE(Pointing)
+                // WOLFGATE(Psionics): WgColor
+                PopupMessage(ev.Message, ev.Type, transform.Coordinates, entity, false, ev.WgInChat, ev.WgColor); // WOLFGATE(Pointing)
         }
 
         private void OnRoundRestart(RoundRestartCleanupEvent ev)
@@ -384,6 +388,7 @@ namespace Content.Client.Popups
         public abstract class PopupLabel
         {
             public PopupType Type = PopupType.Small;
+            public Color? WgColor; // WOLFGATE(Psionics): the words in a colour of their own, over the type's
             public string Text { get; set; } = string.Empty;
             public float TotalTime { get; set; }
             public int Repeats = 1;

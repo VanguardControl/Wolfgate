@@ -1,12 +1,10 @@
 using System.Numerics;
+using Content.Client._WG.Noise;
 using Content.Shared._WG.Lattice;
-using Robust.Client.Audio;
 using Robust.Client.Player;
-using Robust.Shared;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Components;
 using Robust.Shared.Audio.Systems;
-using Robust.Shared.Configuration;
 using Robust.Shared.Map;
 using Robust.Shared.Player;
 using Robust.Shared.Random;
@@ -21,14 +19,16 @@ namespace Content.Client._WG.Lattice;
 /// </summary>
 public sealed partial class WGDriftSoundSystem : EntitySystem
 {
-    [Dependency] private IAudioManager _audioManager = default!;
-    [Dependency] private IConfigurationManager _cfg = default!;
+    [Dependency] private WGMasterGainSystem _gain = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private SharedMapSystem _maps = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+
+    /// <summary>This system's share of the mix, in <see cref="WGMasterGainSystem"/>.</summary>
+    private const string GainKey = "lattice";
 
     /// <summary>How much quieter the world sounds in the Detune band.</summary>
     private const float DetuneGain = 0.75f;
@@ -57,7 +57,7 @@ public sealed partial class WGDriftSoundSystem : EntitySystem
     public override void Shutdown()
     {
         base.Shutdown();
-        _audioManager.SetMasterGain(_cfg.GetCVar(CVars.AudioMasterVolume));
+        _gain.Clear(GainKey);
     }
 
     private void OnHallucination(WGLatticeHallucinationEvent ev)
@@ -172,14 +172,7 @@ public sealed partial class WGDriftSoundSystem : EntitySystem
     /// <summary>Silence mutes everything; the Detune band dulls it; otherwise the player's own volume.</summary>
     private void ApplyGain()
     {
-        var gain = _cfg.GetCVar(CVars.AudioMasterVolume);
-        if (_silent)
-            gain = 0f;
-        else if (InDetune())
-            gain *= DetuneGain;
-
-        if (!MathHelper.CloseTo(gain, _audioManager.BaseGain))
-            _audioManager.SetMasterGain(gain);
+        _gain.Set(GainKey, _silent ? 0f : InDetune() ? DetuneGain : 1f);
     }
 
     private bool InDetune()

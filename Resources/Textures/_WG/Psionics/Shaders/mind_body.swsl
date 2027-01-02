@@ -1,0 +1,19 @@
+// The Esper themselves, in the middle of their own mind: as they are, with a thin rim in their colour.
+
+light_mode unshaded;
+
+uniform highp vec3 rim;
+uniform highp float pixel;          // Viewport pixels to a game pixel.
+uniform highp float worn;           // How burnt out they are: the colour goes out of them.
+uniform highp float faded;          // How far they have made way for words.
+
+void fragment() {
+    highp vec4 own = zTexture(UV);
+    highp vec2 step_size = TEXTURE_PIXEL_SIZE * pixel;
+    highp float near = max(
+        max(texture2D(TEXTURE, UV + vec2(step_size.x, 0.0)).a, texture2D(TEXTURE, UV - vec2(step_size.x, 0.0)).a),
+        max(texture2D(TEXTURE, UV + vec2(0.0, step_size.y)).a, texture2D(TEXTURE, UV - vec2(0.0, step_size.y)).a));
+    highp float edge = clamp(near - own.a, 0.0, 1.0) * 0.6;
+    highp vec3 shape = mix(own.rgb, vec3(dot(own.rgb, vec3(0.3, 0.5, 0.2))), worn * 0.7);
+    COLOR = vec4(shape + rim * edge, (own.a + edge) * (1.0 - faded));
+}

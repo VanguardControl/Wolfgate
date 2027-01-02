@@ -1,0 +1,56 @@
+# The shrines a psion with a trial waiting goes looking for. WGPsionicShrineSystem sets them adrift in every sector with
+# a Lattice; an admin can spawn either anywhere. They float on the Undertow: nobody but a psion is ever sent one, and
+# WGPsionicShrineViewSystem shows it only while they have Sense on, with the water round it. It is on no physical plane:
+# ships and people go through it, and any click on it only asks for its trial (WGPsionicShrineTouchSystem).
+- type: entity
+  abstract: true
+  id: WGPsionicShrineBase
+  components:
+  - type: Visibility
+    layer: 16384 # WGPsionics.UndertowLayer
+  - type: Clickable
+  - type: InteractionOutline
+  - type: CleanupImmune
+  - type: WGPsionicIntangible
+  - type: Sprite
+    noRot: true
+    visible: false
+    drawdepth: Mobs
+    offset: "0,0.75"
+    sprite: _WG/Psionics/Structures/shrine_afloat.rsi
+
+# The relic: a honeycomb to be made silent.
+- type: entity
+  parent: WGPsionicShrineBase
+  id: WGPsionicShrineRelic
+  components:
+  - type: Sprite
+    layers:
+    - map: [ "back" ]
+      state: back
+      shader: unshaded
+    - state: relic
+      shader: unshaded
+    - map: [ "front" ]
+      state: front
+      shader: unshaded
+  - type: WGPsionicShrine
+    trial: Relic
+
+# The phantom: a few questions, and every one answered rightly.
+- type: entity
+  parent: WGPsionicShrineBase
+  id: WGPsionicShrinePhantom
+  components:
+  - type: Sprite
+    layers:
+    - map: [ "back" ]
+      state: back
+      shader: unshaded
+    - state: watcher
+      shader: unshaded
+    - map: [ "front" ]
+      state: front
+      shader: unshaded
+  - type: WGPsionicShrine
+    trial: Phantom

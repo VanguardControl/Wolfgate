@@ -31,6 +31,7 @@
             <cc:CommandButton Command="wolfden" Text="{Loc wg-den-panel-button}" />
             <cc:CommandButton Command="observerpanel" Text="{Loc wg-admin-tab-observer-panel}" />
             <cc:UICommandButton Command="wg_shiftend" Text="{Loc wg-shift-end-admin-button}" WindowType="{x:Type shiftend:WGShiftEndAdminWindow}" />
+            <cc:CommandButton Command="wg_esperpanel" Text="{Loc wg-response-panel-button}" />
             <cc:UICommandButton Command="wg_contracts" Text="{Loc wg-contract-admin-title}" WindowType="{x:Type contracts:WGContractAdminWindow}" />
         </GridContainer>
     </ScrollContainer>

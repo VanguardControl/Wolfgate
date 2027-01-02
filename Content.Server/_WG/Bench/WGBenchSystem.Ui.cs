@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Server._WG.Contracts;
+using Content.Server._WG.Psionics.Academy;
 using Content.Server.CartridgeLoader;
 using Content.Shared._WG.Bench;
 using Content.Shared._WG.CCVar;
@@ -13,6 +14,7 @@ namespace Content.Server._WG.Bench;
 public sealed partial class WGBenchSystem
 {
     [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private WGEsperRegisterSystem _espers = default!;
 
     private int _benchSequence;
 
@@ -132,7 +134,7 @@ public sealed partial class WGBenchSystem
         {
             if (person.Owner == viewer || _mobState.IsDead(person) || !InRange(viewer, person))
                 continue;
-            state.Nearby.Add(new WGBenchPersonView { Entity = GetNetEntity(person), Name = Name(person) });
+            state.Nearby.Add(new WGBenchPersonView { Entity = GetNetEntity(person), Name = Name(person), Esper = _espers.Standing(person) });
         }
 
         state.Nearby.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));

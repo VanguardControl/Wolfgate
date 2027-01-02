@@ -1,0 +1,5 @@
+# Dread on the victim's own screen: colour drained, hex seams from the edges, a shape beneath (WGPsionicDreadOverlay).
+- type: shader
+  id: WGPsionicDread
+  kind: source
+  path: "/Textures/_WG/Psionics/Echo/dread.swsl"

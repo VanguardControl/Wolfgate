@@ -433,6 +433,31 @@ public sealed partial class WGLatticeSystem : EntitySystem
     }
 
     /// <summary>
+    /// Where someone stands in the Lattice: the band and depth of whatever carries them, their place on the sector map
+    /// and the share of the primary anchors still standing. False where no Lattice reaches them.
+    /// </summary>
+    public bool TryLocate(EntityUid mob, out int band, out float depth, out float integrity, out MapCoordinates sector)
+    {
+        band = 0;
+        depth = 0f;
+        integrity = 1f;
+        sector = MapCoordinates.Nullspace;
+        var fields = EntityQueryEnumerator<WGLatticeFieldComponent, TransformComponent>();
+        while (fields.MoveNext(out var map, out var field, out var xform))
+        {
+            if (!TryGetCarrier(mob, map, out _, out var position))
+                continue;
+
+            (band, depth) = Locate(map, position);
+            integrity = field.Integrity;
+            sector = new MapCoordinates(position, xform.MapID);
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// What carries a person's Drift and where it sits on the sector map: the grid under them, or themselves in open
     /// space; on a planet, their ground or grid at the world's place.
     /// </summary>

@@ -1,0 +1,14 @@
+<DefaultWindow xmlns="https://spacestation14.io"
+               xmlns:wg="clr-namespace:Content.Client._WG.UserInterface.Controls"
+               Title="{Loc wg-psionics-trade-title}"
+               MinSize="360 0"
+               Resizable="False">
+    <BoxContainer Orientation="Vertical" SeparationOverride="12" Margin="6">
+        <!-- No set size: the window takes the height its words need at this width, so the answers always show. -->
+        <RichTextLabel Name="Question" MaxWidth="380" />
+        <BoxContainer Orientation="Horizontal" SeparationOverride="8">
+            <wg:WGWarnButton Name="YesButton" Text="{Loc wg-psionics-trade-yes}" HorizontalExpand="True" />
+            <Button Name="NoButton" Text="{Loc wg-psionics-trade-no}" HorizontalExpand="True" />
+        </BoxContainer>
+    </BoxContainer>
+</DefaultWindow>

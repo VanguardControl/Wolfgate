@@ -1,6 +1,7 @@
 using System.Numerics;
 using Content.Client.Hands.Systems;
 using Content.Client._WG.Cockpit; // WOLFGATE(Cockpit)
+using Content.Client._WG.Psionics.Mind; // WOLFGATE(Psionics)
 using Content.Shared._RMC14.CombatMode; // Mono
 using Content.Shared.Weapons.Ranged.Components;
 using Robust.Client.GameObjects;
@@ -67,6 +68,11 @@ public sealed class CombatModeIndicatorsOverlay : Overlay
         // WOLFGATE(Cockpit): character combat indicators must not cover the ship's aiming reticle.
         if (IoCManager.Resolve<IUserInterfaceManager>().GetUIController<WGCockpitUIController>().Active)
             return false;
+
+        // WOLFGATE(Psionics) START: no crosshair over what an Esper sees with their eyes shut
+        if (_entMan.TrySystem(out WGPsionicMindSystem? mind) && mind.Away)
+            return false;
+        // WOLFGATE END
 
         if (!_combat.IsInCombatMode())
             return false;

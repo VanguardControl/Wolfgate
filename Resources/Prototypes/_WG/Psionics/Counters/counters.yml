@@ -1,0 +1,96 @@
+# What everyone else has against Espers.
+
+# The ESP disruptor grenade. Screams for 20 s: within six tiles Espers are dampened and anyone sunk is forced up. No damage.
+- type: entity
+  parent: GrenadeBase
+  id: WGPsionicNoiseGrenade
+  components:
+  - type: Sprite
+    sprite: Objects/Weapons/Grenades/empgrenade.rsi
+    color: "#9fc8ff"
+  - type: OnUseTimerTrigger
+    delay: 3
+  - type: TimerTriggerVisuals
+    primingSound:
+      path: /Audio/Effects/countdown.ogg
+  - type: WGPsionicNoiseGrenade
+    radius: 6
+    seconds: 20
+    stunSeconds: 2
+  - type: WGNoiseSource
+    enabled: false
+    strength: 1.2
+    range: 6
+  - type: AmbientSound
+    enabled: false
+    volume: 2
+    range: 9
+    sound:
+      path: /Audio/Ambience/Objects/alarm.ogg
+  - type: StaticPrice
+    price: 120
+
+# Cuffs that hum. Judges start with a pair. Whoever wears them cannot draw and cannot use a power.
+- type: entity
+  parent: Handcuffs
+  id: WGPsionicDampingCuffs
+  components:
+  - type: Sprite
+    sprite: Objects/Misc/handcuffs.rsi
+    state: handcuff
+    color: "#8fb3e0"
+  - type: WGPsionicDampingRestraint
+  - type: AmbientSound
+    volume: -12
+    range: 2
+    sound:
+      path: /Audio/Ambience/Objects/emf_buzz.ogg
+  - type: StaticPrice
+    price: 30
+
+# Sold, printed and traded wherever ordinary handcuffs are (Kiki, 2026-12-31).
+- type: latheRecipe
+  id: WGPsionicDampingCuffs
+  result: WGPsionicDampingCuffs
+  completetime: 3
+  materials:
+    Steel: 300
+    Silver: 100
+
+# A ship machine. Switched on and powered, it makes the whole hull too loud for the field. It draws 25 kW.
+- type: entity
+  parent: BaseMachinePowered
+  id: WGPsionicWhiteNoiseGenerator
+  components:
+  - type: Sprite
+    sprite: Structures/Machines/server.rsi
+    color: "#b8d2f0"
+    layers:
+    - state: server
+    - state: server-on
+      shader: unshaded
+      visible: false
+      map: [ "enum.PowerDeviceVisualLayers.Powered" ]
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.PowerDeviceVisuals.Powered:
+        enum.PowerDeviceVisualLayers.Powered:
+          True: { visible: true }
+          False: { visible: false }
+  - type: ApcPowerReceiver
+    powerLoad: 25000
+  - type: PowerSwitch
+  - type: WGPsionicWhiteNoise
+  - type: WGNoiseSource
+    strength: 0.5
+    needsPower: true
+    wholeGrid: true
+  - type: AmbientSound
+    volume: -4
+    range: 6
+    sound:
+      path: /Audio/Ambience/Objects/server_fans.ogg
+  - type: AmbientOnPowered
+  - type: StaticPrice
+    price: 2500

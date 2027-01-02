@@ -21,9 +21,10 @@ public sealed partial class WoundBleedingSystem
     private float GetTreatmentMultiplier(EntityUid wound, BleedingTreatment treatment)
     {
         // Avali stasis holds every bleed on the body for as long as it lasts (WolfmedStasisSystem), and so does a
-        // medical pod (WolfmedBleedHoldContainerSystem).
+        // medical pod (WolfmedBleedHoldContainerSystem). A psion holds one part's (WGPsionicStaunchSystem).
         if (TryComp(wound, out WoundComponent? core) && TryGetBody(core.HoldingPart, out var body) &&
-            (HasComp<WolfmedStasisHoldComponent>(body) || HasComp<WolfmedBleedHeldComponent>(body)))
+            (HasComp<WolfmedStasisHoldComponent>(body) || HasComp<WolfmedBleedHeldComponent>(body) ||
+             HasComp<WolfmedBleedHeldComponent>(core.HoldingPart)))
             return 0f;
 
         if (_traits.TryGetBehavior(wound, out WolfmedArterialBleedBehavior behavior) &&

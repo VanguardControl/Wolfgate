@@ -777,6 +777,13 @@ public sealed partial class WolfmedConsciousnessSystem : SharedWolfmedConsciousn
                 return false;
         }
 
+        // Something that is no part of the body may be carrying it, such as a leg a psion is holding there.
+        foreach (var leg in comp.LegEntities)
+        {
+            if (!TerminatingOrDeleted(leg) && !HasComp<BodyPartComponent>(leg))
+                return false;
+        }
+
         return true;
     }
 

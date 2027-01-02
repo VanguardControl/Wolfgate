@@ -1,0 +1,225 @@
+# What a psion can pick for each Undercurrent power. name is the picker's label; line is what the reached person
+# reads (a thought's frame takes the psion's words); emote is what an urge has them do, only if they go along.
+
+- type: wgUndercurrentOption
+  id: WGThoughtGoodIdea
+  kind: Thought
+  order: 1
+  name: wg-undercurrent-thought-good-idea
+  line: wg-undercurrent-thought-good-idea-line
+
+- type: wgUndercurrentOption
+  id: WGThoughtCantStop
+  kind: Thought
+  order: 2
+  name: wg-undercurrent-thought-cant-stop
+  line: wg-undercurrent-thought-cant-stop-line
+
+- type: wgUndercurrentOption
+  id: WGThoughtFeelsRight
+  kind: Thought
+  order: 3
+  name: wg-undercurrent-thought-feels-right
+  line: wg-undercurrent-thought-feels-right-line
+
+- type: wgUndercurrentOption
+  id: WGThoughtRemember
+  kind: Thought
+  order: 4
+  name: wg-undercurrent-thought-remember
+  line: wg-undercurrent-thought-remember-line
+
+- type: wgUndercurrentOption
+  id: WGThoughtWanting
+  kind: Thought
+  order: 5
+  name: wg-undercurrent-thought-wanting
+  line: wg-undercurrent-thought-wanting-line
+
+- type: wgUndercurrentOption
+  id: WGThoughtOwn
+  kind: Thought
+  order: 6
+  name: wg-undercurrent-thought-own
+  line: wg-undercurrent-thought-own-line
+
+
+- type: wgUndercurrentOption
+  id: WGUrgeHum
+  kind: Urge
+  order: 1
+  name: wg-undercurrent-urge-hum
+  line: wg-undercurrent-urge-hum-line
+  emote: wg-undercurrent-urge-hum-emote
+
+- type: wgUndercurrentOption
+  id: WGUrgeSmile
+  kind: Urge
+  order: 2
+  name: wg-undercurrent-urge-smile
+  line: wg-undercurrent-urge-smile-line
+  emote: wg-undercurrent-urge-smile-emote
+
+- type: wgUndercurrentOption
+  id: WGUrgeSit
+  kind: Urge
+  order: 3
+  name: wg-undercurrent-urge-sit
+  line: wg-undercurrent-urge-sit-line
+  emote: wg-undercurrent-urge-sit-emote
+
+- type: wgUndercurrentOption
+  id: WGUrgeStretch
+  kind: Urge
+  order: 4
+  name: wg-undercurrent-urge-stretch
+  line: wg-undercurrent-urge-stretch-line
+  emote: wg-undercurrent-urge-stretch-emote
+
+- type: wgUndercurrentOption
+  id: WGUrgeYawn
+  kind: Urge
+  order: 5
+  name: wg-undercurrent-urge-yawn
+  line: wg-undercurrent-urge-yawn-line
+  emote: wg-undercurrent-urge-yawn-emote
+
+- type: wgUndercurrentOption
+  id: WGUrgeBlush
+  kind: Urge
+  order: 6
+  name: wg-undercurrent-urge-blush
+  line: wg-undercurrent-urge-blush-line
+  emote: wg-undercurrent-urge-blush-emote
+
+- type: wgUndercurrentOption
+  id: WGUrgeLook
+  kind: Urge
+  order: 7
+  name: wg-undercurrent-urge-look
+  line: wg-undercurrent-urge-look-line
+  emote: wg-undercurrent-urge-look-emote
+
+- type: wgUndercurrentOption
+  id: WGUrgeFollow
+  kind: Urge
+  order: 8
+  name: wg-undercurrent-urge-follow
+  line: wg-undercurrent-urge-follow-line
+  emote: wg-undercurrent-urge-follow-emote
+
+
+- type: wgUndercurrentOption
+  id: WGFeelingWarmth
+  kind: Feeling
+  order: 1
+  name: wg-undercurrent-feeling-warmth
+  line: wg-undercurrent-feeling-warmth-line
+  colour: "#e8a23c"
+
+- type: wgUndercurrentOption
+  id: WGFeelingCalm
+  kind: Feeling
+  order: 2
+  name: wg-undercurrent-feeling-calm
+  line: wg-undercurrent-feeling-calm-line
+  colour: "#5fa8c9"
+
+- type: wgUndercurrentOption
+  id: WGFeelingGiddiness
+  kind: Feeling
+  order: 3
+  name: wg-undercurrent-feeling-giddiness
+  line: wg-undercurrent-feeling-giddiness-line
+  colour: "#f2d14b"
+
+- type: wgUndercurrentOption
+  id: WGFeelingCuriosity
+  kind: Feeling
+  order: 4
+  name: wg-undercurrent-feeling-curiosity
+  line: wg-undercurrent-feeling-curiosity-line
+  colour: "#7fd1b9"
+
+- type: wgUndercurrentOption
+  id: WGFeelingLonging
+  kind: Feeling
+  order: 5
+  name: wg-undercurrent-feeling-longing
+  line: wg-undercurrent-feeling-longing-line
+  colour: "#b07cc6"
+
+- type: wgUndercurrentOption
+  id: WGFeelingUnease
+  kind: Feeling
+  order: 6
+  name: wg-undercurrent-feeling-unease
+  line: wg-undercurrent-feeling-unease-line
+  colour: "#7a8c6a"
+
+- type: wgUndercurrentOption
+  id: WGFeelingSleepiness
+  kind: Feeling
+  order: 7
+  name: wg-undercurrent-feeling-sleepiness
+  line: wg-undercurrent-feeling-sleepiness-line
+  colour: "#39425e"
+
+- type: wgUndercurrentOption
+  id: WGFeelingSafety
+  kind: Feeling
+  order: 8
+  name: wg-undercurrent-feeling-safety
+  line: wg-undercurrent-feeling-safety-line
+  colour: "#c9b18a"
+
+- type: wgUndercurrentOption
+  id: WGFeelingHomesickness
+  kind: Feeling
+  order: 9
+  name: wg-undercurrent-feeling-homesickness
+  line: wg-undercurrent-feeling-homesickness-line
+  colour: "#c97f5f"
+
+
+- type: wgUndercurrentOption
+  id: WGTouchShoulder
+  kind: Touch
+  order: 1
+  name: wg-undercurrent-touch-shoulder
+  line: wg-undercurrent-touch-shoulder-line
+
+- type: wgUndercurrentOption
+  id: WGTouchHair
+  kind: Touch
+  order: 2
+  name: wg-undercurrent-touch-hair
+  line: wg-undercurrent-touch-hair-line
+
+- type: wgUndercurrentOption
+  id: WGTouchHand
+  kind: Touch
+  order: 3
+  name: wg-undercurrent-touch-hand
+  line: wg-undercurrent-touch-hand-line
+
+- type: wgUndercurrentOption
+  id: WGTouchChill
+  kind: Touch
+  order: 4
+  name: wg-undercurrent-touch-chill
+  line: wg-undercurrent-touch-chill-line
+
+- type: wgUndercurrentOption
+  id: WGTouchBack
+  kind: Touch
+  order: 5
+  name: wg-undercurrent-touch-back
+  line: wg-undercurrent-touch-back-line
+
+- type: wgUndercurrentOption
+  id: WGTouchNose
+  kind: Touch
+  order: 6
+  name: wg-undercurrent-touch-nose
+  line: wg-undercurrent-touch-nose-line

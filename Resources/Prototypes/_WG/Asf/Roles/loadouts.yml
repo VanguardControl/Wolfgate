@@ -44,6 +44,46 @@
   equipment:
     jumpsuit: WGAsfClothingUniformStarfleetJumpskirt
 
+- type: loadout
+  id: WGAsfLoadoutUniformWatchWatch
+  equipment:
+    jumpsuit: WGAsfClothingUniformWatchWatch
+
+- type: loadout
+  id: WGAsfLoadoutUniformDressWatch
+  equipment:
+    jumpsuit: WGAsfClothingUniformDressWatch
+
+- type: loadout
+  id: WGAsfLoadoutUniformWatchScience
+  equipment:
+    jumpsuit: WGAsfClothingUniformWatchScience
+
+- type: loadout
+  id: WGAsfLoadoutUniformDressScience
+  equipment:
+    jumpsuit: WGAsfClothingUniformDressScience
+
+- type: loadout
+  id: WGAsfLoadoutUniformWatchRelief
+  equipment:
+    jumpsuit: WGAsfClothingUniformWatchRelief
+
+- type: loadout
+  id: WGAsfLoadoutUniformDressRelief
+  equipment:
+    jumpsuit: WGAsfClothingUniformDressRelief
+
+- type: loadout
+  id: WGAsfLoadoutUniformWatchCrew
+  equipment:
+    jumpsuit: WGAsfClothingUniformWatchCrew
+
+- type: loadout
+  id: WGAsfLoadoutUniformDressCrew
+  equipment:
+    jumpsuit: WGAsfClothingUniformDressCrew
+
 - type: loadoutGroup
   id: WGAsfJumpsuitService
   name: loadout-group-contractor-jumpsuit
@@ -56,6 +96,14 @@
   - WGAsfLoadoutUniformMedic
   - WGAsfLoadoutUniformStarfleetJumpskirtBlack
   - WGAsfLoadoutUniformStarfleetJumpskirt
+  - WGAsfLoadoutUniformWatchWatch
+  - WGAsfLoadoutUniformDressWatch
+  - WGAsfLoadoutUniformWatchScience
+  - WGAsfLoadoutUniformDressScience
+  - WGAsfLoadoutUniformWatchRelief
+  - WGAsfLoadoutUniformDressRelief
+  - WGAsfLoadoutUniformWatchCrew
+  - WGAsfLoadoutUniformDressCrew
   fallbacks:
   - WGAsfLoadoutUniformService
 
@@ -71,6 +119,14 @@
   - WGAsfLoadoutUniformColonist
   - WGAsfLoadoutUniformStarfleetJumpskirtBlack
   - WGAsfLoadoutUniformStarfleetJumpskirt
+  - WGAsfLoadoutUniformWatchWatch
+  - WGAsfLoadoutUniformDressWatch
+  - WGAsfLoadoutUniformWatchScience
+  - WGAsfLoadoutUniformDressScience
+  - WGAsfLoadoutUniformWatchRelief
+  - WGAsfLoadoutUniformDressRelief
+  - WGAsfLoadoutUniformWatchCrew
+  - WGAsfLoadoutUniformDressCrew
   fallbacks:
   - WGAsfLoadoutUniformResearcher
 
@@ -86,6 +142,14 @@
   - WGAsfLoadoutUniformMedic
   - WGAsfLoadoutUniformStarfleetJumpskirtBlack
   - WGAsfLoadoutUniformStarfleetJumpskirt
+  - WGAsfLoadoutUniformWatchWatch
+  - WGAsfLoadoutUniformDressWatch
+  - WGAsfLoadoutUniformWatchScience
+  - WGAsfLoadoutUniformDressScience
+  - WGAsfLoadoutUniformWatchRelief
+  - WGAsfLoadoutUniformDressRelief
+  - WGAsfLoadoutUniformWatchCrew
+  - WGAsfLoadoutUniformDressCrew
   fallbacks:
   - WGAsfLoadoutUniformColonist
 
@@ -106,6 +170,11 @@
   equipment:
     back: WGAsfClothingBackpackDuffel
 
+- type: loadout
+  id: WGAsfLoadoutBackpackLantern
+  equipment:
+    back: WGAsfClothingBackpackLantern
+
 - type: loadoutGroup
   id: WGAsfBackpack
   name: loadout-group-contractor-backpack
@@ -113,6 +182,7 @@
   - WGAsfLoadoutBackpack
   - WGAsfLoadoutSatchel
   - WGAsfLoadoutDuffel
+  - WGAsfLoadoutBackpackLantern
   fallbacks:
   - WGAsfLoadoutBackpack
 
@@ -143,6 +213,11 @@
   equipment:
     head: WGAsfClothingHeadConductorCap
 
+- type: loadout
+  id: WGAsfLoadoutCapWatch
+  equipment:
+    head: WGAsfClothingHeadCapWatch
+
 - type: loadoutGroup
   id: WGAsfHeadEnvoy
   name: loadout-group-contractor-head
@@ -152,6 +227,7 @@
   - WGAsfLoadoutCap
   - WGAsfLoadoutHat
   - WGAsfLoadoutConductorCap
+  - WGAsfLoadoutCapWatch
   fallbacks:
   - WGAsfLoadoutBeretPlumed
 
@@ -162,6 +238,7 @@
   - WGAsfLoadoutBeret
   - WGAsfLoadoutCap
   - WGAsfLoadoutConductorCap
+  - WGAsfLoadoutCapWatch
   fallbacks:
   - WGAsfLoadoutBeret
 
@@ -173,6 +250,7 @@
   - WGAsfLoadoutBeret
   - WGAsfLoadoutCap
   - WGAsfLoadoutConductorCap
+  - WGAsfLoadoutCapWatch
 
 # Neck
 
@@ -196,6 +274,45 @@
   equipment:
     neck: WGAsfClothingNeckShroudResearcher
 
+- type: loadout
+  id: WGAsfLoadoutCloakLantern
+  equipment:
+    neck: WGAsfClothingNeckCloakLantern
+
+- type: loadout
+  id: WGAsfLoadoutCloakLanternOpen
+  equipment:
+    neck: WGAsfClothingNeckCloakLanternOpen
+
+- type: loadout
+  id: WGAsfLoadoutCloakRelay
+  equipment:
+    neck: WGAsfClothingNeckCloakRelay
+
+- type: loadout
+  id: WGAsfLoadoutCloakBreakwater
+  equipment:
+    neck: WGAsfClothingNeckCloakBreakwater
+
+- type: loadout
+  id: WGAsfLoadoutCloakLumia
+  equipment:
+    neck: WGAsfClothingNeckCloakLumia
+
+- type: loadout
+  id: WGAsfLoadoutScarfLongestNight
+  equipment:
+    neck: WGAsfClothingNeckScarfLongestNight
+
+- type: loadout
+  id: WGAsfLoadoutHalfCapePathfinder
+  hideEffects:
+  - !type:WGRoleWhitelistLoadoutEffect
+    roles:
+    - JobWGAsfFieldResearcher
+  equipment:
+    neck: WGAsfClothingNeckHalfCapePathfinder
+
 - type: loadoutGroup
   id: WGAsfNeckEnvoy
   name: loadout-group-contractor-neck
@@ -209,6 +326,12 @@
   - ContractorClothingNeckTieSci
   - WGMeridianLoadoutClothingAccessorySpyBug
   - WGMeridianLoadoutClothingAccessoryNovaAccMedalGlowcrystal
+  - WGAsfLoadoutCloakLantern
+  - WGAsfLoadoutCloakLanternOpen
+  - WGAsfLoadoutCloakRelay
+  - WGAsfLoadoutCloakBreakwater
+  - WGAsfLoadoutCloakLumia
+  - WGAsfLoadoutScarfLongestNight
   fallbacks:
   - WGAsfLoadoutCapelet
 
@@ -217,6 +340,7 @@
   name: loadout-group-contractor-neck
   minLimit: 0
   loadouts:
+  - WGAsfLoadoutHalfCapePathfinder # Pathfinders only
   - WGAsfLoadoutCapelet
   - WGAsfLoadoutShroudResearcher
   - WGMeridianLoadoutClothingAccessoryPandoraHope
@@ -224,6 +348,12 @@
   - ContractorClothingNeckTieSci
   - WGMeridianLoadoutClothingAccessorySpyBug
   - WGMeridianLoadoutClothingAccessoryNovaAccMedalGlowcrystal
+  - WGAsfLoadoutCloakLantern
+  - WGAsfLoadoutCloakLanternOpen
+  - WGAsfLoadoutCloakRelay
+  - WGAsfLoadoutCloakBreakwater
+  - WGAsfLoadoutCloakLumia
+  - WGAsfLoadoutScarfLongestNight
 
 # Outer clothing
 
@@ -257,6 +387,46 @@
   equipment:
     outerClothing: WGAsfClothingOuterHaori
 
+- type: loadout
+  id: WGAsfLoadoutHandlerMantle
+  equipment:
+    outerClothing: WGEsperMantle
+
+- type: loadout
+  id: WGAsfLoadoutCoatFirstLight
+  equipment:
+    outerClothing: WGAsfClothingOuterCoatFirstLight
+
+- type: loadout
+  id: WGAsfLoadoutLunaDusk
+  equipment:
+    outerClothing: WGAsfClothingOuterLunaDusk
+
+- type: loadout
+  id: WGAsfLoadoutLunaDawn
+  equipment:
+    outerClothing: WGAsfClothingOuterLunaDawn
+
+- type: loadout
+  id: WGAsfLoadoutLunaTide
+  equipment:
+    outerClothing: WGAsfClothingOuterLunaTide
+
+- type: loadout
+  id: WGAsfLoadoutParkaLongWalk
+  equipment:
+    outerClothing: WGAsfClothingOuterParkaLongWalk
+
+- type: loadout
+  id: WGAsfLoadoutGuardLantern
+  equipment:
+    outerClothing: WGAsfClothingOuterGuardLantern
+
+- type: loadout
+  id: WGAsfLoadoutHardsuitPathfinder
+  equipment:
+    outerClothing: WGAsfClothingOuterHardsuitPathfinder
+
 - type: loadoutGroup
   id: WGAsfOuterEnvoy
   name: loadout-group-contractor-outerclothing
@@ -267,16 +437,96 @@
   - WGAsfLoadoutOuterCoatLab
   - WGAsfLoadoutExplorerLabcoat
   - WGAsfLoadoutHaori
+  - WGAsfLoadoutCoatFirstLight
+  - WGAsfLoadoutLunaDusk
+  - WGAsfLoadoutLunaDawn
+  - WGAsfLoadoutLunaTide
+  - WGAsfLoadoutParkaLongWalk
+  # the lab coats civilian contractors get, and the Esper lab's handler mantle
+  - WGAsfLoadoutHandlerMantle
+  - ContractorClothingOuterCoatLab
+  - ContractorClothingOuterCoatLabGene
+  - ContractorClothingOuterCoatLabChem
+  - ContractorClothingOuterCoatRobo
+  - ContractorClothingOuterCoatLabViro
+  - WGMeridianLoadoutClothingSuitToggleLabcoat
+  - WGMeridianLoadoutClothingSuitToggleLabcoatCmoDoctorTailcoat
+  - WGMeridianLoadoutClothingSuitToggleLabcoatCoronerDoctorTailcoat
+  - WGMeridianLoadoutClothingSuitToggleLabcoatDoctorTailcoat
+  - WGMeridianLoadoutClothingSuitToggleLabcoatMad
+  - WGMeridianLoadoutClothingSuitToggleLabcoatNovaFancy
+  - WGMeridianLoadoutClothingSuitToggleLabcoatNovaHighvis
+  - WGMeridianLoadoutClothingSuitToggleLabcoatNovaInterdyneLabcoatBlack
+  - WGMeridianLoadoutClothingSuitToggleLabcoatNovaInterdyneLabcoatWhite
+  - WGMeridianLoadoutClothingSuitToggleLabcoatNovaLalunevest
+  - WGMeridianLoadoutClothingSuitToggleLabcoatNovaSurgicalGown
+  - WGMeridianLoadoutClothingSuitToggleLabcoatNovaSurgicalGownHardlight
+  - WGMeridianLoadoutClothingSuitToggleLabcoatParamedic
+  - WGMeridianLoadoutClothingSuitToggleLabcoatParamedicDoctorTailcoat
+  - WGMeridianLoadoutClothingSuitToggleLabcoatResearchDirector
+  - WGMeridianLoadoutClothingSuitToggleLabcoatResearchDirectorTailcoat
+  - WGMeridianLoadoutClothingSuitToggleLabcoatRoboticistDoctorTailcoat
+  - WGMeridianLoadoutClothingSuitToggleLabcoatScienceDoctorTailcoat
   fallbacks:
   - WGAsfLoadoutGreatcoat
 
+# The coats Pathfinders and Concord share.
 - type: loadoutGroup
-  id: WGAsfOuter
+  id: WGAsfOuterCoats
   name: loadout-group-contractor-outerclothing
   loadouts:
   - WGAsfLoadoutOuterCoatLab
   - WGAsfLoadoutExplorerLabcoat
   - WGAsfLoadoutHaori
+  - WGAsfLoadoutLunaDusk
+  - WGAsfLoadoutLunaDawn
+  - WGAsfLoadoutLunaTide
+  - WGAsfLoadoutParkaLongWalk
+  # the lab coats civilian contractors get, and the Esper lab's handler mantle
+  - WGAsfLoadoutHandlerMantle
+  - ContractorClothingOuterCoatLab
+  - ContractorClothingOuterCoatLabGene
+  - ContractorClothingOuterCoatLabChem
+  - ContractorClothingOuterCoatRobo
+  - ContractorClothingOuterCoatLabViro
+  - WGMeridianLoadoutClothingSuitToggleLabcoat
+  - WGMeridianLoadoutClothingSuitToggleLabcoatCmoDoctorTailcoat
+  - WGMeridianLoadoutClothingSuitToggleLabcoatCoronerDoctorTailcoat
+  - WGMeridianLoadoutClothingSuitToggleLabcoatDoctorTailcoat
+  - WGMeridianLoadoutClothingSuitToggleLabcoatMad
+  - WGMeridianLoadoutClothingSuitToggleLabcoatNovaFancy
+  - WGMeridianLoadoutClothingSuitToggleLabcoatNovaHighvis
+  - WGMeridianLoadoutClothingSuitToggleLabcoatNovaInterdyneLabcoatBlack
+  - WGMeridianLoadoutClothingSuitToggleLabcoatNovaInterdyneLabcoatWhite
+  - WGMeridianLoadoutClothingSuitToggleLabcoatNovaLalunevest
+  - WGMeridianLoadoutClothingSuitToggleLabcoatNovaSurgicalGown
+  - WGMeridianLoadoutClothingSuitToggleLabcoatNovaSurgicalGownHardlight
+  - WGMeridianLoadoutClothingSuitToggleLabcoatParamedic
+  - WGMeridianLoadoutClothingSuitToggleLabcoatParamedicDoctorTailcoat
+  - WGMeridianLoadoutClothingSuitToggleLabcoatResearchDirector
+  - WGMeridianLoadoutClothingSuitToggleLabcoatResearchDirectorTailcoat
+  - WGMeridianLoadoutClothingSuitToggleLabcoatRoboticistDoctorTailcoat
+  - WGMeridianLoadoutClothingSuitToggleLabcoatScienceDoctorTailcoat
+  fallbacks:
+  - WGAsfLoadoutOuterCoatLab
+
+# The same coats, but Concord doesn't start in one.
+- type: loadoutGroup
+  id: WGAsfOuterConcord
+  name: loadout-group-contractor-outerclothing
+  minLimit: 0
+  loadouts: []
+  subgroups:
+  - WGAsfOuterCoats
+
+# Pathfinders start in one of the coats or in their hardsuit.
+- type: loadoutGroup
+  id: WGAsfOuter
+  name: loadout-group-contractor-outerclothing
+  loadouts:
+  - WGAsfLoadoutHardsuitPathfinder
+  subgroups:
+  - WGAsfOuterCoats
   fallbacks:
   - WGAsfLoadoutOuterCoatLab
 
@@ -284,6 +534,7 @@
   id: WGAsfOuterEnforcer
   name: loadout-group-contractor-outerclothing
   loadouts:
+  - WGAsfLoadoutHardsuitPathfinder
   - MercenaryVestSlim
   - MercenaryVestNormal
   - MercenaryClothingOuterArmorBPVestLight
@@ -291,6 +542,7 @@
   - MercenaryClothingOuterArmorBPVestHeavy
   - MercenaryClothingOuterArmorBPVestPolyvalent
   - MercenaryClothingOuterArmorBPVestStabproof
+  - WGAsfLoadoutGuardLantern
   fallbacks:
   - MercenaryVestSlim
 
@@ -306,12 +558,18 @@
   equipment:
     gloves: ClothingHandsGlovesColorYellow
 
+- type: loadout
+  id: WGAsfLoadoutGlovesWatch
+  equipment:
+    gloves: WGAsfClothingHandsGlovesWatch
+
 - type: loadoutGroup
   id: WGAsfGloves
   name: loadout-group-contractor-gloves
   minLimit: 0
   loadouts:
   - WGAsfLoadoutGloves
+  - WGAsfLoadoutGlovesWatch
   - WGMeridianLoadoutClothingGlovesRadio
 
 - type: loadoutGroup
@@ -320,6 +578,47 @@
   loadouts:
   - WGAsfLoadoutGlovesInsulated
   - WGAsfLoadoutGloves
+  - WGAsfLoadoutGlovesWatch
   - WGMeridianLoadoutClothingGlovesRadio
   fallbacks:
   - WGAsfLoadoutGlovesInsulated
+
+# Sidearms. Wardens are issued theirs, so they don't pick one.
+
+- type: loadout
+  id: WGAsfLoadoutPhaserWisp
+  storage:
+    back:
+    - WGAsfWeaponPhaserWisp
+
+- type: loadout
+  id: WGAsfLoadoutPistolCoil
+  storage:
+    back:
+    - WGAsfWeaponPistolCoil
+    - WGAsfMagazinePistolCoil
+
+- type: loadoutGroup
+  id: WGAsfSidearm
+  name: loadout-group-pistol
+  minLimit: 0
+  loadouts:
+  - WGAsfLoadoutPhaserWisp
+  - WGAsfLoadoutPistolCoil
+  fallbacks:
+  - WGAsfLoadoutPhaserWisp
+
+# A Vesper for anyone who wants one.
+
+- type: loadout
+  id: WGAsfLoadoutVesper
+  storage:
+    back:
+    - WGAsfVesper
+
+- type: loadoutGroup
+  id: WGAsfLantern
+  name: loadout-group-wg-asf-lantern
+  minLimit: 0
+  loadouts:
+  - WGAsfLoadoutVesper

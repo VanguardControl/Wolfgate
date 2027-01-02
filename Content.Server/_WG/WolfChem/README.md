@@ -153,7 +153,7 @@ integrity, so a stick yields at most as many sticks as it has loads; the missing
 share makes a running program glitch (stun, a forced beep, scrambled speech, a false HUD fault). A blank used on
 anything that holds a drug with a twin (3 s) reads it in and uses it up: the stick's integrity is the drug's grade,
 and it takes up to three loads, none larger than a full one. An organic body with the Neural Jack trait
-(`WGNeurowarePort`) loads sticks too. It isn't a host: chemical doses still work on it, and a fast program costs it heart
+(`WGNeurowarePort`) loads sticks too, unless its augments are dormant. It isn't a host: chemical doses still work on it, and a fast program costs it heart
 health through the drug profile rather than charge and heat. Blanks print at the autolathe. A written stick is a
 narcotic at the market unless its profile is `legal`, as cannabis, nicotine and alcohol are. The Wolfmed synthetic HUD lists what is running as fault lines and its shader is driven by the tier,
 Redline's speed costs charge and heat, and a chassis panel reboot stops every program, clears the levels and sobers the body up.

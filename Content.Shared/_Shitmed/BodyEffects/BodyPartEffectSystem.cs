@@ -1,4 +1,5 @@
 using Content.Shared._Shitmed.Body.Events;
+using Content.Shared._WG.Augments; // WOLFGATE(Augments)
 using Content.Shared._WG.Traits; // WOLFGATE(Traits)
 using Content.Shared.Body.Part;
 using Robust.Shared.Prototypes;
@@ -13,6 +14,7 @@ public partial class BodyPartEffectSystem : EntitySystem
     [Dependency] private ISerializationManager _serManager = default!;
     [Dependency] private IGameTiming _gameTiming = default!;
     [Dependency] private WGDamageBuffSystem _wgDamageBuffs = default!; // WOLFGATE(Traits)
+    [Dependency] private WGDormantAugmentsSystem _wgDormant = default!; // WOLFGATE(Augments)
     public override void Initialize()
     {
         base.Initialize();
@@ -74,6 +76,11 @@ public partial class BodyPartEffectSystem : EntitySystem
 
         foreach (var (key, comp) in reg)
         {
+            // WOLFGATE(Augments) START: a dormant augment gives nothing
+            if (_wgDormant.Withholds(body, part, key))
+                continue;
+            // WOLFGATE END
+
             var compType = comp.Component.GetType();
             // WOLFGATE(Traits) START: a part's damage buff joins the one a trait or a drug gave
             // if (HasComp(body, compType))
@@ -103,6 +110,11 @@ public partial class BodyPartEffectSystem : EntitySystem
 
         foreach (var (key, comp) in reg)
         {
+            // WOLFGATE(Augments) START: a dormant augment gave nothing, so what is there is the body's own
+            if (!effectComp.Active.ContainsKey(key) && _wgDormant.Withholds(body, part, key))
+                continue;
+            // WOLFGATE END
+
             // WOLFGATE(Traits) START: a part that is lost or switched off takes only its own damage modifiers
             // RemComp(body, comp.Component.GetType());
             if (!_wgDamageBuffs.Unmerge(body, comp.Component))

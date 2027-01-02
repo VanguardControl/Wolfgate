@@ -1,0 +1,4 @@
+- files: ["hairline.png", "fracture.png", "critical.png"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Original effect art for Wolfgate, directed by Oriana Faeryline and drawn with OpenAI Codex (2026). Source in ASF-Handler-R1/Source/veins.cjs."
+  source: "https://github.com/Layla-Veridian/Wolfgate"

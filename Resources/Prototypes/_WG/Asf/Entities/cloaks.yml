@@ -1,0 +1,162 @@
+# ASF cloaks: four civilian cuts sharing a gold light between two wings, each with an attached hood (ToggleableClothing).
+- type: entity
+  parent: ClothingNeckBase
+  id: WGAsfClothingNeckCloakLantern
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/Clothing/Neck/cloak_lantern.rsi
+  - type: Clothing
+    sprite: _WG/Asf/Clothing/Neck/cloak_lantern.rsi
+  - type: ToggleableClothing
+    requiredSlot: NECK
+    verbText: wg-asf-cloak-hood-toggle
+    clothingPrototypes:
+      head: WGAsfClothingHeadHoodLantern
+  - type: ContainerContainer
+    containers:
+      toggleable-clothing: !type:Container {}
+
+- type: entity
+  parent: ClothingHeadBase
+  id: WGAsfClothingHeadHoodLantern
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/Clothing/Head/hood_lantern.rsi
+  - type: Clothing
+    sprite: _WG/Asf/Clothing/Head/hood_lantern.rsi
+  - type: HideLayerClothing
+    slots:
+    - Hair
+    - HeadTop
+    - HeadSide
+    - FacialHair
+    - Snout
+
+- type: entity
+  parent: ClothingNeckBase
+  id: WGAsfClothingNeckCloakRelay
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/Clothing/Neck/cloak_relay.rsi
+  - type: Clothing
+    sprite: _WG/Asf/Clothing/Neck/cloak_relay.rsi
+  - type: ToggleableClothing
+    requiredSlot: NECK
+    verbText: wg-asf-cloak-hood-toggle
+    clothingPrototypes:
+      head: WGAsfClothingHeadHoodRelay
+  - type: ContainerContainer
+    containers:
+      toggleable-clothing: !type:Container {}
+
+- type: entity
+  parent: ClothingHeadBase
+  id: WGAsfClothingHeadHoodRelay
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/Clothing/Head/hood_relay.rsi
+  - type: Clothing
+    sprite: _WG/Asf/Clothing/Head/hood_relay.rsi
+  - type: HideLayerClothing
+    slots:
+    - Hair
+    - HeadTop
+    - HeadSide
+
+- type: entity
+  parent: ClothingNeckBase
+  id: WGAsfClothingNeckCloakBreakwater
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/Clothing/Neck/cloak_breakwater.rsi
+  - type: Clothing
+    sprite: _WG/Asf/Clothing/Neck/cloak_breakwater.rsi
+  - type: ToggleableClothing
+    requiredSlot: NECK
+    verbText: wg-asf-cloak-hood-toggle
+    clothingPrototypes:
+      head: WGAsfClothingHeadHoodBreakwater
+  - type: ContainerContainer
+    containers:
+      toggleable-clothing: !type:Container {}
+
+- type: entity
+  parent: ClothingHeadBase
+  id: WGAsfClothingHeadHoodBreakwater
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/Clothing/Head/hood_breakwater.rsi
+  - type: Clothing
+    sprite: _WG/Asf/Clothing/Head/hood_breakwater.rsi
+  - type: HideLayerClothing
+    slots:
+    - Hair
+    - HeadTop
+    - HeadSide
+
+- type: entity
+  parent: ClothingNeckBase
+  id: WGAsfClothingNeckCloakLumia
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/Clothing/Neck/cloak_lumia.rsi
+  - type: Clothing
+    sprite: _WG/Asf/Clothing/Neck/cloak_lumia.rsi
+  - type: ToggleableClothing
+    requiredSlot: NECK
+    verbText: wg-asf-cloak-hood-toggle
+    clothingPrototypes:
+      head: WGAsfClothingHeadHoodLumia
+  - type: ContainerContainer
+    containers:
+      toggleable-clothing: !type:Container {}
+
+- type: entity
+  parent: ClothingHeadBase
+  id: WGAsfClothingHeadHoodLumia
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/Clothing/Head/hood_lumia.rsi
+  - type: Clothing
+    sprite: _WG/Asf/Clothing/Head/hood_lumia.rsi
+  - type: HideLayerClothing
+    slots:
+    - Hair
+    - HeadTop
+    - HeadSide
+
+- type: entity
+  parent: ClothingNeckBase
+  id: WGAsfClothingNeckCloakLanternOpen
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/Clothing/Neck/cloak_lantern.rsi
+  - type: Clothing
+    sprite: _WG/Asf/Clothing/Neck/cloak_lantern.rsi
+  - type: ToggleableClothing
+    requiredSlot: NECK
+    verbText: wg-asf-cloak-hood-toggle
+    clothingPrototypes:
+      head: WGAsfClothingHeadHoodLanternOpen
+  - type: ContainerContainer
+    containers:
+      toggleable-clothing: !type:Container {}
+
+- type: entity
+  parent: ClothingHeadBase
+  id: WGAsfClothingHeadHoodLanternOpen
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/Clothing/Head/hood_lantern_open.rsi
+  - type: Clothing
+    sprite: _WG/Asf/Clothing/Head/hood_lantern_open.rsi
+  - type: HideLayerClothing
+    slots:
+    - Hair
+    - HeadTop
+    - HeadSide

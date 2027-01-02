@@ -15,6 +15,7 @@ namespace Content.Server._WG.Wolfmed.Wounds;
 // short costs the moment and the noise that tells everyone nearby what happened.
 public sealed partial class WolfmedShortCircuitSystem : EntitySystem
 {
+    [Dependency] private WolfmedElectricalBurnSystem _electrical = default!;
     [Dependency] private AudioSystem _audio = default!;
     [Dependency] private IPrototypeManager _prototypes = default!;
     [Dependency] private SharedStunSystem _stun = default!;
@@ -55,7 +56,7 @@ public sealed partial class WolfmedShortCircuitSystem : EntitySystem
 
         // Refreshed, not added: one pulse shorts every part of a chassis at once, and each arc must not stack its
         // lockup onto the last.
-        if (behavior.Stun > TimeSpan.Zero)
+        if (behavior.Stun > TimeSpan.Zero && !_electrical.SuppressesSpasm(body))
             _stun.TryParalyze(body, behavior.Stun, refresh: true);
     }
 }

@@ -93,14 +93,23 @@ public sealed partial class WGCodaGridSystem : EntitySystem
             var children = gridXform.ChildEnumerator;
             while (children.MoveNext(out var child))
             {
-                // A receiver that already needed no power is left alone, so it stays that way after it leaves.
-                if (!TryComp<ApcPowerReceiverComponent>(child, out var receiver) || !receiver.NeedsPower)
-                    continue;
-
-                _receiver.SetNeedsPower(child, false, receiver);
-                EnsureComp<WGSelfPoweredReceiverComponent>(child).Grid = grid;
+                if (TryComp<ApcPowerReceiverComponent>(child, out var receiver))
+                    Feed(child, grid, receiver);
             }
         }
+    }
+
+    /// <summary>
+    /// Runs one receiver on the self-powered grid it stands on, until it leaves it. One that already needed no power is
+    /// left alone, so it stays that way after it leaves.
+    /// </summary>
+    public void Feed(EntityUid uid, EntityUid grid, ApcPowerReceiverComponent receiver)
+    {
+        if (!receiver.NeedsPower)
+            return;
+
+        _receiver.SetNeedsPower(uid, false, receiver);
+        EnsureComp<WGSelfPoweredReceiverComponent>(uid).Grid = grid;
     }
 
     /// <summary>Sets every tile of the grid back to its one mix.</summary>

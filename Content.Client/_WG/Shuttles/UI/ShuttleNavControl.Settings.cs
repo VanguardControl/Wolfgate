@@ -29,9 +29,15 @@ public partial class ShuttleNavControl
         };
     }
 
-    /// <summary>Saves a display choice when the player changes it.</summary>
+    /// <summary>
+    /// Saves a display choice when the player changes it. The ASF watch console (AsfWatch) hides marks that its own dial
+    /// draws, so its choices stay on that desk.
+    /// </summary>
     private void WgSaveDisplaySettings()
     {
+        if (WatchFace != null)
+            return;
+
         if (ShowIFF == _wgSavedIff && ShowIFFDetailed == _wgSavedIffDetailed &&
             _azimuthMode == _wgSavedAzimuth)
             return;

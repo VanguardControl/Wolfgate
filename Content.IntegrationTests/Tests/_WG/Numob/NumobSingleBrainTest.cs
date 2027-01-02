@@ -31,6 +31,7 @@ public sealed class NumobSingleBrainTest
         [("Strangers/WGStrangerSystem.cs", "aggro")] = "strangers keep their HTN off while they talk and hand over when they turn hostile",
         [("Strangers/WGStrangerSystem.cs", "steering")] = "strangers keep their HTN off while they talk and hand over when they turn hostile",
         [("Fauna/FaunaMeleeEffectSystem.cs", "aggro")] = "fauna run their own roots, not numob",
+        [("Psionics/Echo/WGPsionicAnglerSystem.cs", "aggro")] = "a summoned Angler runs its own root, not numob; this sets it on whoever hurts its Esper",
         [("ShipCommand/WGShipSentrySystem.cs", "aggro")] = "sentries are turrets, not mobs",
         [("Vehicles/Npc/VehicleOccupantFactionSystem.cs", "aggro")] = "carries a grudge from an occupant to his vehicle; numob reads the same aggro",
         [("Vehicles/Npc/WGNpcBoardingSystem.cs", "steering")] = "switches the HTN off while it walks a boarder to a vehicle door",

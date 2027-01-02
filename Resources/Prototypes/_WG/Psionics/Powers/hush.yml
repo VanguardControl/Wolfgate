@@ -1,0 +1,225 @@
+# Hush: silence. Each power is a wgPsionicPower and the action that performs it.
+
+# Depth 1. The psion speaks with somebody else's voice, and that person has none until it goes back.
+- type: wgPsionicPower
+  id: WGPsionicHush
+  context: Person
+  name: wg-psionics-power-hush
+  description: wg-psionics-power-hush-desc
+  discipline: WGPsionicHush
+  depth: 1
+  cost: 1
+  order: 1
+  action: WGActionPsionicHush
+  hostile: true
+  chromeResists: true
+  syntheticImmune: true
+  needsMind: true
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: hush
+  effects:
+  - !type:WGPsionicTakeVoice
+    seconds: 30
+
+- type: entity
+  id: WGActionPsionicHush
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EntityTargetAction
+    autoPopulate: false
+    useDelay: 4
+    range: 10
+    itemIconStyle: NoItem
+    canTargetSelf: false
+    whitelist:
+      components:
+      - MobState
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: hush
+    event: !type:WGPsionicEntityActionEvent
+      power: WGPsionicHush
+
+# Lull, depth 1. One person who has said yes sleeps too deeply to wake under a surgeon. Being hurt otherwise wakes them, and
+# so does their own Wake action.
+- type: wgPsionicPower
+  id: WGPsionicLull
+  context: Person
+  name: wg-psionics-power-lull
+  description: wg-psionics-power-lull-desc
+  discipline: WGPsionicHush
+  depth: 1
+  cost: 1
+  order: 10
+  action: WGActionPsionicLull
+  syntheticImmune: true
+  needsMind: true
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: lull
+  effects:
+  - !type:WGPsionicAskLull
+    seconds: 300
+
+- type: entity
+  id: WGActionPsionicLull
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EntityTargetAction
+    autoPopulate: false
+    useDelay: 1
+    range: 10
+    itemIconStyle: NoItem
+    canTargetSelf: false
+    checkCanAccess: false
+    checkCanInteract: false
+    whitelist:
+      components:
+      - MobState
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: lull
+    event: !type:WGPsionicEntityActionEvent
+      power: WGPsionicLull
+
+# Depth 2. A bubble of silence three tiles across. Shots and blasts inside crack it.
+- type: wgPsionicPower
+  id: WGPsionicStillwater
+  context: Point
+  name: wg-psionics-power-stillwater
+  description: wg-psionics-power-stillwater-desc
+  discipline: WGPsionicHush
+  depth: 2
+  cost: 2
+  order: 2
+  action: WGActionPsionicStillwater
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: stillwater
+  effects:
+  - !type:WGPsionicRaiseSilence
+    field: WGPsionicStillwaterField
+    seconds: 15
+
+- type: entity
+  id: WGActionPsionicStillwater
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WorldTargetAction
+    autoPopulate: false
+    useDelay: 6
+    range: 8
+    itemIconStyle: NoItem
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: stillwater
+    event: !type:WGPsionicWorldActionEvent
+      power: WGPsionicStillwater
+
+# Throw Voice, depth 2. For a while, what the psion says out loud comes from a spot in sight and not from their mouth. No
+# shimmer, which would give the spot away before a word came out of it.
+- type: wgPsionicPower
+  id: WGPsionicThrowVoice
+  context: Point
+  name: wg-psionics-power-throw-voice
+  description: wg-psionics-power-throw-voice-desc
+  discipline: WGPsionicHush
+  depth: 2
+  cost: 1
+  order: 11
+  shimmer: false
+  action: WGActionPsionicThrowVoice
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: throw_voice
+  effects:
+  - !type:WGPsionicThrowVoice
+    seconds: 20
+
+- type: entity
+  id: WGActionPsionicThrowVoice
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WorldTargetAction
+    autoPopulate: false
+    useDelay: 1
+    range: 12
+    itemIconStyle: NoItem
+    checkCanAccess: false
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: throw_voice
+    event: !type:WGPsionicWorldActionEvent
+      power: WGPsionicThrowVoice
+
+# Depth 3. One person, or everyone within three tiles of a spot, cut off from every channel.
+- type: wgPsionicPower
+  id: WGPsionicSeverance
+  name: wg-psionics-power-severance
+  description: wg-psionics-power-severance-desc
+  discipline: WGPsionicHush
+  depth: 3
+  cost: 3
+  order: 3
+  action: WGActionPsionicSeverance
+  hostile: true
+  chromeResists: true
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: severance
+  effects:
+  - !type:WGPsionicSever
+    seconds: 45
+    radius: 3
+
+- type: entity
+  id: WGActionPsionicSeverance
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EntityWorldTargetAction
+    autoPopulate: false
+    useDelay: 10
+    range: 10
+    itemIconStyle: NoItem
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: severance
+    event: !type:WGPsionicEntityWorldActionEvent
+      power: WGPsionicSeverance
+
+# Depth 4. Silence on everything within ten tiles of the psion.
+- type: wgPsionicPower
+  id: WGPsionicDeadAir
+  name: wg-psionics-power-dead-air
+  description: wg-psionics-power-dead-air-desc
+  discipline: WGPsionicHush
+  depth: 4
+  cost: 6
+  order: 4
+  tell: Capstone
+  action: WGActionPsionicDeadAir
+  hostile: true
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: dead_air
+  effects:
+  - !type:WGPsionicRaiseSilence
+    field: WGPsionicDeadAirField
+    seconds: 20
+
+- type: entity
+  id: WGActionPsionicDeadAir
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    autoPopulate: false
+    useDelay: 30
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: dead_air
+    event: !type:WGPsionicInstantActionEvent
+      power: WGPsionicDeadAir

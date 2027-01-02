@@ -3,6 +3,7 @@
   startingInventory: # Mono changed some numbers from Frontier's small ones.
     SecurityWhistle: 3 # Frontier 5<1
     Handcuffs: 6 # Frontier 8<3
+    WGPsionicDampingCuffs: 6 # WOLFGATE(Psionics): damping cuffs wherever cuffs are
     GrenadeFlashBang: 3 # Frontier 4<1
     TearGasGrenade: 3 # Frontier 4<1
     ClusterBangFull: 2 # Frontier 2<1

@@ -1,0 +1,20 @@
+// Look. The world graded to black and field blue: what is dark stays black, what is bright turns to the field's
+// colour, and the edges of the view close in.
+
+light_mode unshaded;
+
+uniform sampler2D SCREEN_TEXTURE;
+// The field colour.
+uniform highp vec4 tint;
+// 0 to 1: how far the view has turned over.
+uniform highp float strength;
+
+void fragment() {
+    highp vec2 coord = FRAGCOORD.xy * SCREEN_PIXEL_SIZE;
+    highp vec3 colour = zTextureSpec(SCREEN_TEXTURE, coord).rgb;
+    highp float grey = dot(colour, vec3(0.299, 0.587, 0.114));
+    highp vec3 graded = tint.rgb * smoothstep(0.03, 0.85, grey) * 0.8 + vec3(grey * grey * 0.2);
+    highp float edge = clamp(length(coord - vec2(0.5)) * 1.45, 0.0, 1.0);
+    graded *= 1.0 - 0.65 * smoothstep(0.35, 1.0, edge);
+    COLOR = vec4(mix(colour, graded, strength), 1.0);
+}

@@ -82,6 +82,7 @@ Client controls other Wolfgate UI is built from.
 - [`Content.IntegrationTests/Tests/_WG/UserInterface/WGStableScrollContainerTest.cs`](../../../Content.IntegrationTests/Tests/_WG/UserInterface/WGStableScrollContainerTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/UserInterface/WGWheelPlacementTest.cs`](../../../Content.IntegrationTests/Tests/_WG/UserInterface/WGWheelPlacementTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/UserInterface/WGWindowHeaderButtonsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/UserInterface/WGWindowHeaderButtonsTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/UserInterface/WGWindowPopoutTest.cs`](../../../Content.IntegrationTests/Tests/_WG/UserInterface/WGWindowPopoutTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/UserInterface/WolfgateColorPopupTest.cs`](../../../Content.IntegrationTests/Tests/_WG/UserInterface/WolfgateColorPopupTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/UserInterface/WolfgateNestedScrollContainerTest.cs`](../../../Content.IntegrationTests/Tests/_WG/UserInterface/WolfgateNestedScrollContainerTest.cs)
 

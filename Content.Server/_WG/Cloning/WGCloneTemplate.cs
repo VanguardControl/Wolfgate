@@ -1,3 +1,4 @@
+using Content.Server._WG.Psionics.Persistence;
 using Content.Shared._WG.BodyRig;
 using Content.Shared._WG.EmoteVoices;
 using Content.Shared._WG.Genitals.Profile;
@@ -27,6 +28,9 @@ public sealed class WGCloneTemplate
 
     /// <summary>The custom body, whose hash is in the appearance.</summary>
     public BodyRigData? Body;
+
+    /// <summary>What they were as an Esper, if they were one.</summary>
+    public WGPsionicMemory? Psionics;
 
     /// <summary>The organs picked for the character.</summary>
     public List<WGOrganPick>? InnateOrgans;

@@ -1,5 +1,6 @@
 using Content.Shared._WG.Performance;
 using System.Linq;
+using Content.Server._WG.Psionics.Mend;
 using Content.Server.Body.Components;
 using Content.Server._WG.Wolfmed.Consciousness;
 using Content.Server.Body.Systems;
@@ -535,11 +536,17 @@ public sealed partial class WolfmedLifeSystem : EntitySystem
         }
 
         var dead = _mobState.IsDead(body);
-        UpdateOxygenation(body, brain, seconds);
+
+        // The brain's clock stands still for a body in an Esper's Harbour.
+        var harboured = HasComp<WGPsionicHarbouredComponent>(body);
+        if (!harboured)
+            UpdateOxygenation(body, brain, seconds);
 
         if (!dead)
         {
-            UpdateBrainDamage(body, brain, seconds);
+            if (!harboured)
+                UpdateBrainDamage(body, brain, seconds);
+
             UpdateArrest(body, brain, seconds);
         }
 
@@ -1161,7 +1168,8 @@ public sealed partial class WolfmedLifeSystem : EntitySystem
         var rate = 0f;
         foreach (var (part, _) in _body.GetBodyChildren(body))
         {
-            if (!TryComp(part, out WoundableComponent? woundable))
+            // A part a psion is holding shut loses nothing, inside or out.
+            if (!TryComp(part, out WoundableComponent? woundable) || HasComp<Stasis.WolfmedBleedHeldComponent>(part))
                 continue;
 
             foreach (var wound in _wounds.GetWounds((part, woundable)))

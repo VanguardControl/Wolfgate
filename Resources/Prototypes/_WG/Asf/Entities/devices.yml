@@ -58,6 +58,38 @@
     access: [["WGAsfCommand"]]
 
 - type: entity
+  parent: DoorElectronics
+  id: WGAsfDoorElectronicsInfirmary
+  suffix: ASF Infirmary, Locked
+  components:
+  - type: AccessReader
+    access: [["WGAsfInfirmary"]]
+
+- type: entity
+  parent: DoorElectronics
+  id: WGAsfDoorElectronicsEsperLab
+  suffix: ASF Esper Lab, Locked
+  components:
+  - type: AccessReader
+    access: [["WGAsfEsperLab"]]
+
+- type: entity
+  parent: DoorElectronics
+  id: WGAsfDoorElectronicsHangar
+  suffix: ASF Hangar, Locked
+  components:
+  - type: AccessReader
+    access: [["WGAsfHangar"]]
+
+- type: entity
+  parent: DoorElectronics
+  id: WGAsfDoorElectronicsEngineering
+  suffix: ASF Engineering, Locked
+  components:
+  - type: AccessReader
+    access: [["WGAsfEngineering"]]
+
+- type: entity
   parent: AirlockScience
   id: WGAsfAirlock
   suffix: ASF, Locked
@@ -101,6 +133,42 @@
   - type: ContainerFill
     containers:
       board: [ WGAsfDoorElectronicsSecurity ]
+
+- type: entity
+  parent: AirlockScience
+  id: WGAsfAirlockInfirmary
+  suffix: ASF Infirmary, Locked
+  components:
+  - type: ContainerFill
+    containers:
+      board: [ WGAsfDoorElectronicsInfirmary ]
+
+- type: entity
+  parent: AirlockScience
+  id: WGAsfAirlockEsperLab
+  suffix: ASF Esper Lab, Locked
+  components:
+  - type: ContainerFill
+    containers:
+      board: [ WGAsfDoorElectronicsEsperLab ]
+
+- type: entity
+  parent: AirlockScience
+  id: WGAsfAirlockHangar
+  suffix: ASF Hangar, Locked
+  components:
+  - type: ContainerFill
+    containers:
+      board: [ WGAsfDoorElectronicsHangar ]
+
+- type: entity
+  parent: AirlockScience
+  id: WGAsfAirlockEngineering
+  suffix: ASF Engineering, Locked
+  components:
+  - type: ContainerFill
+    containers:
+      board: [ WGAsfDoorElectronicsEngineering ]
 
 - type: entity
   parent: LockerSecurity

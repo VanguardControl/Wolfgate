@@ -183,6 +183,7 @@ namespace Content.Client.HealthAnalyzer.UI
                 : Loc.GetString("health-analyzer-window-entity-unknown-value-text");
             BloodChemistryRow.Populate(msg, BloodChemistryTitle, BloodChemistryName); // WOLFGATE(BloodChemistry): the blood chemistry, with its treatment while blood is low
             HemophageRow.Populate(msg); // WOLFGATE(MeridianTraits): a hemophage's tumor and blood reserve
+            EsperRow.Populate(msg); // WOLFGATE(Psionics): what the Espers' register says about them
 
             StatusLabel.Text =
                 _entityManager.TryGetComponent<MobStateComponent>(_target.Value, out var mobStateComponent)

@@ -1,0 +1,23 @@
+# The player guide. It hangs in the guidebook's combat section (Resources/Prototypes/_WG/Guidebook/sections.yml).
+- type: guideEntry
+  id: WGPsionicsGuide
+  name: guide-entry-wg-psionics
+  text: "/ServerInfo/_WG/Psionics/Guidebook/Psionics.md"
+  priority: 9
+
+# Lore pages. They hang off the lore book's chapters in Resources/Prototypes/_WG/LoreBook/lore.yml.
+- type: guideEntry
+  id: WGLorePsions
+  name: wg-lore-entry-psions
+  text: "/ServerInfo/_WG/Psionics/Lore/Psions.md"
+  lore: true
+  priority: 25
+  unease: 0.1
+  children:
+  - WGLoreArxum
+
+- type: guideEntry
+  id: WGLoreArxum
+  name: wg-lore-entry-arxum
+  text: "/ServerInfo/_WG/Psionics/Lore/Arxum.md"
+  unease: 0.1

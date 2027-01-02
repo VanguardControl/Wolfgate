@@ -40,6 +40,7 @@ public sealed partial class WGShoulderCannonSystem : EntitySystem
         SubscribeLocalEvent<WGShoulderCannonComponent, WGToggleShoulderCannonEvent>(OnToggle);
         SubscribeLocalEvent<WGShoulderCannonComponent, WGShoulderCannonDoAfterEvent>(OnCharged);
         SubscribeLocalEvent<WGShoulderCannonComponent, EmpPulseEvent>(OnEmp);
+        SubscribeLocalEvent<WGShoulderCannonComponent, WGAugmentPowerLostEvent>(OnPowerLost);
 
         CommandBinds.Builder
             .Bind(ContentKeyFunctions.MouseMiddle, new PointerInputCmdHandler(OnMiddleClick))
@@ -176,5 +177,11 @@ public sealed partial class WGShoulderCannonSystem : EntitySystem
         args.Affected = true;
         SetDeployed(ent, false);
         _actions.SetCooldown(ent.Comp.DeployActionEntity, ent.Comp.EmpLockout);
+    }
+
+    private void OnPowerLost(Entity<WGShoulderCannonComponent> ent, ref WGAugmentPowerLostEvent args)
+    {
+        SetDeployed(ent, false);
+        _actions.SetIfBiggerCooldown(ent.Comp.DeployActionEntity, args.Time);
     }
 }

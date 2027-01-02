@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Original Aphelion Esper lab art for Kiki and Wolfgate, made with OpenAI Codex (2026). The glyphs follow an alphabet by Layla-Veridian.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "sampler"
+    },
+    {
+      "name": "specimen"
+    },
+    {
+      "name": "readout-1-c1"
+    },
+    {
+      "name": "puck"
+    },
+    {
+      "name": "puck-1-c1"
+    },
+    {
+      "name": "target-1-c1"
+    },
+    {
+      "name": "terminal"
+    },
+    {
+      "name": "terminal-1-c1"
+    },
+    {
+      "name": "strip"
+    },
+    {
+      "name": "strip-1-c1"
+    }
+  ]
+}

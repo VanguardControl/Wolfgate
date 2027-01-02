@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Client._WG.Psionics.Mind; // WOLFGATE(Psionics)
 using Content.Client.Hands.Systems;
 using Content.Shared.CCVar;
 using Robust.Client.GameObjects;
@@ -52,6 +53,11 @@ namespace Content.Client.Hands
         {
             if (!_cfg.GetCVar(CCVars.HudHeldItemShow))
                 return false;
+
+            // WOLFGATE(Psionics) START: what is in the hand isn't drawn over what an Esper sees with their eyes shut
+            if (_entMan.TrySystem(out WGPsionicMindSystem? mind) && mind.Away)
+                return false;
+            // WOLFGATE END
 
             return base.BeforeDraw(in args);
         }

@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Drawn for Wolfgate by Claude (Anthropic) for Kiki, 2026, in the palette of OpenAI Codex's (Astra's) Esper lab. No stock pixels.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "base"
+    },
+    {
+      "name": "idle-c1"
+    },
+    {
+      "name": "armed-c1",
+      "delays": [
+        [
+          0.22,
+          0.22,
+          0.22,
+          0.22
+        ]
+      ]
+    },
+    {
+      "name": "recording-c1",
+      "delays": [
+        [
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.1
+        ]
+      ]
+    },
+    {
+      "name": "interrupted-c1",
+      "delays": [
+        [
+          0.25,
+          0.25
+        ]
+      ]
+    }
+  ]
+}

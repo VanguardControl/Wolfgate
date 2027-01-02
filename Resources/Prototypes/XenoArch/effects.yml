@@ -134,6 +134,10 @@
     # WOLFGATE END
     - id: NFXenoArtifactEffectSpawnGrimforgedConstruct # Frontier
       weight: 1.5 # Frontier
+    # WOLFGATE(Psionics) START: the relic that can leave whoever woke it a latent psion
+    - id: WGXenoArtifactStillness
+      weight: 0.5
+    # WOLFGATE END
     # WOLFGATE(Xenoarch) START: no anomalite material here
     # - id: NFXenoArtifactEffectAnomaliteSpawn # Frontier
     #   weight: 6.0 # Frontier

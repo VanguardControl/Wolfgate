@@ -1,14 +1,11 @@
 using System.Numerics;
-using Content.Server._WG.Numob;
+using Content.Server._WG.Noise;
 using Content.Server._WG.Remade.Abilities;
 using Content.Server.Chat.Systems;
 using Content.Server.NPC.HTN;
-using Content.Shared._WG.Explosion;
 using Content.Shared._WG.Remade;
 using Content.Shared.GameTicking;
 using Content.Shared.Physics;
-using Content.Shared.Weapons.Ranged.Components;
-using Content.Shared.Weapons.Ranged.Systems;
 using Robust.Shared.Map;
 
 namespace Content.Server._WG.Remade.Director;
@@ -16,16 +13,13 @@ namespace Content.Server._WG.Remade.Director;
 /// <summary>
 /// Hearing. The Remade don't know where the crew are: gunfire, blasts, talking and radios draw them to the source, and
 /// otherwise they only drift towards the crew now and then, vaguely at first and closer each time they find nobody.
+/// Gunfire, blasts and noisy devices come from the Noise module's ledger; talking is heard here.
 /// </summary>
 public sealed partial class WGRemadeDirectorSystem
 {
     [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private WGAbilitySystem _abilities = default!;
 
-    private const float GunRange = 30f;
-    private const float BlastRange = 25f;
-    private const float BlastRangePerStep = 2f;
-    private const float BlastRangeMax = 80f;
     private const float NoiseMerge = 3f;
     private const int NoiseMax = 32;
     private const float HearScatter = 2.5f;
@@ -45,8 +39,7 @@ public sealed partial class WGRemadeDirectorSystem
 
     private void InitializeHearing()
     {
-        SubscribeLocalEvent<MobGunHeardEvent>(OnGunHeard);
-        SubscribeLocalEvent<ExplosionShockwaveEvent>(OnBlast);
+        SubscribeLocalEvent<WGNoiseEvent>(OnNoise);
         SubscribeLocalEvent<EntitySpokeEvent>(OnSpoke);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
     }
@@ -58,18 +51,13 @@ public sealed partial class WGRemadeDirectorSystem
         _nextNoise = TimeSpan.Zero;
     }
 
-    private void OnGunHeard(ref MobGunHeardEvent args)
+    private void OnNoise(ref WGNoiseEvent args)
     {
-        Noise(_transform.GetMapCoordinates(args.Gun), args.Quiet ? MobSensesSystem.QuietGunRange : GunRange);
+        Noise(args.At, args.Range);
 
         // Remade that dodge get to react to a shot going by close, which is no event of their own.
-        if (args.To.IsValid(EntityManager))
-            _abilities.NearMiss(args.User, _transform.ToMapCoordinates(args.To));
-    }
-
-    private void OnBlast(ref ExplosionShockwaveEvent args)
-    {
-        Noise(args.Epicenter, Math.Min(BlastRange + args.Iterations * BlastRangePerStep, BlastRangeMax));
+        if (args is { Kind: WGNoiseKind.Gunfire, User: { } user, Toward: { } toward })
+            _abilities.NearMiss(user, toward);
     }
 
     /// <summary>Something loud happened here. The Remade in earshot come to look when the Director next listens.</summary>

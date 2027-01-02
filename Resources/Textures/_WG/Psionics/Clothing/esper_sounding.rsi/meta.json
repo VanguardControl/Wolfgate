@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Original ASF Esper suit for Aphelion Wolfgate. Design brief by Kiki, pixel draft by OpenAI Codex, 2026. Source: ASF Esper Suits R2, Sounding.aseprite. No stock pixels in clothing states.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "icon"
+    },
+    {
+      "name": "icon-1-c1"
+    },
+    {
+      "name": "icon-2-c1"
+    },
+    {
+      "name": "equipped-INNERCLOTHING",
+      "directions": 4
+    },
+    {
+      "name": "equipped-INNERCLOTHING-1-c1",
+      "directions": 4
+    },
+    {
+      "name": "equipped-INNERCLOTHING-2-c1",
+      "directions": 4
+    },
+    {
+      "name": "inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "inhand-left-1-c1",
+      "directions": 4
+    },
+    {
+      "name": "inhand-left-2-c1",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right-1-c1",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right-2-c1",
+      "directions": 4
+    },
+    {
+      "name": "unzipped-equipped-INNERCLOTHING",
+      "directions": 4
+    },
+    {
+      "name": "unzipped-equipped-INNERCLOTHING-1-c1",
+      "directions": 4
+    },
+    {
+      "name": "unzipped-equipped-INNERCLOTHING-2-c1",
+      "directions": 4
+    },
+    {
+      "name": "female-equipped-INNERCLOTHING",
+      "directions": 4
+    },
+    {
+      "name": "female-equipped-INNERCLOTHING-1-c1",
+      "directions": 4
+    },
+    {
+      "name": "female-equipped-INNERCLOTHING-2-c1",
+      "directions": 4
+    },
+    {
+      "name": "unzipped-female-equipped-INNERCLOTHING",
+      "directions": 4
+    },
+    {
+      "name": "unzipped-female-equipped-INNERCLOTHING-1-c1",
+      "directions": 4
+    },
+    {
+      "name": "unzipped-female-equipped-INNERCLOTHING-2-c1",
+      "directions": 4
+    }
+  ]
+}

@@ -445,6 +445,8 @@ namespace Content.Server.VendingMachines
                 return; // WOLFGATE(ShipCommand)
             if (WgTradeBuyerCapped(uid, sender, itemId)) // WOLFGATE(TradeGoods): one buyer takes only so many luxury crates
                 return; // WOLFGATE(TradeGoods)
+            if (WgAstralRefuses(uid, sender, itemId, component)) // WOLFGATE(Psionics): an Astral's clothes go to nobody else
+                return; // WOLFGATE(Psionics)
 
             var price = _pricing.GetEstimatedPrice(proto);
             // Somewhere deep in the code of pricing, a hardcoded 20 dollar value exists for anything without
@@ -593,6 +595,7 @@ namespace Content.Server.VendingMachines
             }
 
             var availableItems = GetAvailableInventory(uid, vendComponent);
+            availableItems.RemoveAll(entry => WgAstralOnly(entry.ID)); // WOLFGATE(Psionics): a kicked or broken machine keeps an Astral's clothes
             if (availableItems.Count <= 0)
                 return;
             var item = _random.Pick(availableItems);

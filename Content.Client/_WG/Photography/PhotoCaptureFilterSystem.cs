@@ -7,6 +7,7 @@ using Content.Client.Interaction;
 using Content.Client.Machines.Components;
 using Content.Client.Outline;
 using Content.Shared._WG.Photography;
+using Content.Shared._WG.Psionics.Undertow;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Shared.Enums;
@@ -15,7 +16,8 @@ using Robust.Shared.Map;
 namespace Content.Client._WG.Photography;
 
 /// <summary>
-/// Takes UI out of the world for one photo render: highlights, previews, HUDs, vision effects and cloaked entities.
+/// Takes UI out of the world for one photo render: highlights, previews, HUDs, vision effects, cloaked entities and what only
+/// Espers can see.
 /// </summary>
 public sealed partial class PhotoCaptureFilterSystem : EntitySystem
 {
@@ -26,6 +28,7 @@ public sealed partial class PhotoCaptureFilterSystem : EntitySystem
     [Dependency] private SpriteSystem _sprite = default!;
     [Dependency] private TargetOutlineSystem _targetOutline = default!;
     [Dependency] private WGAiSpotlightSystem _spotlight = default!;
+    [Dependency] private WGPsionicIntangibleSystem _intangible = default!;
 
     private const OverlaySpace ScreenSpaces = OverlaySpace.ScreenSpace | OverlaySpace.ScreenSpaceBelowWorld;
 
@@ -128,7 +131,7 @@ public sealed partial class PhotoCaptureFilterSystem : EntitySystem
             if (!TryComp<SpriteComponent>(uid, out var sprite))
                 continue;
 
-            if (sprite.Visible && IsClientSide(uid) && IsPreview(uid))
+            if (sprite.Visible && (IsClientSide(uid) && IsPreview(uid) || _intangible.IsBodiless(uid)))
                 HideSprite((uid, sprite));
 
             foreach (var entry in _sprite.GetPostShaders(sprite))

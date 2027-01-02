@@ -10,12 +10,15 @@ namespace Content.Server._WG.Augments;
 /// </summary>
 public sealed partial class WGMagSoleFootSystem : EntitySystem
 {
+    [Dependency] private WGDormantAugmentsSystem _dormant = default!;
+
     public override void Initialize()
     {
         base.Initialize();
         SubscribeLocalEvent<WGMagSoleFootComponent, ComponentStartup>(OnStartup);
         SubscribeLocalEvent<WGMagSoleFootComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<WGMagSoleFootComponent, BodyPartComponentsModifyEvent>(OnPartModify);
+        SubscribeLocalEvent<WGMagSoleFootComponent, WGAugmentPowerLostEvent>(OnPowerLost);
     }
 
     private void OnStartup(Entity<WGMagSoleFootComponent> ent, ref ComponentStartup args)
@@ -35,8 +38,16 @@ public sealed partial class WGMagSoleFootSystem : EntitySystem
         SetBody(ent, args.Add ? args.Body : null);
     }
 
+    private void OnPowerLost(Entity<WGMagSoleFootComponent> ent, ref WGAugmentPowerLostEvent args)
+    {
+        SetBody(ent, null);
+    }
+
     private void SetBody(Entity<WGMagSoleFootComponent> ent, EntityUid? body)
     {
+        if (body is { } joining && _dormant.AreDormant(joining))
+            body = null;
+
         var old = ent.Comp.Body;
         if (old == body)
             return;

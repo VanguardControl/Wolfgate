@@ -1,0 +1,495 @@
+# One cast fills one empty hand; change shape on the held item. Swings, heavy blows, guards and modes are MeleeCombat's.
+- type: wgPsionicPower
+  id: WGPsionicManifest
+  name: wg-manifest-name
+  description: wg-manifest-desc
+  discipline: WGPsionicKinesis
+  parent: WGPsionicGrip
+  depth: 1
+  cost: 1
+  order: 1
+  action: WGActionPsionicManifest
+  shimmer: false
+  icon:
+    sprite: _WG/Psionics/Manifest/wheel.rsi
+    state: manifest
+  effects:
+  - !type:WGPsionicManifest
+    tools: [ WGManifestKnife, WGManifestProbe, WGManifestDriver, WGManifestSpanner, WGManifestCutters, WGManifestPryBar ]
+    depthTwo: [ WGManifestBuckler ]
+    depthThree: [ WGManifestSabre, WGManifestTwin ]
+
+- type: entity
+  id: WGActionPsionicManifest
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    autoPopulate: false
+    useDelay: 1
+    itemIconStyle: NoItem
+    checkCanInteract: true
+    icon:
+      sprite: _WG/Psionics/Manifest/wheel.rsi
+      state: manifest
+    event: !type:WGPsionicInstantActionEvent
+      power: WGPsionicManifest
+
+- type: entity
+  abstract: true
+  parent: BaseItem
+  id: WGManifestBase
+  components:
+  - type: WGManifestForm
+  - type: StaticPrice
+    price: 0
+  - type: WGGags
+    colors:
+    - "#C17BFF"
+
+- type: entity
+  parent: WGManifestBase
+  id: WGManifestKnife
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Manifest/knife.rsi
+    layers:
+    - state: icon
+    - state: icon-1-c1
+      color: "#C17BFF"
+    - state: icon-2-c1
+      color: "#C17BFF"
+      shader: unshaded
+    - state: icon-core
+      shader: unshaded
+  - type: Item
+    sprite: _WG/Psionics/Manifest/knife.rsi
+    size: Huge
+    inhandVisuals:
+      left:
+      - state: inhand-left
+      - state: inhand-left-1-c1
+        color: "#C17BFF"
+      - state: inhand-left-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+      - state: inhand-left-core
+        shader: unshaded
+      right:
+      - state: inhand-right
+      - state: inhand-right-1-c1
+        color: "#C17BFF"
+      - state: inhand-right-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+      - state: inhand-right-core
+        shader: unshaded
+  - type: Tag
+    tags: [ Knife ]
+  - type: Sharp
+  - type: Tool
+    qualities: [ Slicing ]
+  - type: Utensil
+    types: [ Knife ]
+  - type: MeleeWeapon
+    wideAnimationRotation: -135
+    damage:
+      types:
+        Slash: 6
+    soundHit:
+      path: /Audio/Weapons/bladeslice.ogg
+  - type: WGMeleeModes # its size only keeps it out of bags; it is no guard breaker
+    modes: [ WGMeleeModeSlash, WGMeleeModeStab ]
+  - type: WGMeleeTintFromGags
+
+- type: entity
+  parent: WGManifestBase
+  id: WGManifestProbe
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Manifest/probe.rsi
+    layers:
+    - state: icon
+    - state: icon-1-c1
+      color: "#C17BFF"
+    - state: icon-2-c1
+      color: "#C17BFF"
+      shader: unshaded
+    - state: icon-core
+      shader: unshaded
+  - type: Item
+    sprite: _WG/Psionics/Manifest/probe.rsi
+    size: Huge
+    inhandVisuals:
+      left:
+      - state: inhand-left
+      - state: inhand-left-1-c1
+        color: "#C17BFF"
+      - state: inhand-left-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+      - state: inhand-left-core
+        shader: unshaded
+      right:
+      - state: inhand-right
+      - state: inhand-right-1-c1
+        color: "#C17BFF"
+      - state: inhand-right-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+      - state: inhand-right-core
+        shader: unshaded
+  - type: Tool
+    qualities: [ Pulsing ]
+  - type: Tag
+    tags: [ Multitool ]
+
+- type: entity
+  parent: WGManifestBase
+  id: WGManifestDriver
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Manifest/driver.rsi
+    layers:
+    - state: icon
+    - state: icon-1-c1
+      color: "#C17BFF"
+    - state: icon-2-c1
+      color: "#C17BFF"
+      shader: unshaded
+    - state: icon-core
+      shader: unshaded
+  - type: Item
+    sprite: _WG/Psionics/Manifest/driver.rsi
+    size: Huge
+    inhandVisuals:
+      left:
+      - state: inhand-left
+      - state: inhand-left-1-c1
+        color: "#C17BFF"
+      - state: inhand-left-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+      - state: inhand-left-core
+        shader: unshaded
+      right:
+      - state: inhand-right
+      - state: inhand-right-1-c1
+        color: "#C17BFF"
+      - state: inhand-right-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+      - state: inhand-right-core
+        shader: unshaded
+  - type: Tool
+    qualities: [ Screwing ]
+  - type: Tag
+    tags: [ Screwdriver ]
+
+- type: entity
+  parent: WGManifestBase
+  id: WGManifestSpanner
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Manifest/spanner.rsi
+    layers:
+    - state: icon
+    - state: icon-1-c1
+      color: "#C17BFF"
+    - state: icon-2-c1
+      color: "#C17BFF"
+      shader: unshaded
+    - state: icon-core
+      shader: unshaded
+  - type: Item
+    sprite: _WG/Psionics/Manifest/spanner.rsi
+    size: Huge
+    inhandVisuals:
+      left:
+      - state: inhand-left
+      - state: inhand-left-1-c1
+        color: "#C17BFF"
+      - state: inhand-left-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+      - state: inhand-left-core
+        shader: unshaded
+      right:
+      - state: inhand-right
+      - state: inhand-right-1-c1
+        color: "#C17BFF"
+      - state: inhand-right-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+      - state: inhand-right-core
+        shader: unshaded
+  - type: Tool
+    qualities: [ Anchoring ]
+  - type: Tag
+    tags: [ Wrench ]
+
+- type: entity
+  parent: WGManifestBase
+  id: WGManifestCutters
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Manifest/cutters.rsi
+    layers:
+    - state: icon
+    - state: icon-1-c1
+      color: "#C17BFF"
+    - state: icon-2-c1
+      color: "#C17BFF"
+      shader: unshaded
+    - state: icon-core
+      shader: unshaded
+  - type: Item
+    sprite: _WG/Psionics/Manifest/cutters.rsi
+    size: Huge
+    inhandVisuals:
+      left:
+      - state: inhand-left
+      - state: inhand-left-1-c1
+        color: "#C17BFF"
+      - state: inhand-left-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+      - state: inhand-left-core
+        shader: unshaded
+      right:
+      - state: inhand-right
+      - state: inhand-right-1-c1
+        color: "#C17BFF"
+      - state: inhand-right-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+      - state: inhand-right-core
+        shader: unshaded
+  - type: Tool
+    qualities: [ Cutting ]
+  - type: ToolTileCompatible
+  - type: Tag
+    tags: [ Wirecutter ]
+
+- type: entity
+  parent: WGManifestBase
+  id: WGManifestPryBar
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Manifest/pry.rsi
+    layers:
+    - state: icon
+    - state: icon-1-c1
+      color: "#C17BFF"
+    - state: icon-2-c1
+      color: "#C17BFF"
+      shader: unshaded
+    - state: icon-core
+      shader: unshaded
+  - type: Item
+    sprite: _WG/Psionics/Manifest/pry.rsi
+    size: Huge
+    inhandVisuals:
+      left:
+      - state: inhand-left
+      - state: inhand-left-1-c1
+        color: "#C17BFF"
+      - state: inhand-left-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+      - state: inhand-left-core
+        shader: unshaded
+      right:
+      - state: inhand-right
+      - state: inhand-right-1-c1
+        color: "#C17BFF"
+      - state: inhand-right-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+      - state: inhand-right-core
+        shader: unshaded
+  - type: Tool
+    qualities: [ Prying ]
+  - type: Prying
+  - type: UseDelay
+    delay: 1
+  - type: ToolTileCompatible
+  - type: Tag
+    tags: [ Crowbar ]
+
+- type: entity
+  parent: WGManifestBase
+  id: WGManifestBuckler
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Manifest/ward.rsi
+    layers:
+    - state: icon
+    - state: icon-1-c1
+      color: "#C17BFF"
+    - state: icon-2-c1
+      color: "#C17BFF"
+      shader: unshaded
+    - state: icon-core
+      shader: unshaded
+  - type: Item
+    sprite: _WG/Psionics/Manifest/ward.rsi
+    size: Huge
+    inhandVisuals:
+      left:
+      - state: inhand-left
+      - state: inhand-left-1-c1
+        color: "#C17BFF"
+      - state: inhand-left-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+      - state: inhand-left-core
+        shader: unshaded
+      right:
+      - state: inhand-right
+      - state: inhand-right-1-c1
+        color: "#C17BFF"
+      - state: inhand-right-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+      - state: inhand-right-core
+        shader: unshaded
+  - type: Blocking # hand shields only meet blows while raised with Guard, and cover the front
+    passiveBlockModifier:
+      coefficients:
+        Blunt: 1
+        Slash: 1
+        Piercing: 1
+        Heat: 1
+    activeBlockModifier:
+      coefficients:
+        Blunt: 0.6
+        Slash: 0.6
+        Piercing: 0.6
+        Heat: 0.6
+    blockSound:
+      path: /Audio/Weapons/egloves.ogg
+      params:
+        volume: -4
+        variation: 0.250
+  - type: Damageable
+    damageContainer: Shield
+  - type: Destructible
+    thresholds:
+    - trigger: !type:DamageTrigger
+        damage: 80
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [ Destruction ]
+
+- type: entity
+  parent: WGManifestBase
+  id: WGManifestSabre
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Manifest/sabre.rsi
+    layers:
+    - state: icon
+    - state: icon-1-c1
+      color: "#C17BFF"
+    - state: icon-2-c1
+      color: "#C17BFF"
+      shader: unshaded
+    - state: icon-core
+      shader: unshaded
+  - type: Item
+    sprite: _WG/Psionics/Manifest/sabre.rsi
+    size: Huge
+    inhandVisuals:
+      left:
+      - state: inhand-left
+      - state: inhand-left-1-c1
+        color: "#C17BFF"
+      - state: inhand-left-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+      - state: inhand-left-core
+        shader: unshaded
+      right:
+      - state: inhand-right
+      - state: inhand-right-1-c1
+        color: "#C17BFF"
+      - state: inhand-right-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+      - state: inhand-right-core
+        shader: unshaded
+  - type: MeleeWeapon
+    wideAnimationRotation: -135
+    attackRate: 1
+    damage:
+      types:
+        Slash: 15
+    soundHit:
+      path: /Audio/Weapons/eblade1.ogg
+    soundSwing:
+      path: /Audio/Weapons/eblademiss.ogg
+      params:
+        volume: -4
+        variation: 0.250
+  - type: WGMeleeTintFromGags
+
+- type: entity
+  parent: WGManifestBase
+  id: WGManifestTwin
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Manifest/twin.rsi
+    layers:
+    - state: icon
+    - state: icon-1-c1
+      color: "#C17BFF"
+    - state: icon-2-c1
+      color: "#C17BFF"
+      shader: unshaded
+    - state: icon-core
+      shader: unshaded
+  - type: Item
+    sprite: _WG/Psionics/Manifest/twin.rsi
+    size: Huge
+    inhandVisuals:
+      left:
+      - state: inhand-left
+      - state: inhand-left-1-c1
+        color: "#C17BFF"
+      - state: inhand-left-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+      - state: inhand-left-core
+        shader: unshaded
+      right:
+      - state: inhand-right
+      - state: inhand-right-1-c1
+        color: "#C17BFF"
+      - state: inhand-right-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+      - state: inhand-right-core
+        shader: unshaded
+  - type: MeleeWeapon
+    wideAnimationRotation: -135
+    attackRate: 1
+    damage:
+      types:
+        Slash: 15
+    soundHit:
+      path: /Audio/Weapons/eblade1.ogg
+    soundSwing:
+      path: /Audio/Weapons/eblademiss.ogg
+      params:
+        volume: -4
+        variation: 0.250
+  - type: WGMeleeTintFromGags

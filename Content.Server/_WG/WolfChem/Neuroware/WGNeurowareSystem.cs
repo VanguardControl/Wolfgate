@@ -9,6 +9,7 @@ using Content.Server.PowerCell;
 using Content.Server.Stunnable;
 using Content.Server.Temperature.Systems;
 using Content.Shared._Shitmed.Targeting;
+using Content.Shared._WG.Augments;
 using Content.Shared._WG.Synthetics;
 using Content.Shared._WG.WolfChem.Narcotics;
 using Content.Shared._WG.WolfChem.Neuroware;
@@ -58,6 +59,7 @@ public sealed partial class WGNeurowareSystem : EntitySystem
     [Dependency] private SynthBatterySystem _synthBattery = default!;
     [Dependency] private TemperatureSystem _temperature = default!;
     [Dependency] private WGAlcoholSystem _alcohol = default!;
+    [Dependency] private WGDormantAugmentsSystem _dormant = default!;
     [Dependency] private WGIntoxicationSystem _intox = default!;
 
     /// <summary>Integrity kept by a copy.</summary>
@@ -209,7 +211,10 @@ public sealed partial class WGNeurowareSystem : EntitySystem
 
         if (!RunsPrograms(target))
         {
-            _popup.PopupEntity(Loc.GetString("wg-neuroware-no-port", ("target", Identity.Entity(target, EntityManager))),
+            // Only its owner hears that there is a jack and that it is dormant.
+            _popup.PopupEntity(user == target && HasComp<WGNeurowarePortComponent>(target)
+                    ? Loc.GetString("wg-neuroware-port-dormant")
+                    : Loc.GetString("wg-neuroware-no-port", ("target", Identity.Entity(target, EntityManager))),
                 target, user);
             return false;
         }
@@ -217,8 +222,11 @@ public sealed partial class WGNeurowareSystem : EntitySystem
         return true;
     }
 
-    /// <summary>Whether a body can load a stick: a synthetic brain, or an organic one with a jack.</summary>
-    public bool RunsPrograms(EntityUid body) => HasComp<WGNeurowarePortComponent>(body) || _intox.IsNeurowareHost(body);
+    /// <summary>Whether a body can load a stick: a synthetic brain, or an organic one with a jack that isn't dormant.</summary>
+    public bool RunsPrograms(EntityUid body)
+    {
+        return HasComp<WGNeurowarePortComponent>(body) && !_dormant.AreDormant(body) || _intox.IsNeurowareHost(body);
+    }
 
     private void OnLoadDoAfter(Entity<WGNeurowareStickComponent> ent, ref WGNeurowareLoadDoAfterEvent args)
     {

@@ -1,0 +1,133 @@
+# The Celestial Keystones, for any species that is granted one: Tempest and King Tide. Both take the last rank and a
+# full hex, and the Esper panel can hold each back. Walls and windows stop both.
+
+# Tempest: five tiles by five of rain. Six half-second strikes. Only the last knocks down.
+- type: wgPsionicPower
+  id: WGPsionicTempest
+  context: Point
+  name: wg-psionics-power-tempest
+  description: wg-psionics-power-tempest-desc
+  page: Keystone
+  order: 1
+  cost: 6
+  tell: Capstone
+  hostile: true
+  needsSight: true
+  action: WGActionPsionicTempest
+  icon:
+    sprite: _WG/Psionics/Keystones/icons.rsi
+    state: tempest
+  effects:
+  - !type:WGPsionicTempest
+    damage:
+      types:
+        Shock: 18
+
+- type: entity
+  id: WGActionPsionicTempest
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WorldTargetAction
+    autoPopulate: false
+    useDelay: 3
+    range: 10
+    itemIconStyle: NoItem
+    checkCanAccess: false
+    icon:
+      sprite: _WG/Psionics/Keystones/icons.rsi
+      state: tempest
+    event: !type:WGPsionicWorldActionEvent
+      power: WGPsionicTempest
+
+- type: entity
+  id: WGPsionicTempestStorm
+  categories: [ HideSpawnMenu ]
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+  - type: Sprite
+    sprite: _WG/Psionics/Keystones/tempest.rsi
+    drawdepth: Effects
+    offset: 0, 1
+    layers:
+    - state: storm-c1
+      map: [ "enum.WGPsionicCelestialLayers.Tint" ]
+      shader: unshaded
+    - state: storm-core
+      shader: unshaded
+  - type: WGPsionicCelestial
+  - type: TimedDespawn
+    lifetime: 3.2
+  - type: PointLight
+    radius: 4
+    energy: 1.2
+    color: "#BFC8FF"
+  - type: EmitSoundOnSpawn
+    sound:
+      path: /Audio/Effects/Weather/rain.ogg
+      params:
+        volume: -4
+  - type: Tag
+    tags:
+    - HideContextMenu
+
+# King Tide: one wave, half a tile wide at the Esper's feet and five tiles wide seven tiles out.
+- type: wgPsionicPower
+  id: WGPsionicKingTide
+  context: Point
+  name: wg-psionics-power-king-tide
+  description: wg-psionics-power-king-tide-desc
+  page: Keystone
+  order: 2
+  cost: 6
+  tell: Capstone
+  hostile: true
+  needsSight: false
+  action: WGActionPsionicKingTide
+  icon:
+    sprite: _WG/Psionics/Keystones/icons.rsi
+    state: king_tide
+  effects:
+  - !type:WGPsionicKingTide
+    collision:
+      types:
+        Blunt: 25
+
+- type: entity
+  id: WGActionPsionicKingTide
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WorldTargetAction
+    autoPopulate: false
+    useDelay: 3
+    range: 20
+    itemIconStyle: NoItem
+    checkCanAccess: false
+    icon:
+      sprite: _WG/Psionics/Keystones/icons.rsi
+      state: king_tide
+    event: !type:WGPsionicWorldActionEvent
+      power: WGPsionicKingTide
+
+- type: entity
+  id: WGPsionicKingTideWave
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Transform
+  - type: Sprite
+    sprite: _WG/Psionics/Keystones/king_tide.rsi
+    drawdepth: Effects
+    offset: 0, -3.5
+    layers:
+    - state: wave-c1
+      map: [ "enum.WGPsionicCelestialLayers.Tint" ]
+      shader: unshaded
+    - state: wave-core
+      shader: unshaded
+  - type: WGPsionicCelestial
+  - type: TimedDespawn
+    lifetime: 1.5
+  - type: Tag
+    tags:
+    - HideContextMenu

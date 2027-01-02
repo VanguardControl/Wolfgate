@@ -1,0 +1,320 @@
+# Gloves and boots to go with the six Esper wetsuits, in the same three layers so one dye colours the set.
+- type: entity
+  abstract: true
+  parent: ClothingHandsButcherable
+  id: WGClothingHandsEsperBase
+  components:
+  - type: Sprite
+    layers:
+    - state: icon
+    - state: icon-1-c1
+      color: "#C17BFF"
+    - state: icon-2-c1
+      color: "#C17BFF"
+      shader: unshaded
+  - type: Clothing
+    clothingVisuals:
+      gloves:
+      - state: equipped-HAND
+      - state: equipped-HAND-1-c1
+        color: "#C17BFF"
+      - state: equipped-HAND-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+  - type: Item
+    inhandVisuals:
+      left:
+      - state: inhand-left
+      - state: inhand-left-1-c1
+        color: "#C17BFF"
+      - state: inhand-left-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+      right:
+      - state: inhand-right
+      - state: inhand-right-1-c1
+        color: "#C17BFF"
+      - state: inhand-right-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+  - type: Appearance
+  - type: WGGags
+    colors:
+    - "#C17BFF"
+
+- type: entity
+  abstract: true
+  parent: ClothingShoesBaseButcherable
+  id: WGClothingShoesEsperBase
+  components:
+  - type: Sprite
+    layers:
+    - state: icon
+    - state: icon-1-c1
+      color: "#C17BFF"
+    - state: icon-2-c1
+      color: "#C17BFF"
+      shader: unshaded
+  - type: Clothing
+    clothingVisuals:
+      shoes:
+      - state: equipped-FEET
+      - state: equipped-FEET-1-c1
+        color: "#C17BFF"
+      - state: equipped-FEET-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+  - type: Item
+    inhandVisuals:
+      left:
+      - state: inhand-left
+      - state: inhand-left-1-c1
+        color: "#C17BFF"
+      - state: inhand-left-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+      right:
+      - state: inhand-right
+      - state: inhand-right-1-c1
+        color: "#C17BFF"
+      - state: inhand-right-2-c1
+        color: "#C17BFF"
+        shader: unshaded
+  - type: Appearance
+  - type: WGGags
+    colors:
+    - "#C17BFF"
+
+- type: entity
+  parent: WGClothingHandsEsperBase
+  id: WGClothingHandsEsperSounding
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Clothing/esper_sounding_gloves.rsi
+  - type: Clothing
+    sprite: _WG/Psionics/Clothing/esper_sounding_gloves.rsi
+
+- type: entity
+  parent: WGClothingHandsEsperBase
+  id: WGClothingHandsEsperCurrent
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Clothing/esper_current_gloves.rsi
+  - type: Clothing
+    sprite: _WG/Psionics/Clothing/esper_current_gloves.rsi
+
+- type: entity
+  parent: WGClothingHandsEsperBase
+  id: WGClothingHandsEsperMantle
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Clothing/esper_mantle_gloves.rsi
+  - type: Clothing
+    sprite: _WG/Psionics/Clothing/esper_mantle_gloves.rsi
+
+- type: entity
+  parent: WGClothingHandsEsperBase
+  id: WGClothingHandsEsperAstral
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Clothing/esper_astral_gloves.rsi
+  - type: Clothing
+    sprite: _WG/Psionics/Clothing/esper_astral_gloves.rsi
+  - type: WGAstralOnly
+
+- type: entity
+  parent: WGClothingHandsEsperBase
+  id: WGClothingHandsEsperRiptide
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Clothing/esper_riptide_gloves.rsi
+  - type: Clothing
+    sprite: _WG/Psionics/Clothing/esper_riptide_gloves.rsi
+  - type: WGTakesEsperLight
+
+- type: entity
+  parent: WGClothingHandsEsperBase
+  id: WGClothingHandsEsperNacre
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Clothing/esper_nacre_gloves.rsi
+  - type: Clothing
+    sprite: _WG/Psionics/Clothing/esper_nacre_gloves.rsi
+  - type: WGTakesEsperLight
+
+- type: entity
+  parent: WGClothingShoesEsperBase
+  id: WGClothingShoesEsperSounding
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Clothing/esper_sounding_boots.rsi
+  - type: Clothing
+    sprite: _WG/Psionics/Clothing/esper_sounding_boots.rsi
+
+- type: entity
+  parent: WGClothingShoesEsperBase
+  id: WGClothingShoesEsperCurrent
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Clothing/esper_current_boots.rsi
+  - type: Clothing
+    sprite: _WG/Psionics/Clothing/esper_current_boots.rsi
+
+- type: entity
+  parent: WGClothingShoesEsperBase
+  id: WGClothingShoesEsperMantle
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Clothing/esper_mantle_boots.rsi
+  - type: Clothing
+    sprite: _WG/Psionics/Clothing/esper_mantle_boots.rsi
+
+- type: entity
+  parent: WGClothingShoesEsperBase
+  id: WGClothingShoesEsperAstral
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Clothing/esper_astral_boots.rsi
+  - type: Clothing
+    sprite: _WG/Psionics/Clothing/esper_astral_boots.rsi
+  - type: WGAstralOnly
+
+- type: entity
+  parent: WGClothingShoesEsperBase
+  id: WGClothingShoesEsperRiptide
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Clothing/esper_riptide_boots.rsi
+  - type: Clothing
+    sprite: _WG/Psionics/Clothing/esper_riptide_boots.rsi
+  - type: WGTakesEsperLight
+
+- type: entity
+  parent: WGClothingShoesEsperBase
+  id: WGClothingShoesEsperNacre
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Clothing/esper_nacre_boots.rsi
+  - type: Clothing
+    sprite: _WG/Psionics/Clothing/esper_nacre_boots.rsi
+  - type: WGTakesEsperLight
+
+# The judges' own, in their cyan.
+- type: entity
+  parent: WGClothingHandsEsperBase
+  id: WGClothingHandsEsperJudge
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Clothing/esper_judge_gloves.rsi
+    layers:
+    - state: icon
+    - state: icon-1-c1
+      color: "#7DE8FF"
+    - state: icon-2-c1
+      color: "#7DE8FF"
+      shader: unshaded
+  - type: Clothing
+    sprite: _WG/Psionics/Clothing/esper_judge_gloves.rsi
+    clothingVisuals:
+      gloves:
+      - state: equipped-HAND
+      - state: equipped-HAND-1-c1
+        color: "#7DE8FF"
+      - state: equipped-HAND-2-c1
+        color: "#7DE8FF"
+        shader: unshaded
+  - type: Item
+    inhandVisuals:
+      left:
+      - state: inhand-left
+      - state: inhand-left-1-c1
+        color: "#7DE8FF"
+      - state: inhand-left-2-c1
+        color: "#7DE8FF"
+        shader: unshaded
+      right:
+      - state: inhand-right
+      - state: inhand-right-1-c1
+        color: "#7DE8FF"
+      - state: inhand-right-2-c1
+        color: "#7DE8FF"
+        shader: unshaded
+  - type: WGGags
+    colors:
+    - "#7DE8FF"
+
+- type: entity
+  parent: WGClothingShoesEsperBase
+  id: WGClothingShoesEsperJudge
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Clothing/esper_judge_boots.rsi
+    layers:
+    - state: icon
+    - state: icon-1-c1
+      color: "#7DE8FF"
+    - state: icon-2-c1
+      color: "#7DE8FF"
+      shader: unshaded
+  - type: Clothing
+    sprite: _WG/Psionics/Clothing/esper_judge_boots.rsi
+    clothingVisuals:
+      shoes:
+      - state: equipped-FEET
+      - state: equipped-FEET-1-c1
+        color: "#7DE8FF"
+      - state: equipped-FEET-2-c1
+        color: "#7DE8FF"
+        shader: unshaded
+  - type: Item
+    inhandVisuals:
+      left:
+      - state: inhand-left
+      - state: inhand-left-1-c1
+        color: "#7DE8FF"
+      - state: inhand-left-2-c1
+        color: "#7DE8FF"
+        shader: unshaded
+      right:
+      - state: inhand-right
+      - state: inhand-right-1-c1
+        color: "#7DE8FF"
+      - state: inhand-right-2-c1
+        color: "#7DE8FF"
+        shader: unshaded
+  - type: WGGags
+    colors:
+    - "#7DE8FF"
+
+# Printed with the research suits.
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: WGClothingHandsEsperRiptide
+  result: WGClothingHandsEsperRiptide
+  materials:
+    Cloth: 100
+    Durathread: 50
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: WGClothingShoesEsperRiptide
+  result: WGClothingShoesEsperRiptide
+  materials:
+    Cloth: 100
+    Durathread: 50
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: WGClothingHandsEsperNacre
+  result: WGClothingHandsEsperNacre
+  materials:
+    Cloth: 100
+    Durathread: 50
+
+- type: latheRecipe
+  parent: BaseJumpsuitRecipe
+  id: WGClothingShoesEsperNacre
+  result: WGClothingShoesEsperNacre
+  materials:
+    Cloth: 100
+    Durathread: 50

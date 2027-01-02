@@ -1,0 +1,42 @@
+// Something in the room as an Esper feels it with their eyes shut: its own shape, on the same twelve steps as the rest of
+// the picture (mind.swsl). With `seen` it is no brighter than the room lets it be, so nothing shows that eyes would miss.
+
+light_mode unshaded;
+
+uniform sampler2D SCREEN_TEXTURE;
+uniform highp vec3 tone;
+uniform highp float strength;
+uniform highp float ground;
+uniform bool seen;
+uniform highp float fade;
+
+const highp float tau = 6.2831853;
+
+highp vec3 ramp(highp vec3 colour, highp float value) {
+    highp float t = floor(clamp(value, 0.0, 255.0) / 256.0 * 12.0) / 11.0;
+    t -= 0.045 * sin(t * tau);
+    highp vec3 low = mix(vec3(0.016, 0.02, 0.047), colour * 0.42, 0.55);
+    if (t < 0.4) {
+        return mix(vec3(0.012, 0.012, 0.035), low, t / 0.4);
+    }
+    if (t < 0.75) {
+        return mix(low, colour, (t - 0.4) / 0.35);
+    }
+    return mix(colour, vec3(1.0), (t - 0.75) / 0.25 * 0.85);
+}
+
+void fragment() {
+    highp vec4 shape = zTexture(UV);
+    if (shape.a < 0.4) {
+        COLOR = vec4(0.0);
+    } else {
+        highp float value = dot(pow(max(shape.rgb / shape.a, vec3(0.0)), vec3(1.0 / 2.2)), vec3(0.3, 0.5, 0.2)) * 255.0;
+        value = (ground + value * 0.8) * strength;
+        highp float cover = 1.0;
+        if (seen) {
+            highp vec3 there = zTextureSpec(SCREEN_TEXTURE, FRAGCOORD.xy * SCREEN_PIXEL_SIZE).rgb;
+            cover = smoothstep(0.03, 0.12, dot(pow(max(there, vec3(0.0)), vec3(1.0 / 2.2)), vec3(0.3, 0.5, 0.2)));
+        }
+        COLOR = vec4(pow(ramp(tone, value), vec3(2.2)) * cover * fade, cover * fade);
+    }
+}

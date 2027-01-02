@@ -1,0 +1,4 @@
+- files: ["heart.ogg", "star.ogg"]
+  license: "CC0-1.0"
+  copyright: "Synthesised for Wolfgate by Tools/_WG/Psionics/gen_awakening_sounds.py"
+  source: "https://github.com/VanguardControl/Wolfgate"

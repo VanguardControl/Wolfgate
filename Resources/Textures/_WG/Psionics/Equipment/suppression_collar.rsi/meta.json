@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Original pixel art for Wolfgate, drawn by Claude (Anthropic) for Oriana Faeryline (2026), in the palette of the Handler damping cuffs.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "icon"
+    },
+    {
+      "name": "icon-dampen"
+    },
+    {
+      "name": "icon-suppress"
+    },
+    {
+      "name": "icon-silence"
+    },
+    {
+      "name": "equipped-NECK",
+      "directions": 4
+    },
+    {
+      "name": "equipped-NECK-dampen",
+      "directions": 4
+    },
+    {
+      "name": "equipped-NECK-suppress",
+      "directions": 4
+    },
+    {
+      "name": "equipped-NECK-silence",
+      "directions": 4
+    },
+    {
+      "name": "inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right",
+      "directions": 4
+    }
+  ]
+}

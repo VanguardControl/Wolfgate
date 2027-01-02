@@ -18,6 +18,7 @@ public sealed partial class AutoSurgeonSystem
     [Dependency] private IPrototypeManager _wgProto = default!;
     [Dependency] private SharedPopupSystem _wgPopup = default!;
     [Dependency] private WGDamageBuffSystem _wgDamageBuffs = default!;
+    [Dependency] private WGDormantAugmentsSystem _wgDormant = default!;
 
     /// <summary>
     /// The part or organ an upgrading autosurgeon works on in a body, if it has one. Of several limbs it is the first,

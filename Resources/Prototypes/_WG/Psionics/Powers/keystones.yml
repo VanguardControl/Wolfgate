@@ -1,0 +1,47 @@
+# Keystones: earned only through events and story. A storyteller grants one, and the Esper panel can hold each
+# back. The core hides a Keystone from anyone it wasn't granted to and from every other species.
+
+# The Lance: a held beam of cold light towards the chosen spot, burning what stands in it while the psion stands still
+# and unhurt.
+- type: wgPsionicPower
+  id: WGPsionicLance
+  context: Point
+  name: wg-psionics-power-lance
+  description: wg-psionics-power-lance-desc
+  page: Keystone
+  order: 0
+  cost: 6
+  tell: Capstone
+  hostile: true
+  needsSight: true
+  action: WGActionPsionicLance
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: lance
+  effects:
+  - !type:WGPsionicLanceLine
+    seconds: 6
+    range: 12
+    interval: 0.25
+    damage:
+      types:
+        Heat: 8
+
+- type: entity
+  id: WGActionPsionicLance
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WorldTargetAction
+    autoPopulate: false
+    useDelay: 1
+    range: 12
+    itemIconStyle: NoItem
+    checkCanAccess: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: lance
+    iconOn:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: lance_on
+    event: !type:WGPsionicWorldActionEvent
+      power: WGPsionicLance

@@ -39,8 +39,10 @@ public partial class ShuttleNavControl
     public bool WgOpenRadarMenu(Vector2 relative)
     {
         // Only a helm or mass scanner built into a ship or station has the menu: not the admin radar, an admin ghost's
-        // scanner or a handheld one, whose clicks are for looking around.
+        // scanner or a handheld one, whose clicks are for looking around. On the ASF watch console a click places its
+        // cursor, and the menu comes with the tools.
         if (_wgWaypointKey == null
+            || WatchFace != null && !_watchTools
             || WgCursorWorldPosition(relative) is not { } point
             || !EntManager.TryGetComponent<TransformComponent>(_consoleEntity, out var console)
             || !console.Anchored

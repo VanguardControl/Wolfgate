@@ -21,6 +21,7 @@ public sealed class MantisBladesSystem : EntitySystem
     [Dependency] private readonly SharedAudioSystem _audio = default!;
     [Dependency] private readonly SharedPopupSystem _popup = default!;
     [Dependency] private readonly PairedExtendableSystem _pairedExtendable = default!;
+    [Dependency] private readonly Content.Shared._WG.Augments.WGDormantAugmentsSystem _wgDormant = default!; // WOLFGATE(Augments)
     public override void Initialize()
     {
         base.Initialize();
@@ -30,6 +31,7 @@ public sealed class MantisBladesSystem : EntitySystem
         // SubscribeLocalEvent<MantisBladeArmComponent, BodyPartAddedEvent>(OnAttach);
         // SubscribeLocalEvent<MantisBladeArmComponent, BodyPartRemovedEvent>(OnDetach);
         SubscribeLocalEvent<MantisBladeArmComponent, BodyPartComponentsModifyEvent>(OnPartModify);
+        SubscribeLocalEvent<MantisBladeArmComponent, Content.Shared._WG.Augments.WGAugmentPowerLostEvent>(OnPowerLost);
         // WOLFGATE END
         SubscribeLocalEvent<MantisBladeArmComponent, ToggleMantisBladeEvent>(OnToggle);
         SubscribeLocalEvent<MantisBladeArmComponent, ComponentShutdown>(OnShutdown);
@@ -43,11 +45,15 @@ public sealed class MantisBladesSystem : EntitySystem
     private void OnPartModify(Entity<MantisBladeArmComponent> ent, ref BodyPartComponentsModifyEvent args)
     {
         if (args.Add)
-        {
             AddAction(ent);
-            return;
-        }
+        else
+            Revoke(ent);
+    }
 
+    private void OnPowerLost(Entity<MantisBladeArmComponent> ent, ref Content.Shared._WG.Augments.WGAugmentPowerLostEvent args) => Revoke(ent);
+
+    private void Revoke(Entity<MantisBladeArmComponent> ent)
+    {
         // Queued: the arm may be leaving a body that is itself being deleted.
         QueueDel(ent.Comp.BladeUid);
         QueueDel(ent.Comp.ActionUid);
@@ -59,7 +65,8 @@ public sealed class MantisBladesSystem : EntitySystem
     private void AddAction(Entity<MantisBladeArmComponent> ent)
     {
         if (!TryComp<BodyPartComponent>(ent, out var part)
-            || part.Body == null)
+            || part.Body == null
+            || _wgDormant.AreDormant(part.Body.Value)) // WOLFGATE(Augments): a dormant arm keeps its blade in
             return;
 
         // WOLFGATE(Augments) START: keeps the action the arm already gave instead of adding a second

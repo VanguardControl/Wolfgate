@@ -39,6 +39,7 @@ public sealed partial class WGOpticalCamoSystem : EntitySystem
         SubscribeLocalEvent<WGOpticalCamoComponent, ShotAttemptedEvent>(OnShotAttempted);
         SubscribeLocalEvent<WGOpticalCamoComponent, DamageChangedEvent>(OnDamaged);
         SubscribeLocalEvent<WGOpticalCamoComponent, EmpPulseEvent>(OnEmp);
+        SubscribeLocalEvent<WGOpticalCamoComponent, WGAugmentPowerLostEvent>(OnPowerLost);
         // After thieving gear, so what it already hides stays unfelt.
         SubscribeLocalEvent<WGOpticalCamoComponent, BeforeStripEvent>(OnBeforeStrip,
             after: new[] { typeof(InventorySystem), typeof(ThievingSystem) });
@@ -120,6 +121,12 @@ public sealed partial class WGOpticalCamoSystem : EntitySystem
     {
         args.Affected = true;
         Reveal((ent, ent.Comp), ent.Comp.EmpCooldown);
+    }
+
+    private void OnPowerLost(Entity<WGOpticalCamoComponent> ent, ref WGAugmentPowerLostEvent args)
+    {
+        Reveal((ent, ent.Comp));
+        _actions.SetIfBiggerCooldown(ent.Comp.ActionEntity, args.Time);
     }
 
     private void OnBeforeStrip(Entity<WGOpticalCamoComponent> ent, ref BeforeStripEvent args)

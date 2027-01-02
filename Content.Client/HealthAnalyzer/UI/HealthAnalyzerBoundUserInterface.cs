@@ -28,6 +28,10 @@ namespace Content.Client.HealthAnalyzer.UI
                 || EntMan.HasComponent<Content.Shared._WG.MentorCritters.WGMentorCritterComponent>(Owner))
                 _window.Title = Loc.GetString("wolfmed-ghost-scan-title");
             // WOLFGATE END
+            // WOLFGATE(Psionics) START: so does an Esper's Sounding
+            if (EntMan.HasComponent<Content.Shared._WG.Psionics.WGPsionComponent>(Owner))
+                _window.Title = Loc.GetString("wg-psionics-power-sounding");
+            // WOLFGATE END
         }
 
 

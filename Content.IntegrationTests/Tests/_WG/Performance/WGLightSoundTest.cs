@@ -4,10 +4,12 @@ using Content.Server.Destructible.Thresholds.Behaviors;
 using Content.Shared._WG.Performance;
 using Content.Shared.Doors.Components;
 using Content.Shared.Doors.Systems;
+using Content.Shared.Eye;
 using Robust.Server.GameObjects;
 using Robust.Shared;
 using Robust.Shared.Audio;
 using Robust.Shared.Audio.Components;
+using Robust.Shared.Audio.Systems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using ClientLightSound = Content.Client._WG.Performance.WGLightSoundSystem;
@@ -154,6 +156,128 @@ public sealed class WGLightSoundTest
                 server.PlayerMan.SetAttachedEntity(session, null);
                 entMan.DeleteEntity(listener);
                 entMan.DeleteEntity(far);
+            });
+        }
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// A source the player can't see isn't heard. Their client still knows one that was in view before, but keeps it
+    /// detached, and must not hang a sound on it.
+    /// </summary>
+    [Test]
+    public async Task OutOfSightIsOutOfHearing()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true });
+        var server = pair.Server;
+        var client = pair.Client;
+        var entMan = server.EntMan;
+        var light = server.System<ServerLightSound>();
+        var heard = client.System<ClientLightSound>();
+        var map = await pair.CreateTestMap();
+        var session = pair.Player!;
+        const ushort hidden = (ushort) VisibilityFlags.Ghost;
+
+        EntityUid listener = default;
+        EntityUid source = default;
+        NetEntity sourceNet = default;
+        var played = 0;
+        void OnSound(NetEntity from)
+        {
+            if (from == sourceNet)
+                played++;
+        }
+
+        bool Detached()
+        {
+            var uid = client.EntMan.GetEntity(sourceNet);
+            return (client.EntMan.GetComponent<MetaDataComponent>(uid).Flags & MetaDataFlags.Detached) != 0;
+        }
+
+        await server.WaitPost(() =>
+        {
+            listener = entMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            source = entMan.SpawnAttachedTo("CrowbarRed", map.GridCoords);
+            sourceNet = entMan.GetNetEntity(source);
+            server.PlayerMan.SetAttachedEntity(session, listener);
+            server.CfgMan.SetCVar(CVars.NetPVS, true);
+        });
+        await client.WaitPost(() => heard.SoundPlayed += OnSound);
+        await pair.RunTicksSync(10);
+
+        try
+        {
+            await client.WaitAssertion(() => Assert.That(Detached(), Is.False, "The source isn't in view to begin with."));
+            await server.WaitPost(() => server.System<VisibilitySystem>().SetLayer(source, hidden));
+            await pair.RunTicksSync(10);
+
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(light.AnyoneNear(source), Is.False, "A sound from something nobody can see is heard.");
+                var sent = light.Sent;
+                light.PlayPvs(Sound, source);
+                Assert.That(light.Sent, Is.EqualTo(sent), "A sound was sent to someone who can't see its source.");
+
+                // One that was already on its way when the source went out of sight.
+                var late = new WGLightSoundEvent
+                {
+                    Source = sourceNet,
+                    Sound = server.System<SharedAudioSystem>().ResolveSound(Sound),
+                    Params = Sound.Params,
+                };
+                entMan.EntityNetManager!.SendSystemNetworkMessage(late, session.Channel);
+            });
+            await pair.RunTicksSync(10);
+            await client.WaitAssertion(() =>
+            {
+                Assert.That(Detached(), "The client still has the hidden source in its world.");
+                Assert.That(played, Is.Zero, "A sound played on something out of sight.");
+            });
+
+            // An eye with the layer sees it, so it hears it too.
+            await server.WaitPost(() =>
+                server.System<SharedEyeSystem>().SetVisibilityMask(listener, EyeComponent.DefaultVisibilityMask | hidden));
+            await pair.RunTicksSync(10);
+            await server.WaitPost(() => light.PlayPvs(Sound, source));
+            await pair.RunTicksSync(10);
+            await client.WaitAssertion(() =>
+            {
+                Assert.That(Detached(), Is.False);
+                Assert.That(played, Is.EqualTo(1), "Someone who can see the source didn't hear it.");
+            });
+
+            // A sound reaches twice as far as the view, so one can come from something that just left it.
+            await server.WaitPost(() =>
+            {
+                var transform = server.System<SharedTransformSystem>();
+                var at = transform.GetMapCoordinates(listener);
+                var away = new Vector2(server.CfgMan.GetCVar(CVars.NetMaxUpdateRange) * 1.9f, 0f);
+                transform.SetMapCoordinates(source, at.Offset(away));
+            });
+            await pair.RunTicksSync(10);
+            await server.WaitAssertion(() =>
+            {
+                var sent = light.Sent;
+                light.PlayPvs(Sound, source);
+                Assert.That(light.Sent, Is.EqualTo(sent + 1));
+            });
+            await pair.RunTicksSync(10);
+            await client.WaitAssertion(() =>
+            {
+                Assert.That(Detached(), "The source is still in view.");
+                Assert.That(played, Is.EqualTo(1), "A sound played on something that left the view.");
+            });
+        }
+        finally
+        {
+            await client.WaitPost(() => heard.SoundPlayed -= OnSound);
+            await server.WaitPost(() =>
+            {
+                server.CfgMan.SetCVar(CVars.NetPVS, false);
+                server.PlayerMan.SetAttachedEntity(session, null);
+                entMan.DeleteEntity(listener);
+                entMan.DeleteEntity(source);
             });
         }
 

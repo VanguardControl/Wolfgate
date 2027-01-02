@@ -1,5 +1,6 @@
 using Content.Server._WG.ChatPortraits;
 using Content.Server._WG.Headshot;
+using Content.Server._WG.Psionics.Hush;
 using Content.Shared.Chat;
 using Robust.Shared.Player;
 
@@ -13,7 +14,7 @@ public sealed partial class ChatSystem
     /// <summary>Whether a voice is heard as the speaker's own: no voice mask or the like, and their name in what is shown.</summary>
     private bool WgOwnVoice(EntityUid source, TransformSpeakerNameEvent heard)
     {
-        return !heard.WgDisguised && heard.VoiceName.Contains(Name(source), StringComparison.Ordinal);
+        return !heard.WgDisguised && !HasComp<WGPsionicStolenVoiceComponent>(source) && heard.VoiceName.Contains(Name(source), StringComparison.Ordinal);
     }
 
     /// <summary>

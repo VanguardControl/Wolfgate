@@ -1,0 +1,4 @@
+- files: ["book.png", "seal_spark.png", "seal_luminary.png", "seal_radiant.png", "seal_astral.png", "seal_cut.png", "star.png", "star_ahead.png", "stamp.png"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Drawn for Wolfgate by Claude with art direction by Oriana Faeryline, after the ASF Watch logbook."
+  source: "https://github.com/VanguardControl/Wolfgate"

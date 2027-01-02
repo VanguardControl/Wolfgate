@@ -1,0 +1,158 @@
+<DefaultWindow xmlns="https://spacestation14.io"
+               xmlns:wg="clr-namespace:Content.Client._WG.UserInterface.Controls"
+               Title="{Loc wg-response-panel-title}"
+               MinSize="920 560"
+               SetSize="1040 660">
+    <BoxContainer Orientation="Vertical" SeparationOverride="4">
+        <TabContainer Name="Tabs" VerticalExpand="True">
+            <!-- Psions -->
+            <BoxContainer Orientation="Horizontal" SeparationOverride="10" Margin="4">
+                <BoxContainer Orientation="Vertical" MinWidth="370" SeparationOverride="4">
+                    <CheckBox Name="PsionsOnlyCheck" Text="{Loc wg-response-panel-psions-only}" Pressed="True" />
+                    <ScrollContainer VerticalExpand="True" HScrollEnabled="False">
+                        <BoxContainer Name="PlayerList" Orientation="Vertical" SeparationOverride="2" />
+                    </ScrollContainer>
+                </BoxContainer>
+                <ScrollContainer HorizontalExpand="True" VerticalExpand="True" HScrollEnabled="False">
+                    <BoxContainer Name="DetailBox" Orientation="Vertical" SeparationOverride="5">
+                        <RichTextLabel Name="DetailTitle" />
+                        <!-- A set height: what stands under these words must not move, or be written over, as they change. -->
+                        <Control MinHeight="136" RectClipContent="True">
+                            <RichTextLabel Name="DetailBody" VerticalAlignment="Top" />
+                        </Control>
+
+                        <PanelContainer StyleClasses="LowDivider" Margin="0 4" />
+                        <Label Text="{Loc wg-response-panel-heading-psion}" StyleClasses="LabelHeading" />
+                        <BoxContainer Orientation="Horizontal" SeparationOverride="4">
+                            <Label Text="{Loc wg-response-panel-rank}" />
+                            <OptionButton Name="RankSelect" MinWidth="170" />
+                            <Button Name="RankButton" Text="{Loc wg-response-panel-set}" />
+                            <Control HorizontalExpand="True" />
+                            <Button Name="OfferButton" Text="{Loc wg-response-panel-offer}" ToolTip="{Loc wg-response-panel-offer-tooltip}" />
+                            <wg:WGWarnButton Name="RemoveButton" Text="{Loc wg-response-panel-remove}" Warning="{Loc wg-response-panel-remove-warning}" StyleClasses="Caution" />
+                        </BoxContainer>
+                        <BoxContainer Orientation="Horizontal" SeparationOverride="4">
+                            <Label Text="{Loc wg-response-panel-primary}" />
+                            <OptionButton Name="PrimarySelect" MinWidth="130" />
+                            <Label Text="{Loc wg-response-panel-secondary}" Margin="8 0 0 0" />
+                            <OptionButton Name="SecondarySelect" MinWidth="130" />
+                        </BoxContainer>
+                        <BoxContainer Orientation="Horizontal" SeparationOverride="4">
+                            <Label Text="{Loc wg-response-panel-holds}" />
+                            <LineEdit Name="HoldsEdit" MinWidth="50" />
+                            <Button Name="HoldsButton" Text="{Loc wg-response-panel-set}" />
+                            <Label Text="{Loc wg-response-panel-attention}" Margin="8 0 0 0" />
+                            <LineEdit Name="AttentionEdit" MinWidth="60" />
+                            <Button Name="AttentionButton" Text="{Loc wg-response-panel-set}" />
+                            <Label Text="{Loc wg-response-panel-experience}" Margin="8 0 0 0" />
+                            <LineEdit Name="ExperienceEdit" MinWidth="60" />
+                            <Button Name="ExperienceButton" Text="{Loc wg-response-panel-give}" />
+                        </BoxContainer>
+                        <BoxContainer Orientation="Horizontal" SeparationOverride="4">
+                            <Label Text="{Loc wg-response-panel-keystone}" />
+                            <OptionButton Name="KeystoneSelect" MinWidth="170" />
+                            <Button Name="KeystoneGrantButton" Text="{Loc wg-response-panel-grant}" />
+                            <Button Name="KeystoneRevokeButton" Text="{Loc wg-response-panel-revoke}" />
+                        </BoxContainer>
+                        <BoxContainer Orientation="Horizontal" SeparationOverride="16">
+                            <CheckBox Name="AstralCheck" Text="{Loc wg-response-panel-astral}" ToolTip="{Loc wg-response-panel-astral-tooltip}" />
+                            <CheckBox Name="BarCheck" Text="{Loc wg-response-panel-bar}" ToolTip="{Loc wg-response-panel-bar-tooltip}" />
+                        </BoxContainer>
+
+                        <PanelContainer StyleClasses="LowDivider" Margin="0 4" />
+                        <Label Text="{Loc wg-response-panel-heading-answers}" StyleClasses="LabelHeading" />
+                        <LineEdit Name="WordsEdit" PlaceHolder="{Loc wg-response-panel-words-placeholder}" />
+                        <BoxContainer Orientation="Horizontal" SeparationOverride="4">
+                            <Button Name="HeadacheButton" Text="{Loc wg-response-panel-headache}" />
+                            <Button Name="NosebleedButton" Text="{Loc wg-response-panel-nosebleed}" />
+                            <Button Name="WhisperButton" Text="{Loc wg-response-panel-whisper}" />
+                            <Button Name="EyesButton" Text="{Loc wg-response-panel-eyes}" />
+                            <Button Name="SilenceButton" Text="{Loc wg-response-panel-silence}" StyleClasses="Caution" />
+                        </BoxContainer>
+                        <BoxContainer Orientation="Horizontal" SeparationOverride="4">
+                            <Label Text="{Loc wg-response-panel-minutes}" />
+                            <LineEdit Name="MinutesEdit" MinWidth="50" Text="4" />
+                            <Button Name="StillButton" Text="{Loc wg-response-panel-still}" StyleClasses="Caution" />
+                            <Button Name="ReleaseButton" Text="{Loc wg-response-panel-release}" />
+                        </BoxContainer>
+                        <BoxContainer Orientation="Horizontal" SeparationOverride="4">
+                            <Button Name="BoostButton" Text="{Loc wg-response-panel-boost}" ToolTip="{Loc wg-response-panel-boost-tooltip}" />
+                        </BoxContainer>
+                    </BoxContainer>
+                </ScrollContainer>
+            </BoxContainer>
+
+            <!-- Broadcasts -->
+            <ScrollContainer HScrollEnabled="False">
+                <BoxContainer Orientation="Vertical" SeparationOverride="5" Margin="4">
+                    <Label Text="{Loc wg-response-panel-heading-announce}" StyleClasses="LabelHeading" />
+                    <BoxContainer Orientation="Horizontal" SeparationOverride="4">
+                        <Label Text="{Loc wg-response-panel-mode}" />
+                        <OptionButton Name="ModeSelect" MinWidth="220" />
+                        <Label Text="{Loc wg-response-panel-sender}" Margin="8 0 0 0" />
+                        <LineEdit Name="SenderEdit" HorizontalExpand="True" />
+                    </BoxContainer>
+                    <LineEdit Name="TitleEdit" PlaceHolder="{Loc wg-response-panel-title-placeholder}" />
+                    <TextEdit Name="BodyEdit" MinHeight="110" HorizontalExpand="True" />
+                    <Label Name="ModeHint" StyleClasses="LabelSubText" />
+                    <PanelContainer StyleClasses="AngleRect">
+                        <BoxContainer Orientation="Vertical" Margin="6">
+                            <Label Text="{Loc wg-response-panel-preview}" StyleClasses="LabelSubText" />
+                            <RichTextLabel Name="PreviewLabel" />
+                        </BoxContainer>
+                    </PanelContainer>
+                    <BoxContainer Orientation="Horizontal" SeparationOverride="8">
+                        <CheckBox Name="ChipCheck" Text="{Loc wg-response-panel-chip}" />
+                        <Control HorizontalExpand="True" />
+                        <Button Name="AnnounceButton" Text="{Loc wg-response-panel-announce}" />
+                    </BoxContainer>
+
+                    <PanelContainer StyleClasses="LowDivider" Margin="0 6" />
+                    <Label Text="{Loc wg-response-panel-heading-presence}" StyleClasses="LabelHeading" />
+                    <Label Text="{Loc wg-response-panel-presence-hint}" StyleClasses="LabelSubText" />
+                    <BoxContainer Orientation="Horizontal" SeparationOverride="4">
+                        <OptionButton Name="PresenceSelect" MinWidth="150" />
+                        <LineEdit Name="PresenceEdit" HorizontalExpand="True" PlaceHolder="{Loc wg-response-panel-presence-placeholder}" />
+                        <Button Name="PresenceButton" Text="{Loc wg-response-panel-presence-send}" />
+                    </BoxContainer>
+
+                    <PanelContainer StyleClasses="LowDivider" Margin="0 6" />
+                    <Label Text="{Loc wg-response-panel-heading-floor}" StyleClasses="LabelHeading" />
+                    <Label Text="{Loc wg-response-panel-floor-hint}" StyleClasses="LabelSubText" />
+                    <BoxContainer Orientation="Horizontal" SeparationOverride="4">
+                        <Button Name="FloorStill" Text="{Loc wg-response-panel-floor-still}" />
+                        <Button Name="FloorListen" Text="{Loc wg-response-panel-floor-listen}" />
+                        <Button Name="FloorEnough" Text="{Loc wg-response-panel-floor-enough}" />
+                        <Button Name="FloorVisit" Text="{Loc wg-response-panel-floor-visit}" />
+                    </BoxContainer>
+                    <PanelContainer StyleClasses="LowDivider" Margin="0 6" />
+                    <Label Text="{Loc wg-response-panel-heading-anomaly}" StyleClasses="LabelHeading" />
+                    <Label Text="{Loc wg-response-panel-anomaly-hint}" StyleClasses="LabelSubText" />
+                    <Label Name="AnomalyLabel" />
+                    <BoxContainer Orientation="Horizontal" SeparationOverride="4">
+                        <Button Name="AnomalySummonButton" Text="{Loc wg-response-panel-anomaly-summon}" />
+                        <Button Name="AnomalyUnderButton" Text="{Loc wg-response-panel-anomaly-under}" ToolTip="{Loc wg-response-panel-anomaly-under-tooltip}" />
+                        <Button Name="AnomalyReleaseButton" Text="{Loc wg-response-panel-anomaly-release}" />
+                        <Button Name="AnomalyDismissButton" Text="{Loc wg-response-panel-anomaly-dismiss}" StyleClasses="Caution" />
+                    </BoxContainer>
+                </BoxContainer>
+            </ScrollContainer>
+
+            <!-- Switches and numbers -->
+            <ScrollContainer HScrollEnabled="False">
+                <BoxContainer Orientation="Vertical" SeparationOverride="5" Margin="4">
+                    <Label Text="{Loc wg-response-panel-heading-switches}" StyleClasses="LabelHeading" />
+                    <BoxContainer Name="SwitchList" Orientation="Vertical" SeparationOverride="2" />
+                    <PanelContainer StyleClasses="LowDivider" Margin="0 4" />
+                    <Label Text="{Loc wg-response-panel-heading-keystones}" StyleClasses="LabelHeading" />
+                    <Label Text="{Loc wg-response-panel-keystones-hint}" StyleClasses="LabelSubText" />
+                    <BoxContainer Name="KeystoneList" Orientation="Vertical" SeparationOverride="2" />
+                    <PanelContainer StyleClasses="LowDivider" Margin="0 4" />
+                    <Label Text="{Loc wg-response-panel-heading-numbers}" StyleClasses="LabelHeading" />
+                    <BoxContainer Name="VariableList" Orientation="Vertical" SeparationOverride="2" />
+                </BoxContainer>
+            </ScrollContainer>
+        </TabContainer>
+        <Label Name="StatusLabel" StyleClasses="LabelSubText" />
+    </BoxContainer>
+</DefaultWindow>

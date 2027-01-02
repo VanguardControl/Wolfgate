@@ -241,6 +241,10 @@ public sealed partial class CrewManifestSystem : EntitySystem
         if (TryComp<PresetIdCardComponent>(card.Owner, out var preset) && HasComp<AgentIDCardComponent>(card.Owner))
             job = preset.ManifestJob ?? preset.JobName;
 
+        // WOLFGATE(JobCards): a job card's title names no job prototype, so its role answers
+        if (preset != null && HasComp<Content.Shared._WG.JobCards.WGJobCardComponent>(card.Owner))
+            job ??= preset.JobName;
+
         // WOLFGATE(Performance) START: the same first match, from a map instead of localising every job
         // return _prototypeManager.EnumeratePrototypes<JobPrototype>().Where(p => p.LocalizedName == card.LocalizedJobTitle).Aggregate(job, (current, proto) => current ?? proto.ID);
         return job ?? _wgJobTitles.FindByLocalizedName(card.LocalizedJobTitle);

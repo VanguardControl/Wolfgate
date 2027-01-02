@@ -1,6 +1,7 @@
 using System.Linq;
 using Content.Shared._Shitmed.Body.Events;
 using Content.Shared._Shitmed.Body.Organ;
+using Content.Shared._WG.Augments;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Organ;
 using Content.Shared.Body.Part;
@@ -9,6 +10,8 @@ namespace Content.Shared.Body.Systems;
 
 public partial class SharedBodySystem
 {
+    [Dependency] private WGDormantAugmentsSystem _wgDormant = default!;
+
     /// <summary>While set, a part or organ leaving a part's container isn't treated as lost.</summary>
     protected bool WgCuttingLoose;
 

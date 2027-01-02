@@ -17,8 +17,16 @@
   - **Trafficking in Unlawful Material** (Impound, 75,000; a judge may set 50,000 to 120,000): Mining, refining, selling, carrying in bulk or fitting unlawful material to a vessel.
   - **Harbouring an Artifact** (Outlawry): Keeping, powering or wiring into a vessel any unregistered object recovered beyond the anchors.
   - **Sedition against the Anchors** (Outlawry): Preaching the unmooring of the sector, or belonging to any congregation that does.
+  - **Unsanctioned Practice** (Citation, 15,000; a judge may set 5,000 to 30,000): Practising as an [Esper](WGLorePsions) without a certificate from [Academy Arxum](WGLoreArxum), or refusing to show it to a judge.
+  - **Rogue Esper** (Outlawry): Knowingly defying Academy Arxum's certification: practising after a certificate has been withdrawn, or refusing to be tested and practising anyway.
 
   **Unlawful material** is exotic matter, raw or refined, and anything built from it; any object recovered beyond the anchors that bears no registry mark, or that is warm, hums or gives power without a source; and remains recovered beyond the anchors that were not returned through the Bench. Surrendering it to the Bench is never a crime.
+
+  **Espers.** Being one is no crime, and neither is not having known. The charge is for the practice, so somebody has to have seen it done. Going to be tested is never a crime, and a judge may let the charge go where a power saved a life. A certificate is no licence to harm: that is Assault or Murder, as it is for anyone.
+
+  **Unsanctioned Espers** have the power but no certificate, and often don't know any better, like somebody who has only just awakened. Send them to the ASF to be tested. A first time needs no ticket.
+
+  **Rogue Espers** know better, and defy the ASF's certification on purpose. Apprehend and detain them, because they can damage the Lattice. Hold them until the ASF has tested them. Once they hold a certificate again, the Bench may pardon the ticket.
 
   ## Schedule of Unlawful Material
   What the Bench seizes under Article I. Each is marked as unlawful when examined.

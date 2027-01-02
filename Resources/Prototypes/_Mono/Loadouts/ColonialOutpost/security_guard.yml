@@ -111,13 +111,14 @@
 - type: loadoutGroup
   id: MonoSecurityGuardShoes
   name: loadout-group-contractor-shoes
-  hidden: true # No point in showing this, it gets auto-selected.
+  # hidden: true # WOLFGATE(Psionics): there is a choice of boots now
   minLimit: 1
   loadouts:
   - MonoSecurityGuardJackboots
   # WOLFGATE(MeridianClothing) START: Meridian Rift clothing, written by Tools/_WG/MeridianClothing/port.py
   - WGMeridianLoadoutClothingShoesJackbootsPeacekeeper
   # WOLFGATE END
+  - WGLoadoutJudgeEsperBoots # WOLFGATE(Psionics): the judges' Esper suit
   fallbacks:
   - MonoSecurityGuardJackboots
 
@@ -197,6 +198,7 @@
   - WardenJumpsuit
   - WardenJumpskirt
   # WOLFGATE END
+  - WGLoadoutJudgeEsperSuit # WOLFGATE(Psionics): the judges' Esper suit
   fallbacks:
   - MonoSecJumpsuitRed
 

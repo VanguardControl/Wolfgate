@@ -1,4 +1,5 @@
 ﻿using Content.Client._WG.Cockpit; // WOLFGATE(Cockpit)
+using Content.Client._WG.Psionics.Mind; // WOLFGATE(Psionics)
 using Content.Client.UserInterface.Systems.Info;
 using Content.Shared.Input;
 using JetBrains.Annotations;
@@ -32,6 +33,7 @@ public sealed partial class EscapeContextUIController : UIController
         }
         else
         {
+            if (EntityManager.TrySystem<WGPsionicMindSystem>(out var mind) && mind.OpenOnEscape()) return; // WOLFGATE(Psionics): Escape opens an Esper's eyes before it opens the game menu.
             if (UIManager.GetUIController<WGCockpitUIController>().ExitOnEscape()) return; // WOLFGATE(Cockpit): Escape leaves the cockpit before it opens the game menu.
             _escapeUIController.ToggleWindow();
         }

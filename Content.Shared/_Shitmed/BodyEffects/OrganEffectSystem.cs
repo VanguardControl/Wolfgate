@@ -1,6 +1,7 @@
 // We keep this clone of the other system since I don't know yet if I'll need organ specific functions in the future.
 // will delete or refactor as time goes on.
 using Content.Shared._Shitmed.Body.Organ;
+using Content.Shared._WG.Augments; // WOLFGATE(Augments)
 using Content.Shared.Body.Organ;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization.Manager;
@@ -16,6 +17,7 @@ public partial class OrganEffectSystem : EntitySystem
     [Dependency] private ISerializationManager _serManager = default!;
     [Dependency] private IGameTiming _gameTiming = default!;
     [Dependency] private INetManager _net = default!;
+    [Dependency] private WGDormantAugmentsSystem _wgDormant = default!; // WOLFGATE(Augments)
     public override void Initialize()
     {
         base.Initialize();
@@ -81,6 +83,11 @@ public partial class OrganEffectSystem : EntitySystem
 
         foreach (var (key, comp) in reg)
         {
+            // WOLFGATE(Augments) START: a dormant augment gives nothing
+            if (_wgDormant.Withholds(body, part, key))
+                continue;
+            // WOLFGATE END
+
             var compType = comp.Component.GetType();
             if (HasComp(body, compType))
                 continue;

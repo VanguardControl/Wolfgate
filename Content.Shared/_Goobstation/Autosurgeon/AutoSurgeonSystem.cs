@@ -225,7 +225,7 @@ public sealed partial class AutoSurgeonSystem : EntitySystem // WOLFGATE(Augment
         }
         WgSyncUpgradeKeys((part, partComp)); // WOLFGATE(Augments): OnAdd isn't networked; mirror its keys for the client's surgery checks
 
-        var addedToUser = AddComponents(user, addedToOnAdd);
+        var addedToUser = AddComponents(user, _wgDormant.Given(user, part, addedToOnAdd)); // WOLFGATE(Augments): a dormant augment gives nothing yet
         if (addedToUser == null)
             return;
 
@@ -255,7 +255,7 @@ public sealed partial class AutoSurgeonSystem : EntitySystem // WOLFGATE(Augment
             }
         }
 
-        var addedToUser = AddComponents(user, addedToOnAdd);
+        var addedToUser = AddComponents(user, _wgDormant.Given(user, organ, addedToOnAdd)); // WOLFGATE(Augments): a dormant augment gives nothing yet
         if (addedToUser == null)
             return;
 

@@ -1,4 +1,5 @@
 using Content.Shared._Shitmed.Cybernetics;
+using Content.Shared._WG.Augments; // WOLFGATE(Augments)
 using Content.Shared.Body.Part;
 using Content.Shared.Body.Systems;
 using Content.Shared.DoAfter; // WOLFGATE(RaceHuman)
@@ -17,6 +18,7 @@ public sealed class DoAfterDelayMultiplierSystem : EntitySystem
     }
 
     [Dependency] private SharedBodySystem _wgBody = default!; // WOLFGATE(BodyRig)
+    [Dependency] private WGDormantAugmentsSystem _wgDormant = default!; // WOLFGATE(Augments)
 
     private void OnGetBodyPartMultiplier(Entity<DoAfterDelayMultiplierComponent> ent,
         ref BodyPartRelayedEvent<GetDoAfterDelayMultiplierEvent> args)
@@ -27,6 +29,8 @@ public sealed class DoAfterDelayMultiplierSystem : EntitySystem
         //
         // args.Args.Multiplier *= ent.Comp.Multiplier;
         var multiplier = ent.Comp.Multiplier;
+        if (_wgDormant.IsDormant(ent)) // WOLFGATE(Augments): a dormant hand is no quicker than a plain one
+            multiplier = MathF.Max(multiplier, 1f);
         if (TryComp(ent, out CyberneticsComponent? cybernetics) && cybernetics.Disabled)
             multiplier *= 10f;
 

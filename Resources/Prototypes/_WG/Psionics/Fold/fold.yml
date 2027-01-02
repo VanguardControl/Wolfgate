@@ -1,0 +1,52 @@
+# A Seam: a thin place a psion pressed into the floor. WGPsionicFoldSystem puts it on the Undertow's layer, so only
+# psions are ever sent it; WGPsionicFoldOverlay draws it in its psion's colour. The faint sprite is only there to
+# be right-clicked and closed.
+- type: entity
+  id: WGPsionicSeamMark
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Transform
+    anchored: true
+  - type: Sprite
+    drawdepth: FloorObjects
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: seam
+    color: "#ffffff22"
+  - type: Clickable
+  - type: WGPsionicSeam
+  - type: WGPsionicIntangible
+
+# One end of a Gate. Built on the upstream portal and its link; WGPsionicFoldOverlay draws it.
+- type: entity
+  id: WGPsionicRift
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Transform
+    anchored: true
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      portalFixture:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.25,-0.48,0.25,0.48"
+        mask:
+        - FullTileMask
+        layer:
+        - WallLayer
+        hard: false
+  - type: Portal
+    randomTeleport: false
+    canTeleportToOtherMaps: true
+    departureSound:
+      path: /Audio/Effects/teleport_departure.ogg
+      params:
+        volume: -12
+    arrivalSound:
+      path: /Audio/Effects/teleport_arrival.ogg
+      params:
+        volume: -12
+  - type: TimedDespawn
+    lifetime: 20
+  - type: WGPsionicRift

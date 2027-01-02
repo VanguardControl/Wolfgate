@@ -1,0 +1,32 @@
+# The silences Hush raises. Each is an invisible marker; the client draws its shell from WGPsionicSilence.
+
+- type: entity
+  id: WGPsionicStillwaterField
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WGPsionicSilence
+    radius: 1.5
+    maxCracks: 4
+    lifted: wg-psionics-stillwater-lifted
+    shattered: wg-psionics-stillwater-shattered
+
+- type: entity
+  id: WGPsionicDeadAirField
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WGPsionicSilence
+    radius: 10
+    total: true
+    wrong: true
+    slow: 0.75
+    spread: 2.5
+    rush: 1.5
+    lifted: wg-psionics-dead-air-lifted
+
+# What speaks for a psion where they threw their voice. It takes their name, their mask and their sound as it speaks.
+- type: entity
+  id: WGPsionicVoice
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Speech
+  - type: WGPsionicVoice

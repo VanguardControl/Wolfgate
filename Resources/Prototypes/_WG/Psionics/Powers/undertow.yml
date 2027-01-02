@@ -1,0 +1,71 @@
+# The Undertow, part of the core every psion has. WGPsionicUndertowSystem does the work; the gate does the rest.
+
+# Look: turn the view over to the Undertow. Free, silent, and it lasts until turned off, stunned or stilled.
+- type: wgPsionicPower
+  id: WGPsionicLook
+  name: wg-psionics-power-look
+  description: wg-psionics-power-look-desc
+  page: Core
+  order: 1
+  cost: 0
+  tell: None
+  whileSunk: true
+  action: WGActionPsionicLook
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: look
+  effects:
+  - !type:WGPsionicLook {}
+
+- type: entity
+  id: WGActionPsionicLook
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    autoPopulate: false
+    useDelay: 0.5
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: look
+    iconOn:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: look_on
+    event: !type:WGPsionicInstantActionEvent
+      power: WGPsionicLook
+
+# Sink: one Hold to go under. Pressing it again rises, free, in half a second and with the tell.
+- type: wgPsionicPower
+  id: WGPsionicSink
+  name: wg-psionics-power-sink
+  description: wg-psionics-power-sink-desc
+  page: Core
+  order: 2
+  cost: 1
+  tell: None
+  whileSunk: true
+  action: WGActionPsionicSink
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: sink
+  effects:
+  - !type:WGPsionicSink {}
+
+- type: entity
+  id: WGActionPsionicSink
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    autoPopulate: false
+    useDelay: 0.5
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: sink
+    iconOn:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: sink_on
+    event: !type:WGPsionicInstantActionEvent
+      power: WGPsionicSink

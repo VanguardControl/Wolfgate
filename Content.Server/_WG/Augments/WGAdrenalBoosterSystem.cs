@@ -81,6 +81,7 @@ public sealed partial class WGAdrenalBoosterSystem : EntitySystem
         // Only a stamina stun: a slip or a pain shock leaves the booster be.
         if (ent.Comp.SurgeAt != null
             || _timing.CurTime < ent.Comp.ReadyAt
+            || HasComp<WGAugmentsOffComponent>(ent)
             || !TryComp<StaminaComponent>(ent, out var stamina)
             || !stamina.Critical && stamina.StaminaDamage < stamina.CritThreshold)
             return;
@@ -91,7 +92,8 @@ public sealed partial class WGAdrenalBoosterSystem : EntitySystem
 
     private void OnPainShock(ref WolfmedPainShockEvent args)
     {
-        if (!TryComp<WGAdrenalBoosterComponent>(args.Body, out var booster)
+        if (HasComp<WGAugmentsOffComponent>(args.Body)
+            || !TryComp<WGAdrenalBoosterComponent>(args.Body, out var booster)
             || !TryComp<PainShockTargetComponent>(args.Body, out var shock)
             || shock.AdrenalineEnds == null)
             return;

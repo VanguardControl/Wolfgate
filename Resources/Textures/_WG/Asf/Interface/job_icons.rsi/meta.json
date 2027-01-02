@@ -18,6 +18,45 @@
     },
     {
       "name": "Enforcer"
+    },
+    {
+      "name": "Concord"
+    },
+    {
+      "name": "Pathfinders"
+    },
+    {
+      "name": "Stewards"
+    },
+    {
+      "name": "WatchOfficer"
+    },
+    {
+      "name": "Medic"
+    },
+    {
+      "name": "Handler"
+    },
+    {
+      "name": "Surveyor"
+    },
+    {
+      "name": "Pilot"
+    },
+    {
+      "name": "Engineer"
+    },
+    {
+      "name": "Quartermaster"
+    },
+    {
+      "name": "Cook"
+    },
+    {
+      "name": "Escort"
+    },
+    {
+      "name": "Rescue"
     }
   ]
 }

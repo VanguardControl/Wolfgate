@@ -1,7 +1,17 @@
-# Traits that put their own limbs or organs in the body at spawn. A character with one can't take augments in these
-# slots. Hands, feet and implants under a trait's limbs are put back after it runs (WGAugmentSystem.Traits.cs).
+# What some traits have to do with augments. One that puts its own limbs or organs in the body at spawn lists their slots,
+# which a character with it can't take augments in. Hands, feet and implants under a trait's limbs are put back after it
+# runs (WGAugmentSystem.Traits.cs). `implant` is an augment in no slot, and `dormant` leaves all of them dormant: the
+# character creator warns whoever has both.
 
 - type: wgAugmentTraitSlots
   id: PrybarProsthetics
   cybernetic: true
   slots: [ LeftArm, RightArm ]
+
+- type: wgAugmentTraitSlots
+  id: WGNeuralJack
+  implant: true
+
+- type: wgAugmentTraitSlots
+  id: WGStillMind
+  dormant: true

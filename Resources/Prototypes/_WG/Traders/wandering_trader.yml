@@ -201,6 +201,7 @@
     ClothingUniformJumpsuitMercenary: 2
     Zipties: 4
     Handcuffs: 3
+    WGPsionicDampingCuffs: 2
     Flash: 2
     Stunbaton: 1
     RiotShield: 1
@@ -464,6 +465,7 @@
     ClothingMaskNeckGaiter: 3
     Zipties: 5
     Handcuffs: 4
+    WGPsionicDampingCuffs: 2
     ClothingEyesGlassesThermal: 2
     HoverbikePirateFlatpack: 1
     DrinkRumBottleFull: 4

@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Text;
+using Content.Shared._WG.JobCards;
 using Content.Shared.Clothing;
 using Content.Shared.Preferences;
 using Content.Shared.Preferences.Loadouts;
@@ -174,14 +175,17 @@ public static class CustomJobTitleRules
         return true;
     }
 
-    /// <summary>The profile's valid custom title for a job, or null to keep the job's own name.</summary>
+    /// <summary>The profile's title for a job: a valid custom one, else its picked job card's, else null for the job's own name.</summary>
     public static string? GetTitle(HumanoidCharacterProfile profile, string? jobId, IPrototypeManager protoManager)
     {
-        if (string.IsNullOrEmpty(jobId)
-            || !profile.Loadouts.TryGetValue(LoadoutSystem.GetJobPrototype(jobId), out var loadout))
+        if (string.IsNullOrEmpty(jobId))
             return null;
 
-        return Sanitize(loadout.CustomJobTitle, loadout.Role, protoManager);
+        var custom = profile.Loadouts.TryGetValue(LoadoutSystem.GetJobPrototype(jobId), out var loadout)
+            ? Sanitize(loadout.CustomJobTitle, loadout.Role, protoManager)
+            : null;
+
+        return custom ?? WGJobCardRules.PickedTitle(profile, jobId, protoManager);
     }
 
     /// <summary>Job name for the join menu, e.g. "Vagrant (Bounty Hunter)".</summary>

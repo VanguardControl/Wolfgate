@@ -86,6 +86,32 @@ public sealed partial class WolfmedReagentWoundMendSystem : EntitySystem
     }
 
     /// <summary>
+    /// Closes one wound for good, whatever it takes, and the stored damage it stood for with it. The caller has checked
+    /// that it can be closed.
+    /// </summary>
+    public bool Close(EntityUid body, Entity<WoundComponent> wound)
+    {
+        var part = wound.Comp.HoldingPart;
+        var severity = wound.Comp.Severity;
+        if (!TryComp(part, out WoundableComponent? woundable) ||
+            !_prototypes.TryIndex(wound.Comp.Prototype, out var prototype) ||
+            !_wounds.ChangeSeverity(wound.AsNullable(), -severity))
+            return false;
+
+        // The most damage the wound could have stood for, whichever of its types dealt it.
+        var stood = severity;
+        foreach (var settings in prototype.DamageTypes.Values)
+        {
+            if (settings.SeverityMultiplier > 0f)
+                stood = FixedPoint2.Max(stood, severity / settings.SeverityMultiplier);
+        }
+
+        var parts = new List<Entity<WoundableComponent>> { (part, woundable) };
+        Reconcile(body, parts, prototype.DamageTypes.Keys.Select(type => type.Id).ToArray(), stood);
+        return true;
+    }
+
+    /// <summary>
     /// A part's stored damage of a healed type may not exceed what its wounds still account for. The excess comes off
     /// through the routing with wound healing off, up to <paramref name="budget"/> in all, so a pile no wound stands
     /// for clears at the mend's pace rather than at once.

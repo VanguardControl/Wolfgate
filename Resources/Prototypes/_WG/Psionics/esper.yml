@@ -1,0 +1,144 @@
+# Two automatic buttons, one for each of the Esper's interfaces. The actual casts remain available as ordinary actions.
+- type: entity
+  id: WGActionEsperPanel
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    checkCanInteract: false
+    itemIconStyle: NoItem
+    useDelay: 0.2
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: esper
+    event: !type:WGOpenEsperActionEvent {}
+
+- type: entity
+  id: WGActionEsperEyes
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    checkCanInteract: false
+    itemIconStyle: NoItem
+    useDelay: 0.2
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: eyes
+    event: !type:WGOpenEsperActionEvent
+      eyes: true
+
+- type: wgPsionicPower
+  id: WGPsionicResonance
+  name: wg-field-resonance
+  description: wg-field-resonance-desc
+  page: Core
+  order: 8
+  context: Fixture
+  cost: 1
+  action: WGActionPsionicResonance
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: resonance
+  effects:
+  - !type:WGPsionicResonance {}
+
+- type: entity
+  id: WGActionPsionicResonance
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EntityTargetAction
+    autoPopulate: false
+    range: 6
+    useDelay: 2
+    itemIconStyle: NoItem
+    canTargetSelf: false
+    checkCanInteract: false
+    checkCanAccess: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: resonance
+    event: !type:WGPsionicEntityActionEvent
+      power: WGPsionicResonance
+
+- type: wgPsionicPower
+  id: WGPsionicExchange
+  name: wg-field-exchange
+  description: wg-field-exchange-desc
+  page: Core
+  order: 9
+  context: Fixture
+  contextPrototype: WGEsperThermalBench
+  contextFreeRank: 3
+  cost: 1
+  action: WGActionPsionicExchange
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: exchange
+  effects:
+  - !type:WGPsionicExchange
+    # Joules by power level. A body takes about 3 kJ for a degree; 100 kJ makes a full oxygen tank explode.
+    joules: [ 0, 0, 20000, 30000, 45000, 60000 ]
+    livingRank: 4
+    seconds: 10
+
+- type: entity
+  id: WGActionPsionicExchange
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EntityTargetAction
+    autoPopulate: false
+    range: 6
+    useDelay: 2
+    itemIconStyle: NoItem
+    canTargetSelf: false
+    checkCanInteract: false
+    checkCanAccess: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: exchange
+    event: !type:WGPsionicEntityActionEvent
+      power: WGPsionicExchange
+
+- type: wgPsionicPower
+  id: WGPsionicPair
+  name: wg-field-pair
+  description: wg-field-pair-desc
+  page: Core
+  order: 10
+  cost: 1
+  action: WGActionPsionicPair
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: pair
+  effects:
+  - !type:WGPsionicPair
+    seconds: 90
+
+# What stands where a paired thing might be as well. It looks like the thing itself, and taking it brings that over.
+- type: entity
+  id: WGPsionicPairEcho
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: Sprite
+    drawdepth: Items
+  - type: Clickable
+  - type: InteractionOutline
+
+- type: entity
+  id: WGActionPsionicPair
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EntityWorldTargetAction
+    autoPopulate: false
+    range: 6
+    useDelay: 2
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    checkCanAccess: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: pair
+    event: !type:WGPsionicEntityWorldActionEvent
+      power: WGPsionicPair
+
+# The chamber, coil, reservoir bench, heat cell and relay pads now live with the rest of the lab in Lab/.

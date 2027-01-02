@@ -251,6 +251,14 @@ public sealed partial class RadioSystem : EntitySystem
         if (frequency == null) // Nuclear-14
             frequency = GetFrequency(messageSource, channel); // Nuclear-14
 
+        // WOLFGATE(Psionics) START: one anonymous pulse per accepted Common transmission
+        if (canSend && channel.ID == "Common" && (channel.LongRange || sourceServerExempt || hasActiveServer))
+        {
+            var pulse = new Content.Server._WG.Psionics.Perception.WGPublicRadioPulse(radioSource);
+            RaiseLocalEvent(ref pulse);
+        }
+        // WOLFGATE END
+
         while (canSend && radioQuery.MoveNext(out var receiver, out var radio, out var transform))
         {
             if (!radio.ReceiveAllChannels)

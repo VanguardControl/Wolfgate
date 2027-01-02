@@ -1,0 +1,294 @@
+# Stasis: stillness of motion. Each power is a wgPsionicPower and the action that performs it; the work is done by
+# WGPsionicStasisSystem.
+
+# Catch: for two seconds the next shot at the psion stops a hand's breadth away, hangs, then drops.
+- type: wgPsionicPower
+  id: WGPsionicCatch
+  name: wg-psionics-power-catch
+  description: wg-psionics-power-catch-desc
+  discipline: WGPsionicStasis
+  depth: 1
+  cost: 1
+  order: 0
+  action: WGActionPsionicCatch
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: catch
+  effects:
+  - !type:WGPsionicCatch
+    seconds: 2
+    hang: 2
+    radius: 0.6
+
+- type: entity
+  id: WGActionPsionicCatch
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    autoPopulate: false
+    useDelay: 1
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: catch
+    event: !type:WGPsionicInstantActionEvent
+      power: WGPsionicCatch
+
+# Keep: a severed limb or a dead body goes no further off for ten minutes. Loose organs don't spoil in this game, so it
+# leaves them be.
+- type: wgPsionicPower
+  id: WGPsionicKeep
+  context: Movable
+  name: wg-psionics-power-keep
+  description: wg-psionics-power-keep-desc
+  discipline: WGPsionicStasis
+  depth: 1
+  cost: 1
+  order: 10
+  action: WGActionPsionicKeep
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: keep
+  effects:
+  - !type:WGPsionicKeepFresh
+    seconds: 600
+
+- type: entity
+  id: WGActionPsionicKeep
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EntityTargetAction
+    autoPopulate: false
+    useDelay: 1
+    range: 8
+    itemIconStyle: NoItem
+    canTargetSelf: false
+    checkCanAccess: false
+    checkCanInteract: false
+    whitelist:
+      components:
+      - BodyPart
+      - Organ
+      - Perishable
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: keep
+    event: !type:WGPsionicEntityActionEvent
+      power: WGPsionicKeep
+
+# Barrier: a shell of hexes that soaks shot and thrown damage for 20 s. 150 is five or six rifle rounds.
+- type: wgPsionicPower
+  id: WGPsionicBarrier
+  name: wg-psionics-power-barrier
+  description: wg-psionics-power-barrier-desc
+  discipline: WGPsionicStasis
+  depth: 2
+  cost: 2
+  order: 1
+  action: WGActionPsionicBarrier
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: barrier
+  effects:
+  - !type:WGPsionicRaiseBarrier
+    seconds: 20
+    amount: 150
+    radius: 0.8
+    explosionFactor: 4
+
+- type: entity
+  id: WGActionPsionicBarrier
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    autoPopulate: false
+    useDelay: 2
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: barrier
+    iconOn:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: barrier_on
+    event: !type:WGPsionicInstantActionEvent
+      power: WGPsionicBarrier
+
+# Not Yet: a mode of Barrier. The Barrier takes one more hit after it should have broken, at the price of the worst burn.
+- type: wgPsionicPower
+  id: WGPsionicNotYet
+  name: wg-psionics-power-not-yet
+  description: wg-psionics-power-not-yet-desc
+  discipline: WGPsionicStasis
+  parent: WGPsionicBarrier
+  depth: 2
+  cost: 0
+  order: 2
+  tell: None
+  shimmer: false
+  action: WGActionPsionicNotYet
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: not_yet
+  effects:
+  - !type:WGPsionicNotYet {}
+
+- type: entity
+  id: WGActionPsionicNotYet
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    autoPopulate: false
+    useDelay: 1
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: not_yet
+    event: !type:WGPsionicInstantActionEvent
+      power: WGPsionicNotYet
+
+# Ward: a pane across an opening up to five tiles wide, for two minutes. Air stops at it, and nothing else does.
+- type: wgPsionicPower
+  id: WGPsionicWard
+  context: Point
+  name: wg-psionics-power-ward
+  description: wg-psionics-power-ward-desc
+  discipline: WGPsionicStasis
+  depth: 2
+  cost: 2
+  order: 11
+  action: WGActionPsionicWard
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: ward
+  effects:
+  - !type:WGPsionicRaiseWard
+    seconds: 120
+    widest: 5
+
+- type: entity
+  id: WGActionPsionicWard
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WorldTargetAction
+    autoPopulate: false
+    useDelay: 3
+    range: 10
+    itemIconStyle: NoItem
+    checkCanAccess: false
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: ward
+    event: !type:WGPsionicWorldActionEvent
+      power: WGPsionicWard
+
+# Hold: one person or object in sight, frozen for 4 s; a dying person for a minute, their decline slowed.
+- type: wgPsionicPower
+  id: WGPsionicHold
+  context: Movable
+  name: wg-psionics-power-hold
+  description: wg-psionics-power-hold-desc
+  discipline: WGPsionicStasis
+  depth: 3
+  cost: 3
+  order: 2
+  action: WGActionPsionicHold
+  hostile: true
+  helpsDying: true
+  chromeResists: true
+  syntheticImmune: true
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: hold
+  effects:
+  - !type:WGPsionicHold
+    seconds: 4
+    dyingSeconds: 60
+    metabolism: 30
+
+- type: entity
+  id: WGActionPsionicHold
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EntityTargetAction
+    autoPopulate: false
+    useDelay: 3
+    range: 12
+    itemIconStyle: NoItem
+    canTargetSelf: false
+    checkCanAccess: false
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: hold
+    event: !type:WGPsionicEntityActionEvent
+      power: WGPsionicHold
+
+# Stop: a dome four tiles across for 10 s. Every round that enters hangs in the air; thrown things freeze.
+- type: wgPsionicPower
+  id: WGPsionicStop
+  name: wg-psionics-power-stop
+  description: wg-psionics-power-stop-desc
+  discipline: WGPsionicStasis
+  depth: 4
+  cost: 6
+  order: 3
+  tell: Capstone
+  action: WGActionPsionicStop
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: stop
+  effects:
+  - !type:WGPsionicStop
+    seconds: 10
+    radius: 2
+
+- type: entity
+  id: WGActionPsionicStop
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    autoPopulate: false
+    useDelay: 2
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: stop
+    event: !type:WGPsionicInstantActionEvent
+      power: WGPsionicStop
+
+# Return: a mode of Stop. Ends the dome at once and every round it held flies back the way it came.
+- type: wgPsionicPower
+  id: WGPsionicReturn
+  name: wg-psionics-power-return
+  description: wg-psionics-power-return-desc
+  discipline: WGPsionicStasis
+  parent: WGPsionicStop
+  depth: 4
+  cost: 0
+  order: 4
+  action: WGActionPsionicReturn
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: return
+  effects:
+  - !type:WGPsionicReturn {}
+
+- type: entity
+  id: WGActionPsionicReturn
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    autoPopulate: false
+    useDelay: 0.5
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: return
+    event: !type:WGPsionicInstantActionEvent
+      power: WGPsionicReturn

@@ -53,7 +53,7 @@ public sealed class RollbackCoverageTest
         "wolfgate_ghost_hide",
 
         // What players made or wrote. Losing it would be worse than keeping it.
-        "wolfgate_body_rig", "wolfgate_body_rig_entry", "wolfgate_chronicle_entry", "wolfgate_custom_marking",
+        "wolfgate_archive_report", "wolfgate_body_rig", "wolfgate_body_rig_entry", "wolfgate_chronicle_entry", "wolfgate_custom_marking",
         "wolfgate_custom_marking_art", "wolfgate_painting", "wolfgate_photo", "wolfgate_photo_album",
         "wolfgate_powder_creation", "wolfgate_powder_like",
 

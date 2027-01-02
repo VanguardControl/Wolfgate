@@ -1,0 +1,479 @@
+# Kinesis: the weight of the deep. Each power is a wgPsionicPower and the action that performs it; the work is done by
+# WGPsionicKinesisSystem.
+
+# Grip: a loose object held at the cursor, swung, flung. 1 Hold, then one every 8 s. Use it again or click to let go.
+- type: wgPsionicPower
+  id: WGPsionicGrip
+  context: Movable
+  quickItem: true
+  name: wg-psionics-power-grip
+  description: wg-psionics-power-grip-desc
+  discipline: WGPsionicKinesis
+  depth: 1
+  cost: 1
+  order: 0
+  action: WGActionPsionicGrip
+  shimmer: false
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: grip
+  effects:
+  - !type:WGPsionicGrip
+    maxMass: [ 10, 25, 50, 120 ]
+    drain: 0.125
+    range: 6
+    maxSpeed: 12
+    throwThreshold: 4
+    impactBase: 2
+    impactPerRoot: 3
+    impactMax: 30
+
+- type: entity
+  id: WGActionPsionicGrip
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EntityWorldTargetAction
+    autoPopulate: false
+    useDelay: 0.5
+    range: 6
+    itemIconStyle: NoItem
+    checkCanAccess: false
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: grip
+    iconOn:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: grip_on
+    event: !type:WGPsionicEntityWorldActionEvent
+      power: WGPsionicGrip
+
+# Phantom Hand: a missing arm or leg works again, theirs or the psion's own. 1 Hold, then one every 20 s. Use it on them
+# again to let go. The limb aimed at on the targeting doll comes first.
+- type: wgPsionicPower
+  id: WGPsionicPhantomHand
+  context: Person
+  name: wg-psionics-power-phantom-hand
+  description: wg-psionics-power-phantom-hand-desc
+  discipline: WGPsionicKinesis
+  depth: 1
+  cost: 1
+  order: 10
+  helpsDying: true
+  action: WGActionPsionicPhantomHand
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: phantom_hand
+  effects:
+  - !type:WGPsionicPhantomLimb
+    range: 12
+    drain: 0.05
+
+- type: entity
+  id: WGActionPsionicPhantomHand
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EntityTargetAction
+    autoPopulate: false
+    useDelay: 1
+    range: 10
+    canTargetSelf: true
+    checkCanAccess: false
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    whitelist:
+      components:
+      - MobState
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: phantom_hand
+    iconOn:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: phantom_hand_on
+    event: !type:WGPsionicEntityActionEvent
+      power: WGPsionicPhantomHand
+
+# What carries a body in a missing leg's place while Phantom Hand holds one there.
+- type: entity
+  id: WGPsionicPhantomLeg
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: Transform
+  - type: MovementBodyPart
+
+# Pull: one person in sight yanked to the psion's feet and knocked down. Buckled, anchored or magbooted, they hold.
+- type: wgPsionicPower
+  id: WGPsionicPull
+  context: Person
+  name: wg-psionics-power-pull
+  description: wg-psionics-power-pull-desc
+  discipline: WGPsionicKinesis
+  depth: 2
+  cost: 2
+  order: 1
+  action: WGActionPsionicPull
+  hostile: true
+  syntheticImmune: true
+  shimmer: false
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: pull
+  effects:
+  - !type:WGPsionicPull
+    knockdown: 2
+    speed: 12
+
+- type: entity
+  id: WGActionPsionicPull
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EntityTargetAction
+    autoPopulate: false
+    useDelay: 3
+    range: 8
+    itemIconStyle: NoItem
+    canTargetSelf: false
+    checkCanAccess: false
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: pull
+    event: !type:WGPsionicEntityActionEvent
+      power: WGPsionicPull
+
+# Wrest: on a person, 3 Holds and their weapon comes to your hand. On a spot, every Hold you carry, and one weapon is
+# torn away for each Hold past the second from the armed people nearest it. A weapon is a held gun, or a held melee
+# weapon that hits for 8 or more.
+- type: wgPsionicPower
+  id: WGPsionicWrest
+  name: wg-psionics-power-wrest
+  description: wg-psionics-power-wrest-desc
+  discipline: WGPsionicKinesis
+  depth: 3
+  cost: 3
+  spendsAllOnSpot: true
+  order: 2
+  action: WGActionPsionicWrest
+  hostile: true
+  shimmer: false
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: wrest
+  effects:
+  - !type:WGPsionicWrest
+    radius: 4
+    meleeMinimum: 8
+
+- type: entity
+  id: WGActionPsionicWrest
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EntityWorldTargetAction
+    autoPopulate: false
+    useDelay: 4
+    range: 10
+    itemIconStyle: NoItem
+    checkCanAccess: false
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: wrest
+    event: !type:WGPsionicEntityWorldActionEvent
+      power: WGPsionicWrest
+
+# Lift: one person off the floor for 4 s, helpless. A hit on the psion drops them.
+- type: wgPsionicPower
+  id: WGPsionicLift
+  context: Person
+  name: wg-psionics-power-lift
+  description: wg-psionics-power-lift-desc
+  discipline: WGPsionicKinesis
+  depth: 3
+  cost: 3
+  order: 3
+  action: WGActionPsionicLift
+  hostile: true
+  chromeResists: true
+  syntheticImmune: true
+  needsMind: true
+  shimmer: false
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: lift
+  effects:
+  - !type:WGPsionicLift
+    seconds: 4
+    range: 12
+
+- type: entity
+  id: WGActionPsionicLift
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EntityTargetAction
+    autoPopulate: false
+    useDelay: 4
+    range: 10
+    itemIconStyle: NoItem
+    canTargetSelf: false
+    checkCanAccess: false
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: lift
+    event: !type:WGPsionicEntityActionEvent
+      power: WGPsionicLift
+
+# Slam, a mode of Lift: somebody up and into the floor in one go. 15 Blunt and 4 s down. The price has Lift's in it, which comes
+# off for somebody already lifted.
+- type: wgPsionicPower
+  id: WGPsionicSlam
+  name: wg-psionics-power-slam
+  description: wg-psionics-power-slam-desc
+  discipline: WGPsionicKinesis
+  parent: WGPsionicLift
+  depth: 3
+  cost: 4
+  order: 4
+  action: WGActionPsionicSlam
+  hostile: true
+  syntheticImmune: true
+  needsMind: true
+  shimmer: false
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: slam
+  effects:
+  - !type:WGPsionicSlam
+    damage: 15
+    knockdown: 4
+    delay: 0.6
+    range: 12
+
+- type: entity
+  id: WGActionPsionicSlam
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EntityWorldTargetAction
+    autoPopulate: false
+    useDelay: 1
+    range: 12
+    itemIconStyle: NoItem
+    checkCanAccess: false
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: slam
+    event: !type:WGPsionicEntityWorldActionEvent
+      power: WGPsionicSlam
+
+# Throw, a mode of Lift: the lifted person thrown at a spot, up to 8 tiles, and down for 2.5 s. Something solid does them the
+# collision, once. Somebody in the way takes it with them and goes down as well.
+- type: wgPsionicPower
+  id: WGPsionicThrow
+  context: Point
+  name: wg-psionics-power-throw
+  description: wg-psionics-power-throw-desc
+  discipline: WGPsionicKinesis
+  parent: WGPsionicLift
+  depth: 3
+  cost: 1
+  order: 5
+  action: WGActionPsionicThrow
+  hostile: true
+  shimmer: false
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: throw
+  effects:
+  - !type:WGPsionicThrow
+    speed: 12
+    distance: 8
+    knockdown: 2.5
+    collision:
+      types:
+        Blunt: 15
+
+- type: entity
+  id: WGActionPsionicThrow
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WorldTargetAction
+    autoPopulate: false
+    useDelay: 1
+    range: 12
+    itemIconStyle: NoItem
+    checkCanAccess: false
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: throw
+    event: !type:WGPsionicWorldActionEvent
+      power: WGPsionicThrow
+
+# Crush: one person pinned flat for up to 8 s while the psion stands still and keeps them in sight. Blunt climbs
+# 3, 4, 5... to 10 a second: 52 over the full eight, a beating rather than an execution. Any hit on the psion ends it.
+- type: wgPsionicPower
+  id: WGPsionicCrush
+  context: Person
+  name: wg-psionics-power-crush
+  description: wg-psionics-power-crush-desc
+  discipline: WGPsionicKinesis
+  depth: 4
+  cost: 6
+  order: 6
+  tell: Capstone
+  action: WGActionPsionicCrush
+  hostile: true
+  chromeResists: true
+  syntheticImmune: true
+  needsMind: true
+  shimmer: false
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: crush
+  effects:
+  - !type:WGPsionicCrush
+    seconds: 8
+    range: 12
+    start: 3
+    step: 1
+    max: 10
+
+- type: entity
+  id: WGActionPsionicCrush
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EntityTargetAction
+    autoPopulate: false
+    useDelay: 10
+    range: 10
+    itemIconStyle: NoItem
+    canTargetSelf: false
+    checkCanAccess: false
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: crush
+    event: !type:WGPsionicEntityActionEvent
+      power: WGPsionicCrush
+
+# Surge: a wave three tiles wide and eight long, straight down the way ahead. Whoever and whatever is loose in it is flung back,
+# four tiles at the Esper's feet and two at the far end, and people are knocked down. Seats, anchors and magboots hold.
+- type: wgPsionicPower
+  id: WGPsionicSurge
+  context: Point
+  name: wg-psionics-power-surge
+  description: wg-psionics-power-surge-desc
+  discipline: WGPsionicKinesis
+  depth: 3
+  cost: 3
+  order: 7
+  action: WGActionPsionicSurge
+  hostile: true
+  needsSight: false
+  shimmer: false
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: surge
+  effects:
+  - !type:WGPsionicSurge
+    length: 8
+    speed: 10
+    near: 4
+    far: 2
+    knockdown: 2
+    collision:
+      types:
+        Blunt: 10
+
+- type: entity
+  id: WGActionPsionicSurge
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WorldTargetAction
+    autoPopulate: false
+    useDelay: 4
+    range: 20
+    itemIconStyle: NoItem
+    checkCanAccess: false
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: surge
+    event: !type:WGPsionicWorldActionEvent
+      power: WGPsionicSurge
+
+# Ebb, a mode of Surge: the same wave from the far end, bringing them to the Esper's feet.
+- type: wgPsionicPower
+  id: WGPsionicEbb
+  context: Point
+  name: wg-psionics-power-ebb
+  description: wg-psionics-power-ebb-desc
+  discipline: WGPsionicKinesis
+  parent: WGPsionicSurge
+  depth: 3
+  cost: 3
+  order: 8
+  action: WGActionPsionicEbb
+  hostile: true
+  needsSight: false
+  shimmer: false
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: ebb
+  effects:
+  - !type:WGPsionicSurge
+    ebb: true
+    prototype: WGPsionicEbbWave
+    length: 8
+    speed: 10
+    knockdown: 2
+
+- type: entity
+  id: WGActionPsionicEbb
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WorldTargetAction
+    autoPopulate: false
+    useDelay: 4
+    range: 20
+    itemIconStyle: NoItem
+    checkCanAccess: false
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: ebb
+    event: !type:WGPsionicWorldActionEvent
+      power: WGPsionicEbb
+
+# The wave itself, which each client draws from WGPsionicSurgeComponent.
+- type: entity
+  id: WGPsionicSurgeWave
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: Transform
+  - type: WGPsionicSurge
+  - type: TimedDespawn
+    lifetime: 3
+  - type: EmitSoundOnSpawn
+    sound:
+      path: /Audio/_WG/Psionics/Kinesis/surge.ogg
+      params:
+        maxDistance: 14
+  - type: Tag
+    tags:
+    - HideContextMenu
+
+- type: entity
+  parent: WGPsionicSurgeWave
+  id: WGPsionicEbbWave
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: EmitSoundOnSpawn
+    sound:
+      path: /Audio/_WG/Psionics/Kinesis/ebb.ogg
+      params:
+        maxDistance: 14

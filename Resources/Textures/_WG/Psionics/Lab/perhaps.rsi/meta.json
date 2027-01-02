@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "https://github.com/tgstation/tgstation/commit/53d1f1477d22a11a99c6c6924977cd431075761b, syndicat created by Aleksh (discord). cat recoloured for Wolfgate by Claude (Anthropic) for Kiki, 2026.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "perhaps",
+      "directions": 4
+    },
+    {
+      "name": "perhaps_rest",
+      "delays": [
+        [
+          0.15,
+          0.15,
+          0.15,
+          0.15
+        ]
+      ]
+    },
+    {
+      "name": "perhaps_sit"
+    },
+    {
+      "name": "perhaps_dead"
+    }
+  ]
+}

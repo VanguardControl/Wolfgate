@@ -76,6 +76,11 @@ namespace Content.Client.UserInterface.Systems.Alerts.Controls
                 MaxSize = new Vector2(64, 64)
             };
             Children.Add(_cooldownGraphic);
+
+            // WOLFGATE(Psionics) START: Keep the owner's strain visible even with the wheel closed.
+            if (alert.ID.StartsWith("WGPsionicHolds", StringComparison.Ordinal))
+                Children.Add(new Content.Client._WG.Psionics.Wheel.WGStrainRing());
+            // WOLFGATE END
         }
 
         private Control SupplyTooltip(Control? sender)

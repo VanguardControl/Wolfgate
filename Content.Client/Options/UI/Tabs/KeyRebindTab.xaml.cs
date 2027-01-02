@@ -285,6 +285,11 @@ namespace Content.Client.Options.UI.Tabs
             AddButton(Content.Shared._WG.Subtle.WGSubtleKeys.WGOpenSubtle); // WOLFGATE(Subtle): opens a new Subtle composer
             AddButton(Content.Shared._WG.Subtle.WGSubtleKeys.WGOpenAgs); // WOLFGATE(Subtle): opens the composer on an AGS
             AddButton(Content.Shared._WG.QuickSignals.WGQuickSignalKeys.WGOpenQuickSignals); // WOLFGATE(QuickSignals): opens the signal wheel
+            AddButton(Content.Shared._WG.Psionics.Wheel.WGPsionicWheelKeys.WGOpenPsionicWheel); // WOLFGATE(Psionics): opens the psionic wheel
+            AddButton(Content.Shared._WG.Psionics.Wheel.WGPsionicWheelKeys.WGEsperOne); // WOLFGATE(Psionics): uses the power on the first shortcut
+            AddButton(Content.Shared._WG.Psionics.Wheel.WGPsionicWheelKeys.WGEsperTwo); // WOLFGATE(Psionics): uses the power on the second shortcut
+            AddButton(Content.Shared._WG.Psionics.Wheel.WGPsionicWheelKeys.WGEsperThree); // WOLFGATE(Psionics): uses the power on the third shortcut
+            AddButton(Content.Shared._WG.Psionics.Wheel.WGPsionicWheelKeys.WGEsperFour); // WOLFGATE(Psionics): uses the power on the fourth shortcut
             // WOLFGATE(ShipBody) START: keys for whoever is a ship
             AddButton(Content.Shared._WG.ShipBody.WGShipBodyKeys.WGShipBodyWheel);
             AddButton(Content.Shared._WG.ShipBody.WGShipBodyKeys.WGShipBodyNod);

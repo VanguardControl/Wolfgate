@@ -29,6 +29,36 @@
     {
       "name": "default-inhand-right",
       "directions": 4
+    },
+    {
+      "name": "idasfwatchofficer"
+    },
+    {
+      "name": "idasfmedic"
+    },
+    {
+      "name": "idasfhandler"
+    },
+    {
+      "name": "idasfsurveyor"
+    },
+    {
+      "name": "idasfpilot"
+    },
+    {
+      "name": "idasfengineer"
+    },
+    {
+      "name": "idasfquartermaster"
+    },
+    {
+      "name": "idasfcook"
+    },
+    {
+      "name": "idasfescort"
+    },
+    {
+      "name": "idasfrescue"
     }
   ]
 }

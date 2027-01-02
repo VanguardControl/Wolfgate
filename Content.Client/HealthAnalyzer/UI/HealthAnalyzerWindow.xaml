@@ -8,6 +8,7 @@
 -->
 <!-- WOLFGATE(BloodChemistry): xmlns:bloodChemistry on the window tag is the blood chemistry row's namespace. -->
 <!-- WOLFGATE(MeridianTraits): xmlns:hemophage on the window tag is the hemophage scan row's namespace. -->
+<!-- WOLFGATE(Psionics): xmlns:academy on the window tag is the Espers' register row's namespace. -->
 <controls:FancyWindow
     xmlns="https://spacestation14.io"
     xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls"
@@ -15,6 +16,7 @@
     xmlns:wolfmed="clr-namespace:Content.Client._WG.Wolfmed.Medical"
     xmlns:bloodChemistry="clr-namespace:Content.Client._WG.BloodChemistry"
     xmlns:hemophage="clr-namespace:Content.Client._WG.MeridianTraits.Hemophage"
+    xmlns:academy="clr-namespace:Content.Client._WG.Psionics.Academy"
     SetHeight="600"
     SetWidth="900"
     MinSize="660 470"
@@ -390,6 +392,10 @@
                 <!-- WOLFGATE(MeridianTraits) START: a hemophage's tumor and blood reserve, under the readings. -->
                 <hemophage:WGHemophageScanRow Name="HemophageRow"
                                               Margin="2 2"/>
+                <!-- WOLFGATE END -->
+                <!-- WOLFGATE(Psionics) START: what the Espers' register says about them, under the readings. -->
+                <academy:WGEsperScanRow Name="EsperRow"
+                                        Margin="2 2"/>
                 <!-- WOLFGATE END -->
                 <!-- WOLFGATE(BloodChemistry) START: what restores the blood, under the readings while it is low, and the column's end. -->
                 <bloodChemistry:WGBloodChemistryScanRow Name="BloodChemistryRow"

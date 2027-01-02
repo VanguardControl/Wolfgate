@@ -1,0 +1,268 @@
+# The Null discipline: machines. Each power is a wgPsionicPower and the action that performs it. Everything a power
+# kills comes back on by itself; WGPsionicMachinesSystem does the killing, silently.
+
+# Depth 1. One powered thing in sight goes dead.
+- type: wgPsionicPower
+  id: WGPsionicSnuff
+  context: Equipment
+  name: wg-psionics-power-snuff
+  description: wg-psionics-power-snuff-desc
+  discipline: WGPsionicNull
+  depth: 1
+  cost: 1
+  order: 1
+  action: WGActionPsionicSnuff
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: snuff
+  effects:
+  - !type:WGPsionicSnuffMachine
+    seconds: 30
+
+- type: entity
+  id: WGActionPsionicSnuff
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EntityTargetAction
+    autoPopulate: false
+    useDelay: 3
+    range: 10
+    itemIconStyle: NoItem
+    canTargetSelf: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: snuff
+    event: !type:WGPsionicEntityActionEvent
+      power: WGPsionicSnuff
+
+# Depth 1. One dead machine wakes and runs on the psion: a thing with no power, or a flat cell, a synthetic's own included.
+- type: wgPsionicPower
+  id: WGPsionicRouse
+  name: wg-psionics-power-rouse
+  description: wg-psionics-power-rouse-desc
+  discipline: WGPsionicNull
+  depth: 1
+  cost: 1
+  order: 2
+  action: WGActionPsionicRouse
+  helpsDying: true
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: rouse
+  effects:
+  - !type:WGPsionicRouseMachine
+    seconds: 30
+
+- type: entity
+  id: WGActionPsionicRouse
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EntityTargetAction
+    autoPopulate: false
+    useDelay: 3
+    range: 10
+    itemIconStyle: NoItem
+    canTargetSelf: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: rouse
+    event: !type:WGPsionicEntityActionEvent
+      power: WGPsionicRouse
+
+# Depth 2. Every gun within four tiles of a spot refuses to fire.
+- type: wgPsionicPower
+  id: WGPsionicJam
+  context: Point
+  name: wg-psionics-power-jam
+  description: wg-psionics-power-jam-desc
+  discipline: WGPsionicNull
+  depth: 2
+  cost: 2
+  order: 2
+  action: WGActionPsionicJam
+  hostile: true
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: jam
+  effects:
+  - !type:WGPsionicJamGuns
+    seconds: 4
+    radius: 4
+
+- type: entity
+  id: WGActionPsionicJam
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WorldTargetAction
+    autoPopulate: false
+    useDelay: 6
+    range: 10
+    itemIconStyle: NoItem
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: jam
+    event: !type:WGPsionicWorldActionEvent
+      power: WGPsionicJam
+
+# Override, depth 2. One door, switch or console in sight, worked as the psion's own hand would work it. A console's window
+# stays open for as long as they can see it.
+- type: wgPsionicPower
+  id: WGPsionicOverride
+  context: Fixture
+  name: wg-psionics-power-override
+  description: wg-psionics-power-override-desc
+  discipline: WGPsionicNull
+  depth: 2
+  cost: 1
+  order: 10
+  action: WGActionPsionicOverride
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: override
+  effects:
+  - !type:WGPsionicWorkMachine
+    range: 12
+    # Whatever is built from a board has Computer. The lab's own screens don't.
+    consoles:
+      components:
+      - Computer
+      - WGEsperLabControl
+      - WGPatientMonitor
+      - WGRelayMonitor
+
+- type: entity
+  id: WGActionPsionicOverride
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EntityTargetAction
+    autoPopulate: false
+    useDelay: 1
+    range: 12
+    itemIconStyle: NoItem
+    canTargetSelf: false
+    checkCanAccess: false
+    whitelist:
+      components:
+      - Door
+      - SignalSwitch
+      - TwoWayLever
+      - ActivatableUI
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: override
+    event: !type:WGPsionicEntityActionEvent
+      power: WGPsionicOverride
+
+# Depth 3. Everything powered within seven tiles of the psion dies.
+- type: wgPsionicPower
+  id: WGPsionicBlackout
+  name: wg-psionics-power-blackout
+  description: wg-psionics-power-blackout-desc
+  discipline: WGPsionicNull
+  depth: 3
+  cost: 3
+  order: 3
+  action: WGActionPsionicBlackout
+  hostile: true
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: blackout
+  effects:
+  - !type:WGPsionicKillPowerAround
+    seconds: 20
+    radius: 7
+    stagger: 2
+
+- type: entity
+  id: WGActionPsionicBlackout
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    autoPopulate: false
+    useDelay: 15
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: blackout
+    event: !type:WGPsionicInstantActionEvent
+      power: WGPsionicBlackout
+
+# Depth 4. A hand on a machine aboard a ship, and the whole grid goes dark. Ship-scale: Dead Calm while the switch is off.
+- type: wgPsionicPower
+  id: WGPsionicDeadShip
+  context: Fixture
+  name: wg-psionics-power-dead-ship
+  description: wg-psionics-power-dead-ship-desc
+  discipline: WGPsionicNull
+  depth: 4
+  cost: 6
+  order: 4
+  tell: Capstone
+  action: WGActionPsionicDeadShip
+  hostile: true
+  shipScale: true
+  safeVariant: WGPsionicDeadCalm
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: dead_ship
+  effects:
+  - !type:WGPsionicKillShipPower
+    seconds: 20
+
+- type: entity
+  id: WGActionPsionicDeadShip
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: EntityTargetAction
+    autoPopulate: false
+    useDelay: 30
+    range: 1.5
+    itemIconStyle: NoItem
+    canTargetSelf: false
+    whitelist:
+      components:
+      - ApcPowerReceiver
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: dead_ship
+    event: !type:WGPsionicEntityActionEvent
+      power: WGPsionicDeadShip
+
+# Dead Ship's safe variant: everything powered within twelve tiles dies, but never engines, shields or gyroscopes.
+# The core grants it only in Dead Ship's place, while the ship-scale switch is off.
+- type: wgPsionicPower
+  id: WGPsionicDeadCalm
+  name: wg-psionics-power-dead-calm
+  description: wg-psionics-power-dead-calm-desc
+  discipline: WGPsionicNull
+  depth: 4
+  cost: 6
+  order: 4
+  tell: Capstone
+  action: WGActionPsionicDeadCalm
+  hostile: true
+  icon:
+    sprite: _WG/Psionics/Interface/powers.rsi
+    state: dead_calm
+  effects:
+  - !type:WGPsionicKillPowerAround
+    seconds: 20
+    radius: 12
+    stagger: 2
+    spareEngines: true
+
+- type: entity
+  id: WGActionPsionicDeadCalm
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    autoPopulate: false
+    useDelay: 30
+    itemIconStyle: NoItem
+    checkCanInteract: false
+    icon:
+      sprite: _WG/Psionics/Interface/powers.rsi
+      state: dead_calm
+    event: !type:WGPsionicInstantActionEvent
+      power: WGPsionicDeadCalm

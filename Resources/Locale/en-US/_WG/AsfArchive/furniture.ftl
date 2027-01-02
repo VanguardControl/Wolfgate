@@ -1,0 +1,14 @@
+ent-WGAsfArchiveConsole = records reader
+    .desc = Plays back the reports earlier crews left with the ASF, and takes new ones.
+ent-WGAsfArchiveConsoleBoard = records reader board
+    .desc = A computer printed circuit board for a records reader.
+ent-WGAsfArchiveShelf = records shelf
+    .desc = Folders and data tapes on the ASF and its people. Anyone may read them.
+ent-WGAsfArchiveShelfFull = { ent-WGAsfArchiveShelf }
+    .suffix = Full
+    .desc = { ent-WGAsfArchiveShelf.desc }
+ent-WGAsfArchiveShelfGaps = { ent-WGAsfArchiveShelf }
+    .suffix = Gaps
+    .desc = { ent-WGAsfArchiveShelf.desc }
+ent-WGAsfArchiveStand = reading stand
+    .desc = A lantern over an open book about the ASF. Anyone may read it.

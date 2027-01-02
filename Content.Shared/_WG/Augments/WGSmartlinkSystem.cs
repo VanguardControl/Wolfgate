@@ -1,3 +1,4 @@
+using System.Linq;
 using Content.Shared._Shitmed.Body.Events;
 using Content.Shared.Body.Components;
 using Content.Shared.Body.Part;
@@ -21,12 +22,14 @@ public sealed partial class WGSmartlinkSystem : EntitySystem
     [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private SharedGunSystem _gun = default!;
     [Dependency] private INetManager _net = default!;
+    [Dependency] private WGDormantAugmentsSystem _dormant = default!;
 
     public override void Initialize()
     {
         base.Initialize();
         SubscribeLocalEvent<WGSmartlinkComponent, ComponentStartup>(OnStartup);
         SubscribeLocalEvent<WGSmartlinkComponent, BodyPartComponentsModifyEvent>(OnPartModify);
+        SubscribeLocalEvent<WGSmartlinkComponent, WGAugmentPowerLostEvent>(OnPowerLost);
         SubscribeLocalEvent<WGSmartlinkComponent, EmpPulseEvent>(OnEmpPulse);
         SubscribeLocalEvent<WGSmartlinkComponent, EmpDisabledRemovedEvent>(OnEmpOver);
         SubscribeLocalEvent<WGSmartlinkUserComponent, GunRefreshModifiersEvent>(OnRefresh);
@@ -45,6 +48,14 @@ public sealed partial class WGSmartlinkSystem : EntitySystem
     private void OnPartModify(Entity<WGSmartlinkComponent> ent, ref BodyPartComponentsModifyEvent args)
     {
         Mark(args.Body, ent, args.Add);
+        if (args.Add)
+            RefreshHeld(ent);
+    }
+
+    private void OnPowerLost(Entity<WGSmartlinkComponent> ent, ref WGAugmentPowerLostEvent args)
+    {
+        Mark(args.Body, ent, false);
+        RefreshHeld(ent);
     }
 
     private void OnEmpPulse(Entity<WGSmartlinkComponent> ent, ref EmpPulseEvent args)
@@ -97,17 +108,15 @@ public sealed partial class WGSmartlinkSystem : EntitySystem
         if (_net.IsClient || TerminatingOrDeleted(body))
             return;
 
-        if (linked)
+        var dormant = _dormant.AreDormant(body);
+        if (linked && !dormant)
         {
             EnsureComp<WGSmartlinkUserComponent>(body);
             return;
         }
 
-        foreach (var (other, _) in _body.GetBodyChildrenOfType(body, BodyPartType.Hand))
-        {
-            if (other != hand && HasComp<WGSmartlinkComponent>(other))
-                return;
-        }
+        if (!dormant && _body.GetBodyChildrenOfType(body, BodyPartType.Hand).Any(other => other.Id != hand && HasComp<WGSmartlinkComponent>(other.Id)))
+            return;
 
         RemComp<WGSmartlinkUserComponent>(body);
     }

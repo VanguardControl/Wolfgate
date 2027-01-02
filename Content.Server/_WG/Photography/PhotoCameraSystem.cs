@@ -2,6 +2,7 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Security.Cryptography;
+using Content.Server._WG.Psionics.Undertow;
 using Content.Server.Administration;
 using Content.Server.Administration.Logs;
 using Content.Server.Revenant.EntitySystems;
@@ -54,6 +55,7 @@ public sealed partial class PhotoCameraSystem : SharedPhotoCameraSystem
     [Dependency] private PhotoStoreSystem _store = default!;
     [Dependency] private SharedStunSystem _stun = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private WGPsionicUndertowSystem _undertow = default!;
 
     /// <summary>How long a revenant caught by a soul-stealing camera stays solid and stunned.</summary>
     private static readonly TimeSpan SoulStealDuration = TimeSpan.FromSeconds(2);
@@ -402,10 +404,11 @@ public sealed partial class PhotoCameraSystem : SharedPhotoCameraSystem
         return _aiVision.IsAccessible((square.Grid, broadphase, grid), square.GridTile(index));
     }
 
-    /// <summary>Whether an entity is cloaked past the point it can be examined. Photos leave it out.</summary>
+    /// <summary>Whether an entity is cloaked past the point it can be examined, or only Espers can see it. Photos leave it out.</summary>
     private bool IsCloaked(EntityUid uid)
     {
-        return TryComp<StealthComponent>(uid, out var stealth)
+        return _undertow.IsHidden(uid)
+            || TryComp<StealthComponent>(uid, out var stealth)
             && stealth.Enabled
             && _stealth.GetVisibility(uid, stealth) < stealth.ExamineThreshold;
     }

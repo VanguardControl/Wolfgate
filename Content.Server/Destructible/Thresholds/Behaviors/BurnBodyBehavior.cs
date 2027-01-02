@@ -14,6 +14,11 @@ public sealed partial class BurnBodyBehavior : IThresholdBehavior
 
     public void Execute(EntityUid bodyId, DestructibleSystem system, EntityUid? cause = null)
     {
+        // WOLFGATE(Psionics) START: nobody burns away inside an Esper's Harbour
+        if (system.EntityManager.HasComponent<Content.Server._WG.Psionics.Mend.WGPsionicHarbouredComponent>(bodyId))
+            return;
+        // WOLFGATE END
+
         var transformSystem = system.EntityManager.System<TransformSystem>();
         var inventorySystem = system.EntityManager.System<InventorySystem>();
         var sharedPopupSystem = system.EntityManager.System<SharedPopupSystem>();

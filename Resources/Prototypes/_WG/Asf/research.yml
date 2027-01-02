@@ -1,4 +1,4 @@
-# ASF ship vouchers, coilguns and field modsuits are researched on Lantern Post's server and printed at its fabricator, like other factions' LPCs.
+# ASF ship vouchers, coilguns, phasers and hardsuits are researched on Lantern Post's server and printed at its fabricator, like other factions' LPCs.
 
 - type: techDiscipline
   id: WGAsf
@@ -71,27 +71,56 @@
   position: -4, -7
 
 - type: technology
-  id: WGAsfFieldModsuit
-  name: wg-asf-research-field-modsuit
-  entityIcon: WGAsfClothingModsuitField
+  id: WGAsfPhaserArms
+  name: wg-asf-research-phaser-arms
+  entityIcon: WGAsfWeaponPhaserMeridian
+  discipline: WGAsf
+  tier: 1
+  cost: 15000
+  recipeUnlocks:
+  - WGAsfWeaponPhaserWisp
+  - WGAsfWeaponPhaserMeridian
+  - WGAsfCometCell
+  technologyPrerequisites:
+  - UniversalMaterialResearchT1
+  position: -7, -7
+
+- type: technology
+  id: WGAsfPhaserVoyager
+  name: wg-asf-research-phaser-voyager
+  entityIcon: WGAsfWeaponPhaserVoyager
+  discipline: WGAsf
+  tier: 2
+  cost: 30000
+  recipeUnlocks:
+  - WGAsfWeaponPhaserVoyager
+  technologyPrerequisites:
+  - WGAsfPhaserArms
+  - UniversalMaterialResearchT2
+  position: -7, -15
+
+- type: technology
+  id: WGAsfFieldModsuit # the ID predates the hardsuits
+  name: wg-asf-research-pathfinder-hardsuit
+  entityIcon: WGAsfClothingOuterHardsuitPathfinder
   discipline: WGAsf
   tier: 1
   cost: 20000 # as the TSF M82c's basic equipment
   recipeUnlocks:
-  - WGAsfClothingModsuitField
+  - WGAsfClothingOuterHardsuitPathfinder
   technologyPrerequisites:
   - UniversalMaterialResearchT1
   position: -3, -7
 
 - type: technology
   id: WGAsfAegisModsuit
-  name: wg-asf-research-aegis-modsuit
-  entityIcon: WGAsfClothingModsuitAegis
+  name: wg-asf-research-aegis-hardsuit
+  entityIcon: WGAsfClothingOuterHardsuitAegis
   discipline: WGAsf
   tier: 2
   cost: 45000
   recipeUnlocks:
-  - WGAsfClothingModsuitAegis
+  - WGAsfClothingOuterHardsuitAegis
   technologyPrerequisites:
   - WGAsfFieldModsuit
   - UniversalMaterialResearchT2
@@ -175,10 +204,67 @@
   result: WGAsfBoxCoilSlug
 
 - type: latheRecipe
+  parent: BaseWeaponRecipe
+  id: WGAsfWeaponPhaserWisp
+  result: WGAsfWeaponPhaserWisp
+  categories:
+  - Sidearms
+  - Energy
+  - Weapons
+  materials:
+    Steel: 300
+    Plastic: 300
+    Glass: 300
+    Gold: 100
+
+- type: latheRecipe
+  parent: BaseWeaponRecipe
+  id: WGAsfWeaponPhaserMeridian
+  result: WGAsfWeaponPhaserMeridian
+  categories:
+  - Sidearms
+  - Energy
+  - Weapons
+  materials:
+    Steel: 600
+    Plastic: 300
+    Glass: 400
+    Gold: 200
+
+- type: latheRecipe
+  parent: BaseWeaponRecipeLong
+  id: WGAsfWeaponPhaserVoyager
+  result: WGAsfWeaponPhaserVoyager
+  categories:
+  - Rifles
+  - Energy
+  - Weapons
+  materials:
+    Steel: 1200
+    Plasteel: 1000
+    Plastic: 900
+    Glass: 800
+    Gold: 400
+
+- type: latheRecipe
+  id: WGAsfCometCell
+  result: WGAsfCometCellPrinted
+  categories:
+  - Parts
+  - Energy
+  completetime: 10
+  materials: # between the high and combat cells
+    Steel: 500
+    Plasteel: 100
+    Glass: 400
+    Plastic: 200
+    Gold: 150
+
+- type: latheRecipe
   parent: MonoHardsuitT1Recipe
-  id: WGAsfClothingModsuitField
-  result: WGAsfClothingModsuitField
-  materials: # the M82c's T1 cost, plus the helmet, gauntlets and boots
+  id: WGAsfClothingOuterHardsuitPathfinder
+  result: WGAsfClothingOuterHardsuitPathfinder
+  materials: # the M82c's T1 cost, plus the blast liner
     Glass: 300
     Steel: 3500
     Plastic: 1250
@@ -189,8 +275,8 @@
 
 - type: latheRecipe
   parent: MonoHardsuitT2Recipe
-  id: WGAsfClothingModsuitAegis
-  result: WGAsfClothingModsuitAegis
+  id: WGAsfClothingOuterHardsuitAegis
+  result: WGAsfClothingOuterHardsuitAegis
   materials: # T2 suit cost plus the shield emitter
     Glass: 500
     Steel: 3500
@@ -200,6 +286,23 @@
     Silver: 1500
     Gold: 1000
     Plasma: 1000
+
+- type: latheRecipe
+  id: WGAsfEden
+  result: WGAsfEden
+  categories:
+  - Tools
+  completetime: 4
+  materials:
+    Steel: 100
+    Glass: 400
+    Silver: 50
+
+# Needs no research.
+- type: latheRecipePack
+  id: WGAsfGadgets
+  recipes:
+  - WGAsfEden
 
 - type: latheRecipePack
   id: WGAsfResearch
@@ -212,15 +315,26 @@
   - WGAsfMagazinePistolCoil
   - WGAsfMagazineRifleCoil
   - WGAsfBoxCoilSlug
-  - WGAsfClothingModsuitField
-  - WGAsfClothingModsuitAegis
+  - WGAsfWeaponPhaserWisp
+  - WGAsfWeaponPhaserMeridian
+  - WGAsfWeaponPhaserVoyager
+  - WGAsfCometCell
+  - WGAsfClothingOuterHardsuitPathfinder
+  - WGAsfClothingOuterHardsuitAegis
   # Coda survey fittings (coda_survey.yml)
   - WGAsfFlatpackLatticeStabiliser
   - WGAsfLatticePendant
+  - WGAsfHomewardPendant
   - WGAsfLodestarPen
   - WGAsfFlatpackSurgeBus
   - WGAsfFlatpackWatchLamp
   - WGAsfFlatpackHullScrubber
+  - WGClothingUniformJumpsuitEsperRiptide
+  - WGClothingUniformJumpsuitEsperNacre
+  - WGClothingHandsEsperRiptide
+  - WGClothingShoesEsperRiptide
+  - WGClothingHandsEsperNacre
+  - WGClothingShoesEsperNacre
 
 - type: entity
   id: WGAsfResearchServer
@@ -267,6 +381,7 @@
     runningState: icon
     staticPacks:
     - RoundstartShipgunAmmo
+    - WGAsfGadgets
     dynamicPacks:
     - WGAsfResearch
     # universal shipgun ammo, as on every faction lathe

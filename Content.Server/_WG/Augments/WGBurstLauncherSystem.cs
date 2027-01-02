@@ -66,6 +66,12 @@ public sealed partial class WGBurstLauncherSystem : EntitySystem
         if (args.Handled || args.Action.Owner != ent.Comp.ActionEntity || HasComp<WGHaloArmingComponent>(ent))
             return;
 
+        if (HasComp<WGAugmentsOffComponent>(ent))
+        {
+            _popup.PopupEntity(Loc.GetString("wg-augment-deployable-emp"), ent, ent);
+            return;
+        }
+
         args.Handled = true;
         Launch(ent);
     }

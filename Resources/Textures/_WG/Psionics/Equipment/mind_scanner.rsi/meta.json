@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Original Esper equipment concept by Kiki for Aphelion Wolfgate. Sprite draft created with OpenAI Codex, 2026. Source in the Esper equipment study. No stock pixels in exported states. Entangled halo motes added by Claude (Anthropic), 2026.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "icon"
+    },
+    {
+      "name": "base",
+      "directions": 4
+    },
+    {
+      "name": "overlay",
+      "directions": 4
+    },
+    {
+      "name": "scan-1-c1",
+      "directions": 4,
+      "delays": [
+        [
+          0.15,
+          0.15,
+          0.15,
+          0.15,
+          0.15,
+          0.25
+        ],
+        [
+          0.15,
+          0.15,
+          0.15,
+          0.15,
+          0.15,
+          0.25
+        ],
+        [
+          0.15,
+          0.15,
+          0.15,
+          0.15,
+          0.15,
+          0.25
+        ],
+        [
+          0.15,
+          0.15,
+          0.15,
+          0.15,
+          0.15,
+          0.25
+        ]
+      ]
+    }
+  ]
+}

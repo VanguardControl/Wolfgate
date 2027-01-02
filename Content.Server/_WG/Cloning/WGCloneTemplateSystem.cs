@@ -2,6 +2,7 @@ using Content.Server._WG.BodyRig;
 using Content.Server._WG.EmoteVoices;
 using Content.Server._WG.Genitals;
 using Content.Server._WG.InnateOrgans;
+using Content.Server._WG.Psionics.Persistence;
 using Content.Server._WG.RaceSlime;
 using Content.Server._WG.Voice;
 using Content.Shared._WG.Genitals.Components;
@@ -17,6 +18,7 @@ public sealed partial class WGCloneTemplateSystem : EntitySystem
     [Dependency] private EmoteVoiceSystem _emoteVoice = default!;
     [Dependency] private GenitalOrganSystem _genitals = default!;
     [Dependency] private InnateOrganSystem _innateOrgans = default!;
+    [Dependency] private WGPsionicPathwaysSystem _pathways = default!;
 
     /// <summary>Reads the template off a body being scanned.</summary>
     public WGCloneTemplate Capture(EntityUid body)
@@ -28,6 +30,7 @@ public sealed partial class WGCloneTemplateSystem : EntitySystem
             Body = _bodyRig.BodyOf(body),
             InnateOrgans = _innateOrgans.GetPicks(body),
             OwnHeight = CompOrNull<WGReshapeComponent>(body)?.OwnHeight,
+            Psionics = _pathways.Remember(body),
         };
 
         if (TryComp<SpeechVoiceComponent>(body, out var voice))
@@ -77,5 +80,7 @@ public sealed partial class WGCloneTemplateSystem : EntitySystem
 
         if (template.InnateOrgans != null)
             _innateOrgans.SetPicks(clone, template.InnateOrgans);
+
+        _pathways.Await(clone, template.Psionics, true);
     }
 }

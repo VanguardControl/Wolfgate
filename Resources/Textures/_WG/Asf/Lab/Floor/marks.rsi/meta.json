@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Original Esper lab art for Kiki and Wolfgate, made with Claude (2026).",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "tape"
+    },
+    {
+      "name": "scuffs"
+    },
+    {
+      "name": "paws"
+    },
+    {
+      "name": "tally"
+    },
+    {
+      "name": "mug"
+    },
+    {
+      "name": "cut_n"
+    },
+    {
+      "name": "cut_s"
+    },
+    {
+      "name": "cut_e"
+    },
+    {
+      "name": "cut_w"
+    },
+    {
+      "name": "cut_ne"
+    },
+    {
+      "name": "cut_nw"
+    },
+    {
+      "name": "cut_se"
+    },
+    {
+      "name": "cut_sw"
+    }
+  ]
+}

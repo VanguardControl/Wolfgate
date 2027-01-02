@@ -131,6 +131,24 @@ predict a step, and their own blasts pass them by. Each model is its own compone
 two bursts as charges and a spent one comes back every three minutes; the button's cooldown sweep shows the fuse, then
 the wait for the next charge when it is empty. `Tools/_WG/Augments/build_halo_sprites.py` draws the shield and orb.
 
+Something other than an EMP can take the power from every augment in a body for a while and hurt nothing
+(`WGPsionicAugmentsSystem` in the Psionics module). `WGAugmentsOffComponent` marks the body meanwhile: the ones that keep a
+charge or a wait stay fitted and refuse, the rest come off and go back on.
+
+**Augments go dormant in an Esper** (`WGDormantAugmentsSystem`). While a body has `WGDormantAugmentsComponent`, which the Psionics
+module puts on every Esper, a limb works as a plain one and nothing in it or fitted to it gives anything: no components on the body, no
+faster legs or hands, no action, nothing to fold out. The checks sit where an augment gives something: `BodyPartEffectSystem`,
+`OrganEffectSystem`, the autosurgeon, `SharedBodySystem.UpdateMovementSpeed`, `DoAfterDelayMultiplierSystem` and the implants that act
+from the part they are in. An organ with a metabolism of its own does the work of the one it replaced (`WGDormantOrgansSystem`), so
+nobody chokes on dormant lungs. What a heart gives is left for as long as its owner is only alive by it. Nothing is taken off the part, so a
+dormant augment is scanned, stolen, sold and saved like any other, and it works in the next person. A new augment needs nothing if it
+gives its components through its part or its autosurgeon; one that does something by itself asks `AreDormant(body)` first.
+`WGPsionicDormantAugmentsTest` goes through the whole catalogue. Rollback: nothing new is saved.
+
+The character creator warns before the money is spent when a trait and augments clash (`trait_slots.yml`). Whoever has both reads so under the trait
+and beside Confirm Purchase, whichever was picked second. Free plain limbs don't count. It is a warning and refuses nothing
+(`WGAugmentRules.DormantBy`, `HasAdvantage`).
+
 Three implants bring back the combat traits Monolith removed (#5023), paid for and losable: the adrenal booster
 gives Monolith's `Vigor` stamina bonus, the threat-sense sole its `TrapAvoider` (not sold to Tajarans, Felinids and
 Harpies, whose `WGNaturalTrapAvoider` covers only the traps `WGNaturalTrapAvoiderSystem` lists), and the pain editor
@@ -286,6 +304,7 @@ scratch, so an unpicked augment comes off it.
 ### Server
 
 - [`Content.Server/_WG/Augments/HealthAnalyzerSystem.Augments.cs`](HealthAnalyzerSystem.Augments.cs)
+- [`Content.Server/_WG/Augments/MetabolizerSystem.Dormant.cs`](MetabolizerSystem.Dormant.cs)
 - [`Content.Server/_WG/Augments/ServerPreferencesManager.Augments.cs`](ServerPreferencesManager.Augments.cs)
 - [`Content.Server/_WG/Augments/SolutionInjectOnCollideSystem.HandShield.cs`](SolutionInjectOnCollideSystem.HandShield.cs)
 - [`Content.Server/_WG/Augments/WGAdrenalBoosterSystem.cs`](WGAdrenalBoosterSystem.cs)
@@ -303,6 +322,8 @@ scratch, so an unpicked augment comes off it.
 - [`Content.Server/_WG/Augments/WGAugmentSystem.Traits.cs`](WGAugmentSystem.Traits.cs)
 - [`Content.Server/_WG/Augments/WGBurstLauncherSystem.cs`](WGBurstLauncherSystem.cs)
 - [`Content.Server/_WG/Augments/WGDeployableImplantSystem.cs`](WGDeployableImplantSystem.cs)
+- [`Content.Server/_WG/Augments/WGDormantOrganComponent.cs`](WGDormantOrganComponent.cs)
+- [`Content.Server/_WG/Augments/WGDormantOrgansSystem.cs`](WGDormantOrgansSystem.cs)
 - [`Content.Server/_WG/Augments/WGHandShieldSystem.cs`](WGHandShieldSystem.cs)
 - [`Content.Server/_WG/Augments/WGHoloProjectorSystem.cs`](WGHoloProjectorSystem.cs)
 - [`Content.Server/_WG/Augments/WGHudEyesSystem.cs`](WGHudEyesSystem.cs)
@@ -335,10 +356,13 @@ scratch, so an unpicked augment comes off it.
 - [`Content.Shared/_WG/Augments/WGAugmentSelector.cs`](../../../Content.Shared/_WG/Augments/WGAugmentSelector.cs)
 - [`Content.Shared/_WG/Augments/WGAugmentShapePrototype.cs`](../../../Content.Shared/_WG/Augments/WGAugmentShapePrototype.cs)
 - [`Content.Shared/_WG/Augments/WGAugmentSlot.cs`](../../../Content.Shared/_WG/Augments/WGAugmentSlot.cs)
+- [`Content.Shared/_WG/Augments/WGAugmentsOffComponent.cs`](../../../Content.Shared/_WG/Augments/WGAugmentsOffComponent.cs)
 - [`Content.Shared/_WG/Augments/WGAugmentStylePrototype.cs`](../../../Content.Shared/_WG/Augments/WGAugmentStylePrototype.cs)
 - [`Content.Shared/_WG/Augments/WGAugmentTraitSlotsPrototype.cs`](../../../Content.Shared/_WG/Augments/WGAugmentTraitSlotsPrototype.cs)
 - [`Content.Shared/_WG/Augments/WGBurstLauncherComponent.cs`](../../../Content.Shared/_WG/Augments/WGBurstLauncherComponent.cs)
 - [`Content.Shared/_WG/Augments/WGDeployableImplantComponent.cs`](../../../Content.Shared/_WG/Augments/WGDeployableImplantComponent.cs)
+- [`Content.Shared/_WG/Augments/WGDormantAugmentsComponent.cs`](../../../Content.Shared/_WG/Augments/WGDormantAugmentsComponent.cs)
+- [`Content.Shared/_WG/Augments/WGDormantAugmentsSystem.cs`](../../../Content.Shared/_WG/Augments/WGDormantAugmentsSystem.cs)
 - [`Content.Shared/_WG/Augments/WGHaloArmingSystem.cs`](../../../Content.Shared/_WG/Augments/WGHaloArmingSystem.cs)
 - [`Content.Shared/_WG/Augments/WGHandShieldComponent.cs`](../../../Content.Shared/_WG/Augments/WGHandShieldComponent.cs)
 - [`Content.Shared/_WG/Augments/WGHoloProjectorComponent.cs`](../../../Content.Shared/_WG/Augments/WGHoloProjectorComponent.cs)
@@ -399,6 +423,7 @@ scratch, so an unpicked augment comes off it.
 - [`Content.IntegrationTests/Tests/_WG/Augments/AugmentCustomBodyTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/AugmentCustomBodyTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Augments/AugmentCyberChestTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/AugmentCyberChestTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Augments/AugmentDeployKeyTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/AugmentDeployKeyTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Augments/AugmentDormantWarningTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/AugmentDormantWarningTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Augments/AugmentDropRetractTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/AugmentDropRetractTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Augments/AugmentEditorTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/AugmentEditorTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Augments/AugmentExtractionTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Augments/AugmentExtractionTest.cs)
@@ -520,6 +545,7 @@ scratch, so an unpicked augment comes off it.
 - [`Content.Server/_Goobstation/PairedExtendable/Systems/MantisBladesSystem.cs`](../../_Goobstation/PairedExtendable/Systems/MantisBladesSystem.cs)
   - the arm hears this one; the added and removed events are raised on the body
   - raised on the arm as it joins or leaves a body, and as it is switched on or off
+  - a dormant arm keeps its blade in
   - keeps the action the arm already gave instead of adding a second
   - the blade comes out of its own arm's hand
   - done in OnPartModify
@@ -553,12 +579,21 @@ scratch, so an unpicked augment comes off it.
   - of several limbs the first without the upgrade, which its paid mark goes on
   - recheck the host on the part this completion actually upgrades; another kit may have taken the first
   - OnAdd isn't networked; mirror its keys for the client's surgery checks
+  - a dormant augment gives nothing yet
   - an unused one says how to use it, as clicking it straps you to it
   - an implant's damage buff joins the one a trait or a drug gave
+- [`Content.Shared/_Goobstation/DoAfter/DoAfterDelayMultiplierSystem.cs`](../../../Content.Shared/_Goobstation/DoAfter/DoAfterDelayMultiplierSystem.cs): a dormant hand is no quicker than a plain one
 - [`Content.Shared/_Mono/Traits/Physical/TrapAvoiderSystem.cs`](../../../Content.Shared/_Mono/Traits/Physical/TrapAvoiderSystem.cs): some species avoid real traps by nature, but not every step trigger
 - [`Content.Shared/_Shitmed/Body/Systems/SharedBodySystem.PartAppearance.cs`](../../../Content.Shared/_Shitmed/Body/Systems/SharedBodySystem.PartAppearance.cs): a prosthetic takes its look along, or a limb that grows back is drawn as the prosthetic
-- [`Content.Shared/_Shitmed/BodyEffects/OrganEffectSystem.cs`](../../../Content.Shared/_Shitmed/BodyEffects/OrganEffectSystem.cs): an organ takes back only what it gave, so a body keeps a component of its own
-- [`Content.Shared/Body/Systems/SharedBodySystem.Parts.cs`](../../../Content.Shared/Body/Systems/SharedBodySystem.Parts.cs): a part cut loose for an augment isn't lost
+- [`Content.Shared/_Shitmed/BodyEffects/BodyPartEffectSystem.cs`](../../../Content.Shared/_Shitmed/BodyEffects/BodyPartEffectSystem.cs)
+  - a dormant augment gives nothing
+  - a dormant augment gave nothing, so what is there is the body's own
+- [`Content.Shared/_Shitmed/BodyEffects/OrganEffectSystem.cs`](../../../Content.Shared/_Shitmed/BodyEffects/OrganEffectSystem.cs)
+  - a dormant augment gives nothing
+  - an organ takes back only what it gave, so a body keeps a component of its own
+- [`Content.Shared/Body/Systems/SharedBodySystem.Parts.cs`](../../../Content.Shared/Body/Systems/SharedBodySystem.Parts.cs)
+  - a part cut loose for an augment isn't lost
+  - a dormant leg is no faster than a plain one
 - [`Content.Shared/Damage/Systems/StaminaSystem.cs`](../../../Content.Shared/Damage/Systems/StaminaSystem.cs)
   - who dealt it and with what, for the hand shield
   - source and weapon, for the hand shield

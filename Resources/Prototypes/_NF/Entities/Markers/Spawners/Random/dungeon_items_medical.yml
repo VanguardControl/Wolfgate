@@ -47,6 +47,7 @@
     - HandheldCrewMonitor
     - SpawnDungeonLootChems
     - SpawnDungeonClutterMedsFull
+    - WGOrganPsionicLobe # WOLFGATE(Psionics): the quiescent lobe, found rarely in medical salvage
     rareChance: 0.01
 
 # Tools

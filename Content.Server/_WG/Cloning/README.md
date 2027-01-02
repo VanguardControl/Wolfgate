@@ -2,8 +2,10 @@
 
 Wolfgate's fixes on top of the genetic database cloning in `_Mono/Cloning`. A body scanner console stores a genetic
 record; a clone made from that record later keeps the character's speech voice, emote voices, message sound and
-genital template, and its custom body (`BodyRig`) unless that is blocked by then, even if the body is gone. The body is in the record and is fitted before the traits are. Stations and ships with a cloning pod have a genetic database and
-a linked body scanner console mapped in.
+genital template, and its custom body (`BodyRig`) unless that is blocked by then, even if the body is gone. The body is
+in the record and is fitted before the traits are. An Esper's clone is an Esper once its player is in it, with every
+power to burn in again (`WGPsionicPathwaysSystem`). Stations and ships with a cloning pod have a genetic database and a
+linked body scanner console mapped in.
 
 `GeneticCloningSystem.Grow.cs` holds the making of a record and the growing of a body from it, without the scanner and the pod.
 `RaceDiona` uses it to bring a Diona back from its nymphs.

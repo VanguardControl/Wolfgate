@@ -1,0 +1,4 @@
+- files: ["Gelasio.ttf", "GelasioItalic.ttf"]
+  license: "OFL-1.1"
+  copyright: "Copyright 2022 The Gelasio Project Authors. SIL OFL 1.1, in Gelasio-OFL.txt. The regular weight, taken from the variable fonts."
+  source: "https://github.com/SorkinType/Gelasio"

@@ -40,6 +40,24 @@ How a judge brings someone in. The steps go in order: warn, disable, board, and 
 
 5. Report every use of lethal force to the Overseer.
 
+## 5. Espers
+
+An Unsanctioned Esper:
+
+1. Tell them they need a certificate, and send them to the ASF to be tested. A first time needs no ticket.
+
+2. If they carry on after being told, ticket them for Unsanctioned Practice.
+
+A Rogue Esper:
+
+1. Hail them first, like anyone else.
+
+2. Use the Lawbringer's detain or sleep setting. Your damping cuffs stop an Esper drawing or casting.
+
+3. Write the ticket, hold them at Central, and call the ASF for a Handler to test them there. They stay in the Bench's custody.
+
+4. The rules on lethal force don't change.
+
 ## Who gets no warning
 
 Reavers, known pirates, the ADS, the Chimera and xenonids get no warning. Neither does anyone who is already shooting.

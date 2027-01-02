@@ -1,0 +1,306 @@
+# Bench instruments for the Esper lab. Reservoir, heat cell, relay pads, coil and cradles drawn by Claude for Kiki;
+# terminal, puck and strip by OpenAI Codex (Astra). The ids of the first five are Astra's (Esper bench tests).
+
+# Hot end of the Thermal Exchange test: an insulated calorimeter drum, 1 kJ/K, anchored.
+- type: entity
+  id: WGEsperThermalBench
+  parent: BaseStructure
+  components:
+  - type: Transform
+    anchored: false
+  - type: Sprite
+    sprite: _WG/Psionics/Lab/reservoir.rsi
+    noRot: true
+    layers:
+    - state: base
+    - state: level-4-c1
+      map: ["enum.WGEsperLabLayers.Channel"]
+      shader: unshaded
+      color: "#FFB46B"
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.WGEsperLabVisuals.Level:
+        enum.WGEsperLabLayers.Channel:
+          0: { state: level-0-c1 }
+          1: { state: level-1-c1 }
+          2: { state: level-2-c1 }
+          3: { state: level-3-c1 }
+          4: { state: level-4-c1 }
+  - type: Anchorable
+  - type: Damageable
+    damageContainer: StructuralInorganic
+    damageModifierSet: StructuralMetallic
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 150
+      behaviors:
+      - !type:DoActsBehavior
+        acts: ["Destruction"]
+      - !type:SpawnEntitiesBehavior
+        spawn:
+          SheetSteel1:
+            min: 1
+            max: 2
+  - type: WGTestReservoir
+    joules: 90000
+  - type: StaticPrice
+    price: 150
+
+# Cold end: a portable flask with the same heat capacity. Hold exactly one when casting Exchange on the bench.
+- type: entity
+  id: WGEsperHeatSink
+  parent: BaseItem
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Lab/heat_cell.rsi
+    layers:
+    - state: icon
+    - state: level-1-c1
+      map: ["enum.WGEsperLabLayers.Channel"]
+      shader: unshaded
+      color: "#8EDBFF"
+  - type: Item
+    size: Small
+    sprite: _WG/Psionics/Lab/heat_cell.rsi
+    inhandVisuals:
+      left:
+      - state: inhand-left
+      - state: inhand-left-1-c1
+        shader: unshaded
+        color: "#8EDBFF"
+      right:
+      - state: inhand-right
+      - state: inhand-right-1-c1
+        shader: unshaded
+        color: "#8EDBFF"
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.WGEsperLabVisuals.Level:
+        enum.WGEsperLabLayers.Channel:
+          0: { state: level-0-c1 }
+          1: { state: level-1-c1 }
+          2: { state: level-2-c1 }
+          3: { state: level-3-c1 }
+          4: { state: level-4-c1 }
+  - type: WGTestReservoir
+    portable: true
+    joules: 20000
+  - type: StaticPrice
+    price: 40
+
+# Relay pad: one half of a pair. Paired halves always show opposite spins.
+- type: entity
+  id: WGEsperRelayPad
+  parent: BaseItem
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Lab/relay_pad.rsi
+    layers:
+    - state: icon
+    - state: idle-c1
+      map: ["enum.WGEsperLabLayers.Channel"]
+      shader: unshaded
+      color: "#DEAEFF"
+  - type: Item
+    size: Small
+    sprite: _WG/Psionics/Lab/relay_pad.rsi
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.WGEsperLabVisuals.Spin:
+        enum.WGEsperLabLayers.Channel:
+          Idle: { state: idle-c1 }
+          Up: { state: up-c1 }
+          Down: { state: down-c1 }
+  - type: WGRelayPad
+  - type: StaticPrice
+    price: 40
+
+# Calibration coil: a powered ring that gives the Look field display a known magnetic source.
+- type: entity
+  id: WGFieldCalibrationCoil
+  parent: BaseStructure
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Lab/calibration_coil.rsi
+    noRot: true
+    layers:
+    - state: base
+    - state: field-c1
+      map: ["enum.WGEsperLabLayers.Channel"]
+      shader: unshaded
+      color: "#6FB6FF"
+      visible: false
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.PowerDeviceVisuals.Powered:
+        enum.WGEsperLabLayers.Channel:
+          True: { visible: true }
+          False: { visible: false }
+  - type: Anchorable
+  - type: ApcPowerReceiver
+    powerLoad: 250
+  - type: ExtensionCableReceiver
+  - type: Damageable
+    damageContainer: StructuralInorganic
+    damageModifierSet: StructuralMetallic
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 100
+      behaviors:
+      - !type:DoActsBehavior
+        acts: ["Destruction"]
+      - !type:SpawnEntitiesBehavior
+        spawn:
+          SheetSteel1:
+            min: 1
+            max: 1
+          CableApcStack1:
+            min: 1
+            max: 2
+  - type: WGMagneticSignature
+    requiresPower: true
+    radius: 4
+  - type: StaticPrice
+    price: 200
+
+# Superposition cradle. Two anchored, powered cradles pair by themselves. Seal one small item into either and both
+# hold it until someone opens one. Noise, a lost supply or distance collapses it back where it was put.
+- type: entity
+  id: WGEsperSuperpositionCradle
+  parent: BaseStructure
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Lab/cradle.rsi
+    noRot: true
+    layers:
+    - state: closed
+      map: ["enum.StorageVisualLayers.Door"]
+    - state: cloud-c1
+      map: ["enum.WGEsperLabLayers.Channel"]
+      shader: unshaded
+      color: "#B9A6FF"
+      visible: false
+  - type: Icon
+    sprite: _WG/Psionics/Lab/cradle.rsi
+    state: closed
+  - type: Appearance
+  - type: EntityStorageVisuals
+    stateDoorOpen: open
+    stateDoorClosed: closed
+  - type: EntityStorage
+    capacity: 1
+    isCollidableWhenOpen: true
+    openOnMove: false
+    whitelist:
+      components:
+      - Item
+  - type: ContainerContainer
+    containers:
+      entity_storage: !type:Container
+  - type: GenericVisualizer
+    visuals:
+      enum.WGEsperLabVisuals.Cradle:
+        enum.WGEsperLabLayers.Channel:
+          Calm: { visible: false }
+          Superposed: { state: cloud-c1, visible: true }
+          Here: { state: here-c1, visible: true }
+          Void: { state: void-c1, visible: true }
+  - type: InteractionOutline
+  - type: Anchorable
+  - type: ApcPowerReceiver
+    powerLoad: 200
+  - type: ExtensionCableReceiver
+  - type: Damageable
+    damageContainer: StructuralInorganic
+    damageModifierSet: StructuralMetallic
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 100
+      behaviors:
+      - !type:EmptyAllContainersBehaviour
+      - !type:DoActsBehavior
+        acts: ["Destruction"]
+      - !type:SpawnEntitiesBehavior
+        spawn:
+          SheetGlass1:
+            min: 1
+            max: 1
+  - type: WGSuperpositionCradle
+  - type: StaticPrice
+    price: 300
+
+# Astra's R6 instruments.
+- type: entity
+  id: WGEsperLabTerminal
+  parent: BaseStructure
+  components:
+  - type: WGRelayMonitor
+  - type: WGFieldSource # No wiring, so nothing else says what it draws.
+    watts: 40
+  - type: ActivatableUI
+    key: enum.WGRelayUiKey.Trace
+  - type: UserInterface
+    interfaces:
+      enum.WGRelayUiKey.Trace:
+        type: WGRelayBoundUserInterface
+  - type: Sprite
+    sprite: _WG/Psionics/Lab/instruments.rsi
+    noRot: true
+    layers:
+    - state: terminal
+    - state: terminal-1-c1
+      shader: unshaded
+      color: "#F5C171"
+  - type: PointLight
+    radius: 1.5
+    energy: 0.6
+    color: "#F5C171"
+
+- type: entity
+  id: WGEsperCalibrationPuck
+  parent: BaseItem
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Lab/instruments.rsi
+    noRot: true
+    layers:
+    - state: puck
+    - state: puck-1-c1
+      shader: unshaded
+      color: "#46FFDA"
+  - type: Item
+    size: Small
+
+- type: entity
+  id: WGEsperLabStrip
+  parent: BaseStructure
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Lab/instruments.rsi
+    noRot: true
+    offset: 0, 1
+    drawdepth: WallMountedItems
+    layers:
+    - state: strip
+    - state: strip-1-c1
+      shader: unshaded
+      color: "#E1D8FF"
+  - type: Physics
+    canCollide: false
+  - type: Fixtures
+    fixtures: {}
+  - type: PointLight
+    radius: 2.5
+    energy: 0.8
+    color: "#E1D8FF"
+    offset: 0, 0.6

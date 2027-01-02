@@ -1,7 +1,7 @@
 # Loadouts
 
 The loadout picker the character creator opens from a job's Loadout button, in place of the stock window with one tab
-per group. A rail on the left lists every group of the role under a few categories (clothing, head and face, bags,
+per group. A rail on the left lists every group of the role under a few categories (job, clothing, head and face, bags,
 weapons, tools, extras, rank) with what is picked there and a chip for anything that needs attention. The middle
 shows the open group as a grid of tiles, or matches from every group while the search box holds two or more
 characters; a tile whose item can be recoloured carries a palette. A column on the right lists what the open group

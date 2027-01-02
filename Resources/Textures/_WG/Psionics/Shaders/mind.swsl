@@ -1,0 +1,198 @@
+// An Esper's eyes, and what is behind them. The room comes in as edges and a little of its light, then everything is laid
+// on a ramp of twelve flat steps at the game's own pixel size, blue for what comes from outside and the Esper's own
+// colour for what doesn't. All sums are on a scale of 0 to 255, in sRGB. Everything is measured in game pixels from the
+// top left corner.
+
+light_mode unshaded;
+
+uniform sampler2D SCREEN_TEXTURE;
+uniform sampler2D cloud;            // How thick the mind is around its powers, one texel to four pixels.
+uniform highp vec2 cloudSize;       // The size of all of `cloud`, in game pixels.
+uniform highp vec2 view;            // The viewport, in its own pixels.
+uniform highp float pixel;          // Viewport pixels to a game pixel.
+uniform highp vec2 middle;          // Where the Esper stands.
+uniform highp float time;
+uniform bool shut;                  // False while the lids move over the room as it really looks.
+uniform highp float eyes;           // How far the lids are open, 0 to 1.
+uniform highp float dark;           // What is left of the dark just after they close.
+uniform highp float flash;          // Pain.
+uniform highp float room;
+uniform highp float self;
+uniform highp float deep;
+uniform highp float ripple;         // How far out the last pulse is; under 0 for none.
+uniform highp float even;           // What a pulse lights everywhere at once instead, with reduced motion.
+uniform highp float loud;
+uniform highp float jam;
+uniform highp vec4 currents;        // The first discipline's current, its half width and its strength, then the second's.
+uniform highp vec4 words;           // Left, top, right and bottom of the words, which want a quiet place.
+uniform highp vec3 own;
+
+const highp float tau = 6.2831853;
+const highp vec3 outside = vec3(0.435, 0.714, 1.0);
+const highp vec3 grey = vec3(0.604, 0.627, 0.678);
+const highp vec3 lid = vec3(0.012, 0.012, 0.031);
+
+highp float half_bayer(highp vec2 at) {
+    at = floor(at);
+    return fract(at.x * 0.5 + at.y * at.y * 0.75);
+}
+
+highp float bayer(highp vec2 at) {
+    return half_bayer(at * 0.5) * 0.25 + half_bayer(at);
+}
+
+highp float noise(highp vec2 at, highp float salt) {
+    return fract(sin(dot(at, vec2(12.9898, 78.233)) + salt * 37.719) * 43758.5453);
+}
+
+highp vec3 to_srgb(highp vec3 c) {
+    return pow(max(c, vec3(0.0)), vec3(1.0 / 2.2));
+}
+
+highp vec3 to_linear(highp vec3 c) {
+    return pow(max(c, vec3(0.0)), vec3(2.2));
+}
+
+// Twelve flat steps from the dark, through the colour, to nearly white.
+highp vec3 ramp(highp vec3 colour, highp float value) {
+    highp float t = floor(clamp(value, 0.0, 255.0) / 256.0 * 12.0) / 11.0;
+    t -= 0.045 * sin(t * tau);
+    highp vec3 low = mix(vec3(0.016, 0.02, 0.047), colour * 0.42, 0.55);
+    if (t < 0.4) {
+        return mix(vec3(0.012, 0.012, 0.035), low, t / 0.4);
+    }
+    if (t < 0.75) {
+        return mix(low, colour, (t - 0.4) / 0.35);
+    }
+    return mix(colour, vec3(1.0), (t - 0.75) / 0.25 * 0.85);
+}
+
+// How light the room is at a game pixel, 0 to 1.
+highp float light(highp vec2 at, highp vec2 size) {
+    highp vec2 uv = vec2(at.x + 0.5, size.y - at.y - 0.5) / size;
+    if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) {
+        return 0.0;
+    }
+    return dot(to_srgb(zTextureSpec(SCREEN_TEXTURE, uv).rgb), vec3(0.3, 0.5, 0.2));
+}
+
+highp float current(highp vec2 at, highp float side, highp float width, highp float reach) {
+    highp float line = middle.x + side * (40.0 + reach * 0.2 + sin(at.y * 0.017 + time * 0.12 + side) * 24.0 + sin(at.y * 0.041 - time * 0.2) * 7.0);
+    highp float u = abs(at.x - line) / max(width, 1.0);
+    if (u >= 1.0) {
+        return 0.0;
+    }
+    return (1.0 - u * u) * (84.0 + 58.0 * sin(at.y * 0.11 + time * 2.6 + u * 4.0) * sin(at.x * 0.5 + at.y * 0.045));
+}
+
+void fragment() {
+    highp vec2 size = view / pixel;
+    highp vec2 at = floor(vec2(UV.x, 1.0 - UV.y) * size);
+    highp vec3 col;
+
+    if (shut) {
+        // Noise pulls the picture about, line by line.
+        if (loud > 0.0) {
+            highp float pull = (sin(at.y * 0.13 + time * 7.0) + sin(at.y * 0.041 - time * 3.1)) * 1.5;
+            pull += step(0.93, sin(time * 2.3 + at.y * 0.008)) * 5.0;
+            at.x -= floor(pull * loud + 0.5);
+        }
+
+        highp vec2 off = at - middle;
+        highp float d = length(vec2(off.x, off.y * 1.06));
+        highp float grain = bayer(at);
+        highp float glow = 62.0 + sin(time * 1.3) * 3.0;
+        highp float v = 0.0;
+        bool mine = d + grain * 9.0 < glow;
+
+        if (room > 0.0) {
+            highp float here = light(at, size);
+            highp float l = light(at - vec2(1.0, 0.0), size);
+            highp float r = light(at + vec2(1.0, 0.0), size);
+            highp float u = light(at - vec2(0.0, 1.0), size);
+            highp float b = light(at + vec2(0.0, 1.0), size);
+            highp float edge = max(max(abs(here - l), abs(here - r)), max(abs(here - u), abs(here - b)));
+            // Against the light around it, so a dim corner has its outlines too. Where sight stops there is no edge to feel.
+            edge = clamp(edge / ((here + l + r + u + b) * 0.2 + 0.07) * 1.5 - 0.12, 0.0, 1.0) * 255.0;
+            edge *= step(0.01, min(min(l, r), min(u, b)));
+            highp float fall = 1.0 / (1.0 + d * d / 90000.0);
+            highp float behind = ripple - d;
+            highp float wave = even;
+            if (ripple > 0.0 && behind > -3.0) {
+                wave = (behind < 0.0 ? 1.0 : exp(-behind / 34.0)) * clamp(1.25 - ripple / 620.0, 0.0, 1.0);
+            }
+            v = ((13.0 + here * 50.0) * fall + edge * (0.36 * fall + wave * 0.5) + wave * 24.0) * room;
+        }
+
+        if (d < glow + 26.0) {
+            highp float q = 1.0 - d / (glow + 26.0);
+            v += q * q * (74.0 + deep * 20.0) * (1.0 - room * 0.25);
+        }
+
+        if (self > 0.0) {
+            highp float thick = min(0.95, texture2D(cloud, vec2(at.x + 0.5, cloudSize.y - at.y - 0.5) / cloudSize).r * 2.0);
+            if (thick > 0.03) {
+                highp float fringe = 0.5 + 0.5 * cos(d * 0.115 - time * 0.9);
+                v += thick * (0.42 + 0.58 * fringe * fringe) * 92.0 * self;
+                mine = true;
+            }
+        }
+
+        if (deep > 0.0) {
+            highp float down = at.y / size.y;
+            highp float drift = sin(at.x * 0.021 + time * 0.35 + sin(at.y * 0.03 - time * 0.2) * 1.4) * sin(at.y * 0.047 - at.x * 0.008 + time * 0.27);
+            v += deep * (clamp(0.62 - down, 0.0, 1.0) * 66.0 + max(0.0, drift) * 24.0 * (1.1 - down));
+            highp float reach = size.x * 0.5;
+            highp float stream = current(at, 1.0, currents.x, reach) * currents.y + current(at, -1.0, currents.z, reach) * currents.w;
+            if (stream > 0.0) {
+                v += deep * stream;
+                mine = true;
+            }
+        }
+
+        if (words.z > words.x) {
+            highp vec2 gap = max(max(words.xy - at, at - words.zw), vec2(0.0));
+            v *= mix(0.3, 1.0, clamp(length(gap) / 18.0, 0.0, 1.0));
+        }
+
+        if (v > 0.0) {
+            v += grain * 20.0 - 10.0;
+        }
+
+        highp vec3 tone = mine ? own : outside;
+        if (jam > 0.0) {
+            highp float grit = noise(at, floor(time * 18.0) * 0.1);
+            if (grit < 0.09 * jam) {
+                v += noise(at.yx, floor(time * 18.0) * 0.17) * 70.0;
+            }
+            if (d > glow * 0.6) {
+                tone = mix(tone, grey, step(0.5, jam) * 0.6 + 0.4 * jam);
+            }
+        }
+
+        col = mix(ramp(tone, v), lid, dark);
+    } else {
+        col = to_srgb(zTextureSpec(SCREEN_TEXTURE, UV).rgb);
+        col = mix(col, vec3(0.745, 0.078, 0.118), flash * 0.5);
+    }
+
+    // The lids: two curves that meet.
+    if (eyes > 0.002 && eyes < 0.995) {
+        highp vec2 mid = size * 0.5;
+        highp float u = (at.x - mid.x) / mid.x;
+        highp float open = eyes * 2.7 * mid.y * (1.0 - 0.55 * pow(abs(u), 2.4)) * (eyes < 0.5 ? 0.6 + eyes * 0.8 : 1.0);
+        highp float sag = (1.0 - eyes) * 10.0 * (1.0 - u * u);
+        highp float inside = min(at.y - floor(mid.y - open + sag), floor(mid.y + open + sag) - at.y);
+        if (inside < -2.0) {
+            col = lid;
+        } else if (inside < 0.0) {
+            col = vec3(0.165, 0.063, 0.086);
+        } else if (inside < 12.0) {
+            col = mix(col, lid, inside < 3.0 ? 0.78 : inside < 6.0 ? 0.64 : 0.4);
+        }
+    } else if (!shut && eyes <= 0.002) {
+        col = lid;
+    }
+
+    COLOR = vec4(to_linear(col), 1.0);
+}

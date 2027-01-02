@@ -17,6 +17,7 @@
   # WOLFGATE(Moyo) START: the Moyo wardrobe, for every species
   - WGLoadoutMoyoAbyssGloves
   # WOLFGATE END
+  - WGLoadoutJudgeEsperGloves # WOLFGATE(Psionics): the judges' Esper suit
   fallbacks:
   - SecurityCombatGlovesBlack # Mono
 

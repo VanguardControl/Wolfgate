@@ -1,0 +1,109 @@
+# The Angler, called up out of the Undertow by Summon. WGPsionicAnglerSystem binds it to its psion, puts it on the
+# Undertow's layer, offers it to ghosts and unmakes it.
+- type: entity
+  id: MobWGPsionicAngler
+  name: angler
+  description: One eye, a black shell and a sudden chill.
+  save: false
+  components:
+  - type: WGPsionicAngler
+  # Nobody can lay a hand on it or stick anything to it, but it can be fought.
+  - type: WGPsionicIntangible
+    creature: true
+  - type: CEZPhysics
+  - type: LagCompensation
+  - type: GhostRole
+    allowMovement: true
+    allowSpeech: false
+    makeSentient: true
+    name: wg-psionics-angler-role
+    description: wg-psionics-angler-role-desc
+    rules: wg-psionics-angler-role-rules
+    mindRoles:
+    - MindRoleGhostRoleFamiliar
+  - type: GhostTakeoverAvailable
+  - type: Input
+    context: "human"
+  - type: MobMover
+  - type: InputMover
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 3.5
+    baseSprintSpeed: 5
+  - type: Sprite
+    drawdepth: Mobs
+    sprite: _WG/Psionics/Echo/angler.rsi
+    layers:
+    - state: body
+    - state: glow # its eye, its lure and the rims of its fins, tinted by the client in the psion's colour
+      map: [ "enum.WGPsionicAnglerLayers.Eye" ]
+      shader: unshaded
+    noRot: true
+  - type: PointLight # what the lure sheds, for those who can see the Angler at all
+    radius: 2.6
+    energy: 1.6
+    softness: 1
+    castShadows: false
+  - type: Clickable
+  - type: InteractionOutline
+  - type: Eye
+  - type: Physics
+    bodyType: KinematicController
+  # It passes through people: its mask stops at walls only, and shots still find it.
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.35
+        density: 25
+        mask:
+        - FlyingMobMask
+        layer:
+        - BulletImpassable
+  - type: Damageable
+    damageContainer: Biological
+  - type: MobState
+    allowedStates:
+    - Alive
+    - Dead
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      60: Dead
+  - type: CombatMode
+  - type: Examiner
+  - type: MeleeWeapon
+    hidden: true
+    altDisarm: false
+    animation: WeaponArcClaw
+    attackRate: 1
+    soundHit:
+      path: /Audio/Effects/bite.ogg
+    damage:
+      types:
+        Cold: 8
+  - type: NpcFactionMember
+    factions:
+    - Passive
+  - type: FactionException
+  - type: HTN
+    rootTask:
+      task: WGPsionicAnglerCompound
+  - type: Actions
+  - type: Tag
+    tags:
+    - CannotSuicide
+
+# Fight whoever has hurt its psion, else follow them.
+- type: htnCompound
+  id: WGPsionicAnglerCompound
+  branches:
+  - tasks:
+    - !type:HTNCompoundTask
+      task: MeleeCombatCompound
+  - tasks:
+    - !type:HTNCompoundTask
+      task: FollowCompound
+  - tasks:
+    - !type:HTNCompoundTask
+      task: IdleCompound

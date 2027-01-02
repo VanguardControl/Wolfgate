@@ -29,7 +29,7 @@ public sealed partial class WGLightSoundSystem : SharedWGLightSoundSystem
     private bool _pvs;
     private float _rangeSquared;
 
-    private readonly List<(ICommonSession Session, MapCoordinates At)> _listeners = new();
+    private readonly List<(ICommonSession Session, MapCoordinates At, int Sees)> _listeners = new();
     private GameTick _listenersAt;
 
     /// <summary>Sounds sent as messages this round; for tests and tuning.</summary>
@@ -82,9 +82,10 @@ public sealed partial class WGLightSoundSystem : SharedWGLightSoundSystem
 
         UpdateListeners();
         var at = _transform.GetMapCoordinates(source);
-        foreach (var (_, spot) in _listeners)
+        var layers = MetaData(source).VisibilityMask;
+        foreach (var (_, spot, sees) in _listeners)
         {
-            if (InRange(at, spot))
+            if (Hears(at, layers, spot, sees))
                 return true;
         }
 
@@ -126,24 +127,27 @@ public sealed partial class WGLightSoundSystem : SharedWGLightSoundSystem
 
         UpdateListeners();
         var at = _transform.GetMapCoordinates(source);
-        foreach (var (session, spot) in _listeners)
+        var layers = MetaData(source).VisibilityMask;
+        foreach (var (session, spot, sees) in _listeners)
         {
-            if (InRange(at, spot))
+            if (Hears(at, layers, spot, sees))
                 filter.AddPlayer(session);
         }
 
         return filter;
     }
 
-    private bool InRange(MapCoordinates source, MapCoordinates listener)
+    /// <summary>Whether a sound is in range, from a source on no layer the listener can't see.</summary>
+    private bool Hears(MapCoordinates source, int layers, MapCoordinates listener, int sees)
     {
-        return source.MapId == listener.MapId
+        return (sees & layers) == layers
+            && source.MapId == listener.MapId
             && (source.Position - listener.Position).LengthSquared() < _rangeSquared;
     }
 
     /// <summary>
     /// Notes where every player hears from, once a tick: their body, what their eye follows (a vehicle, a camera) and
-    /// the views they are subscribed to.
+    /// the views they are subscribed to. What they can see is worked out as PVS does it.
     /// </summary>
     private void UpdateListeners()
     {
@@ -157,20 +161,30 @@ public sealed partial class WGLightSoundSystem : SharedWGLightSoundSystem
             if (session.AttachedEntity is not { } body)
                 continue;
 
-            AddListener(session, body);
-            if (TryComp<EyeComponent>(body, out var eye) && eye.Target is { } target && target != body)
-                AddListener(session, target);
+            var sees = EyeComponent.DefaultVisibilityMask;
+            if (TryComp<EyeComponent>(body, out var eye))
+                sees |= eye.VisibilityMask;
 
             foreach (var view in session.ViewSubscriptions)
             {
-                AddListener(session, view);
+                if (TryComp<EyeComponent>(view, out var other))
+                    sees |= other.VisibilityMask;
+            }
+
+            AddListener(session, body, sees);
+            if (eye?.Target is { } target && target != body)
+                AddListener(session, target, sees);
+
+            foreach (var view in session.ViewSubscriptions)
+            {
+                AddListener(session, view, sees);
             }
         }
     }
 
-    private void AddListener(ICommonSession session, EntityUid uid)
+    private void AddListener(ICommonSession session, EntityUid uid, int sees)
     {
         if (!TerminatingOrDeleted(uid) && Prototype(uid)?.ID != ZLevelEye)
-            _listeners.Add((session, _transform.GetMapCoordinates(uid)));
+            _listeners.Add((session, _transform.GetMapCoordinates(uid), sees));
     }
 }

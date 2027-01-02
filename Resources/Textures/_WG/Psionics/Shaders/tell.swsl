@@ -1,0 +1,24 @@
+light_mode unshaded;
+
+// 0 to 1: how strongly the tell shows.
+uniform highp float strength;
+// 0 to 1 across the tell's life: the ripple runs inward from the edge.
+uniform highp float progress;
+// How far in from the edge the glow reaches, as a share of the half-screen.
+uniform highp float reach;
+// The psion's colour.
+uniform highp vec4 tint;
+// Reduced motion: the ripple holds still.
+uniform bool still;
+
+void fragment() {
+    highp vec2 p = abs(UV - 0.5) * 2.0;
+    // 0 at the edge of the view, 1 at its centre.
+    highp float inward = 1.0 - max(p.x, p.y);
+    highp float band = 1.0 - smoothstep(0.0, reach, inward);
+    highp float at = still ? reach * 0.3 : progress * reach;
+    highp float off = (inward - at) / 0.014;
+    highp float ripple = exp(-off * off);
+    highp float alpha = strength * clamp(band * band * 0.4 + ripple * 0.6, 0.0, 0.9);
+    COLOR = vec4(tint.rgb, alpha);
+}

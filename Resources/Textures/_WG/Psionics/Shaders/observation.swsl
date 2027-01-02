@@ -1,0 +1,107 @@
+light_mode unshaded;
+
+// 0 to 1: how far the eyes are open.
+uniform highp float open;
+// 0 to 1: how strongly the eyes show.
+uniform highp float strength;
+// 0 to 1: how far the edges of the view have cooled.
+uniform highp float veil;
+// 0 to 1: the flash that comes with the order to be silent.
+uniform highp float flash;
+// Seconds, for the rings and the flicker.
+uniform highp float time;
+// The view's width over its height.
+uniform highp float aspect;
+// The field colour.
+uniform highp vec4 tint;
+// Reduced motion: nothing flickers or drifts.
+uniform bool still;
+// Dark flashes: the flash is black instead of white.
+uniform bool dark;
+
+highp float hash(highp float n) {
+    return fract(sin(n * 12.9898) * 43758.5453);
+}
+
+// Distance from the centre in hexagons: 1 on the edge of a hexagon one unit across its flats.
+highp float hex(highp vec2 p) {
+    p = abs(p);
+    return max(p.x * 0.866025 + p.y * 0.5, p.y);
+}
+
+// One eye at p, where x runs -1 to 1 across it. Colour in rgb, cover in a.
+highp vec4 eye(highp vec2 p, highp float t) {
+    // A slit with cut corners, as a shutter opens, not a lid.
+    highp float lid = 0.40 * open * min(1.0, (1.0 - abs(p.x)) * 2.4);
+    highp float inside = smoothstep(0.0, 0.035, lid - abs(p.y));
+    highp float away = max(abs(p.y) - lid, 0.0) + max(abs(p.x) - 1.0, 0.0);
+    highp float glow = exp(-away * 8.0) * open;
+
+    highp float h = hex(p);
+    highp float iris = 1.0 - smoothstep(0.345, 0.37, h);
+    highp float pupil = smoothstep(0.08, 0.10, h);
+    highp float rings = 0.55 + 0.45 * sin(h * 72.0 - t * 3.0);
+    highp float fromRim = (h - 0.352) / 0.016;
+    highp float fromCore = (h - 0.10) / 0.012;
+    highp float rim = exp(-fromRim * fromRim);
+    highp float core = exp(-fromCore * fromCore);
+    // Six thin blades from pupil to rim.
+    highp float angle = atan(p.y, p.x);
+    highp float blades = pow(abs(cos(angle * 3.0)), 24.0) * iris * pupil;
+
+    highp vec3 cold = mix(tint.rgb, vec3(1.0), 0.6);
+    highp vec3 colour = tint.rgb * 0.06;
+    colour += cold * iris * pupil * rings * 0.85;
+    colour += vec3(1.0) * (rim + core) * 0.9;
+    colour += cold * blades * 0.5;
+    colour *= 0.84 + 0.16 * sin(p.y * 210.0);
+
+    highp float cover = max(inside, glow * 0.55);
+    return vec4(mix(tint.rgb * 1.2, colour, inside), cover);
+}
+
+// Both eyes at c, in view heights from the point between them.
+highp vec4 eyes(highp vec2 c, highp float t) {
+    highp float across = 0.105;
+    highp float apart = 0.168;
+    highp vec4 left = eye((c + vec2(apart, 0.0)) / across, t);
+    highp vec4 right = eye((c - vec2(apart, 0.0)) / across, t);
+    return left.a > right.a ? left : right;
+}
+
+void fragment() {
+    // A screen rectangle's UV runs up from its bottom edge. The eyes open in the upper third of the view.
+    highp vec2 c = (vec2(UV.x, 1.0 - UV.y) - vec2(0.5, 0.36)) * vec2(aspect, 1.0);
+    highp float t = still ? 0.0 : time;
+
+    // Two faint copies drift and occasionally converge.
+    highp float beat = floor(t * 11.0);
+    highp float apart = still ? 0.0 : step(0.3, hash(beat + 3.0));
+    highp vec2 drift = vec2(hash(beat) - 0.5, hash(beat + 7.0) - 0.5) * 0.026 * apart;
+
+    highp vec4 seen = eyes(c, t);
+    highp vec4 ghostA = eyes(c + drift, t);
+    highp vec4 ghostB = eyes(c - drift * 0.7, t);
+
+    // The edges of the view cool.
+    highp vec2 e = abs(UV - 0.5) * 2.0;
+    highp float edge = smoothstep(0.3, 1.05, length(e * vec2(0.92, 1.0)));
+    highp vec3 colour = tint.rgb * 0.16;
+    highp float alpha = veil * (0.10 + edge * 0.78);
+
+    // The flash leaves the eyes visible.
+    highp vec3 white = dark ? vec3(0.0) : vec3(1.0);
+    colour = mix(colour, white, flash);
+    alpha = alpha + (1.0 - alpha) * flash;
+
+    highp float ghost = strength * 0.3 * apart;
+    colour = mix(colour, ghostA.rgb * vec3(0.55, 1.0, 1.1), ghostA.a * ghost);
+    alpha = alpha + (1.0 - alpha) * ghostA.a * ghost;
+    colour = mix(colour, ghostB.rgb * vec3(0.9, 0.7, 1.2), ghostB.a * ghost);
+    alpha = alpha + (1.0 - alpha) * ghostB.a * ghost;
+
+    colour = mix(colour, seen.rgb, seen.a * strength);
+    alpha = alpha + (1.0 - alpha) * seen.a * strength;
+
+    COLOR = vec4(colour, clamp(alpha, 0.0, 1.0));
+}

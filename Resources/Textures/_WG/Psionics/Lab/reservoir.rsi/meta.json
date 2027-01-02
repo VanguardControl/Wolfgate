@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Drawn for Wolfgate by Claude (Anthropic) for Kiki, in the palette of OpenAI Codex's (Astra's) R6 Esper lab",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "base"
+    },
+    {
+      "name": "level-0-c1"
+    },
+    {
+      "name": "level-1-c1"
+    },
+    {
+      "name": "level-2-c1"
+    },
+    {
+      "name": "level-3-c1"
+    },
+    {
+      "name": "level-4-c1"
+    }
+  ]
+}

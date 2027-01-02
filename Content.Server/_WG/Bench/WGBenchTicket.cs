@@ -56,3 +56,11 @@ public sealed class WGBenchDebtor
     /// <summary>Whether the Bench set their record to Wanted, so it only clears what it set.</summary>
     public bool MarkedWanted;
 }
+
+/// <summary>Broadcast once a ticket has been issued, with what it was written for.</summary>
+[ByRefEvent]
+public readonly record struct WGBenchTicketIssuedEvent(WGBenchTicket Ticket, IReadOnlyList<WGBenchChargeRequest> Requests);
+
+/// <summary>Broadcast once a ticket has been pardoned.</summary>
+[ByRefEvent]
+public readonly record struct WGBenchTicketPardonedEvent(WGBenchTicket Ticket);

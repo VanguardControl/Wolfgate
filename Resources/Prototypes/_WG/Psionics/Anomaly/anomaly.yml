@@ -1,0 +1,15 @@
+# The anomaly. WGFieldAnomalySystem makes at most one on each sector map and puts it on the Undertow's layer, so
+# only psion eyes see it. No fixtures, no IFF: nothing to scan, board, shoot or pull.
+- type: entity
+  id: WGPsionicAnomaly
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _WG/Psionics/Anomaly/anomaly.rsi
+    state: anomaly
+    drawdepth: LowFloors
+    scale: 4,4
+    color: "#ffffffd0"
+  - type: Visibility
+  - type: WGFieldAnomaly
+  - type: WGPsionicIntangible

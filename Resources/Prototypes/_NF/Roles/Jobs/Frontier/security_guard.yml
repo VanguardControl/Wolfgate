@@ -51,3 +51,4 @@
   # - ShipVoucherFrontierGuard # Mono
     - WGShipVoucherJudge # WOLFGATE(Judges): free Lightning or Hornet at spawn
     - WGBookCommonWrit # WOLFGATE(Bench): judges carry the Common Writ
+    - WGPsionicDampingCuffs # WOLFGATE(Psionics): judges can hold a Rogue Esper

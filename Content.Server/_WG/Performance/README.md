@@ -37,8 +37,9 @@ Small fixes for hot spots found in live server profiles, kept as narrow hooks in
   270 a second on a full live server and more than anything else it makes. Footsteps, gunshots, casings, projectile
   hits, melee swings, gun recharges, emotes and speech go out as one message to the players in range instead, each
   client plays the sound itself, and one nobody is in range of is not sent at all. A player hears from their body, what
-  their eye follows and their cameras, worked out once a tick. `AnyoneNear` tells other code whether a sound would be
-  heard (melee hits, high-speed thuds). `wg.audio.light_sounds` off plays them the upstream way.
+  their eye follows and their cameras, worked out once a tick, and only what is on a visibility layer they can see, as
+  with a networked sound. `AnyoneNear` tells other code whether a sound would be heard (melee hits, high-speed thuds).
+  `wg.audio.light_sounds` off plays them the upstream way.
 - Worldgen chunks are freed: upstream keeps one entity in nullspace for every space chunk anyone ever came near
   and never deletes it, 116,000 of them three and a half hours into a live round and the one count that never
   falls. A chunk that has been unloaded for `wg.worldgen.chunk_free_seconds` (30, 0 to keep them all) and owns no

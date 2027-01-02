@@ -4,6 +4,7 @@
     HyperlinkBookSpaceLaw: 20
     HyperlinkBookNfsdSop: 20
     Handcuffs: 10
+    WGPsionicDampingCuffs: 10 # WOLFGATE(Psionics): damping cuffs wherever cuffs are
     Zipties: 10
     GrenadeFlashBang: 10
     NfsdWhistle: 5
