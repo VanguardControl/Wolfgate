@@ -2,6 +2,7 @@ using System.Linq;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Content.Server._Mono.Cleanup;
+using Content.Server._WG.WorldBudget;
 using Content.Shared._WG.Cleanup;
 using Content.Shared.GameTicking;
 using Content.Shared.Item;
@@ -26,6 +27,7 @@ public sealed partial class WGLitterCleanupSystem : EntitySystem
     [Dependency] private CleanupHelperSystem _cleanup = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private WGWorldBudgetSystem _worldBudget = default!;
     [Dependency] private EntityQuery<ItemComponent> _itemQuery = default!;
     [Dependency] private EntityQuery<MetaDataComponent> _metaQuery = default!;
     [Dependency] private EntityQuery<TransformComponent> _xformQuery = default!;
@@ -297,10 +299,10 @@ public sealed partial class WGLitterCleanupSystem : EntitySystem
             _due.Enqueue(uid);
     }
 
-    /// <summary>Whether a thing has lain in its spot for long enough.</summary>
+    /// <summary>Whether a thing has lain in its spot for long enough, which takes less time while the server is busy.</summary>
     private bool HasLain(in Lying item, TimeSpan now)
     {
-        return (now - item.Since).TotalMinutes >= _minutes;
+        return (now - item.Since).TotalMinutes >= _minutes * _worldBudget.WaitShare;
     }
 
     private static bool HasMoved(in Lying item, Vector2 spot)
@@ -340,7 +342,7 @@ public sealed partial class WGLitterCleanupSystem : EntitySystem
             || _cleanup.WGIsAnyoneNear(Transform(uid).Coordinates, _range))
             return false;
 
-        var wait = TimeSpan.FromMinutes(_minutes);
+        var wait = TimeSpan.FromMinutes(_minutes * _worldBudget.WaitShare);
         item.NotBefore = now + wait;
         var sort = Sort(uid, item);
         if (sort == Litter.None)

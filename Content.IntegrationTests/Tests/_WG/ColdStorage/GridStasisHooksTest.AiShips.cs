@@ -142,6 +142,7 @@ public sealed partial class GridStasisHooksTest
         await server.WaitPost(() =>
         {
             server.CfgMan.SetCVar(WGStasisCVars.PlayerShips, true);
+            server.CfgMan.SetCVar(WGStasisCVars.PlayerIdle, 0f);
             var nowhere = new EntityCoordinates(map.MapUid, Vector2.Zero);
 
             // Someone asleep aboard: awake itself, and no viewer for anything around it.
@@ -222,6 +223,7 @@ public sealed partial class GridStasisHooksTest
             await server.WaitPost(() =>
             {
                 server.CfgMan.SetCVar(WGStasisCVars.PlayerShips, WGStasisCVars.PlayerShips.DefaultValue);
+                server.CfgMan.SetCVar(WGStasisCVars.PlayerIdle, WGStasisCVars.PlayerIdle.DefaultValue);
                 server.CfgMan.SetCVar(WGStasisCVars.FarShips, WGStasisCVars.FarShips.DefaultValue);
                 server.CfgMan.SetCVar(WGStasisCVars.Enabled, false);
             });

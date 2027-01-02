@@ -2,13 +2,20 @@
 using System.Numerics;
 using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.Numob;
+using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._Mono.Cleanup;
+using Content.Server._WG.Cleanup;
 using Content.Server._WG.ColdStorage;
 using Content.Server._WG.Numob;
 using Content.Server._WG.WorldBudget;
 using Content.Server.Shuttles.Systems;
+using Content.Shared._NF.Shipyard.Components;
+using Content.Shared._WG.Cleanup;
 using Content.Shared.Atmos.Rotting;
+using Content.Shared.CCVar;
 using Content.Shared.Damage;
+using Content.Shared.Mobs;
+using Content.Shared.Mobs.Systems;
 using Content.Shared.Shuttles.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
@@ -52,6 +59,7 @@ public sealed class WorldBudgetTest
         {
             Assert.That(budget.TickMs, Is.GreaterThan(0f), "It doesn't know how long a tick takes.");
             Assert.That(budget.WaitShare, Is.EqualTo(1f));
+            Assert.That(budget.ShipShare, Is.EqualTo(1f));
             Assert.That(budget.JobPace, Is.EqualTo(1));
         });
 
@@ -59,14 +67,20 @@ public sealed class WorldBudgetTest
         Assert.Multiple(() =>
         {
             Assert.That(budget.WaitShare, Is.EqualTo(0.5f));
+            Assert.That(budget.ShipShare, Is.EqualTo(0.33f));
             Assert.That(budget.JobPace, Is.EqualTo(WGWorldBudgetSystem.SlowPace));
         });
 
         // A share that isn't one shortens nothing, and no wait is cut to nothing.
         foreach (var (share, left) in new[] { (float.NaN, 1f), (0f, 1f), (-1f, 1f), (2f, 1f), (0.01f, WGWorldBudgetSystem.LeastShare) })
         {
-            await server.WaitPost(() => server.CfgMan.SetCVar(WGWorldBudgetCVars.WaitShare, share));
+            await server.WaitPost(() =>
+            {
+                server.CfgMan.SetCVar(WGWorldBudgetCVars.WaitShare, share);
+                server.CfgMan.SetCVar(WGWorldBudgetCVars.ShipShare, share);
+            });
             Assert.That(budget.WaitShare, Is.EqualTo(left), $"With a share of {share}.");
+            Assert.That(budget.ShipShare, Is.EqualTo(left), $"With a share of {share} for player ships.");
         }
 
         // A time that isn't a number is taken as the shortest. It would stay in the average until a restart.
@@ -80,6 +94,15 @@ public sealed class WorldBudgetTest
         Assert.Multiple(() =>
         {
             Assert.That(budget.JobPace, Is.EqualTo(1));
+            Assert.That(budget.ShipShare, Is.LessThan(1f));
+            Assert.That(budget.WaitShare, Is.LessThan(1f));
+        });
+
+        await server.WaitPost(() => server.CfgMan.SetCVar(WGWorldBudgetCVars.ShipsMs, 0f));
+        await server.WaitRunTicks(3);
+        Assert.Multiple(() =>
+        {
+            Assert.That(budget.ShipShare, Is.EqualTo(1f));
             Assert.That(budget.WaitShare, Is.LessThan(1f));
         });
 
@@ -128,6 +151,88 @@ public sealed class WorldBudgetTest
 
         await server.WaitPost(() => server.CfgMan.SetCVar(WGStasisCVars.Enabled, false));
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>An NPC's body, litter and the empty ship of a player wait less too. All three are past half of their wait here.</summary>
+    [Test]
+    public async Task BodiesLitterAndPlayerShipsWaitLess()
+    {
+        const float wait = 20f;
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var stasis = server.System<WGGridStasisSystem>();
+        var bodies = server.System<WGBodyCleanupSystem>();
+        var litter = server.System<WGLitterCleanupSystem>();
+        var map = await pair.CreateTestMap();
+        var floor = map.Grid.Owner;
+        EntityUid body = default, ship = default;
+
+        await PlanetFixture.LayTiles(pair, floor, Vector2i.Zero, new Vector2i(9, 3));
+        await server.WaitPost(() =>
+        {
+            var cfg = server.CfgMan;
+            cfg.SetCVar(CCVars.NPCEnabled, false);
+            cfg.SetCVar(WGFloorCleanupCVars.BodyMinutes, wait / 60f);
+            cfg.SetCVar(WGFloorCleanupCVars.LitterMinutes, wait / 60f);
+            cfg.SetCVar(WGFloorCleanupCVars.LitterBudgetMs, 5f);
+            cfg.SetCVar(WGStasisCVars.PlayerIdle, wait);
+            cfg.SetCVar(WGStasisCVars.Enabled, true);
+
+            body = entMan.SpawnAttachedTo("MobMercenarySoldierPistol", new EntityCoordinates(floor, new Vector2(2.5f, 1.5f)));
+            ship = Hull(entMan, map);
+            entMan.AddComponent<ShuttleDeedComponent>(ship);
+            litter.PassNow();
+        });
+
+        // What lies on a floor at the first look is part of the place, and what dies as soon as it is made was put there dead.
+        await server.WaitRunTicks(40);
+        await server.WaitPost(() =>
+        {
+            server.System<MobStateSystem>().ChangeMobState(body, MobState.Dead);
+            entMan.SpawnAttachedTo("FoodPacketBoritosTrash", new EntityCoordinates(floor, new Vector2(6.5f, 1.5f)));
+        });
+
+        await Pass();
+        await server.WaitRunTicks(pair.SecondsToTicks(wait * 0.55f));
+        var counted = litter.WouldTake;
+        await Pass();
+        Assert.Multiple(() =>
+        {
+            Assert.That(entMan.GetComponent<WGNpcBodyComponent>(body).Counted, Is.False, "The body went before its time.");
+            Assert.That(litter.WouldTake, Is.EqualTo(counted), "The litter went before its time.");
+            Assert.That(stasis.Grids[ship].Policy, Is.EqualTo(WGStasisPolicy.PlayerShip), "Precondition: a player owns the ship.");
+            Assert.That(stasis.IsAsleep(ship), Is.False, "The ship slept before its time.");
+        });
+
+        await Busy(pair);
+        await Pass();
+        Assert.Multiple(() =>
+        {
+            Assert.That(entMan.GetComponent<WGNpcBodyComponent>(body).Counted, Is.True, "The body waited its whole time on a busy server.");
+            Assert.That(litter.WouldTake, Is.EqualTo(counted + 1), "The litter waited its whole time on a busy server.");
+            Assert.That(stasis.IsInStasis(ship), Is.True, "The ship waited its whole time on a busy server.");
+        });
+
+        await server.WaitPost(() =>
+        {
+            server.CfgMan.SetCVar(WGStasisCVars.PlayerIdle, WGStasisCVars.PlayerIdle.DefaultValue);
+            server.CfgMan.SetCVar(WGStasisCVars.Enabled, false);
+        });
+        await pair.CleanReturnAsync();
+        return;
+
+        // Both cleanups start as dry runs, which count what they would take.
+        async Task Pass()
+        {
+            await server.WaitPost(() =>
+            {
+                bodies.PassNow();
+                litter.PassNow();
+                stasis.EvaluateNow();
+            });
+            await server.WaitRunTicks(45);
+        }
     }
 
     /// <summary>Rotting half as often rots as far and hurts as much.</summary>
@@ -242,6 +347,7 @@ public sealed class WorldBudgetTest
         {
             pair.Server.CfgMan.SetCVar(WGWorldBudgetCVars.AverageSeconds, 1f);
             pair.Server.CfgMan.SetCVar(WGWorldBudgetCVars.WaitsMs, AnyTick);
+            pair.Server.CfgMan.SetCVar(WGWorldBudgetCVars.ShipsMs, AnyTick);
             pair.Server.CfgMan.SetCVar(WGWorldBudgetCVars.JobsMs, AnyTick);
         });
         await pair.Server.WaitRunTicks(3);
