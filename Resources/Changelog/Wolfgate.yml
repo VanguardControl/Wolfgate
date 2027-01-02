@@ -19842,3 +19842,56 @@ Entries:
   id: 110256
   time: '2027-01-02T16:52:39.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1605
+- author: ImogenOC
+  changes:
+    - type: Fix
+      message: >-
+        When a bluespace event ends, the grids nobody claimed are deleted even
+        if somebody claimed one of them.
+    - type: Tweak
+      message: >-
+        A ship claimed with an encounter deed is cleaned up like a bought one.
+        It stays while its owner is in the round, and can be removed half an
+        hour after they left.
+    - type: Tweak
+      message: >-
+        An owner who has been a ghost for 10 minutes no longer protects their
+        ship from cleanup.
+  id: 110257
+  time: '2027-01-02T18:18:14.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1633
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        A ship you own goes to sleep when nobody has been aboard or near it for
+        15 minutes, and wakes when someone comes near. Nothing on it is lost,
+        its machines wait, and you are told in chat.
+  id: 110258
+  time: '2027-01-02T18:18:24.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1643
+- author: ImogenOC
+  changes:
+    - type: Tweak
+      message: >-
+        AI ships with no player within 3,500 metres stop where they are and go
+        on when somebody comes near, with the same damage and crew. New ones
+        arrive as often as before.
+    - type: Fix
+      message: Ships and stations nobody is near keep their heat on radar.
+  id: 110259
+  time: '2027-01-02T18:18:35.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1644
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        Players whose Discord role skips the join queue get a seat in a full
+        round at once.
+    - type: Add
+      message: >-
+        Staff can offer a seat in a full round to a waiting player from the
+        panel.
+  id: 110260
+  time: '2027-01-02T18:19:06.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1651
