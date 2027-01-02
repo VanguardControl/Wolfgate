@@ -52,7 +52,7 @@ public sealed partial class WGDenRuleSystem : GameRuleSystem<WGDenRuleComponent>
         base.Added(uid, component, gameRule, args);
         if (!_cfg.GetCVar(WGShardCVars.Enabled) || !_cfg.GetCVar(WGDenCVars.Enabled))
         {
-            Log.Error($"Wolfden needs {WGShardCVars.Enabled.Name} and {WGDenCVars.Enabled.Name}. Without them nobody wakes up in a hub.");
+            Log.Warning($"Wolfden needs {WGShardCVars.Enabled.Name} and {WGDenCVars.Enabled.Name}. Without them nobody wakes up in a hub.");
             return;
         }
 
