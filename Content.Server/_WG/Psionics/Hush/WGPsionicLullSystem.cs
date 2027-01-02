@@ -1,4 +1,5 @@
 using Content.Server._Shitmed.Medical.Surgery;
+using Content.Server._WG.Shards;
 using Content.Shared._Shitmed.Medical.Surgery;
 using Content.Shared._WG.Psionics;
 using Content.Shared.Bed.Sleep;
@@ -45,6 +46,7 @@ public sealed partial class WGPsionicLullSystem : EntitySystem
         SubscribeLocalEvent<WGPsionicLulledComponent, SurgeryDoAfterEvent>(OnSurgery, before: new[] { typeof(SurgerySystem) });
         SubscribeLocalEvent<WGPsionicLulledComponent, WakeActionEvent>(OnWakeAction, before: new[] { typeof(SleepingSystem) });
         SubscribeLocalEvent<WGPsionicLulledComponent, SleepStateChangedEvent>(OnSleepChanged);
+        SubscribeLocalEvent<WGPsionicLulledComponent, WGShardBodyLoadedEvent>(OnLoaded);
     }
 
     /// <summary>Asks somebody whether they will sleep. What it cost comes back if they say no.</summary>
@@ -113,6 +115,12 @@ public sealed partial class WGPsionicLullSystem : EntitySystem
     private void OnWakeAction(Entity<WGPsionicLulledComponent> ent, ref WakeActionEvent args)
     {
         _status.TryRemoveStatusEffect(ent, Asleep);
+    }
+
+    /// <summary>How long a sleep was forced isn't saved with the body, so it goes on as a sleep like any other.</summary>
+    private void OnLoaded(Entity<WGPsionicLulledComponent> ent, ref WGShardBodyLoadedEvent args)
+    {
+        RemComp<ForcedSleepingComponent>(ent);
     }
 
     private void OnSleepChanged(Entity<WGPsionicLulledComponent> ent, ref SleepStateChangedEvent args)

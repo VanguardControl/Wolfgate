@@ -5,6 +5,7 @@
 - type: entity
   abstract: true
   id: WGPsionicShrineBase
+  save: false
   components:
   - type: Visibility
     layer: 16384 # WGPsionics.UndertowLayer

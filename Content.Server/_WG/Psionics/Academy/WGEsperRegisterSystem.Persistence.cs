@@ -23,6 +23,9 @@ public sealed partial class WGEsperRegisterSystem
     /// <summary>The body each character came aboard in this round.</summary>
     private readonly Dictionary<int, EntityUid> _present = new();
 
+    /// <summary>Whoever has come aboard and hasn't been looked up yet. Nobody who only came back to a body is among them.</summary>
+    private readonly HashSet<int> _arrived = new();
+
     private Task _writes = Task.CompletedTask;
     private TimeSpan _nextSave;
 
@@ -44,8 +47,8 @@ public sealed partial class WGEsperRegisterSystem
         SaveAll();
     }
 
-    /// <summary>Reads every file, then greets whoever is aboard, or only the one who has just come.</summary>
-    private async void ReadAll(int? arrived = null)
+    /// <summary>Reads every file, then greets whoever has come aboard.</summary>
+    private async void ReadAll()
     {
         try
         {
@@ -57,11 +60,7 @@ public sealed partial class WGEsperRegisterSystem
             }
 
             Ready = true;
-            foreach (var (id, body) in _present)
-            {
-                if ((arrived ?? id) == id && !TerminatingOrDeleted(body))
-                    Arrive(body, id);
-            }
+            Greet();
         }
         catch (Exception e)
         {
@@ -72,13 +71,24 @@ public sealed partial class WGEsperRegisterSystem
     private void OnLoaded(ref WGPsionicCharacterLoadedEvent args)
     {
         _present[args.ProfileId] = args.Mob;
-        if (!Ready || !args.Arrived)
-            return;
+        if (args.Arrived)
+            _arrived.Add(args.ProfileId);
 
         if (_side.IsSide)
-            ReadAll(args.ProfileId);
-        else
-            Arrive(args.Mob, args.ProfileId);
+            ReadAll();
+        else if (Ready)
+            Greet();
+    }
+
+    private void Greet()
+    {
+        foreach (var id in _arrived.ToList())
+        {
+            if (Aboard(id))
+                Arrive(_present[id], id);
+        }
+
+        _arrived.Clear();
     }
 
     /// <summary>Somebody on the register has come aboard: their file learns their name, and they have their card.</summary>
@@ -104,6 +114,7 @@ public sealed partial class WGEsperRegisterSystem
     {
         SaveAll();
         _present.Clear();
+        _arrived.Clear();
         _waiting.Clear();
         _blackouts.Clear();
         _charged.Clear();

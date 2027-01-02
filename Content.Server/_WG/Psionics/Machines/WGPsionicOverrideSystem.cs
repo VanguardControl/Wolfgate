@@ -1,5 +1,6 @@
 using Content.Server._WG.LockableButtons;
 using Content.Server._WG.Psionics.Hooks;
+using Content.Server._WG.Psionics.Travel;
 using Content.Shared._WG.Psionics.Machines;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Containers.ItemSlots;
@@ -45,6 +46,7 @@ public sealed partial class WGPsionicOverrideSystem : SharedWGPsionicOverrideSys
         base.Initialize();
         SubscribeLocalEvent<BoundUserInterfaceMessageAttempt>(OnMessage);
         SubscribeLocalEvent<WGPsionicOverridingComponent, PickupAttemptEvent>(OnPickup);
+        SubscribeLocalEvent<WGPsionicOverridingComponent, WGPsionicLetGoEvent>(OnLetGo);
     }
 
     /// <summary>Works one thing from afar. False, with why, if the psion couldn't have done it standing beside it.</summary>
@@ -149,6 +151,11 @@ public sealed partial class WGPsionicOverrideSystem : SharedWGPsionicOverrideSys
     {
         if (_transform.InRange(args.Item, ent.Comp.Target, 1f) && !_interaction.InRangeUnobstructed(ent.Owner, args.Item))
             args.Cancel();
+    }
+
+    private void OnLetGo(Entity<WGPsionicOverridingComponent> ent, ref WGPsionicLetGoEvent args)
+    {
+        Stop(ent);
     }
 
     public override void Update(float frameTime)

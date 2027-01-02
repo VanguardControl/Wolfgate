@@ -1,6 +1,7 @@
 using System.Numerics;
 using Content.Server._WG.Noise;
 using Content.Server._WG.Psionics.Hooks;
+using Content.Server._WG.Psionics.Travel;
 using Content.Server.Atmos.Components;
 using Content.Shared._WG.Psionics;
 using Content.Shared._WG.Psionics.Counters;
@@ -17,6 +18,7 @@ using Content.Shared.Popups;
 using Content.Shared.Stunnable;
 using Robust.Server.GameObjects;
 using Robust.Shared.Configuration;
+using Robust.Shared.Containers;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Physics;
@@ -37,6 +39,7 @@ public sealed partial class WGPsionicUndertowSystem : EntitySystem
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private SharedActionsSystem _actions = default!;
+    [Dependency] private SharedContainerSystem _container = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedStunSystem _stun = default!;
     [Dependency] private SharedPhysicsSystem _physics = default!;
@@ -94,6 +97,7 @@ public sealed partial class WGPsionicUndertowSystem : EntitySystem
         SubscribeLocalEvent<WGNoiseEvent>(OnNoise);
         SubscribeLocalEvent<WGPsionicForcedUpEvent>(OnForcedUp);
         SubscribeLocalEvent<WGPsionRemovedEvent>(OnPsionRemoved);
+        SubscribeLocalEvent<WGPsionicLetGoEvent>(OnLetGo);
         SubscribeLocalEvent<MobStateChangedEvent>(OnMobState);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => _ripples.Clear());
     }
@@ -208,7 +212,7 @@ public sealed partial class WGPsionicUndertowSystem : EntitySystem
         }
 
         var vis = EnsureComp<VisibilityComponent>(uid);
-        ent.Comp.HadNormal = (vis.Layer & Normal) != 0;
+        ent.Comp.HadNormal ??= (vis.Layer & Normal) != 0;
         _visibility.AddLayer((uid, vis), Layer, false);
         _visibility.RemoveLayer((uid, vis), Normal, false);
         _visibility.RefreshVisibility(uid, vis);
@@ -252,7 +256,7 @@ public sealed partial class WGPsionicUndertowSystem : EntitySystem
 
         if (TryComp<VisibilityComponent>(uid, out var vis))
         {
-            if (ent.Comp.HadNormal)
+            if (ent.Comp.HadNormal != false)
                 _visibility.AddLayer((uid, vis), Normal, false);
             _visibility.RemoveLayer((uid, vis), Layer, false);
             _visibility.RefreshVisibility(uid, vis);
@@ -290,11 +294,11 @@ public sealed partial class WGPsionicUndertowSystem : EntitySystem
         ForceUp(ent);
     }
 
-    /// <summary>If something solid stands where they come up, they come up beside it.</summary>
+    /// <summary>If something solid stands where they come up, they come up beside it. Inside something, they stay in it.</summary>
     private void SlideToFreeTile(EntityUid uid)
     {
         var xform = Transform(uid);
-        if (xform.GridUid is not { } gridUid || !TryComp<MapGridComponent>(gridUid, out var grid))
+        if (_container.IsEntityInContainer(uid) || xform.GridUid is not { } gridUid || !TryComp<MapGridComponent>(gridUid, out var grid))
             return;
 
         var here = _map.LocalToTile(gridUid, grid, xform.Coordinates);
@@ -422,6 +426,12 @@ public sealed partial class WGPsionicUndertowSystem : EntitySystem
         RemCompDeferred<WGPsionicSunkComponent>(uid);
         RemCompDeferred<WGPsionicUndertowSightComponent>(uid);
         _eye.RefreshVisibilityMask(uid);
+    }
+
+    private void OnLetGo(ref WGPsionicLetGoEvent args)
+    {
+        RemComp<WGPsionicLookingComponent>(args.Psion);
+        RemComp<WGPsionicSunkComponent>(args.Psion);
     }
 
     // Noise as weather.

@@ -1,4 +1,5 @@
 using Robust.Shared.GameStates;
+using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom;
 
 namespace Content.Shared._WG.Psionics.Hush;
 
@@ -18,7 +19,7 @@ public sealed partial class WGPsionicSilenceComponent : Component
     public Color Colour = WGPsionics.FieldBlue;
 
     /// <summary>When it lifts.</summary>
-    [DataField, AutoNetworkedField, AutoPausedField]
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoNetworkedField, AutoPausedField]
     public TimeSpan Until;
 
     /// <summary>How long it was made to last.</summary>
@@ -66,7 +67,7 @@ public sealed partial class WGPsionicSilenceComponent : Component
     [DataField]
     public EntityUid? Psion;
 
-    [DataField, AutoPausedField]
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
     public TimeSpan NextCheck;
 
     /// <summary>Everyone it has held, so they can be told when it goes.</summary>

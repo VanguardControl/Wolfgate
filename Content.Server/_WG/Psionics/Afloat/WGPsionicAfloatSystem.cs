@@ -3,6 +3,7 @@ using System.Numerics;
 using Content.Server._WG.Psionics.Hooks;
 using Content.Server._WG.Psionics.Lab;
 using Content.Server._WG.Psionics.Manifest;
+using Content.Server._WG.Psionics.Travel;
 using Content.Server._WG.Psionics.Undertow;
 using Content.Shared._WG.Psionics;
 using Content.Shared._WG.Psionics.Afloat;
@@ -65,6 +66,7 @@ public sealed partial class WGPsionicAfloatSystem : EntitySystem
         base.Initialize();
         SubscribeLocalEvent<WGPsionicBearingComponent, WGPsionicInstantActionEvent>(OnAgain, before: new[] { typeof(WGPsionicsSystem) });
         SubscribeLocalEvent<WGPsionicBearingComponent, EntityTerminatingEvent>(OnPsionTerminating);
+        SubscribeLocalEvent<WGPsionicBearingComponent, WGPsionicLetGoEvent>(OnLetGo);
         SubscribeLocalEvent<WGPsionicFloatingComponent, EntParentChangedMessage>(OnMoved);
         SubscribeLocalEvent<WGPsionicFloatingComponent, EntGotInsertedIntoContainerMessage>(OnInserted);
         SubscribeLocalEvent<WGPsionicFloatingComponent, ComponentShutdown>(OnFloatingShutdown);
@@ -226,6 +228,21 @@ public sealed partial class WGPsionicAfloatSystem : EntitySystem
         LetGoOfAll(ent);
     }
 
+    /// <summary>
+    /// Into whatever hands are free, and the rest falls. In the air a thing is neither held nor worn, so whatever looks through
+    /// what somebody takes along would miss it.
+    /// </summary>
+    private void OnLetGo(Entity<WGPsionicBearingComponent> ent, ref WGPsionicLetGoEvent args)
+    {
+        foreach (var item in ent.Comp.Items.ToArray())
+        {
+            if (!TerminatingOrDeleted(item) && !_hands.TryPickupAnyHand(ent, item, checkActionBlocker: false, animate: false))
+                LetGo(item);
+        }
+
+        ent.Comp.Items.Clear();
+    }
+
     private void OnExamined(Entity<WGPsionicFloatingComponent> ent, ref ExaminedEvent args)
     {
         args.PushMarkup(Loc.GetString("wg-psionics-afloat-examine"));
@@ -340,8 +357,8 @@ public sealed partial class WGPsionicAfloatSystem : EntitySystem
 [RegisterComponent, Access(typeof(WGPsionicAfloatSystem))]
 public sealed partial class WGPsionicBearingComponent : Component
 {
-    [ViewVariables]
-    public readonly List<EntityUid> Items = new();
+    [DataField]
+    public List<EntityUid> Items = new();
 }
 
 /// <summary>Afloat: what is in the psion's hand hangs beside them instead.</summary>

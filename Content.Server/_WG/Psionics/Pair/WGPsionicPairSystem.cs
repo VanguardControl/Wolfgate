@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Server._WG.Psionics.Perception;
+using Content.Server._WG.Psionics.Travel;
 using Content.Shared._WG.Psionics;
 using Content.Shared._WG.Psionics.Pair;
 using Content.Shared.Examine;
@@ -63,6 +64,7 @@ public sealed partial class WGPsionicPairSystem : EntitySystem
         SubscribeLocalEvent<WGPsionicPairedComponent, EntGotInsertedIntoContainerMessage>(OnInserted);
         SubscribeLocalEvent<WGPsionicPairedComponent, ExaminedEvent>(OnExamined);
         SubscribeLocalEvent<WGPsionicPairedComponent, ComponentShutdown>(OnShutdown);
+        SubscribeLocalEvent<WGPsionicLetGoEvent>(OnLetGo);
     }
 
     /// <summary>
@@ -178,6 +180,10 @@ public sealed partial class WGPsionicPairSystem : EntitySystem
         if (ent.Comp.Other is not { } item || TerminatingOrDeleted(item) || !HasComp<HandsComponent>(args.User))
             return;
 
+        // Out of play, it is being written down with whatever it lies in, and would be in two places for good.
+        if (Paused(item))
+            return;
+
         var at = Transform(ent).Coordinates;
         var rotation = _transform.GetWorldRotation(ent);
         var holder = _container.TryGetContainingContainer((item, null, null), out var container) ? container.Owner : (EntityUid?) null;
@@ -230,6 +236,11 @@ public sealed partial class WGPsionicPairSystem : EntitySystem
         }
         else
             RemCompDeferred<WGPsionicPairedComponent>(other);
+    }
+
+    private void OnLetGo(ref WGPsionicLetGoEvent args)
+    {
+        LetGo(args.Psion);
     }
 
     /// <summary>Lets whatever a psion holds in two be in one again.</summary>

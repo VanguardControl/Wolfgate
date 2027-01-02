@@ -1,3 +1,5 @@
+using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom;
+
 namespace Content.Server._WG.Psionics.Hush;
 
 /// <summary>
@@ -7,7 +9,7 @@ namespace Content.Server._WG.Psionics.Hush;
 [RegisterComponent, AutoGenerateComponentPause]
 public sealed partial class WGPsionicHushedComponent : Component
 {
-    [DataField, AutoPausedField]
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
     public TimeSpan Until;
 
     /// <summary>The psion whose colour the hush is drawn in, if any.</summary>
@@ -15,6 +17,6 @@ public sealed partial class WGPsionicHushedComponent : Component
     public EntityUid? Source;
 
     /// <summary>When the bystanders were last told that no sound comes out.</summary>
-    [DataField, AutoPausedField]
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
     public TimeSpan NextShown;
 }

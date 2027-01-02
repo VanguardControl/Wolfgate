@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Content.Server._WG.Psionics.Progression;
 using Content.Server._WG.SideServer;
@@ -8,19 +9,23 @@ using Content.Server.Preferences.Managers;
 using Content.Shared._WG.Psionics;
 using Content.Shared._WG.Psionics.Academy;
 using Content.Shared._WG.Psionics.Progression;
+using Content.Shared._WG.Psionics.Ways;
 using Content.Shared.GameTicking;
 using Content.Shared.Humanoid.Markings;
+using Content.Shared.Preferences;
 using Robust.Shared.Configuration;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
+using Robust.Shared.Utility;
 
 namespace Content.Server._WG.Psionics.Persistence;
 
 /// <summary>
 /// Keeps a psion a psion between rounds: loads a spawned character's saved psionics, writes them back as they change,
-/// and forgets them when psionics is taken for good.
+/// and forgets them when psionics is taken for good. A body can also come back out of a zone's file, or from the other
+/// server, with whatever it was when it left: there too the record says what its character is.
 /// </summary>
 public sealed partial class WGPsionicPersistenceSystem : EntitySystem
 {
@@ -52,6 +57,7 @@ public sealed partial class WGPsionicPersistenceSystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<PlayerSpawnCompleteEvent>(OnPlayerSpawn);
+        SubscribeLocalEvent<WGPsionicCharacterComponent, PlayerAttachedEvent>(OnPlayerAttached);
         SubscribeLocalEvent<WGPsionRemovedEvent>(OnRemoved);
         SubscribeLocalEvent<WGPsionForgottenEvent>(OnForgotten);
         SubscribeLocalEvent<GameRunLevelChangedEvent>(OnRunLevel);
@@ -85,46 +91,86 @@ public sealed partial class WGPsionicPersistenceSystem : EntitySystem
         }
     }
 
-    /// <summary>Finds the spawned character's profile, then makes the body what that character was.</summary>
-    private async void OnPlayerSpawn(PlayerSpawnCompleteEvent args)
+    private void OnPlayerSpawn(PlayerSpawnCompleteEvent args)
     {
-        if (!_cfg.GetCVar(WGPsionicPersistenceCVars.Persistence))
-            return;
-
-        var mob = args.Mob;
-        var user = args.Player.UserId;
-        if (!_preferences.TryGetCachedPreferences(user, out var preferences)
+        if (!_cfg.GetCVar(WGPsionicPersistenceCVars.Persistence)
+            || !_preferences.TryGetCachedPreferences(args.Player.UserId, out var preferences)
             || !preferences.TryIndexOfCharacter(args.Profile, out var slot))
             return;
 
-        // There from the first tick, so whoever waits on the record knows one is being read.
-        var character = EnsureComp<WGPsionicCharacterComponent>(mob);
-        character.Loaded = false;
-        character.Reading = true;
+        EnsureComp<WGPsionicCharacterComponent>(args.Mob).Loaded = false;
+        Read(args.Mob, args.Player.UserId, slot);
+    }
+
+    /// <summary>
+    /// A player gets into a body whose record hasn't been read: one out of a file, or one they had before their last. A side
+    /// server looks every time, since the same character may have been on the main one while their player was away.
+    /// </summary>
+    private void OnPlayerAttached(Entity<WGPsionicCharacterComponent> ent, ref PlayerAttachedEvent args)
+    {
+        if (ent.Comp.ProfileId != 0 && !ent.Comp.Reading && (!ent.Comp.Loaded || _side.IsSide)
+            && _cfg.GetCVar(WGPsionicPersistenceCVars.Persistence))
+            Read(ent, args.Player.UserId, null);
+    }
+
+    /// <summary>Finds whose body it is, then makes it what their character's record says.</summary>
+    /// <param name="spawned">The slot of the character it has just spawned as. Null for a body that knows whose it is.</param>
+    private async void Read(EntityUid mob, NetUserId user, int? spawned)
+    {
         try
         {
+            // There from the first tick, so whoever waits on the record knows one is being read.
+            Comp<WGPsionicCharacterComponent>(mob).Reading = true;
             var profileIds = await _db.GetProfileIdsAsync(user.UserId);
-            if (!profileIds.TryGetValue(slot, out var profileId)
-                || TerminatingOrDeleted(mob)
-                || !TryComp<WGPsionicCharacterComponent>(mob, out character)
-                || !StillTheirs(mob, user))
+            if (TerminatingOrDeleted(mob) || !TryComp<WGPsionicCharacterComponent>(mob, out var character) || !StillTheirs(mob, user))
+                return;
+
+            // Somebody else may have got into the body, and it isn't for them to read or write.
+            var slot = spawned ?? profileIds.FirstOrNull(p => p.Value == character.ProfileId)?.Key;
+            if (slot == null || !profileIds.TryGetValue(slot.Value, out var profileId))
                 return;
 
             character.ProfileId = profileId;
-            _portraits[profileId] = WGEsperPortrait.Of(args.Profile, _markings);
+            if (_preferences.TryGetCachedPreferences(user, out var preferences)
+                && preferences.Characters.TryGetValue(slot.Value, out var profile) && profile is HumanoidCharacterProfile face)
+                _portraits[profileId] = WGEsperPortrait.Of(face, _markings);
+
+            // What another body of theirs has done is in the record before this one reads it.
+            Outgrow(mob, profileId);
+            await Settle(_writes.GetValueOrDefault(profileId));
             var row = await _db.GetPsionAsync(profileId);
             if (TerminatingOrDeleted(mob)
-                || !TryComp<WGPsionicCharacterComponent>(mob, out character)
+                || !TryComp(mob, out character)
                 || character.ProfileId != profileId
                 || !StillTheirs(mob, user))
                 return;
 
+            // On a side server, which writes nothing, whatever a storyteller changed stays until the main one has saved something new.
+            var said = JsonSerializer.Serialize(row);
+            if (spawned == null && character.Loaded && character.Said == said)
+            {
+                Loaded(mob, profileId, false);
+                return;
+            }
+
+            character.Said = said;
+
+            // The trait makes a latent of whoever has it, with or without a record.
+            if (row == null && spawned == null && HasComp<WGPsionComponent>(mob) && HasComp<WGStillMindComponent>(mob))
+                row = Snapshot(profileId, new WGPsionComponent());
+
             // A character made Synthetic since keeps their record, and nobody writes over it.
             if (row != null && Apply(mob, row) == null)
                 _pathways.Await(mob, new WGPsionicMemory(profileId, user, row), false);
+            // Psionics was taken from them while the body was away, or given on a side server, which keeps nothing.
+            else if (row == null && spawned == null && HasComp<WGPsionComponent>(mob))
+            {
+                character.Forgetting = true;
+                RemComp<WGPsionComponent>(mob);
+            }
 
             character.Loaded = true;
-            Loaded(mob, profileId, true);
+            Loaded(mob, profileId, spawned != null);
         }
         catch (Exception e)
         {
@@ -139,6 +185,25 @@ public sealed partial class WGPsionicPersistenceSystem : EntitySystem
                 if (read.ProfileId == 0)
                     RemComp<WGPsionicCharacterComponent>(mob);
             }
+        }
+    }
+
+    /// <summary>
+    /// The other bodies of a character stop being theirs to write for: each saves what it has left to save, and is read again
+    /// if they go back to it.
+    /// </summary>
+    private void Outgrow(EntityUid mob, int profileId)
+    {
+        var query = AllEntityQuery<WGPsionicCharacterComponent>();
+        while (query.MoveNext(out var uid, out var character))
+        {
+            if (uid == mob || character.ProfileId != profileId || !character.Loaded)
+                continue;
+
+            if (TryComp<WGPsionComponent>(uid, out var psion) && psion.Unsaved)
+                Save(character, psion);
+
+            character.Loaded = false;
         }
     }
 
@@ -238,10 +303,10 @@ public sealed partial class WGPsionicPersistenceSystem : EntitySystem
         if (memory.ProfileId == 0)
             return memory.Record;
 
-        var query = EntityQueryEnumerator<WGPsionComponent, WGPsionicCharacterComponent>();
+        var query = AllEntityQuery<WGPsionComponent, WGPsionicCharacterComponent>();
         while (query.MoveNext(out _, out var psion, out var character))
         {
-            if (character.ProfileId == memory.ProfileId)
+            if (character.ProfileId == memory.ProfileId && character.Loaded)
                 return Snapshot(memory.ProfileId, psion);
         }
 
@@ -251,7 +316,7 @@ public sealed partial class WGPsionicPersistenceSystem : EntitySystem
     /// <summary>Makes a body the only one that is a character's. Any other they had is nobody's now, and no Esper.</summary>
     public void Move(EntityUid body, int profileId)
     {
-        var query = EntityQueryEnumerator<WGPsionicCharacterComponent>();
+        var query = AllEntityQuery<WGPsionicCharacterComponent>();
         while (query.MoveNext(out var uid, out var character))
         {
             if (uid == body || character.ProfileId != profileId)
@@ -312,7 +377,13 @@ public sealed partial class WGPsionicPersistenceSystem : EntitySystem
             ent.Comp.Colour = colour;
 
         _psionics.SetUndercurrentBarred(ent, row.UndercurrentBarred);
-        foreach (var keystone in row.Keystones.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        var keystones = row.Keystones.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        foreach (var keystone in ent.Comp.Keystones.Where(k => !keystones.Contains(k.Id)).ToList())
+        {
+            _psionics.RevokeKeystone(ent, keystone);
+        }
+
+        foreach (var keystone in keystones)
         {
             if (_proto.HasIndex<WGPsionicPowerPrototype>(keystone))
                 _psionics.GrantKeystone(ent, keystone);
@@ -351,20 +422,25 @@ public sealed partial class WGPsionicPersistenceSystem : EntitySystem
         return task;
     }
 
+    /// <summary>Waits for a write, if there is one. One that failed has logged it.</summary>
+    private static async Task Settle(Task? write)
+    {
+        if (write == null)
+            return;
+
+        try
+        {
+            await write;
+        }
+        catch
+        {
+            // Its own business.
+        }
+    }
+
     private async Task Chain(Task? previous, Func<Task> write)
     {
-        if (previous != null)
-        {
-            try
-            {
-                await previous;
-            }
-            catch
-            {
-                // The earlier write logged its own failure.
-            }
-        }
-
+        await Settle(previous);
         try
         {
             await write();

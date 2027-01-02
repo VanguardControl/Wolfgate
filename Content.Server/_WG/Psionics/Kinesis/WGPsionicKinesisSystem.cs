@@ -3,6 +3,7 @@ using System.Numerics;
 using Content.Server._WG.Psionics.Focus;
 using Content.Server._WG.Psionics.Hooks;
 using Content.Server._WG.Psionics.Keystones;
+using Content.Server._WG.Shards;
 using Content.Shared._Shitmed.Targeting;
 using Content.Shared._WG.Psionics;
 using Content.Shared._WG.Psionics.Kinesis;
@@ -87,6 +88,8 @@ public sealed partial class WGPsionicKinesisSystem : EntitySystem
         InitializeGrip();
         SubscribeLocalEvent<WGPsionicFocusEndedEvent>(OnFocusEnded);
         SubscribeLocalEvent<WGPsionicCastAttemptEvent>(OnCastAttempt);
+        SubscribeLocalEvent<WGPsionicLiftedComponent, WGShardBodyLoadedEvent>(OnLiftedLoaded);
+        SubscribeLocalEvent<WGPsionicCrushedComponent, WGShardBodyLoadedEvent>(OnCrushedLoaded);
     }
 
     /// <summary>
@@ -346,6 +349,18 @@ public sealed partial class WGPsionicKinesisSystem : EntitySystem
         var colour = lifted.Colour;
         RemComp<WGPsionicLiftedComponent>(target);
         Show(target, WGPsionicKinesisMoment.LiftEnd, colour);
+    }
+
+    /// <summary>Whoever held them up isn't where they come out.</summary>
+    private void OnLiftedLoaded(Entity<WGPsionicLiftedComponent> ent, ref WGShardBodyLoadedEvent args)
+    {
+        LetDown(ent);
+    }
+
+    /// <summary>Nor is whoever was crushing them.</summary>
+    private void OnCrushedLoaded(Entity<WGPsionicCrushedComponent> ent, ref WGShardBodyLoadedEvent args)
+    {
+        EndCrush(ent, ent.Comp);
     }
 
     /// <summary>Ends the Lift and hands back whom it held, refusing with a line if there was nobody.</summary>

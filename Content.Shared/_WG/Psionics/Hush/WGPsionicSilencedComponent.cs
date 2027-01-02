@@ -1,4 +1,5 @@
 using Robust.Shared.GameStates;
+using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom;
 
 namespace Content.Shared._WG.Psionics.Hush;
 
@@ -21,11 +22,11 @@ public sealed partial class WGPsionicSilencedComponent : Component
     // Server only from here.
 
     /// <summary>Taken away again unless a silence has renewed it by then.</summary>
-    [DataField, AutoPausedField]
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
     public TimeSpan Until;
 
     /// <summary>The slowing and the shaking stop unless a silence has renewed them by then.</summary>
-    [DataField, AutoPausedField]
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
     public TimeSpan WrongUntil;
 
     /// <summary>The silence took their hearing, rather than something that had it already, and gives it back.</summary>

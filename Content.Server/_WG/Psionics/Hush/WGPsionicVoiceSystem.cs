@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Content.Server._WG.ChatFormatting;
 using Content.Server._WG.Psionics.Hooks;
+using Content.Server._WG.Psionics.Travel;
 using Content.Server.Chat.Systems;
 using Content.Server.Speech.Components;
 using Content.Shared._WG.Voice;
@@ -47,6 +48,7 @@ public sealed partial class WGPsionicVoiceSystem : EntitySystem
         base.Initialize();
         SubscribeLocalEvent<ExpandICChatRecipientsEvent>(OnExpandRecipients);
         SubscribeLocalEvent<WGPsionicThrownVoiceComponent, ComponentShutdown>(OnShutdown);
+        SubscribeLocalEvent<WGPsionicThrownVoiceComponent, WGPsionicLetGoEvent>(OnLetGo);
     }
 
     /// <summary>Throws a psion's voice to a spot. False, with why, if no voice sounds there.</summary>
@@ -152,6 +154,11 @@ public sealed partial class WGPsionicVoiceSystem : EntitySystem
     private void OnShutdown(Entity<WGPsionicThrownVoiceComponent> ent, ref ComponentShutdown args)
     {
         QueueDel(ent.Comp.Voice);
+    }
+
+    private void OnLetGo(Entity<WGPsionicThrownVoiceComponent> ent, ref WGPsionicLetGoEvent args)
+    {
+        Return(ent);
     }
 
     /// <summary>A psion always knows what they said, even from too far to hear it.</summary>

@@ -202,6 +202,14 @@ public sealed partial class WGPsionicKinesisSystem
         _physics.SetBodyStatus(item, body, BodyStatus.OnGround);
     }
 
+    /// <summary>Puts down what nobody grips any more.</summary>
+    public void SetDown(EntityUid held)
+    {
+        RemComp<WGPsionicGrippedComponent>(held);
+        if (TryComp<PhysicsComponent>(held, out var body))
+            _physics.SetBodyStatus(held, body, BodyStatus.OnGround);
+    }
+
     /// <summary>Throws an object the way it was swung.</summary>
     private void Fling(EntityUid psion, EntityUid item, PhysicsComponent body, Vector2 way, float speed, float damage)
     {

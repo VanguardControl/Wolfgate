@@ -1,7 +1,7 @@
 namespace Content.Server._WG.Psionics.Kinesis;
 
 /// <summary>Flung by Grip and still in the air: it hurts the first person it hits.</summary>
-[RegisterComponent]
+[RegisterComponent, UnsavedComponent]
 public sealed partial class WGPsionicFlungComponent : Component
 {
     [DataField]

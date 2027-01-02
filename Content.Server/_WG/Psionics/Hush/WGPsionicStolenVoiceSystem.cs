@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using Content.Server.Crescent.Chat;
 using Content.Server._WG.ChatFormatting;
 using Content.Server._WG.Psionics.Hooks;
+using Content.Server._WG.Psionics.Travel;
 using Content.Server.Inventory;
 using Content.Server.Speech.EntitySystems;
 using Content.Shared._WG.Voice;
@@ -37,6 +38,7 @@ public sealed partial class WGPsionicStolenVoiceSystem : EntitySystem
         SubscribeLocalEvent<WGPsionicStolenVoiceComponent, TransformSpeakerNameEvent>(OnSpeakerName,
             after: new[] { typeof(ServerInventorySystem), typeof(ChatRankSystem), typeof(VoiceOverrideSystem) });
         SubscribeLocalEvent<WGPsionicStolenVoiceComponent, ComponentShutdown>(OnShutdown);
+        SubscribeLocalEvent<WGPsionicStolenVoiceComponent, WGPsionicLetGoEvent>(OnLetGo);
     }
 
     /// <summary>Takes a voice for this long. False if there is none to take.</summary>
@@ -164,6 +166,11 @@ public sealed partial class WGPsionicStolenVoiceSystem : EntitySystem
         // Somebody else's silence isn't theirs to lift.
         if (TryComp<WGPsionicHushedComponent>(ent.Comp.Victim, out var hushed) && hushed.Source == ent.Owner && !TerminatingOrDeleted(ent.Comp.Victim))
             _hush.Release(ent.Comp.Victim);
+    }
+
+    private void OnLetGo(Entity<WGPsionicStolenVoiceComponent> ent, ref WGPsionicLetGoEvent args)
+    {
+        Return(ent);
     }
 
     public override void Update(float frameTime)

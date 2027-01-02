@@ -450,7 +450,7 @@ public sealed partial class WGEsperLabControlSystem
         }
 
         lines.Add(Loc.GetString("wg-esper-report-growth", ("percent", (int) (100f * psion.Experience / needed)), ("rank", psion.Rank + 1)));
-        var round = psion.EarnedStillness + psion.EarnedUse + psion.EarnedCompany;
+        var round = _progression.EarnedThisRound(psion);
         if (round > 0f)
             lines.Add(Loc.GetString("wg-esper-report-pace", ("rounds", (int) MathF.Ceiling((needed - psion.Experience) / round))));
     }

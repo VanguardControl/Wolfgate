@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using Content.Server._WG.Psionics.Focus;
 using Content.Server._WG.Psionics.Hooks;
+using Content.Server._WG.Shards;
 using Content.Server._WG.Wolfmed.Consciousness;
 using Content.Shared._Shitmed.Targeting;
 using Content.Shared._WG.Psionics;
@@ -47,6 +48,7 @@ public sealed partial class WGPsionicPhantomLimbSystem : EntitySystem
         SubscribeLocalEvent<WGPsionicPhantomLimbComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<WGPsionicPhantomLimbComponent, ExaminedEvent>(OnExamined);
         SubscribeLocalEvent<WGPsionicPhantomLimbComponent, MobStateChangedEvent>(OnMobState);
+        SubscribeLocalEvent<WGPsionicPhantomLimbComponent, WGShardBodyLoadedEvent>(OnLoaded);
     }
 
     /// <summary>Holds one missing limb in its place, theirs or the psion's own. False, with why, if there is none to hold.</summary>
@@ -166,6 +168,12 @@ public sealed partial class WGPsionicPhantomLimbSystem : EntitySystem
     {
         if (args.NewMobState == MobState.Dead)
             _focus.End(ent.Comp.Psion);
+    }
+
+    /// <summary>Whoever held it there isn't where the body comes out.</summary>
+    private void OnLoaded(Entity<WGPsionicPhantomLimbComponent> ent, ref WGShardBodyLoadedEvent args)
+    {
+        RemComp<WGPsionicPhantomLimbComponent>(ent);
     }
 
     private void OnShutdown(Entity<WGPsionicPhantomLimbComponent> ent, ref ComponentShutdown args)

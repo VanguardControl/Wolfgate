@@ -22,10 +22,10 @@ public sealed partial class WGPsionicPhantomLimbComponent : Component
     public EntityUid Psion;
 
     /// <summary>The hand it adds to the body, if it is an arm's.</summary>
-    [ViewVariables]
+    [DataField]
     public string? Hand;
 
     /// <summary>What carries the body in the leg's place, if it is a leg's.</summary>
-    [ViewVariables]
+    [DataField]
     public EntityUid? Leg;
 }

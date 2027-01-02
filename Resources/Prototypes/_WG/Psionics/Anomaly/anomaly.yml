@@ -3,6 +3,7 @@
 - type: entity
   id: WGPsionicAnomaly
   categories: [ HideSpawnMenu ]
+  save: false
   components:
   - type: Sprite
     sprite: _WG/Psionics/Anomaly/anomaly.rsi

@@ -1,6 +1,7 @@
 using System.Linq;
 using Content.Server._EinsteinEngines.Language;
 using Content.Server._WG.Psionics.Hooks;
+using Content.Server._WG.Psionics.Travel;
 using Content.Shared._WG.Psionics;
 using Content.Shared._WG.Psionics.Echo;
 using Content.Shared.CombatMode;
@@ -48,6 +49,7 @@ public sealed partial class WGPsionicReadSystem
         SubscribeLocalEvent<WGPsionicReadUponComponent, AttackAttemptEvent>(OnAttack);
         SubscribeLocalEvent<WGPsionicReadUponComponent, ShotAttemptedEvent>(OnShot);
         SubscribeLocalEvent<WGPsionicPowerUsedEvent>(OnPowerUsed);
+        SubscribeLocalEvent<WGPsionicLetGoEvent>(OnLetGo);
     }
 
     /// <summary>Marks one person for the psion, for this long, and shows Read toggled while it lasts.</summary>
@@ -161,6 +163,13 @@ public sealed partial class WGPsionicReadSystem
 
         ent.Comp.NextScrap = _timing.CurTime + ScrapEvery;
         _chat.PrivateOver(ent, ent.Comp.Target, scrap, CompOrNull<WGPsionComponent>(ent)?.Colour ?? WGPsionics.FieldBlue);
+    }
+
+    /// <summary>The mark is in no file, but a button that was lit for it would stay so.</summary>
+    private void OnLetGo(ref WGPsionicLetGoEvent args)
+    {
+        RemComp<WGPsionicReadMarkComponent>(args.Psion);
+        SetToggled(args.Psion, false);
     }
 
     private void OnMarkShutdown(Entity<WGPsionicReadMarkComponent> ent, ref ComponentShutdown args)

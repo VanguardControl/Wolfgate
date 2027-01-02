@@ -1,5 +1,6 @@
 using Robust.Shared.GameStates;
 using Robust.Shared.Map;
+using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom;
 using Robust.Shared.Serialization;
 
 namespace Content.Shared._WG.Psionics.Heat;
@@ -12,7 +13,7 @@ public sealed partial class WGPsionicCarriedHeatComponent : Component
     public int Joules;
 
     /// <summary>When it goes into the Esper themselves.</summary>
-    [DataField]
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer))]
     public TimeSpan Until;
 }
 

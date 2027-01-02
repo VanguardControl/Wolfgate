@@ -71,6 +71,7 @@
 - type: entity
   id: WGFloorVisitor
   categories: [ HideSpawnMenu ]
+  save: false
   components:
   - type: WGFloorVisitor
 

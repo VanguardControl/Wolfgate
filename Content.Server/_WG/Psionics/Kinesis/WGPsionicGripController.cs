@@ -12,6 +12,7 @@ public sealed partial class WGPsionicGripController : VirtualController
     [Dependency] private WGPsionicKinesisSystem _kinesis = default!;
 
     private readonly List<EntityUid> _lost = new();
+    private readonly List<EntityUid> _loose = new();
 
     public override void UpdateBeforeSolve(bool prediction, float frameTime)
     {
@@ -57,6 +58,20 @@ public sealed partial class WGPsionicGripController : VirtualController
         foreach (var user in _lost)
         {
             _kinesis.ReleaseGrip(user, false);
+        }
+
+        // Out of a ship's or a zone's file, something can still hang there with nobody gripping it.
+        _loose.Clear();
+        var gripped = EntityQueryEnumerator<WGPsionicGrippedComponent>();
+        while (gripped.MoveNext(out var uid, out var grip))
+        {
+            if (grip.Psion is not { } psion || _kinesis.Gripping(psion) != uid)
+                _loose.Add(uid);
+        }
+
+        foreach (var uid in _loose)
+        {
+            _kinesis.SetDown(uid);
         }
     }
 }

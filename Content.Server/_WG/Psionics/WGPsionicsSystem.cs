@@ -100,6 +100,10 @@ public sealed partial class WGPsionicsSystem : EntitySystem
         _actions.AddAction(ent.Owner, ref ent.Comp.EyesAction, "WGActionEsperEyes");
         RefreshPowers(ent);
         UpdateAlert(ent);
+        // A body out of a file is Astral already, and alerts aren't saved.
+        if (ent.Comp.Astral)
+            _alerts.ShowAlert(ent, AstralAlert);
+
         _dormant.SetDormant(ent, true);
     }
 

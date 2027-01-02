@@ -21,6 +21,7 @@ using Content.Shared.Popups;
 using Content.Shared.Power.Generator;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom;
 using Robust.Shared.Timing;
 
 namespace Content.Server._WG.Psionics.Heat;
@@ -323,7 +324,7 @@ public sealed partial class WGPsionicHeatSystem : EntitySystem
 public sealed partial class WGPsionicCooledComponent : Component
 {
     /// <summary>Since when its heat has been building up.</summary>
-    [DataField]
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer))]
     public TimeSpan Since;
 }
 

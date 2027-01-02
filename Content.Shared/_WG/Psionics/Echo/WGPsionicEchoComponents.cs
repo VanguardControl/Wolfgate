@@ -1,5 +1,6 @@
 using System.Numerics;
 using Robust.Shared.GameStates;
+using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom;
 using Robust.Shared.Serialization;
 
 namespace Content.Shared._WG.Psionics.Echo;
@@ -10,10 +11,10 @@ public sealed partial class WGPsionicDreadComponent : Component
 {
     public override bool SendOnlyToOwner => true;
 
-    [DataField, AutoNetworkedField]
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoNetworkedField]
     public TimeSpan Start;
 
-    [DataField, AutoNetworkedField]
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoNetworkedField]
     public TimeSpan Until;
 
     /// <summary>Multiplies the spread of every gun they shoot.</summary>

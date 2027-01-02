@@ -1,3 +1,4 @@
+using System.Linq;
 using Content.Server._WG.Psionics.Focus;
 using Content.Server._WG.Psionics.Hooks;
 using Content.Server._WG.Wolfmed.Life;
@@ -74,7 +75,7 @@ public sealed partial class WGPsionicHarbourSystem : EntitySystem
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
-        if (Count<WGPsionicHarbourComponent>() == 0)
+        if (Count<WGPsionicHarbourComponent>() == 0 && Count<WGPsionicHarbouredComponent>() == 0)
             return;
 
         var now = _timing.CurTime;
@@ -86,6 +87,20 @@ public sealed partial class WGPsionicHarbourSystem : EntitySystem
 
             harbour.NextCheck = now + CheckEvery;
             Sweep((uid, harbour));
+        }
+
+        // Whoever was out of play as it closed, in a cryo pod or a file, would never die again.
+        _gone.Clear();
+        var taken = EntityQueryEnumerator<WGPsionicHarbouredComponent>();
+        while (taken.MoveNext(out var uid, out var harboured))
+        {
+            if (!harboured.Psions.Any(psion => HasComp<WGPsionicHarbourComponent>(psion)))
+                _gone.Add((uid, harboured));
+        }
+
+        foreach (var body in _gone)
+        {
+            RemComp<WGPsionicHarbouredComponent>(body);
         }
     }
 

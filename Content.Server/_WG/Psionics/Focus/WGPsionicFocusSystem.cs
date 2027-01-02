@@ -1,4 +1,5 @@
 using Content.Server._WG.Psionics.Hooks;
+using Content.Server._WG.Psionics.Travel;
 using Content.Shared._WG.Performance;
 using Content.Shared._WG.Psionics;
 using Content.Shared.Actions;
@@ -30,6 +31,7 @@ public sealed partial class WGPsionicFocusSystem : EntitySystem
         SubscribeLocalEvent<WGPsionicFocusComponent, WGPsionHurtEvent>(OnHurt);
         SubscribeLocalEvent<WGPsionicFocusComponent, WGPsionicPowerUsedEvent>(OnPowerUsed);
         SubscribeLocalEvent<WGPsionicFocusComponent, WGPsionRemovedEvent>(OnRemoved);
+        SubscribeLocalEvent<WGPsionicFocusComponent, WGPsionicLetGoEvent>(OnLetGo);
         SubscribeLocalEvent<WGPsionicFocusComponent, WGPsionicEntityActionEvent>(OnUsedAgain, before: new[] { typeof(WGPsionicsSystem) });
     }
 
@@ -114,6 +116,11 @@ public sealed partial class WGPsionicFocusSystem : EntitySystem
     }
 
     private void OnRemoved(Entity<WGPsionicFocusComponent> ent, ref WGPsionRemovedEvent args)
+    {
+        End(ent, WGPsionicFocusEnd.Incapacitated);
+    }
+
+    private void OnLetGo(Entity<WGPsionicFocusComponent> ent, ref WGPsionicLetGoEvent args)
     {
         End(ent, WGPsionicFocusEnd.Incapacitated);
     }

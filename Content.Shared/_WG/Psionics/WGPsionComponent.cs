@@ -2,6 +2,7 @@ using System.Numerics;
 using Content.Shared._WG.Psionics.Lab;
 using Robust.Shared.GameStates;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom;
 
 namespace Content.Shared._WG.Psionics;
 
@@ -36,7 +37,7 @@ public sealed partial class WGPsionComponent : Component
     [DataField]
     public float RestSeconds;
 
-    [DataField, AutoPausedField]
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
     public TimeSpan BlackoutWindow;
 
     [DataField]
@@ -113,7 +114,7 @@ public sealed partial class WGPsionComponent : Component
     public WGEsperInterferenceLevel Interference;
 
     /// <summary>The psion is stilled until this time: nothing can be drawn.</summary>
-    [DataField, AutoNetworkedField, AutoPausedField]
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoNetworkedField, AutoPausedField]
     public TimeSpan StilledUntil;
 
     /// <summary>Every power the psion can use now, in wheel order.</summary>
@@ -170,7 +171,7 @@ public sealed partial class WGPsionComponent : Component
     [DataField]
     public int BloodPaid;
 
-    [DataField, AutoPausedField]
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
     public TimeSpan BloodPaidReset;
 
     /// <summary>Where Be Still began. Moving off it ends the draw.</summary>
@@ -184,7 +185,7 @@ public sealed partial class WGPsionComponent : Component
     [DataField]
     public Dictionary<string, EntityUid> Actions = new();
 
-    [DataField, AutoPausedField]
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
     public TimeSpan NextChromeCheck;
 
     /// <summary>Experience earned this round from each capped source.</summary>
@@ -197,8 +198,12 @@ public sealed partial class WGPsionComponent : Component
     [DataField]
     public float EarnedCompany;
 
+    /// <summary>The round those three were earned in.</summary>
+    [DataField]
+    public int EarnedRound;
+
     /// <summary>When talking in company next earns anything.</summary>
-    [DataField, AutoPausedField]
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
     public TimeSpan NextCompany;
 
     /// <summary>

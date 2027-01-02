@@ -64,14 +64,31 @@ and [the lab checklist](../../../Docs/_WG/Psionics/LAB.md) for playtesting.
 
 Rollback: an Esper's power level, training, Keystones, Coherency and certificate are earned, so they have to go back with a round.
 They are three tables, `wolfgate_psion`, `wolfgate_psion_bond` and `wolfgate_esper_file`, with rows keyed by the character's profile ID
-(a bond by both). The panel doesn't know them yet, and only whoever keeps it can teach it, so `RollbackCoverageTest` fails until then.
+(a bond by both). The panel doesn't know them yet, and only whoever keeps it can teach it, so `RollbackCoverageTest` fails until then. What a
+body remembers in a zone's file or on the way to the other server is only a copy. The record is read again and wins, so the tables are enough.
 
 Side server: where two servers share one database (`Content.Server/_WG/SideServer`), an Esper comes aboard the side server as the main one
 last saved them, with their certificate, and every power works. Nothing about them is written there, so nothing is earned there either: no
 experience, training, Coherency or trial, no call from a shrine, no new Esper by the lobe, the relic or an invitation, no Astral pin, and at
-the desk no signature, request, charge or entry. What a storyteller changes lasts for the round, and so does a new colour.
+the desk no signature, request, charge or entry. What a storyteller changes lasts for the round, and so does a new colour, unless the main
+server saves something new about them meanwhile or their zone goes to sleep.
 `WGSideWriteGuard` doesn't know the three tables yet: its test wants them there and under `RolledBack` at the same time, so both wait for the
 panel. `WGPsionicSideServerTest` covers it.
+
+Leaving play (`Travel/WGPsionicTravelSystem`): a body can be written down and read back, on its way to the other server (`Crossing`) or in a
+zone's file (`Shards`), or lie in a cryo pod.
+
+- **What an Esper keeps up lets go** on both ends as they leave, and as they come out of a file (`WGPsionicLetGoEvent`), because only one end of it
+  travels: Sense and Sink, a focus and whoever it holds, a reading, a Vigil, the Angler, a voice, a console, a reach. What is afloat goes into their
+  hands or falls, so whatever looks through what they take along sees it. Whoever somebody else's power held is let go of as they come out
+  (`WGShardBodyLoadedEvent`). What has a time of its own comes along with what is left of it.
+- **The record counts, and not the body**, which only remembers whose it is. It is read again as their player gets in, whatever the body was when
+  it was written down: the same character can have been on the main server while it slept. Without a record they are no Esper any more. Only the
+  body they are in is written, and only once it has been read. A side server looks each time their player gets in, and leaves the body alone if the
+  record says what it said before, so what a storyteller changed there outlasts a lost connection.
+- **Shut Them Out** goes by player and lasts the round in any body. What can be earned in a round starts again with the next.
+- A new component that is saved needs a line in `WGPsionicTravelTest.Fates`, which says what becomes of it. That test starts every power there is and
+  sends its Esper away, and then whoever it is used on. `WGPsionicReturnTest` is about the record, and goes through the real crossing and back.
 
 ## Esper controls and perception
 
@@ -610,6 +627,7 @@ Dread's heartbeat, which is the Remade module's (`Resources/Audio/_WG/Remade/dre
 - [`Content.Server/_WG/Psionics/Strain/WGPsionicStrainSystem.cs`](Strain/WGPsionicStrainSystem.cs)
 - [`Content.Server/_WG/Psionics/Strain/WGPsionicTradeEui.cs`](Strain/WGPsionicTradeEui.cs)
 - [`Content.Server/_WG/Psionics/Strain/WGPsionicTremorComponent.cs`](Strain/WGPsionicTremorComponent.cs)
+- [`Content.Server/_WG/Psionics/Travel/WGPsionicTravelSystem.cs`](Travel/WGPsionicTravelSystem.cs)
 - [`Content.Server/_WG/Psionics/Undercurrent/WGUndercurrentComponents.cs`](Undercurrent/WGUndercurrentComponents.cs)
 - [`Content.Server/_WG/Psionics/Undercurrent/WGUndercurrentEffects.cs`](Undercurrent/WGUndercurrentEffects.cs)
 - [`Content.Server/_WG/Psionics/Undercurrent/WGUndercurrentEuis.cs`](Undercurrent/WGUndercurrentEuis.cs)
@@ -895,6 +913,7 @@ Dread's heartbeat, which is the Remade module's (`Resources/Audio/_WG/Remade/dre
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicPersistenceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicPersistenceTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicPhantomLimbTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicPhantomLimbTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicPracticeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicPracticeTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicReturnTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicReturnTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicRouseTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicRouseTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicsCoreTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicsCoreTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicShrineTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicShrineTest.cs)
@@ -904,6 +923,8 @@ Dread's heartbeat, which is the Remade module's (`Resources/Audio/_WG/Remade/dre
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicStrainTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicStrainTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicSurgeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicSurgeTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicSyntheticTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicSyntheticTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicTravelTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicTravelTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicTrip.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicTrip.cs)
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicUndertowTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicUndertowTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicVigilTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicVigilTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicVoiceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicVoiceTest.cs)

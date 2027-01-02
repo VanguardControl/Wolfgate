@@ -133,7 +133,9 @@ public sealed partial class WGPsionicLookSystem : EntitySystem
 
     private void OnSunkState(Entity<WGPsionicSunkComponent> ent, ref AfterAutoHandleStateEvent args)
     {
-        SetSunkShader(ent);
+        // Somebody who was sunk before they came into view has no sprite yet, and gets it on startup.
+        if (ent.Comp.Running)
+            SetSunkShader(ent);
     }
 
     private void OnSunkShutdown(Entity<WGPsionicSunkComponent> ent, ref ComponentShutdown args)

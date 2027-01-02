@@ -1,5 +1,6 @@
 using Content.Server._WG.Psionics.Hooks;
 using Content.Server._WG.SideServer;
+using Content.Server.GameTicking;
 using Content.Shared._WG.Psionics;
 using Content.Shared.Popups;
 using Robust.Shared.Configuration;
@@ -12,6 +13,7 @@ namespace Content.Server._WG.Psionics.Progression;
 /// </summary>
 public sealed partial class WGPsionicProgressionSystem : EntitySystem
 {
+    [Dependency] private GameTicker _ticker = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private WGPsionicChatHooks _chatHooks = default!;
@@ -55,12 +57,32 @@ public sealed partial class WGPsionicProgressionSystem : EntitySystem
         if (amount <= 0f || _side.IsSide || !_cfg.GetCVar(WGPsionicsCVars.Progression))
             return;
 
+        NewRound(ent.Comp);
         amount = Math.Min(amount, cap - earned);
         if (amount <= 0f)
             return;
 
         earned += amount;
         Grant(ent, amount * Quickening(ent.Comp));
+    }
+
+    /// <summary>What a psion has earned this round, before anything that multiplies it.</summary>
+    public float EarnedThisRound(WGPsionComponent psion)
+    {
+        NewRound(psion);
+        return psion.EarnedStillness + psion.EarnedUse + psion.EarnedCompany;
+    }
+
+    /// <summary>A body out of a file can have slept since an earlier round, and then what it earned in that one doesn't count.</summary>
+    private void NewRound(WGPsionComponent psion)
+    {
+        if (psion.EarnedRound == _ticker.RoundId)
+            return;
+
+        psion.EarnedRound = _ticker.RoundId;
+        psion.EarnedStillness = 0f;
+        psion.EarnedUse = 0f;
+        psion.EarnedCompany = 0f;
     }
 
     /// <summary>What earned experience is multiplied by: a little more on the path the character's awakening leaned towards.</summary>

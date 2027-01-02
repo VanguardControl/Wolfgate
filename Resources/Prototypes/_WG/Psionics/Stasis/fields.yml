@@ -2,6 +2,7 @@
 - type: entity
   id: WGPsionicStopField
   categories: [ HideSpawnMenu ]
+  save: false
   components:
   - type: WGPsionicStopField
 
@@ -9,6 +10,7 @@
 - type: entity
   id: WGPsionicWardPane
   categories: [ HideSpawnMenu ]
+  save: false
   placement:
     mode: SnapgridCenter
   components:

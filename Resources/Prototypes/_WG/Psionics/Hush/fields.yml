@@ -3,6 +3,7 @@
 - type: entity
   id: WGPsionicStillwaterField
   categories: [ HideSpawnMenu ]
+  save: false
   components:
   - type: WGPsionicSilence
     radius: 1.5
@@ -13,6 +14,7 @@
 - type: entity
   id: WGPsionicDeadAirField
   categories: [ HideSpawnMenu ]
+  save: false
   components:
   - type: WGPsionicSilence
     radius: 10
@@ -27,6 +29,7 @@
 - type: entity
   id: WGPsionicVoice
   categories: [ HideSpawnMenu ]
+  save: false
   components:
   - type: Speech
   - type: WGPsionicVoice

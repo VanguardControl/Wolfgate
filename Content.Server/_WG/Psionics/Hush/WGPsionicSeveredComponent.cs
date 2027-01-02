@@ -1,3 +1,5 @@
+using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom;
+
 namespace Content.Server._WG.Psionics.Hush;
 
 /// <summary>
@@ -7,10 +9,10 @@ namespace Content.Server._WG.Psionics.Hush;
 [RegisterComponent, AutoGenerateComponentPause]
 public sealed partial class WGPsionicSeveredComponent : Component
 {
-    [DataField, AutoPausedField]
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
     public TimeSpan Until;
 
     /// <summary>When they can next be told that the headset only hisses.</summary>
-    [DataField, AutoPausedField]
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
     public TimeSpan NextHiss;
 }

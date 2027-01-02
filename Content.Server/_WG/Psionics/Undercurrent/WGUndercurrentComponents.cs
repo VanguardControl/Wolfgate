@@ -3,7 +3,7 @@ using Content.Shared._WG.Psionics.Undercurrent;
 namespace Content.Server._WG.Psionics.Undercurrent;
 
 /// <summary>A psion's reach: the one person their Undercurrent powers act on.</summary>
-[RegisterComponent]
+[RegisterComponent, UnsavedComponent]
 public sealed partial class WGPsionicReachComponent : Component
 {
     [DataField]
@@ -14,7 +14,7 @@ public sealed partial class WGPsionicReachComponent : Component
 /// What the server remembers about someone the Undercurrent can reach: who they let in, who they shut out, when they
 /// were last in a fight, and who put what on them.
 /// </summary>
-[RegisterComponent]
+[RegisterComponent, UnsavedComponent]
 public sealed partial class WGUndercurrentGuardComponent : Component
 {
     /// <summary>When they were last hurt or fired a weapon, if <see cref="Fought"/>.</summary>

@@ -1,3 +1,5 @@
+using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom;
+
 namespace Content.Server._WG.Psionics.Counters;
 
 /// <summary>
@@ -29,10 +31,10 @@ public sealed partial class WGPsionicNoiseGrenadeComponent : Component
     [DataField]
     public bool Active;
 
-    [DataField, AutoPausedField]
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
     public TimeSpan Until;
 
-    [DataField, AutoPausedField]
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
     public TimeSpan NextPulse;
 
     /// <summary>Those it has already forced up, so each is thrown out once.</summary>
@@ -52,6 +54,6 @@ public sealed partial class WGPsionicWhiteNoiseComponent : Component;
 [RegisterComponent, AutoGenerateComponentPause]
 public sealed partial class WGPsionicDulledComponent : Component
 {
-    [DataField, AutoPausedField]
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
     public TimeSpan Until;
 }

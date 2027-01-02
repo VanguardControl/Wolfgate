@@ -4,6 +4,7 @@
 - type: entity
   id: WGPsionicSeamMark
   categories: [ HideSpawnMenu ]
+  save: false
   components:
   - type: Transform
     anchored: true
@@ -20,6 +21,7 @@
 - type: entity
   id: WGPsionicRift
   categories: [ HideSpawnMenu ]
+  save: false
   components:
   - type: Transform
     anchored: true

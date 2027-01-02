@@ -23,6 +23,7 @@ using Robust.Shared.Map.Components;
 using Robust.Shared.Physics;
 using Robust.Shared.Physics.Systems;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom;
 using Robust.Shared.Timing;
 using Robust.Shared.Utility;
 using Content.Shared._WG.Psionics.Lab;
@@ -81,6 +82,7 @@ public sealed partial class WGPsionicFoldSystem : EntitySystem
         SubscribeLocalEvent<WGPsionicSeamComponent, GetVerbsEvent<AlternativeVerb>>(OnSeamVerbs);
         SubscribeLocalEvent<WGPsionicSeamComponent, WGPsionicCloseSeamDoAfterEvent>(OnSeamClosed);
         SubscribeLocalEvent<WGPsionicFoldExiledComponent, WGPsionicDeepReturnedEvent>(OnExileReturned);
+        SubscribeLocalEvent<WGPsionRemovedEvent>(OnPsionRemoved);
     }
 
     // Blink
@@ -319,6 +321,13 @@ public sealed partial class WGPsionicFoldSystem : EntitySystem
         return seam;
     }
 
+    /// <summary>Nobody else can open a Gate to it, so it closes with whoever pressed it.</summary>
+    private void OnPsionRemoved(ref WGPsionRemovedEvent args)
+    {
+        if (SeamOf(args.Psion) is { } seam)
+            QueueDel(seam);
+    }
+
     /// <summary>The Seam this psion pressed, if it is still open.</summary>
     public EntityUid? SeamOf(EntityUid user)
     {
@@ -495,7 +504,7 @@ public sealed partial class WGPsionicEntangleComponent : Component
     [DataField]
     public EntityUid? Marked;
 
-    [DataField]
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer))]
     public TimeSpan Until;
 }
 

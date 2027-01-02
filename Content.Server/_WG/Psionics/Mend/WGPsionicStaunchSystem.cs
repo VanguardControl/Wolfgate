@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Server._WG.Psionics.Focus;
+using Content.Server._WG.Shards;
 using Content.Server._WG.Wolfmed.Stasis;
 using Content.Shared._Onyx.Wounds;
 using Content.Shared._WG.Psionics;
@@ -36,6 +37,7 @@ public sealed partial class WGPsionicStaunchSystem : EntitySystem
         SubscribeLocalEvent<WGPsionicFocusEndedEvent>(OnFocusEnded);
         SubscribeLocalEvent<WGPsionicStaunchedComponent, BodyPartRemovedEvent>(OnPartRemoved);
         SubscribeLocalEvent<WGPsionicStaunchedComponent, ExaminedEvent>(OnExamined);
+        SubscribeLocalEvent<WGPsionicStaunchedComponent, WGShardBodyLoadedEvent>(OnLoaded);
     }
 
     /// <summary>Holds shut the part a psion is aiming at, or else the one bleeding worst. False, with why, if nothing bleeds.</summary>
@@ -132,6 +134,15 @@ public sealed partial class WGPsionicStaunchSystem : EntitySystem
 
         _popup.PopupEntity(Loc.GetString("wg-psionics-staunch-gone", ("part", _look.PartName(part, Comp<BodyPartComponent>(part)))),
             body, body, PopupType.MediumCaution);
+    }
+
+    /// <summary>Whoever held them shut isn't where the body comes out.</summary>
+    private void OnLoaded(Entity<WGPsionicStaunchedComponent> ent, ref WGShardBodyLoadedEvent args)
+    {
+        foreach (var part in ent.Comp.Held.Keys.ToArray())
+        {
+            LetGo(ent, part);
+        }
     }
 
     /// <summary>What was being held came off.</summary>

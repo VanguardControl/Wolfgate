@@ -8,7 +8,7 @@ namespace Content.Shared._WG.Psionics.Undercurrent;
 /// What the Undercurrent is doing to someone right now, for their own screen: who is reaching them, a tint, a
 /// feeling, a thread, an urge they may go along with. Sent to its owner only, so no other client learns any of it.
 /// </summary>
-[RegisterComponent, NetworkedComponent, AutoGenerateComponentState, AutoGenerateComponentPause]
+[RegisterComponent, NetworkedComponent, UnsavedComponent, AutoGenerateComponentState, AutoGenerateComponentPause]
 public sealed partial class WGUndercurrentComponent : Component
 {
     public override bool SendOnlyToOwner => true;

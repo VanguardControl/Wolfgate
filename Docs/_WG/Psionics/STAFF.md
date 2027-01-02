@@ -20,7 +20,8 @@ need `wg.psionics.response.offers` as well. Neither gets round consent or who ca
 
 A side server shares the main server's characters and saves nothing of value but money. An Esper arrives as they are and their powers work.
 They don't grow there, a Handler can't sign for them, no shrine calls or takes them, and neither the quiescent lobe nor a relic wakes anybody.
-What you change with the Esper Panel or `wg_psion` lasts until the round ends.
+What you change with the Esper Panel or `wg_psion` lasts until the round ends, or until the main server has saved something new about them. It
+doesn't go along to the main server, and a zone that goes to sleep forgets it.
 
 ## A server's own lines
 

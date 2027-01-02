@@ -1,4 +1,5 @@
 using Content.Server._WG.Psionics.Hooks;
+using Content.Server._WG.Psionics.Travel;
 using Content.Shared._WG.Psionics;
 using Content.Shared._WG.Psionics.Echo;
 using Content.Shared.Actions;
@@ -45,6 +46,7 @@ public sealed partial class WGPsionicVigilSystem : EntitySystem
         base.Initialize();
         SubscribeLocalEvent<WGPsionicVigilComponent, WGPsionicEntityActionEvent>(OnAgain, before: new[] { typeof(WGPsionicsSystem) });
         SubscribeLocalEvent<WGPsionicVigilComponent, WGPsionRemovedEvent>(OnRemoved);
+        SubscribeLocalEvent<WGPsionicVigilComponent, WGPsionicLetGoEvent>(OnLetGo);
         SubscribeLocalEvent<WGPsionicVigilComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<WGPsionicWatchedOverComponent, WGPsionicVigilAlertEvent>(OnAlert);
         SubscribeLocalEvent<WGPsionicWatchedOverComponent, ComponentShutdown>(OnWatchedShutdown);
@@ -112,6 +114,11 @@ public sealed partial class WGPsionicVigilSystem : EntitySystem
     private void OnRemoved(Entity<WGPsionicVigilComponent> ent, ref WGPsionRemovedEvent args)
     {
         RemCompDeferred<WGPsionicVigilComponent>(ent);
+    }
+
+    private void OnLetGo(Entity<WGPsionicVigilComponent> ent, ref WGPsionicLetGoEvent args)
+    {
+        RemComp<WGPsionicVigilComponent>(ent);
     }
 
     private void OnShutdown(Entity<WGPsionicVigilComponent> ent, ref ComponentShutdown args)

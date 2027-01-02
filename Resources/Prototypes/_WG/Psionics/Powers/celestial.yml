@@ -42,6 +42,7 @@
 - type: entity
   id: WGPsionicTempestStorm
   categories: [ HideSpawnMenu ]
+  save: false
   placement:
     mode: SnapgridCenter
   components:
@@ -113,6 +114,7 @@
 - type: entity
   id: WGPsionicKingTideWave
   categories: [ HideSpawnMenu ]
+  save: false
   components:
   - type: Transform
   - type: Sprite

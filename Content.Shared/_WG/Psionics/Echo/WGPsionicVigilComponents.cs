@@ -16,8 +16,8 @@ public sealed partial class WGPsionicVigilComponent : Component
     [DataField, AutoNetworkedField]
     public Vector2 At;
 
-    /// <summary>The map they are on. On another one there is no telling which way they are.</summary>
-    [DataField, AutoNetworkedField]
+    /// <summary>The map they are on. On another one there is no telling which way they are. In no file, where it may mean nothing.</summary>
+    [ViewVariables, AutoNetworkedField]
     public MapId Map;
 
     [DataField, AutoNetworkedField]
@@ -33,7 +33,7 @@ public sealed partial class WGPsionicVigilComponent : Component
 }
 
 /// <summary>Somebody a psion is keeping a vigil over. They can end it from the alert whenever they like.</summary>
-[RegisterComponent]
+[RegisterComponent, UnsavedComponent]
 public sealed partial class WGPsionicWatchedOverComponent : Component
 {
     [ViewVariables]

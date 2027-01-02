@@ -1,4 +1,5 @@
 using Content.Server._WG.Psionics.Hooks;
+using Content.Server._WG.Psionics.Travel;
 using Content.Server.Medical;
 using Content.Shared._WG.Psionics;
 using Content.Shared.MedicalScanner;
@@ -21,6 +22,7 @@ public sealed partial class WGPsionicSoundingSystem : EntitySystem
     {
         base.Initialize();
         SubscribeLocalEvent<WGPsionicSoundingComponent, WGPsionRemovedEvent>(OnRemoved);
+        SubscribeLocalEvent<WGPsionicSoundingComponent, WGPsionicLetGoEvent>(OnLetGo);
         SubscribeLocalEvent<WGPsionicSoundingComponent, MobStateChangedEvent>(OnMobState);
         SubscribeLocalEvent<WGPsionicSoundingComponent, EntParentChangedMessage>(OnParentChanged);
         Subs.BuiEvents<WGPsionicSoundingComponent>(HealthAnalyzerUiKey.Key, subs =>
@@ -51,6 +53,11 @@ public sealed partial class WGPsionicSoundingSystem : EntitySystem
     }
 
     private void OnRemoved(Entity<WGPsionicSoundingComponent> ent, ref WGPsionRemovedEvent args)
+    {
+        End(ent);
+    }
+
+    private void OnLetGo(Entity<WGPsionicSoundingComponent> ent, ref WGPsionicLetGoEvent args)
     {
         End(ent);
     }

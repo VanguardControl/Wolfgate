@@ -16,9 +16,9 @@ public sealed partial class WGPsionicPathwaysComponent : Component
 
 /// <summary>
 /// A body that will be an Esper again once the player it is waiting for is in it: a clone, or one whose brain was changed. A
-/// machine's waits longer, until it is flesh.
+/// machine's waits longer, until it is flesh. A body out of a file is read again, so it isn't saved.
 /// </summary>
-[RegisterComponent, Access(typeof(WGPsionicPathwaysSystem))]
+[RegisterComponent, UnsavedComponent, Access(typeof(WGPsionicPathwaysSystem))]
 public sealed partial class WGPsionicAwaitedComponent : Component
 {
     [ViewVariables]

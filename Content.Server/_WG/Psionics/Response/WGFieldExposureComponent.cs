@@ -1,3 +1,5 @@
+using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom;
+
 namespace Content.Server._WG.Psionics.Response;
 
 /// <summary>Time spent in company and offer history for the round.</summary>
@@ -9,7 +11,7 @@ public sealed partial class WGFieldExposureComponent : Component
     public float Company;
 
     /// <summary>When talking next counts.</summary>
-    [DataField, AutoPausedField]
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
     public TimeSpan NextCredit;
 
     /// <summary>An offer has been made, regardless of the reply.</summary>
@@ -21,7 +23,7 @@ public sealed partial class WGFieldExposureComponent : Component
 [RegisterComponent, AutoGenerateComponentPause]
 public sealed partial class WGFieldBoostComponent : Component
 {
-    [DataField, AutoPausedField]
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
     public TimeSpan Until;
 
     /// <summary>The colour their eyes were, to give back.</summary>

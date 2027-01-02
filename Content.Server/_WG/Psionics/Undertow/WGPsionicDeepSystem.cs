@@ -121,6 +121,10 @@ public sealed partial class WGPsionicDeepSystem : EntitySystem
         if (TerminatingOrDeleted(who) || IsInDeep(who) || _bodies.IsDead(who))
             return false;
 
+        // Somebody on their way to the other server is out of play, and sent away now there would be two of them.
+        if (Paused(who))
+            return false;
+
         var xform = Transform(who);
         if (xform.MapID == MapId.Nullspace || xform.MapUid == DeepMap)
             return false;

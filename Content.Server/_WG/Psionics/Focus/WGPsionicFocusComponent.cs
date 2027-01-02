@@ -1,6 +1,7 @@
 using System.Numerics;
 using Content.Shared._WG.Psionics;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom;
 
 namespace Content.Server._WG.Psionics.Focus;
 
@@ -18,7 +19,7 @@ public sealed partial class WGPsionicFocusComponent : Component
     public EntityUid? Target;
 
     /// <summary>It ends by itself then.</summary>
-    [DataField, AutoPausedField]
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer)), AutoPausedField]
     public TimeSpan Until;
 
     /// <summary>The target must stay in sight and within <see cref="Range"/>.</summary>

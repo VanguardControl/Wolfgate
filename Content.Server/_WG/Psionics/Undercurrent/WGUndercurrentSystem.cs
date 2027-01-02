@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text;
 using Content.Server._WG.Noise;
 using Content.Server._WG.Psionics.Hooks;
+using Content.Server._WG.Psionics.Travel;
 using Content.Server.Administration.Logs;
 using Content.Server.Chat.Systems;
 using Content.Server.EUI;
@@ -12,9 +13,12 @@ using Content.Shared._WG.Psionics.Undercurrent;
 using Content.Shared.Chat;
 using Content.Shared.Damage;
 using Content.Shared.Database;
+using Content.Shared.GameTicking;
 using Content.Shared.IdentityManagement;
+using Content.Shared.Mind;
 using Content.Shared.Popups;
 using Robust.Shared.Configuration;
+using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
@@ -35,6 +39,7 @@ public sealed partial class WGUndercurrentSystem : EntitySystem
     [Dependency] private IAdminLogManager _adminLog = default!;
     [Dependency] private EuiManager _eui = default!;
     [Dependency] private SharedConsentSystem _consent = default!;
+    [Dependency] private SharedMindSystem _minds = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private ChatSystem _chat = default!;
@@ -69,6 +74,9 @@ public sealed partial class WGUndercurrentSystem : EntitySystem
     private static readonly TimeSpan UpdateEvery = TimeSpan.FromSeconds(1);
 
     private readonly Dictionary<EntityUid, WGUndercurrentPickEui> _pickers = new();
+
+    /// <summary>Who shut whom out for the round, by player: whoever comes back in a new body is still shut out.</summary>
+    private readonly HashSet<(NetUserId Who, NetUserId Psion)> _shutOut = new();
     private readonly List<EntityUid> _slipped = new();
     private TimeSpan _nextUpdate;
 
@@ -83,6 +91,8 @@ public sealed partial class WGUndercurrentSystem : EntitySystem
         SubscribeLocalEvent<WGNoiseEvent>(OnNoise);
         SubscribeLocalEvent<WGPsionicPowerUsedEvent>(OnPowerUsed);
         SubscribeLocalEvent<WGPsionRemovedEvent>(OnPsionRemoved);
+        SubscribeLocalEvent<WGPsionicLetGoEvent>(OnLetGo);
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => _shutOut.Clear());
         SubscribeNetworkEvent<WGUndercurrentShakeOffEvent>(OnShakeOff);
         SubscribeNetworkEvent<WGUndercurrentGoAlongEvent>(OnGoAlong);
         SubscribeNetworkEvent<WGUndercurrentCutThreadEvent>(OnCutThread);
@@ -281,7 +291,7 @@ public sealed partial class WGUndercurrentSystem : EntitySystem
             return;
 
         if (answer == WGUndercurrentAnswer.Never)
-            guard.ShutOut.Add(psion);
+            ShutOut((target, guard), psion);
 
         if (answer != WGUndercurrentAnswer.LetThem)
             return;
@@ -339,7 +349,7 @@ public sealed partial class WGUndercurrentSystem : EntitySystem
             guard.LetIn.Remove(psion);
             if (shutOut)
             {
-                guard.ShutOut.Add(psion);
+                ShutOut((uid, guard), psion);
                 _adminLog.Add(LogType.WGPsionics, LogImpact.Low,
                     $"{ToPrettyString(uid):player} shut {ToPrettyString(psion):psion} out of the Undercurrent for the round");
             }
@@ -496,6 +506,12 @@ public sealed partial class WGUndercurrentSystem : EntitySystem
         CutThreadsFrom(args.Psion);
     }
 
+    private void OnLetGo(ref WGPsionicLetGoEvent args)
+    {
+        Release(args.Psion, null, true);
+        CutThreadsFrom(args.Psion);
+    }
+
     private void OnConsentChanged(Entity<WGUndercurrentGuardComponent> ent, ref EntityConsentToggleUpdatedEvent args)
     {
         var id = args.ConsentToggleProtoId;
@@ -600,10 +616,31 @@ public sealed partial class WGUndercurrentSystem : EntitySystem
         }
 
         var guard = EnsureComp<WGUndercurrentGuardComponent>(target);
-        return !guard.ShutOut.Contains(psion)
+        return !IsShutOut((target, guard), psion)
             && !(guard.ShakenUntil.TryGetValue(psion, out var until) && now < until)
             && !Fighting(guard, now)
             && (!TryComp<WGUndercurrentGuardComponent>(psion, out var own) || !Fighting(own, now));
+    }
+
+    private bool IsShutOut(Entity<WGUndercurrentGuardComponent> ent, EntityUid psion)
+    {
+        return ent.Comp.ShutOut.Contains(psion)
+            || PlayerOf(ent) is { } who && PlayerOf(psion) is { } from && _shutOut.Contains((who, from));
+    }
+
+    private void ShutOut(Entity<WGUndercurrentGuardComponent> ent, EntityUid psion)
+    {
+        ent.Comp.ShutOut.Add(psion);
+        if (PlayerOf(ent) is { } who && PlayerOf(psion) is { } from)
+            _shutOut.Add((who, from));
+    }
+
+    private NetUserId? PlayerOf(EntityUid uid)
+    {
+        if (TryComp<ActorComponent>(uid, out var actor))
+            return actor.PlayerSession.UserId;
+
+        return _minds.TryGetMind(uid, out _, out var mind) ? mind.UserId : null;
     }
 
     private bool MayUse(EntityUid psion, EntityUid target, WGUndercurrentKind kind, TimeSpan now)

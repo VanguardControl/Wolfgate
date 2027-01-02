@@ -34,15 +34,15 @@ public sealed partial class WGPsionicSunkComponent : Component
     [ViewVariables]
     public TimeSpan? RiseAt;
 
-    /// <summary>Whether they were on the ordinary layer before they sank.</summary>
-    [ViewVariables]
-    public bool HadNormal = true;
+    /// <summary>Whether they were on the ordinary layer before they sank. Null until they have sunk.</summary>
+    [DataField]
+    public bool? HadNormal;
 
     /// <summary>The collision layers taken off each fixture so shots pass through, given back on the way up.</summary>
-    [ViewVariables]
+    [DataField]
     public Dictionary<string, int> Stripped = new();
 
-    [ViewVariables]
+    [DataField]
     public bool AddedPressureImmunity;
 
     /// <summary>Tiles walked since the last Hold paid for moving.</summary>

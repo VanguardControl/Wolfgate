@@ -1,5 +1,6 @@
 using System.Numerics;
 using Content.Server._WG.Psionics.Hush;
+using Content.Server._WG.Psionics.Travel;
 using Content.Server._WG.Psionics.Undertow;
 using Content.Server.Administration.Logs;
 using Content.Server.Ghost.Roles.Components;
@@ -55,6 +56,7 @@ public sealed partial class WGPsionicAnglerSystem : EntitySystem
         SubscribeLocalEvent<WGPsionicAnglerComponent, MobStateChangedEvent>(OnMobState);
         SubscribeLocalEvent<WGPsionHurtEvent>(OnPsionHurt);
         SubscribeLocalEvent<WGPsionRemovedEvent>(OnPsionRemoved);
+        SubscribeLocalEvent<WGPsionicLetGoEvent>(OnLetGo);
     }
 
     /// <summary>The Angler bound to this psion, if one is out.</summary>
@@ -220,7 +222,17 @@ public sealed partial class WGPsionicAnglerSystem : EntitySystem
 
     private void OnPsionRemoved(ref WGPsionRemovedEvent args)
     {
-        if (AnglerOf(args.Psion) is { } angler && TryComp<WGPsionicAnglerComponent>(angler, out var comp))
+        Dismiss(args.Psion);
+    }
+
+    private void OnLetGo(ref WGPsionicLetGoEvent args)
+    {
+        Dismiss(args.Psion);
+    }
+
+    private void Dismiss(EntityUid psion)
+    {
+        if (AnglerOf(psion) is { } angler && TryComp<WGPsionicAnglerComponent>(angler, out var comp))
             Dissolve((angler, comp));
     }
 }
