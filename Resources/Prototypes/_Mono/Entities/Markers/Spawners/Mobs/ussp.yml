@@ -1,0 +1,57 @@
+# USSP wayward Gear Loadouts
+
+- type: startingGear
+  id: USSPMobGearAWayward
+  equipment:
+    head: ClothingHeadHatUSSPOfficerCap
+    jumpsuit: ClothingUniformUSSP
+    shoes: ClothingShoesBootsCombatFilled
+    gloves: ClothingHandsGlovesColorBlackAKM
+    neck: ClothingNeckIFFPurple
+    mask: ClothingMaskGasSecurity
+    outerClothing: ClothingOuterCoatUSSP
+    back: ClothingBackpackUSSP
+    pocket2: DoubleEmergencyAirTankFilled
+#    id: USSPRiflemanPDA
+
+- type: startingGear
+  id: USSPMobGearBWayward
+  equipment:
+    head: ClothingHeadHelmetHardsuitUsspL10
+    jumpsuit: ClothingUniformUSSP
+    shoes: ClothingShoesBootsMagSecurity
+    gloves: ClothingHandsGlovesColorBlackAKM
+    neck: ClothingNeckIFFPurple
+    mask: ClothingMaskGasSecurity
+    outerClothing: ClothingOuterHardsuitUsspL10
+    back: ClothingBackpackUSSP
+    pocket2: DoubleEmergencyAirTankFilled
+#    id: USSPRiflemanPDA
+
+- type: startingGear
+  id: USSPMobGearCWayward
+  equipment:
+    head: ClothingHeadHelmetHardsuitUsspM10
+    jumpsuit: ClothingUniformUSSP
+    shoes: ClothingShoesBootsMagSecurity
+    gloves: ClothingHandsGlovesColorBlackAKM
+    neck: ClothingNeckIFFPurple
+    mask: ClothingMaskGasSecurity
+    outerClothing: ClothingOuterHardsuitUsspM10
+    back: ClothingBackpackUSSP
+    pocket2: DoubleEmergencyAirTankFilled
+#    id: USSPRiflemanPDA
+
+- type: startingGear
+  id: USSPMobGearDWayward
+  equipment:
+    head: ClothingHeadHelmetHardsuitUsspL27
+    jumpsuit: ClothingUniformUSSP
+    shoes: ClothingShoesBootsMagSecurity
+    gloves: ClothingHandsGlovesColorBlackAKM
+    neck: ClothingNeckIFFPurple
+    mask: ClothingMaskGasSecurity
+    outerClothing: ClothingOuterHardsuitUsspL27
+    back: ClothingBackpackUSSP
+    pocket2: DoubleEmergencyAirTankFilled
+#    id: USSPRiflemanPDA

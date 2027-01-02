@@ -21,3 +21,21 @@
   values:
     prefix: wayward-comments-ads-
     count: 10
+
+- type: localizedDataset
+  id: TSFWaywardComments
+  values:
+    prefix: tsf-wayward-comments-ads-
+    count: 22
+
+- type: localizedDataset
+  id: PDVWaywardComments
+  values:
+    prefix: pdv-wayward-comments-ads-
+    count: 21
+
+- type: localizedDataset
+  id: USSPWaywardComments
+  values:
+    prefix: ussp-wayward-comments-ads-
+    count: 20

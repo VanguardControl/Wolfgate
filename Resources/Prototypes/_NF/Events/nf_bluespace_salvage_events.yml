@@ -19,10 +19,10 @@
       grid: !type:BluespaceGridSpawnGroup # WOLFGATE(EngineCompat): engine v297 matches !type tags by exact name
         nameDataset: NamesScrap
         nameDatasetType: Nanotrasen # they're shuttles
-        minCount: 3 #Mono: 2 >> 3
-        maxCount: 3
-        minimumDistance: 1000
-        maximumDistance: 2000
+        minCount: 4
+        maxCount: 6
+        minimumDistance: 2800
+        maximumDistance: 17000
         addComponents:
         - type: IFF
           color: "#AAAAAA"
@@ -33,23 +33,36 @@
         #- type: PreventPilot
         - type: ClaimableGrid # Mono
         paths: #Mono TODO: Create and add Mono scrap ships.
-        - /Maps/_NF/Shuttles/Scrap/bison.yml
-#        - /Maps/_NF/Shuttles/Scrap/canister.yml # Too small
-        - /Maps/_NF/Shuttles/Scrap/disciple.yml
-        - /Maps/_NF/Shuttles/Scrap/nugget.yml
-        - /Maps/_NF/Shuttles/Scrap/orange.yml
-        - /Maps/_NF/Shuttles/Scrap/point.yml
+        #- /Maps/_NF/Shuttles/Scrap/bison.yml # Wolfgate outdated
+        #- /Maps/_NF/Shuttles/Scrap/canister.yml # Wolfgate outdated
+        #- /Maps/_NF/Shuttles/Scrap/disciple.yml # Wolfgate outdated // There's no chapel ships in Monolith...
+        #- /Maps/_NF/Shuttles/Scrap/nugget.yml # Wolfgate outdated // There's no scrap ships in Monolith, technically.
+        #- /Maps/_NF/Shuttles/Scrap/orange.yml # Wolfgate outdated
+        #- /Maps/_NF/Shuttles/Scrap/point.yml # Wolfgate outdated
         #- /Maps/_NF/Shuttles/Scrap/tide.yml # Mono out
-        - /Maps/_NF/Shuttles/Scrap/scrap-investigator.yml # Please replace all this maps ones we finish some automated system
-        - /Maps/_NF/Shuttles/Scrap/scrap-hauler.yml
-        - /Maps/_NF/Shuttles/Scrap/scrap-crescent.yml
-        - /Maps/_NF/Shuttles/Scrap/scrap-barge.yml
-        - /Maps/_NF/Shuttles/Scrap/scrap-courserx.yml
-        - /Maps/_NF/Shuttles/Scrap/scrap-comet.yml
-        - /Maps/_NF/Shuttles/Scrap/scrap-sprinter.yml
+        #- /Maps/_NF/Shuttles/Scrap/scrap-investigator.yml # Wolfgate outdated
+        #- /Maps/_NF/Shuttles/Scrap/scrap-hauler.yml # Wolfgate outdated
+        #- /Maps/_NF/Shuttles/Scrap/scrap-crescent.yml # Wolfgate outdated
+        #- /Maps/_NF/Shuttles/Scrap/scrap-barge.yml # Wolfgate outdated
+        #- /Maps/_NF/Shuttles/Scrap/scrap-courserx.yml # Wolfgate outdated
+        #- /Maps/_NF/Shuttles/Scrap/scrap-comet.yml # Wolfgate outdated
+        #- /Maps/_NF/Shuttles/Scrap/scrap-sprinter.yml # Wolfgate outdated
         #Mono: One day we'll have enough to decommission all the Frontier ones!!
         - /Maps/_Mono/ShuttleEvent/Scrap/scrap-medicus.yml
-        # WOLFGATE(Scrap): the Aurelius joins the scrap derelicts the event spawns
+        # WOLFGATE: Working hard or hardly working? Yes. This is a entire remodel of derelicts.
+        - /SharedMaps/_WG/Scrap/scrap-gruznyk.yml
+        - /SharedMaps/_WG/Scrap/scrap-zeros.yml
+        - /SharedMaps/_WG/Scrap/scrap-akasono.yml
+        - /SharedMaps/_WG/Scrap/scrap-victoria.yml
+        - /SharedMaps/_WG/Scrap/scrap-welder.yml
+        - /SharedMaps/_WG/Scrap/scrap-venom.yml
+        - /SharedMaps/_WG/Scrap/scrap-scorpion.yml
+        - /SharedMaps/_WG/Scrap/scrap-remontnik.yml
+        - /SharedMaps/_WG/Scrap/scrap-caracara.yml
+        - /SharedMaps/_WG/Scrap/scrap-manus.yml
+        - /SharedMaps/_WG/Scrap/scrap-duran.yml
+        - /SharedMaps/_WG/Scrap/scrap-judiciary.yml
+        - /SharedMaps/_WG/Scrap/scrap-scarab.yml
         - /SharedMaps/_WG/Scrap/scrap-aurelius.yml
   - type: ActiveRadio
     channels:
