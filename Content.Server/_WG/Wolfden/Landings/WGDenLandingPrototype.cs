@@ -28,4 +28,8 @@ public sealed partial class WGDenLandingComponent : Component
     /// <summary>The tile where people come out.</summary>
     [DataField]
     public Vector2i Arrival;
+
+    /// <summary>The arch that stands there, since the zone was loaded.</summary>
+    [ViewVariables]
+    public EntityUid? Arch;
 }
