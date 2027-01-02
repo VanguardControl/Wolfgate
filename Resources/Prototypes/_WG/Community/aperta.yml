@@ -1,8 +1,4 @@
-# Vessel prototype made in mapping mode from "Aperta". Check every field before it goes in the game.
-# Grid: put Aperta.yml at Resources/SharedMaps/_WG/Community/aperta.yml
-# Prototype: put this file, Aperta.vessel.yml, at Resources/Prototypes/_WG/Community/aperta.yml
-# Guessed from the grid (244 tiles), not set by the mapper: engine. Check them.
-# Set by the mapper in the export wizard: name, description, price, category, class, group, access, requireCrew.
+# Author: Macaronicritter (Github, Discord)
 
 - type: vessel
   id: WGAperta
