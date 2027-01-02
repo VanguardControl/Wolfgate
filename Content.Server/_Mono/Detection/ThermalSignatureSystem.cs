@@ -1,3 +1,4 @@
+using Content.Server._WG.ColdStorage; // WOLFGATE(ColdStorage)
 using Content.Server.Power.Components;
 using Content.Server.Shuttles.Components;
 using Content.Shared._Mono.Detection;
@@ -20,6 +21,7 @@ public sealed partial class ThermalSignatureSystem : EntitySystem
 {
     [Dependency] private SharedPowerReceiverSystem _power = default!;
     [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private WGGridStasisSystem _stasis = default!; // WOLFGATE(ColdStorage)
 
     private const float UpdateIntervalSeconds = 1f;
 
@@ -168,6 +170,10 @@ public sealed partial class ThermalSignatureSystem : EntitySystem
         var grids = EntityQueryEnumerator<MapGridComponent, ThermalSignatureComponent>();
         while (grids.MoveNext(out var gridUid, out _, out var gridSig))
         {
+            // WOLFGATE(ColdStorage): a grid in stasis keeps the heat it went in with, as its parts are paused and not off
+            if (_stasis.IsAsleep(gridUid))
+                continue;
+
             var ent = new Entity<ThermalSignatureComponent>(gridUid, gridSig);
             ent.Comp.TotalHeat = _totals.GetValueOrDefault(gridUid);
             // WOLFGATE END

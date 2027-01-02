@@ -83,6 +83,7 @@ public sealed partial class WGContractSystem
         SubscribeLocalEvent<WGContractItemComponent, ExaminedEvent>(OnItemExamined);
         SubscribeLocalEvent<WGContractItemComponent, StorageAfterCloseEvent>(OnCrateClosed);
         SubscribeLocalEvent<WGEncounterResolvedEvent>(OnEncounterResolved);
+        SubscribeLocalEvent<WGEncounterLeftAloneEvent>(OnEncounterLeftAlone);
         InitializeOperations();
         InitializeParcels();
     }
@@ -412,6 +413,7 @@ public sealed partial class WGContractSystem
                     ? contract.User is { } responder && CanRecoverWire(contract, responder)
                     : Opponent(contract) is { Status: WGContractStatus.Active };
             case WGContractFence:
+                KeepCarrier(contract);
                 return true;
             case WGContractCourier courier:
             {
@@ -1003,6 +1005,27 @@ public sealed partial class WGContractSystem
             default:
                 Void(contract, "wg-contract-reason-target-gone");
                 break;
+        }
+    }
+
+    /// <summary>
+    /// No encounter a live contract is about is ended for having slept. An escort's ships, a picket's raiders and an
+    /// ambush also fly on with nobody near.
+    /// </summary>
+    private void OnEncounterLeftAlone(ref WGEncounterLeftAloneEvent args)
+    {
+        foreach (var contract in _contracts.Values)
+        {
+            if (contract.Status != WGContractStatus.Active)
+                continue;
+
+            var ambush = contract.TwistEncounter == args.Encounter;
+            var target = contract.EncounterEntity == args.Encounter;
+            if (!ambush && !target && contract.FreightEncounter != args.Encounter)
+                continue;
+
+            args.Stays = true;
+            args.FliesOn |= ambush || target && Objective(contract) is WGContractEscort or WGContractPicket;
         }
     }
 

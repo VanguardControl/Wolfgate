@@ -183,7 +183,9 @@ public sealed partial class WGEncounterSystem
                     continue;
                 }
 
-                if (!CanSimulate(encounter, ship) || nearest < _dematerializeRange || JumpingNear(at))
+                // Never nearer than where it would be spawned again at once.
+                ship.Simulable = CanSimulate(encounter, ship);
+                if (!ship.Simulable || nearest < MathF.Max(_dematerializeRange, _materializeRange) || JumpingNear(at))
                 {
                     ship.AloneSince = null;
                     continue;

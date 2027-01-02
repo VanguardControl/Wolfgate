@@ -1,5 +1,4 @@
 using System.Numerics;
-using Content.Server._Mono.NPC.HTN;
 using Content.Server.Shuttles.Components;
 using Content.Shared._WG.Vehicles.Core;
 using Content.Shared.Mind;
@@ -10,7 +9,7 @@ using Robust.Shared.Player;
 
 namespace Content.Server._WG.ColdStorage;
 
-/// <summary>Who attends which grid: viewers and announced arrivals near it, minds aboard, a hull flying or fighting by itself, and grids docked to an attended one.</summary>
+/// <summary>Who attends which grid: viewers and announced arrivals near it, minds aboard, whatever flies a ship for a player or flies on with nobody near, and grids docked to an attended one.</summary>
 public sealed partial class WGGridStasisSystem
 {
     [Dependency] private ISharedPlayerManager _players = default!;
@@ -60,6 +59,7 @@ public sealed partial class WGGridStasisSystem
     {
         _distances.Clear();
         _viewers.Clear();
+        GatherHelmed();
         var now = _timing.CurTime;
 
         foreach (var session in _players.Sessions)
@@ -108,22 +108,7 @@ public sealed partial class WGGridStasisSystem
                 _distances[grid] = 0f;
         }
 
-        // Something is flying it or firing its guns: a ship doesn't freeze mid-fight for want of an audience. One asleep
-        // already is paused, so these queries pass it over.
-        var steerers = EntityQueryEnumerator<ShipSteererComponent, TransformComponent>();
-        while (steerers.MoveNext(out _, out _, out var xform))
-        {
-            if (xform.GridUid is { } grid)
-                _distances[grid] = 0f;
-        }
-
-        var gunners = EntityQueryEnumerator<ShipTargetingComponent, TransformComponent>();
-        while (gunners.MoveNext(out _, out _, out var xform))
-        {
-            if (xform.GridUid is { } grid)
-                _distances[grid] = 0f;
-        }
-
+        AttendHelmed();
         SpreadOverDocks();
     }
 
@@ -142,10 +127,14 @@ public sealed partial class WGGridStasisSystem
         AddViewerAt(xform.MapID, _transform.GetWorldPosition(xform));
     }
 
-    /// <summary>Marks every grid within stash range of a spot with its distance from it, through the map's grid tree.</summary>
+    /// <summary>
+    /// Marks every grid within stash range of a spot with its distance from it, through the map's grid tree, and measures
+    /// how far the spot is from the ships NPCs fly.
+    /// </summary>
     private void AddViewerAt(MapId map, Vector2 position)
     {
         _viewers.Add(new MapCoordinates(position, map));
+        MeasureHelmed(map, position);
         var range = StashRange;
         _found.Clear();
         _map.FindGridsIntersecting(map, Box2.CenteredAround(position, new Vector2(range * 2f)), ref _found, approx: true, includeMap: false);

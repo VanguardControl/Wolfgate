@@ -55,6 +55,15 @@ public sealed partial class WGContractSystem
         return true;
     }
 
+    /// <summary>Keep the hauler real once its freight is a job: sent back to simulation it would lose the crates.</summary>
+    private void KeepCarrier(WGContract job)
+    {
+        if (job.FreightCarrier is { } carrier && TryComp<WGEncounterGridComponent>(carrier, out var marker)
+            && TryComp<WGEncounterComponent>(marker.Encounter, out var encounter)
+            && encounter.Ships.TryGetValue(marker.Key, out var ship))
+            ship.Touched = true;
+    }
+
     /// <summary>Remove stale offers before charging a deposit.</summary>
     private bool LostOpportunity(WGContract job)
     {

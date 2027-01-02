@@ -253,7 +253,8 @@ public sealed partial class WGPilotDutySystem
     /// <summary>Limits real flight speed and turning while keeping full braking authority.</summary>
     private void OnCrewGetInputs(Entity<WGPilotDutyComponent> ent, ref GetShuttleInputsEvent args)
     {
-        if (!ent.Comp.AtHelm || HasComp<ActorComponent>(ent) || !args.GotInput
+        // A crew in stasis with its ship leaves the controls alone.
+        if (!ent.Comp.AtHelm || Paused(ent) || HasComp<ActorComponent>(ent) || !args.GotInput
             || !TryComp<ShipSteererComponent>(ent, out var steerer)
             || !TryComp<ShuttleComponent>(args.ShuttleUid, out var shuttle)
             || !TryComp<PhysicsComponent>(args.ShuttleUid, out var body))

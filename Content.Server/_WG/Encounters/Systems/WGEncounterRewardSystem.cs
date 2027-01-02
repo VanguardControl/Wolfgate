@@ -97,7 +97,7 @@ public sealed partial class WGEncounterRewardSystem : EntitySystem
 
             found = encounter;
             if (primary is KillPlayerSource || args.Assist is KillPlayerSource)
-                ship.LastFought = _timing.CurTime;
+                ship.LastFought = ship.LastFoughtPlayers = _timing.CurTime;
             if (encounter.Resolution != null)
                 break;
 
@@ -324,7 +324,7 @@ public sealed partial class WGEncounterRewardSystem : EntitySystem
             return;
 
         // A hit from a crewed ship is a fight that keeps the ship around, excused or after the encounter is over.
-        ship.LastFought = _timing.CurTime;
+        ship.LastFought = ship.LastFoughtPlayers = _timing.CurTime;
         if (_alerts.IsExcused(victim, attacker) || encounter.Resolution != null)
             return;
 

@@ -257,6 +257,12 @@ public sealed partial class WGEncounterShipState
     /// <summary>Since when no player has been near this real ship.</summary>
     public TimeSpan? AloneSince;
 
+    /// <summary>Whether this real ship may go back to simulation once it is left alone, as of the last poll.</summary>
+    public bool Simulable;
+
+    /// <summary>Whether the orders it flies are an admin's.</summary>
+    public bool Ordered;
+
     /// <summary>Its hull is spawned but not yet refitted, crewed and powered; it is left alone until it is.</summary>
     public bool Building;
 
@@ -316,6 +322,9 @@ public sealed partial class WGEncounterShipState
 
     /// <summary>When it last fought players: its crew raised the alarm, a player ship hit it or a player downed one of its crew.</summary>
     public TimeSpan? LastFought;
+
+    /// <summary>The same, leaving out alarms raised over another NPC ship.</summary>
+    public TimeSpan? LastFoughtPlayers;
 
     /// <summary>Whether it hunts player ships to dock with and board.</summary>
     [DataField]

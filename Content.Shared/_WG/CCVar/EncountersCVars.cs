@@ -1,3 +1,4 @@
+using Content.Shared._WG.Dials;
 using Robust.Shared.Configuration;
 
 namespace Content.Shared._WG.CCVar;
@@ -6,6 +7,9 @@ namespace Content.Shared._WG.CCVar;
 [CVarDefs]
 public sealed class EncountersCVars
 {
+    /// <summary>The dials for AI ships nobody is near, shared with grid stasis.</summary>
+    private const string FarDials = "far-ships";
+
     /// <summary>Whether the scheduler starts encounters on its own. Admins can always start one.</summary>
     public static readonly CVarDef<bool> Enabled =
         CVarDef.Create("wg.encounters.enabled", false, CVar.SERVERONLY);
@@ -67,8 +71,9 @@ public sealed class EncountersCVars
 
     /// <summary>
     /// Seconds after its last fight with players that an encounter's ship is kept: its encounter doesn't run out or
-    /// fly off, and its hull isn't removed, so the fight can finish and the wreck be stripped.
+    /// fly off, its ships don't go to sleep, and its hull isn't removed, so the fight can finish and the wreck be stripped.
     /// </summary>
+    [WGDial(FarDials, Min = 0, Max = 7200)]
     public static readonly CVarDef<float> CombatGrace =
         CVarDef.Create("wg.encounters.combat_grace", 600f, CVar.SERVERONLY);
 
@@ -101,13 +106,26 @@ public sealed class EncountersCVars
     public static readonly CVarDef<float> MaterializeRange =
         CVarDef.Create("wg.encounters.materialize_range", 4000f, CVar.SERVERONLY);
 
-    /// <summary>How far, in metres, every player must be from an untouched real ship for it to go back to simulation.</summary>
+    /// <summary>
+    /// How far, in metres, every player must be from an untouched real ship for it to go back to simulation; never
+    /// less than <see cref="MaterializeRange"/>.
+    /// </summary>
+    [WGDial(FarDials, Min = 500, Max = 50000)]
     public static readonly CVarDef<float> DematerializeRange =
-        CVarDef.Create("wg.encounters.dematerialize_range", 6000f, CVar.SERVERONLY);
+        CVarDef.Create("wg.encounters.dematerialize_range", 4500f, CVar.SERVERONLY);
 
     /// <summary>Seconds an untouched real ship must be left that far alone before it goes back to simulation.</summary>
+    [WGDial(FarDials, Min = 0, Max = 3600)]
     public static readonly CVarDef<float> DematerializeDelay =
-        CVarDef.Create("wg.encounters.dematerialize_delay", 120f, CVar.SERVERONLY);
+        CVarDef.Create("wg.encounters.dematerialize_delay", 60f, CVar.SERVERONLY);
+
+    /// <summary>
+    /// Minutes all the ships of an encounter with a clock on it must have been in stasis before it ends, unless whoever
+    /// runs it wants it kept; 0 never ends one.
+    /// </summary>
+    [WGDial(FarDials, Min = 0, Max = 600)]
+    public static readonly CVarDef<float> SleepMinutes =
+        CVarDef.Create("wg.encounters.sleep_minutes", 30f, CVar.SERVERONLY);
 
     /// <summary>Seconds between one ship spawning or despawning for simulation and the next, so a crowd of them doesn't stall a tick.</summary>
     public static readonly CVarDef<float> MaterializeInterval =

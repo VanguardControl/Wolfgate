@@ -147,6 +147,7 @@ public sealed partial class WGGridStasisSystem : EntitySystem
 
         InitializeAttendance();
         InitializeWakes();
+        InitializeFar();
     }
 
     /// <summary>Whether a grid is in stasis or going into it.</summary>
@@ -293,6 +294,7 @@ public sealed partial class WGGridStasisSystem : EntitySystem
         _draining = _grids.Count > 0;
         _arrivals.Clear();
         _viewers.Clear();
+        ClearFar();
         SampleGauges();
     }
 
@@ -486,7 +488,7 @@ public sealed partial class WGGridStasisSystem : EntitySystem
                     {
                         rec.IdleSince = null;
                     }
-                    else if (rec.IdleSince is { } since && (now - since).TotalSeconds >= _idle)
+                    else if (rec.IdleSince is { } since && (now - since).TotalSeconds >= IdleOf(grid))
                     {
                         // The policy is from the last registry refresh; a grid that has landed on a planet since
                         // must not go.
@@ -505,9 +507,9 @@ public sealed partial class WGGridStasisSystem : EntitySystem
                     break;
                 case WGGridStasisState.Pausing:
                 case WGGridStasisState.Paused:
-                    if (busy || distance <= WakeRange)
+                    if (busy || distance <= WakeRange || _approached.Contains(grid))
                     {
-                        var reason = !busy ? distance <= UrgentRange ? "viewer_near" : "viewer"
+                        var reason = !busy ? distance <= UrgentRange ? "viewer_near" : distance <= WakeRange ? "viewer" : "far"
                             : _pins.ContainsKey(grid) ? "pin"
                             : hold > now ? "hold"
                             : _ftlQuery.HasComp(grid) ? "ftl"
@@ -554,6 +556,8 @@ public sealed partial class WGGridStasisSystem : EntitySystem
     private void BeginPausing(WGStasisGrid rec)
     {
         rec.State = WGGridStasisState.Pausing;
+        rec.PausedSince = _timing.CurTime;
+        rec.Far = _far.Contains(rec.Grid);
         rec.Cycles++;
         PausesCounter.Inc();
         rec.Map = _xformQuery.TryComp(rec.Grid, out var xform) ? xform.MapUid : null;
@@ -618,6 +622,7 @@ public sealed partial class WGGridStasisSystem : EntitySystem
         rec.Growing = default;
         rec.IdleSince = null;
         _inFlight.Remove(rec);
+        ResumeHull(rec);
 
         // Told once it is awake, so a listener asking back gets the same answer.
         RaiseChanged(rec.Grid, false);
@@ -707,6 +712,7 @@ public sealed partial class WGGridStasisSystem : EntitySystem
             rec.Cursor = 0;
             rec.NextSweep = _timing.CurTime + TimeSpan.FromSeconds(_sweep);
             _inFlight.Remove(rec);
+            StopHull(rec);
         }
 
         if (!sweep)
@@ -835,6 +841,7 @@ public sealed partial class WGGridStasisSystem : EntitySystem
             cycles = Math.Max(cycles, rec.Cycles);
         }
 
+        SampleHelmed();
         MaxCyclesGauge.Set(cycles);
         WorstTickGauge.Set(_sampleWorst);
         _sampleWorst = 0;

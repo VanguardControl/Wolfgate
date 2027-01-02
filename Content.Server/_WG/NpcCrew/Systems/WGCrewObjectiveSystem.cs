@@ -111,6 +111,39 @@ public sealed partial class WGCrewObjectiveSystem : EntitySystem
         return false;
     }
 
+    /// <summary>Whether any order left in a crew's queue is aimed at one of these grids.</summary>
+    public bool HasOrderFor(EntityUid grid, string group, HashSet<EntityUid> targets)
+    {
+        if (targets.Count == 0 || !_queues.TryGetValue((grid, group), out var state))
+            return false;
+
+        foreach (var item in state.Items)
+        {
+            if (item.Target is { } net && TryGetEntity(net, out var target) && targets.Contains(target.Value))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Whether any crew of a ship still has an order other than to hold, and isn't paused.</summary>
+    public bool IsUnderWay(EntityUid grid)
+    {
+        foreach (var (key, state) in _queues)
+        {
+            if (key.Grid != grid || state.Paused)
+                continue;
+
+            foreach (var item in state.Items)
+            {
+                if (item.Kind != WGCrewObjectiveKind.Hold)
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>Removes every attack on a target without resetting the queue's pause or elapsed state.</summary>
     public bool RemoveAttackTarget(EntityUid grid, string group, EntityUid target)
     {

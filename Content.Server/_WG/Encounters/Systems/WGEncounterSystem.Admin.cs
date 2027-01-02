@@ -161,6 +161,8 @@ public sealed partial class WGEncounterSystem
                 break;
         }
 
+        if (order != WGEncounterAdminOrder.SpawnNow)
+            ship.Ordered = needsTarget || order == WGEncounterAdminOrder.ComeToMe;
         return null;
     }
 }

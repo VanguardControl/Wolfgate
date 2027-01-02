@@ -71,6 +71,46 @@ public sealed class OrbitDecayTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>A hull put to sleep with its engines on keeps its orbit, though its thrusters are paused.</summary>
+    [Test]
+    public async Task HullAsleepWithItsEnginesOnHoldsOrbit()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+
+        await EnableFeature(pair);
+        var layers = await BuildStandalone(pair);
+        var orbit = layers[^1];
+        var orbitMap = await MapIdOf(pair, orbit);
+
+        var hull = await BuildHull(pair, orbitMap);
+        await MapInitHull(pair, hull);
+        var thrusters = await AddLandingThrusters(pair, hull, 1);
+
+        await server.WaitPost(() =>
+        {
+            foreach (var thruster in thrusters)
+            {
+                server.System<MetaDataSystem>().SetEntityPaused(thruster, true);
+            }
+        });
+        await server.WaitRunTicks(pair.SecondsToTicks(StampWait));
+
+        await server.WaitAssertion(() =>
+        {
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(thrusters, Is.Not.Empty, "Precondition: the hull was given a landing thruster.");
+                Assert.That(entMan.HasComponent<WGOrbitDecayComponent>(hull), Is.False, "A sleeping hull with its engines on is decaying.");
+                Assert.That(entMan.GetComponent<TransformComponent>(hull).MapUid, Is.EqualTo(orbit), "The sleeping hull left its orbit.");
+            }
+        });
+
+        await Teardown(pair, layers);
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>A fresh arrival whose thrusters are still off from the FTL hop is not stamped.</summary>
     [Test]
     public async Task FreshArrivalWithPoweredThrustersIsNotStamped()

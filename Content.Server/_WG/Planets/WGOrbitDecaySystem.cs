@@ -132,12 +132,12 @@ public sealed partial class WGOrbitDecaySystem : EntitySystem
         }
     }
 
-    /// <summary>Collects every grid with a running linear thruster.</summary>
+    /// <summary>Collects every grid with a running linear thruster, one in stasis with its engines on included.</summary>
     private void CollectThrusting()
     {
         _thrusting.Clear();
 
-        var query = EntityQueryEnumerator<ThrusterComponent, TransformComponent>();
+        var query = AllEntityQuery<ThrusterComponent, TransformComponent>();
 
         while (query.MoveNext(out _, out var thruster, out var xform))
         {

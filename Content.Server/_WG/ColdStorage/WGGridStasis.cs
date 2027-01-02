@@ -1,8 +1,21 @@
+using System.Numerics;
+using Robust.Shared.Map;
+
 namespace Content.Server._WG.ColdStorage;
 
 /// <summary>Raised on a grid when it starts going into stasis (true) and when everything on it is awake again (false).</summary>
 [ByRefEvent]
 public readonly record struct WGGridStasisChangedEvent(bool InStasis);
+
+/// <summary>
+/// Raised on a ship an NPC flies, awake or in stasis, and broadcast, at each look that finds nobody near it. A handler
+/// that needs it to fly on all the same sets <see cref="FliesOn"/>, and must change nothing else.
+/// </summary>
+[ByRefEvent]
+public record struct WGFarShipEvent(EntityUid Grid)
+{
+    public bool FliesOn;
+}
 
 /// <summary>Which grids may enter stasis, by who owns them.</summary>
 public enum WGStasisPolicy : byte
@@ -73,4 +86,19 @@ public sealed class WGStasisGrid
 
     /// <summary>The plant last woken, and how many cycles it has still to grow for its time away.</summary>
     public (EntityUid Plant, int Cycles) Growing;
+
+    /// <summary>When it last began going into stasis.</summary>
+    public TimeSpan PausedSince;
+
+    /// <summary>It went into stasis with an NPC at the helm: it wakes from further off, and its hull is stopped meanwhile.</summary>
+    public bool Far;
+
+    /// <summary>The speed and spin its hull was stopped from, given back when it wakes.</summary>
+    public (Vector2 Linear, float Angular)? Way;
+
+    /// <summary>The middle of its hull at the last look, if an NPC flies it.</summary>
+    public MapCoordinates Centre;
+
+    /// <summary>The square of the distance in metres from there to the nearest viewer.</summary>
+    public float NearestSquared = float.MaxValue;
 }

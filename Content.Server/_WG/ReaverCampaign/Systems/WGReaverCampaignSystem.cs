@@ -159,6 +159,7 @@ public sealed partial class WGReaverCampaignSystem : EntitySystem
         SubscribeLocalEvent<StationsGeneratedEvent>(OnStationsGenerated);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundCleanup);
         SubscribeLocalEvent<WGEncounterResolvedEvent>(OnResolved);
+        SubscribeLocalEvent<WGEncounterLeftAloneEvent>(OnLeftAlone);
         SubscribeLocalEvent<WGPilotDockFailedEvent>(OnDockFailed);
         SubscribeLocalEvent<WGEncounterWeightEvent>(OnWeight);
         SubscribeLocalEvent<WGEncounterThreatTierEvent>(OnThreatTier);
