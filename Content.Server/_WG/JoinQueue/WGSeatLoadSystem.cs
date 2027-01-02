@@ -19,7 +19,7 @@ public sealed partial class WGSeatLoadSystem : EntitySystem
 
     private static readonly Gauge SeatGauge = Metrics.CreateGauge(
         "wg_seats",
-        "Seats in the round: open, taken or on offer, and as many as there would be by the load. Waiting is who is in line for one.",
+        "Seats in the round: open, taken or on offer, and as many as there would be by the load. Waiting is who is in line and would take one now.",
         "what");
 
     private static readonly Gauge LoadGauge = Metrics.CreateGauge(
@@ -85,7 +85,7 @@ public sealed partial class WGSeatLoadSystem : EntitySystem
         SeatGauge.WithLabels("open").Set(_queue.Seats);
         SeatGauge.WithLabels("taken").Set(_seats.Used);
         SeatGauge.WithLabels("by_load").Set(plan.Seats);
-        SeatGauge.WithLabels("waiting").Set(_queue.WaitingForSeats);
+        SeatGauge.WithLabels("waiting").Set(_seats.ReadyInLine);
         LoadGauge.WithLabels("limit").Set(rules.LimitMs);
         LoadGauge.WithLabels("tick").Set(plan.TickMs);
         LoadGauge.WithLabels("round").Set(plan.GrowthMs);
@@ -97,7 +97,7 @@ public sealed partial class WGSeatLoadSystem : EntitySystem
         _said = plan.Seats;
         _nextSay = now + SayEvery;
         Log.Info($"{(follows ? "Seats by the load" : "Seats there would be by the load")}: {plan.Seats}, with {_seats.Used} taken and "
-            + $"{_queue.WaitingForSeats} in line. A tick takes {plan.TickMs:0.0} ms, the round will still add {plan.GrowthMs:0.0} "
+            + $"{_seats.ReadyInLine} in line. A tick takes {plan.TickMs:0.0} ms, the round will still add {plan.GrowthMs:0.0} "
             + $"and its newest players {plan.JoinersMs:0.0}, and {rules.LimitMs:0.0} is the limit.");
     }
 
