@@ -1,0 +1,40 @@
+# Vessel prototype made in mapping mode from "PDV Shrike". Check every field before it goes in the game.
+# Grid: put PDV Shrike.yml at Resources/SharedMaps/_WG/Community/pdv_shrike.yml
+# Prototype: put this file, PDV Shrike.vessel.yml, at Resources/Prototypes/_WG/Community/pdv_shrike.yml
+# Set by the mapper in the export wizard: name, description, price, category, class, group, engine, access, requireCrew.
+
+- type: vessel
+  id: Shrike
+  parent: BaseVessel
+  name: 'HBP Shrike'
+  description: 'Repurposed from a crane carrier. The Shrike is a vessel given new life by the hammer and iron of an artificer Vox flock, outfitted with dual 20x141mm Draupnir cannons and a pre-installed hardpoint for the attachment of an Arachne. Impale, Shred and Reap.'
+  price: 72400 # appraised at 56561
+  category: Medium # 447 tiles
+  group: BlackMarket
+  shuttlePath: /SharedMaps/_WG/Community/pdv_shrike.yml
+  guidebookPage: null
+  class:
+  - Pursuit
+  - Salvage
+  - Engineering
+  - Brawler
+  engine:
+  - Bananium
+
+- type: gameMap
+  id: Shrike
+  mapName: 'HBP Shrike'
+  mapPath: /SharedMaps/_WG/Community/pdv_shrike.yml
+  minPlayers: 0
+  stations:
+    WGPDVShrike:
+      stationProto: StandardFrontierVessel
+      components:
+      - type: StationNameSetup
+        mapNameTemplate: 'HBP Shrike {1}'
+        nameGenerator:
+          !type:NanotrasenNameGenerator
+          prefixCreator: '14'
+      - type: StationJobs
+        availableJobs:
+          Contractor: [ 0, 0 ]
