@@ -4,7 +4,7 @@
 #- type: loadout
 #  id: WGPdvRankMulazimEvvelDenasvar
 #  name: wg-pdv-rank-name-mulazim-i-evvel
-# effects:
+#  effects:
 #  - !type:GroupLoadoutEffect
 #    proto: WGPdvDenasvar100h
 #  components:
@@ -20,7 +20,7 @@
 #      role: JobPDVDenasvar
 #      time: 360000 # 100hr
 
-# Enlisted (Rakhshan and Artificer, whose hours count together)
+# Enlisted (Rakhshan and Artificer)
 - type: loadout
   id: WGPdvRankNefer
   name: wg-pdv-rank-name-nefer
