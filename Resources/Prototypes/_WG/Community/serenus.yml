@@ -1,0 +1,39 @@
+# Author Info
+# FlashBombTheGepgun (Github, Discord)
+
+- type: vessel
+  id: WGSerenus
+  parent: BaseVessel
+  name: 'TSF-GFM Serenus'
+  description: 'An advanced, futuristic warship hailing from the Corporate War era. A "fast-attack" craft, well equipped to supply its dual auto-pulsar Type-54Cs and dual plasma cannon MARAUDERs, alongside its centerpiece RUBICON EMP launcher and two blindspot PD Phalanxs. Fast, nimble, FTL capable, and sporting its own MS-100 shield generator for bursts of highly aggressive maneuvers while remaining beyond the reach of slower vessels.'
+  purchasable: false # voucher only - T1
+  price: 130000 # appraised at 111271
+  category: Small # 269 tiles
+  group: Security
+  access: Tsfmc
+  shuttlePath: /SharedMaps/_WG/Community/serenus.yml
+  guidebookPage: null
+  class:
+  - Patrol
+  - Pursuit
+  - Escort
+  engine:
+  - Plasma
+
+- type: gameMap
+  id: WGSerenus
+  mapName: 'TSF-GFM Serenus'
+  mapPath: /SharedMaps/_WG/Community/serenus.yml
+  minPlayers: 0
+  stations:
+    WGSerenus:
+      stationProto: StandardFrontierVessel
+      components:
+      - type: StationNameSetup
+        mapNameTemplate: 'Serenus TSF{1}'
+        nameGenerator:
+          !type:NanotrasenNameGenerator
+          prefixCreator: '14'
+      - type: StationJobs
+        availableJobs:
+          Contractor: [ 0, 0 ]
