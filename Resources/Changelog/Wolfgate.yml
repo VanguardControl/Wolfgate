@@ -19813,3 +19813,25 @@ Entries:
   id: 110254
   time: '2027-01-02T16:21:41.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1634
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        The Player Panel has an Inventory tab. See, move, give, take and delete
+        what a player wears and carries, at any distance and in bags inside
+        bags.
+    - type: Add
+      message: >-
+        Search everything a player carries, and give any item by its name and
+        picture.
+    - type: Add
+      message: >-
+        Strip a player into a bag at their feet, dress them as an outfit, or
+        save what they wear and give it back later in the shift.
+    - type: Add
+      message: >-
+        Cyborgs show their modules, power cell and brain in the Inventory tab.
+        Staff can add and remove modules and charge the cell.
+  id: 110255
+  time: '2027-01-02T16:25:04.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1604
