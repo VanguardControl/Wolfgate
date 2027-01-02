@@ -32,7 +32,7 @@ public sealed partial class WGPerfCompareCommand : LocalizedEntityCommands
 
                 return;
             case [SubStop]:
-                shell.WriteLine(Loc.GetString(_compare.Stop("stopped by command") ? "cmd-wg_perf_compare-stopped" : "cmd-wg_perf_compare-idle"));
+                shell.WriteLine(Loc.GetString(_compare.Stop("wg-perf-compare-why-command") ? "cmd-wg_perf_compare-stopped" : "cmd-wg_perf_compare-idle"));
                 return;
             case [var setting, var minutes, var windows]
                 when float.TryParse(minutes, CultureInfo.InvariantCulture, out var length) && int.TryParse(windows, out var count):

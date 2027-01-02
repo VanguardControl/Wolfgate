@@ -18,9 +18,10 @@ public sealed record WGPerfWindow(bool On, WGPerfTicks Ticks, double Alive, doub
 
 /// <summary>
 /// What turning the setting on does to the average tick and its p95, in milliseconds: the mean over the pairs of
-/// neighbouring windows compared, the average's change in each of them, and how many pairs were left out.
+/// neighbouring windows compared, the average's change in each of them, how many pairs were left out, and whether all of
+/// them turned the setting the same way, which leaves growth of the world in the figures.
 /// </summary>
-public sealed record WGPerfVerdict(double Avg, double P95, double[] Pairs, int LeftOut);
+public sealed record WGPerfVerdict(double Avg, double P95, double[] Pairs, int LeftOut, bool OneWay);
 
 /// <summary>
 /// Measures what a server setting does to the tick of a running server: turns it on and off by turns and compares each
@@ -84,7 +85,9 @@ public sealed partial class WGPerfCompareSystem : EntitySystem
     {
         base.Initialize();
         UpdatesAfter.Add(typeof(WGTickWatchSystem));
-        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => Stop("the round ended"));
+        SubscribeLocalEvent<RoundEndedEvent>(_ => Stop("wg-perf-compare-why-round"));
+        // A round can also restart without having ended.
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => Stop("wg-perf-compare-why-round"));
     }
 
     /// <summary>Whether this is an on/off setting that clients don't have.</summary>
@@ -113,20 +116,33 @@ public sealed partial class WGPerfCompareSystem : EntitySystem
         _lines.Clear();
         var was = _cfg.GetCVar<bool>(setting);
         _run = new Run(setting, TimeSpan.FromMinutes(minutes), windows, was);
-        Report(Invariant($"Comparing {setting}: {windows} windows of {minutes} min, {Word(was)} in the first."));
+        Report("wg-perf-compare-log-start",
+            ("setting", setting),
+            ("windows", windows),
+            ("minutes", Invariant($"{minutes}")),
+            ("state", Word(was)));
         Begin(_run, was);
         return true;
     }
 
-    /// <summary>Ends the comparison, puts the setting back and reports what was measured. False when none was running.</summary>
-    public bool Stop(string why)
+    /// <summary>
+    /// Ends the comparison, puts the setting back and reports what was measured. A setting that someone else has changed
+    /// stays as it is. False when none was running.
+    /// </summary>
+    public bool Stop(LocId why)
     {
         if (_run is not { } run)
             return false;
 
         _run = null;
-        _cfg.SetCVar(run.Setting, run.Was);
-        Report($"Comparison of {run.Setting} over: {why}. It is {Word(run.Was)} again.");
+        var changed = _cfg.GetCVar<bool>(run.Setting) != run.On;
+        if (!changed)
+            _cfg.SetCVar(run.Setting, run.Was);
+
+        Report(changed ? "wg-perf-compare-log-changed" : "wg-perf-compare-log-over",
+            ("setting", run.Setting),
+            ("why", Loc.GetString(why)),
+            ("state", Word(_cfg.GetCVar<bool>(run.Setting))));
         ReportVerdict(run);
         return true;
     }
@@ -139,9 +155,7 @@ public sealed partial class WGPerfCompareSystem : EntitySystem
 
         if (_cfg.GetCVar<bool>(run.Setting) != run.On)
         {
-            _run = null;
-            Report($"Comparison of {run.Setting} over: someone else turned it {Word(!run.On)}, and it stays that way.");
-            ReportVerdict(run);
+            Stop("wg-perf-compare-why-changed");
             return;
         }
 
@@ -199,20 +213,29 @@ public sealed partial class WGPerfCompareSystem : EntitySystem
     {
         if (run.Clock.Close() is not { } ticks)
         {
-            Stop("no tick was timed");
+            Stop("wg-perf-compare-why-untimed");
             return;
         }
 
         var window = new WGPerfWindow(run.On, ticks, run.Alive / run.Samples, run.Entities / run.Samples, run.Npcs / run.Samples);
         _windows.Add(window);
-        Report(Invariant($"Window {_windows.Count} of {run.Windows}, {run.Setting} {Word(window.On)}: ")
-               + Invariant($"average {ticks.Avg:F2} ms, p95 {ticks.P95:F2}, {100.0 * ticks.Over / ticks.Measured:F1}% of {ticks.Measured} ticks over budget; ")
-               + Invariant($"{window.Alive:F0} alive, {window.Entities:F0} entities, {window.Npcs:F0} NPCs awake."));
+        Report("wg-perf-compare-log-window",
+            ("number", _windows.Count),
+            ("windows", run.Windows),
+            ("setting", run.Setting),
+            ("state", Word(window.On)),
+            ("avg", Invariant($"{ticks.Avg:F2}")),
+            ("p95", Invariant($"{ticks.P95:F2}")),
+            ("over", Invariant($"{100.0 * ticks.Over / ticks.Measured:F1}")),
+            ("ticks", ticks.Measured),
+            ("alive", Invariant($"{window.Alive:F0}")),
+            ("entities", Invariant($"{window.Entities:F0}")),
+            ("npcs", Invariant($"{window.Npcs:F0}")));
 
         if (_windows.Count < run.Windows)
             Begin(run, !run.On);
         else
-            Stop("every window is done");
+            Stop("wg-perf-compare-why-done");
     }
 
     private void ReportVerdict(Run run)
@@ -223,27 +246,33 @@ public sealed partial class WGPerfCompareSystem : EntitySystem
         var verdict = Judge(_windows);
         if (verdict.Pairs.Length == 0)
         {
-            Report("No two neighbouring windows had about the same load, so there is nothing to compare.");
+            Report("wg-perf-compare-log-unequal");
             return;
         }
 
-        var pairs = string.Join(", ", verdict.Pairs.Select(change => Invariant($"{change:+0.00;-0.00}")));
-        Report(Invariant($"{run.Setting} on against off: average {verdict.Avg:+0.00;-0.00} ms, p95 {verdict.P95:+0.00;-0.00} ms. ")
-               + Invariant($"Average by pair of neighbouring windows: {pairs}. Left out for unequal load: {verdict.LeftOut}."));
+        Report("wg-perf-compare-log-verdict",
+            ("setting", run.Setting),
+            ("avg", Change(verdict.Avg)),
+            ("p95", Change(verdict.P95)),
+            ("pairs", string.Join(", ", verdict.Pairs.Select(Change))),
+            ("left", verdict.LeftOut));
+        if (verdict.OneWay)
+            Report("wg-perf-compare-log-one-way");
     }
 
     /// <summary>
-    /// Compares each window with the next. On comes first in one pair and off in the next, so a world that grows weighs on
-    /// both alike.
+    /// Compares each window with the next. Growth of the world adds to the change where the later window has the setting on
+    /// and takes from it where it is off. Pairs of either kind are averaged on their own first, so steady growth cancels
+    /// out even when there are more of one kind.
     /// </summary>
     public static WGPerfVerdict Judge(IReadOnlyList<WGPerfWindow> windows)
     {
-        var averages = new List<double>();
-        var p95s = new List<double>();
+        var pairs = new List<(bool TurnedOn, double Avg, double P95)>();
         var leftOut = 0;
         for (var i = 1; i < windows.Count; i++)
         {
-            var (on, off) = windows[i].On ? (windows[i], windows[i - 1]) : (windows[i - 1], windows[i]);
+            var turnedOn = windows[i].On;
+            var (on, off) = turnedOn ? (windows[i], windows[i - 1]) : (windows[i - 1], windows[i]);
             if (Math.Abs(on.Alive - off.Alive) > PeopleApart
                 || Math.Abs(on.Entities - off.Entities) > EntitiesApart * Math.Max(on.Entities, off.Entities))
             {
@@ -251,21 +280,25 @@ public sealed partial class WGPerfCompareSystem : EntitySystem
                 continue;
             }
 
-            averages.Add(on.Ticks.Avg - off.Ticks.Avg);
-            p95s.Add(on.Ticks.P95 - off.Ticks.P95);
+            pairs.Add((turnedOn, on.Ticks.Avg - off.Ticks.Avg, on.Ticks.P95 - off.Ticks.P95));
         }
 
+        var kinds = pairs.GroupBy(pair => pair.TurnedOn).ToArray();
         return new WGPerfVerdict(
-            averages.Count > 0 ? averages.Average() : 0,
-            p95s.Count > 0 ? p95s.Average() : 0,
-            averages.ToArray(),
-            leftOut);
+            kinds.Length > 0 ? kinds.Average(kind => kind.Average(pair => pair.Avg)) : 0,
+            kinds.Length > 0 ? kinds.Average(kind => kind.Average(pair => pair.P95)) : 0,
+            pairs.Select(pair => pair.Avg).ToArray(),
+            leftOut,
+            kinds.Length == 1);
     }
 
-    private static string Word(bool on) => on ? "on" : "off";
+    private string Word(bool on) => Loc.GetString(on ? "wg-perf-compare-on" : "wg-perf-compare-off");
 
-    private void Report(string line)
+    private static string Change(double ms) => Invariant($"{ms:+0.00;-0.00}");
+
+    private void Report(LocId text, params (string, object)[] args)
     {
+        var line = Loc.GetString(text, args);
         _lines.Add(line);
         Log.Info(line);
     }

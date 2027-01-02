@@ -33,6 +33,9 @@ answer. It needs the `HOST` flag, as `cvar` does.
   people alive, entities and awake NPCs.
 - At the end every window is compared with the next. Two that are more than 5 people alive or 3% of the entities apart are
   left out.
+- Pairs that turn the setting on and pairs that turn it off are averaged on their own, and then with each other. That
+  cancels out a world that grows steadily. With pairs of one kind only, as from two windows, growth stays in the figures,
+  and the log says so.
 - The setting goes back to what it was at the end, when the round ends, or with `wg_perf_compare stop`. If someone else
   changes it meanwhile, the comparison ends and leaves it alone.
 - `wg_perf_compare` without arguments shows the lines so far.

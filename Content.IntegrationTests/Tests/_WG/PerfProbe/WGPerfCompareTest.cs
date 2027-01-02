@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Content.Server._WG.PerfProbe;
+using Content.Server.GameTicking;
 using Content.Shared.Mobs;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Mobs.Systems;
@@ -67,14 +68,18 @@ public sealed class WGPerfCompareTest
             Assert.That(compare.Windows.Select(window => window.Ticks.Measured), Is.All.InRange(Ticks - 1, Ticks + 2), "Every tick of a window is timed.");
             Assert.That(compare.Windows.Select(window => window.Alive), Is.EqualTo(new[] { 1.0, 0.0 }), "Only people alive count.");
             Assert.That(compare.Windows.Select(window => window.Entities), Is.All.GreaterThan(0));
+            Assert.That(compare.Lines, Has.Count.EqualTo(6), "The start, two windows, the end, the result and that one pair leaves growth in.");
+            Assert.That(compare.Lines, Has.None.Contains("wg-perf-compare"), "Every line has its text.");
+            Assert.That(compare.Lines, Has.None.Contains("{"), "Every text has its values.");
         });
 
         await server.WaitPost(() => server.PlayerMan.SetAttachedEntity(pair.Player!, null));
         await pair.CleanReturnAsync();
     }
 
+    /// <param name="stop">Whether it is stopped before a tick could notice the change.</param>
     [Test]
-    public async Task SomeoneElseHasTheLastWord()
+    public async Task SomeoneElseHasTheLastWord([Values] bool stop)
     {
         await using var pair = await PoolManager.GetServerClient();
         var server = pair.Server;
@@ -84,11 +89,29 @@ public sealed class WGPerfCompareTest
             server.CfgMan.SetCVar(Setting, false);
             Assert.That(compare.TryStart(Setting, Minutes, 2, out var problem), problem);
             server.CfgMan.SetCVar(Setting, true);
+            if (stop)
+                Assert.That(compare.Stop("wg-perf-compare-why-command"));
         });
         await server.WaitRunTicks(1);
 
         Assert.That(compare.Running, Is.False, "It goes on though the setting was changed by hand.");
         Assert.That(server.CfgMan.GetCVar<bool>(Setting), "It undid what was set by hand.");
+        await pair.CleanReturnAsync();
+    }
+
+    [Test]
+    public async Task EndsWithTheRound()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { DummyTicker = false, Connected = true, Dirty = true });
+        var server = pair.Server;
+        var compare = server.System<WGPerfCompareSystem>();
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(compare.TryStart(Setting, Minutes, 2, out var problem), problem);
+            server.System<GameTicker>().EndRound();
+            Assert.That(compare.Running, Is.False, "It goes on after the round, until the next one.");
+        });
+
         await pair.CleanReturnAsync();
     }
 

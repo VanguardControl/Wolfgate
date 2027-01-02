@@ -25,6 +25,42 @@ public sealed class WGPerfCompareJudgeTest
             Assert.That(verdict.Avg, Is.EqualTo(-2));
             Assert.That(verdict.P95, Is.EqualTo(-3));
             Assert.That(verdict.LeftOut, Is.Zero);
+            Assert.That(verdict.OneWay, Is.False);
+        });
+    }
+
+    [Test]
+    public void NorDoesItWithMorePairsOfOneKind()
+    {
+        // Each window is a millisecond dearer than the one before, and the setting does nothing. It is turned on twice
+        // and off once.
+        var verdict = WGPerfCompareSystem.Judge(
+        [
+            Window(on: false, avg: 20, p95: 30),
+            Window(on: true, avg: 21, p95: 31),
+            Window(on: false, avg: 22, p95: 32),
+            Window(on: true, avg: 23, p95: 33),
+        ]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(verdict.Pairs, Is.EqualTo(new[] { 1.0, -1.0, 1.0 }));
+            Assert.That(verdict.Avg, Is.Zero);
+            Assert.That(verdict.P95, Is.Zero);
+            Assert.That(verdict.OneWay, Is.False);
+        });
+    }
+
+    [Test]
+    public void OnePairLeavesGrowthIn()
+    {
+        var verdict = WGPerfCompareSystem.Judge([Window(on: false, avg: 20, p95: 30), Window(on: true, avg: 21, p95: 32)]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(verdict.Avg, Is.EqualTo(1));
+            Assert.That(verdict.P95, Is.EqualTo(2));
+            Assert.That(verdict.OneWay, "Nothing says how much of it is growth.");
         });
     }
 
