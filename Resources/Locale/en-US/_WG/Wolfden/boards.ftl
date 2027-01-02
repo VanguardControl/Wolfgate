@@ -23,7 +23,7 @@ wg-den-board-folk-few = A Few
 wg-den-board-folk-playersonly = Players Only
 wg-den-board-number = Number
 wg-den-board-preview = Preview
-wg-den-board-preview-help = Draws the plan of a hub without building it. Fields left empty are rolled. Take its number to build that one.
+wg-den-board-preview-help = Draws the plan of a hub without building it. Fields left empty are rolled. To build that one, take over its form, its people and its number.
 wg-den-board-previewed = { $hub }
 wg-den-board-renew = Build Another
 wg-den-board-renew-help = The hub there is stays until the new one is done. Fields left empty are rolled.
@@ -112,7 +112,7 @@ wg-den-board-delete-warning = The home and everything in it are gone for good.
 wg-den-board-delete-refused = Somebody is in there, maybe asleep. Take them out first.
 wg-den-board-no-player = There is no such player on the server.
 wg-den-board-not-now = That can't be done just now. Try again in a moment.
-wg-den-board-home-waits = Their home isn't ready. If it is asleep, it is being woken, so try again in a moment.
+wg-den-board-home-waits = Their home isn't ready. It is being woken, or they are being asked about their new land. Try again in a moment.
 wg-den-board-done = Done.
 
 wg-den-board-events = Events

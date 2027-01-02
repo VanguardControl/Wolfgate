@@ -11,9 +11,11 @@ using Content.Server._WG.Wolfden;
 using Content.Server._WG.Wolfden.Events;
 using Content.Server._WG.Wolfden.Homes;
 using Content.Shared._WG.Shards;
+using Content.Shared._WG.Traders;
 using Content.Shared._WG.Wolfden;
 using Content.Shared.Humanoid;
 using Content.Shared.Mind;
+using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.Storage.EntitySystems;
 using Robust.Shared;
 using Robust.Shared.GameObjects;
@@ -127,6 +129,7 @@ public sealed class DenBoardTest
         // What doesn't fit isn't done.
         Assert.That((await Act("den-1-hub", "stir", "", ("cause", "a test"), ("strength", "1000"))).Ok, Is.False);
         Assert.That((await Act("den-1-hub", "stir", "", ("strength", "1"))).Ok, Is.False);
+        Assert.That((await Act("den-1-hub", "stir", "", ("cause", null!), ("strength", "1"))).Ok, Is.False);
         Assert.That((await Act("den-1-hub", "renew", "", ("form", "NoForm"))).Ok, Is.False);
         Assert.That((await Act("den-1-hub", "calm", "nothing")).Ok, Is.False);
         Assert.That((await Act("den-9", "renew")).Ok, Is.False);
@@ -134,9 +137,25 @@ public sealed class DenBoardTest
 
         // Trade: full shelves are full.
         var keeper = Table("keepers").Rows[0];
-        Assert.That((await Act("den-2-trade", "fill", keeper.Id)).Ok, Is.True);
-        await Draw();
-        Assert.That(int.Parse(Table("keepers").Rows.Single(row => row.Id == keeper.Id).Cells[2]), Is.GreaterThanOrEqualTo(int.Parse(keeper.Cells[2])));
+        var shopkeeper = ents.GetEntity(NetEntity.Parse(keeper.Id));
+        async Task<int> Filled()
+        {
+            Assert.That((await Act("den-2-trade", "fill", keeper.Id)).Ok, Is.True);
+            await Draw();
+            return int.Parse(Table("keepers").Rows.Single(row => row.Id == keeper.Id).Cells[2]);
+        }
+
+        var full = await Filled();
+        Assert.That(full, Is.GreaterThanOrEqualTo(int.Parse(keeper.Cells[2])).And.GreaterThan(0));
+        await server.WaitPost(() =>
+        {
+            var left = ents.GetComponent<TraderShopComponent>(shopkeeper).Limited!;
+            foreach (var item in left.Keys.ToList())
+            {
+                left[item] = 0;
+            }
+        });
+        Assert.That(await Filled(), Is.EqualTo(full), "empty shelves are full again");
 
         // People: staff take somebody home and back.
         var me = $"{player.UserId.UserId}";
@@ -170,6 +189,21 @@ public sealed class DenBoardTest
         Assert.That((await Act("den-3-people", "to-hub", me)).Ok, Is.True);
         await Until(pair, () => Map() == den.HubMap, "they are back in the hub");
 
+        // New land is made before anybody is taken home to it, and its owner is asked what it is to be like.
+        Assert.That((await Act("den-3-people", "anew", $"{home.Id}")).Ok, Is.True);
+        var asked = await Act("den-3-people", "to-home", me);
+        Assert.That((asked.Ok, asked.Changed, homes.IsAsking(home)), Is.EqualTo((false, true, true)));
+        await server.WaitPost(() => homes.Choose(home, null));
+        for (var i = 0; i < 300 && !(await Act("den-3-people", "to-home", me)).Ok; i++)
+        {
+            await pair.RunTicksSync(10);
+        }
+
+        Assert.That(homes.TryGetHome(home, out var renewed) ? renewed.Resets : 0, Is.EqualTo(1));
+        await Until(pair, () => Map() == home.Map && shards.IsOpen(home), "they are at home");
+        Assert.That((await Act("den-3-people", "to-hub", me)).Ok, Is.True);
+        await Until(pair, () => Map() == den.HubMap, "they are back in the hub again");
+
         // To somebody who sits in a locker is beside the locker. Within a zone it works as well.
         EntityUid guest = default;
         EntityUid locker = default;
@@ -179,7 +213,10 @@ public sealed class DenBoardTest
             locker = ents.SpawnAtPosition("LockerSteel", at);
             guest = ents.SpawnAtPosition("MobHuman", at);
             Assert.That(server.System<SharedEntityStorageSystem>().Insert(guest, locker), Is.True);
+            var load = ents.SpawnAtPosition("CrateWood", ents.GetComponent<TransformComponent>(player.AttachedEntity!.Value).Coordinates);
+            Assert.That(server.System<PullingSystem>().TryStartPull(player.AttachedEntity!.Value, load), Is.True);
             Assert.That(homes.BringTo(player.AttachedEntity!.Value, guest), Is.True);
+            Assert.That((ents.GetComponent<TransformComponent>(load).LocalPosition - at.Position).Length(), Is.LessThan(1), "what they pull comes along");
             var me2 = ents.GetComponent<TransformComponent>(player.AttachedEntity!.Value);
             Assert.That(me2.ParentUid, Is.EqualTo(den.HubMap));
             Assert.That((me2.LocalPosition - at.Position).Length(), Is.LessThan(1));
