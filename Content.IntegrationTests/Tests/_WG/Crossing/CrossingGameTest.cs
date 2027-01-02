@@ -22,6 +22,7 @@ using Robust.Client.UserInterface;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
 using Robust.Shared.Map;
+using Robust.Shared.Maths;
 
 namespace Content.IntegrationTests.Tests._WG.Crossing;
 
@@ -245,6 +246,68 @@ public sealed class CrossingGameTest
             await server.WaitPost(() => shards.Shards.ToList().ForEach(shards.Delete));
             await Until(pair, () => shards.Shards.Count == 0, "the zones are deleted");
             await server.WaitPost(() => server.CfgMan.SetCVar(WGShardCVars.Enabled, false));
+        }
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>An arch on a planet of Wolfgate says what has to stay, and whoever comes from Wolfden comes out beside it.</summary>
+    [Test]
+    public async Task AnArchOnAPlanetLeadsToWolfden()
+    {
+        var (pair, body) = await Player();
+        await using (var role = await SideGameTest.InRole.Begin(pair, WGSideRole.Main))
+        {
+            var server = pair.Server;
+            var ents = server.EntMan;
+            var arches = server.System<WGCrossingArchSystem>();
+            var maps = server.System<SharedMapSystem>();
+            var transform = server.System<SharedTransformSystem>();
+            var user = pair.Player!.UserId;
+            var field = await pair.CreateTestMap();
+            EntityUid arch = default;
+            await server.WaitPost(() =>
+            {
+                var floor = new Tile(server.ResolveDependency<ITileDefinitionManager>()["Plating"].TileId);
+                for (var x = -6; x <= 6; x++)
+                for (var y = -6; y <= 6; y++)
+                {
+                    maps.SetTile(field.Grid, new Vector2i(x, y), floor);
+                }
+
+                arch = arches.Make(new EntityCoordinates(field.Grid, 0.5f, 0.5f), Planet);
+            });
+            var things = await Pack(pair, body, "Wrench", "PassengerPDA");
+            await server.WaitPost(() => transform.SetCoordinates(body, new EntityCoordinates(field.Grid, 0.5f, 0.5f)));
+            await pair.RunTicksSync(60);
+            Assert.That(arches.QuestionFor(user), Is.Null, "it is dark while the way is closed");
+
+            await Open(pair, role);
+            await Until(pair, () => arches.QuestionFor(user) != null, "they are asked");
+            var said = (WGCrossingAskEuiState) arches.QuestionFor(user)!.GetNewState();
+            Assert.That(said.Text, Does.Contain(ents.GetComponent<MetaDataComponent>(things[1]).EntityName).And.Not.Contain(ents.GetComponent<MetaDataComponent>(things[0]).EntityName));
+            await server.WaitPost(() => arches.QuestionFor(user)!.HandleMessage(new WGCrossingAskMessage(false)));
+            await pair.RunTicksSync(60);
+            Assert.That(arches.QuestionFor(user), Is.Null, "a no counts until they have walked off");
+
+            await server.WaitPost(() => transform.SetCoordinates(body, new EntityCoordinates(field.Grid, 5.5f, 5.5f)));
+            await pair.RunTicksSync(30);
+            await server.WaitPost(() => transform.SetCoordinates(body, new EntityCoordinates(field.Grid, 0.5f, 0.5f)));
+            await Until(pair, () => arches.QuestionFor(user) != null, "they are asked again");
+            await server.WaitPost(() => arches.QuestionFor(user)!.HandleMessage(new WGCrossingAskMessage(true)));
+            await Until(pair, () => ents.Deleted(body), "they have left");
+            await AssertSentOn(pair);
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(ents.GetComponent<TransformComponent>(things[1]).ParentUid, Is.EqualTo(field.Grid.Owner), "it lies on the ground");
+                var ev = new WGCrossingArrivalEvent(pair.Player!, Planet, false);
+                ents.EventBus.RaiseEvent(EventSource.Local, ref ev);
+                Assert.That(ev.Where, Is.Not.Null);
+                var far = (transform.ToMapCoordinates(ev.Where!.Value).Position - transform.GetWorldPosition(arch)).Length();
+                Assert.That(far, Is.InRange(1.5f, 4f), "beside the arch and not in it");
+            });
+            await role.AsOther(async () => Assert.That((await role.Db.WGFindArrival(user))?.Planet, Is.EqualTo(Planet)));
+            await Close(pair);
         }
 
         await pair.CleanReturnAsync();
