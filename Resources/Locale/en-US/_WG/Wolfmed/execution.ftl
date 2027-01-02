@@ -45,7 +45,7 @@ wolfmed-execution-self-verb-message = Use your weapon to end your own life.
 ## will not kill gets instead.
 
 wolfmed-execution-confirm-title = Execute
-wolfmed-execution-confirm-text = Kill { THE($victim) } with { THE($weapon) }? This cannot be taken back.
+wolfmed-execution-confirm-text = Kill { THE($victim) } with { THE($weapon) }? This will permanently destroy the target's head or borg shell and they will require cloning or a new shell.
 wolfmed-execution-confirm-accept = Execute
 wolfmed-execution-confirm-deny = Cancel
 
