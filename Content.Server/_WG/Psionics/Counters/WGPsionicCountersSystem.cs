@@ -103,10 +103,10 @@ public sealed partial class WGPsionicCountersSystem : EntitySystem
     /// <summary>What the interference meter shows at least, anywhere on a hull full of white noise.</summary>
     public const int WhiteNoiseRating = 60;
 
-    /// <summary>Whether a running white-noise generator stands on this grid.</summary>
+    /// <summary>Whether a running white-noise generator stands on this grid, which may be asleep and seen from the far end of a Gate.</summary>
     public bool WhiteNoiseOn(EntityUid grid)
     {
-        var query = EntityQueryEnumerator<WGPsionicWhiteNoiseComponent, TransformComponent>();
+        var query = AllEntityQuery<WGPsionicWhiteNoiseComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out _, out var xform))
         {
             if (xform.GridUid == grid && xform.Anchored && _power.IsPowered(uid))

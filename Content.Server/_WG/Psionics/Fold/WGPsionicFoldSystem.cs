@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Server._WG.ColdStorage;
 using Content.Server._WG.Psionics.Focus;
 using Content.Server._WG.Psionics.Hooks;
 using Content.Server._WG.Psionics.Perception;
@@ -47,6 +48,7 @@ public sealed partial class WGPsionicFoldSystem : EntitySystem
     [Dependency] private SharedJitteringSystem _jitter = default!;
     [Dependency] private LinkedEntitySystem _links = default!;
     [Dependency] private WGFieldPerceptionSystem _perception = default!;
+    [Dependency] private WGGridStasisSystem _stasis = default!;
     [Dependency] private WGPsionicsSystem _psionics = default!;
     [Dependency] private WGPsionicFocusSystem _focus = default!;
     [Dependency] private WGPsionicDeepSystem _deep = default!;
@@ -328,10 +330,10 @@ public sealed partial class WGPsionicFoldSystem : EntitySystem
             QueueDel(seam);
     }
 
-    /// <summary>The Seam this psion pressed, if it is still open.</summary>
+    /// <summary>The Seam this psion pressed, if it is still open. What it was pressed on may be asleep by now.</summary>
     public EntityUid? SeamOf(EntityUid user)
     {
-        var query = EntityQueryEnumerator<WGPsionicSeamComponent>();
+        var query = AllEntityQuery<WGPsionicSeamComponent>();
         while (query.MoveNext(out var uid, out var seam))
         {
             if (seam.Psion == user && !TerminatingOrDeleted(uid))
@@ -387,6 +389,10 @@ public sealed partial class WGPsionicFoldSystem : EntitySystem
             refusal = Loc.GetString("wg-psionics-gate-no-room");
             return false;
         }
+
+        // A ship nobody is near may be asleep, and somebody is about to step out onto it.
+        if (_stasis.Enabled)
+            _stasis.NoteArrival(Transform(seam).Coordinates, time);
 
         var colour = ColourOf(user);
         var here = SpawnRift(Transform(user).Coordinates, colour, time);

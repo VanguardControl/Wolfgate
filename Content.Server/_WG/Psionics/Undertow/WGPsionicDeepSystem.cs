@@ -1,5 +1,6 @@
 using System.Numerics;
 using Content.Server._Mono.Cleanup;
+using Content.Server._WG.ColdStorage;
 using Content.Server._WG.Psionics.Hooks;
 using Content.Server.Atmos.Components;
 using Content.Server.Atmos.EntitySystems;
@@ -45,6 +46,7 @@ public sealed partial class WGPsionicDeepSystem : EntitySystem
     [Dependency] private TurfSystem _turf = default!;
     [Dependency] private AtmosphereSystem _atmos = default!;
     [Dependency] private WGPsionicBodyHooks _bodies = default!;
+    [Dependency] private WGGridStasisSystem _stasis = default!;
 
     /// <summary>The Deep's floor. Lay it with <see cref="DeepTile"/> so the hexes line up.</summary>
     public const string FloorTile = "WGPsionicDeepFloor";
@@ -306,6 +308,9 @@ public sealed partial class WGPsionicDeepSystem : EntitySystem
         gravity.Inherent = true;
         Dirty(grid, gravity);
         EnsureComp<CleanupImmuneComponent>(grid);
+
+        // Nor put to sleep: a creature sent here while it slept would be paused with it, and never brought back.
+        _stasis.Pin(grid, "deep");
 
         // Without a name of its own the place would be announced as uncharted space.
         var biome = EnsureComp<SpaceBiomeSourceComponent>(grid);

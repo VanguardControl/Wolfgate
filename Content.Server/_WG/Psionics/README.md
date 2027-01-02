@@ -90,6 +90,11 @@ zone's file (`Shards`), or lie in a cryo pod.
 - A new component that is saved needs a line in `WGPsionicTravelTest.Fates`, which says what becomes of it. That test starts every power there is and
   sends its Esper away, and then whoever it is used on. `WGPsionicReturnTest` is about the record, and goes through the real crossing and back.
 
+Places that sleep: a ship or a planet's site is paused while nobody is near (`ColdStorage`, `Dormancy`), and an ordinary query passes over what
+is paused. So whatever an Esper can reach for from afar is looked up with `AllEntityQuery`: their Seam, an Astral's pin, and the jammers that count
+at the far end of a Gate. An opening Gate announces itself there as a jump does, which wakes the ship. The Deep's islands are pinned awake, or a
+creature sent there would never be fetched back (`WGPsionicAsleepTest`).
+
 ## Esper controls and perception
 
 An Esper has two interfaces, each with a hotbar button of its own. No other psionic action places itself there. Each button opens and
@@ -885,6 +890,7 @@ Dread's heartbeat, which is the Remade module's (`Resources/Audio/_WG/Remade/dre
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGMeditationChamberTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGMeditationChamberTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGPatientMonitorTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPatientMonitorTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicAfloatTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicAfloatTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicAsleepTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicAsleepTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicAwakeningTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicAwakeningTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicCarriedTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicCarriedTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicCelestialTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Psionics/WGPsionicCelestialTest.cs)

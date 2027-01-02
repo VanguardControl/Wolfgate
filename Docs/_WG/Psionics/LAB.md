@@ -694,6 +694,17 @@ At level 6 there is nothing left to be tried for. `wg_psion make <you> 3` and th
      on an Esper with augments, it lasts the full time.
 198. **A neural jack.** A character with the Neural Jack trait loads a data stick. As an Esper they can't: the jack is dormant, and only they are told so.
 
+### Away and back (2027-01-02)
+
+199. **Home by Gate.** Press a Seam on your ship, go to the station and let the ship fall asleep (`wg.stasis.enabled true`, and `wg.stasis.player_idle 60`
+     so it takes a minute). Open a Gate: it opens, and you step out onto a ship that is awake. With a white noise generator left running aboard it is
+     refused, asleep or not.
+200. **To the other server and back.** With two servers joined (`Content.Server/_WG/Crossing/README.md`): sink, and go through the archway. You come out
+     in plain sight, with your powers and Focus as they were. Go back with two things afloat: they are in your hands, or on the floor you left. Nothing
+     is earned over there. Grow a little once you are back and end the round: the growth is saved, and you have one certificate, not two.
+201. **Asleep in a zone.** Log off on the other server as an Esper, let the zone go to sleep and come back the next day: no clock has run out early and
+     none has stopped.
+
 ## Later
 
 - **ASF jobs.** A Handler is a job in Concord now, picked as an ID card (JobCards module). Starting another scan early asks for that card.

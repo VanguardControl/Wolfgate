@@ -88,7 +88,7 @@ public sealed partial class WGAstralPinSystem : EntitySystem
     {
         var psion = args.Psion;
         var theirs = new List<EntityUid>();
-        var query = EntityQueryEnumerator<WGAstralPinComponent>();
+        var query = AllEntityQuery<WGAstralPinComponent>();
         while (query.MoveNext(out var uid, out var pin))
         {
             if (pin.Name != null && Theirs((uid, pin), psion) && !TerminatingOrDeleted(uid))

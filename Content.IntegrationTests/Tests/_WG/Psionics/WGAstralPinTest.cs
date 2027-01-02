@@ -104,4 +104,35 @@ public sealed class WGAstralPinTest
 
         int Pins() => entMan.EntityQuery<WGAstralPinComponent>().Count();
     }
+
+    /// <summary>A ship sleeps while nobody is near, and a pin aboard with it. It is still theirs, and goes once they aren't Astral.</summary>
+    [Test]
+    public async Task APinThatSleepsIsStillTheirs()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var psionics = server.System<WGPsionicsSystem>();
+        EntityUid pin = default;
+        Entity<WGPsionComponent> esper = default;
+
+        await server.WaitAssertion(() =>
+        {
+            esper = psionics.MakePsion(entMan.SpawnAttachedTo("MobHuman", map.GridCoords), 6, "WGPsionicHush")!.Value;
+            psionics.SetAstral(esper, true);
+            Assert.That(server.System<InventorySystem>().TryUnequip(esper, "neck", out var worn));
+            pin = worn!.Value;
+            server.System<MetaDataSystem>().SetEntityPaused(pin, true);
+
+            var again = new WGPsionAstralEvent(esper, true);
+            entMan.EventBus.RaiseEvent(EventSource.Local, ref again);
+            Assert.That(entMan.EntityQuery<WGAstralPinComponent>(true).Count(), Is.EqualTo(1), "they were given a second pin.");
+            psionics.SetAstral(esper, false);
+        });
+
+        await pair.RunTicksSync(2);
+        Assert.That(entMan.EntityExists(pin), Is.False, "somebody who isn't Astral kept the pin.");
+        await pair.CleanReturnAsync();
+    }
 }

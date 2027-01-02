@@ -118,13 +118,13 @@ public sealed partial class WGEsperInterferenceSystem : EntitySystem
         return worn;
     }
 
-    /// <summary>The strongest interference that reaches a place from a generator, whatever anyone there wears.</summary>
+    /// <summary>The strongest interference that reaches a place, asleep or not, from a generator, whatever anyone there wears.</summary>
     public WGEsperInterferenceLevel Around(EntityUid uid, out EntityUid? source)
     {
         var level = WGEsperInterferenceLevel.Off;
         source = null;
         var here = _transform.GetMapCoordinates(uid);
-        var query = EntityQueryEnumerator<WGEsperInterferenceComponent>();
+        var query = AllEntityQuery<WGEsperInterferenceComponent>();
         while (query.MoveNext(out var generator, out var comp))
         {
             if (comp.Level <= level || !Running((generator, comp)))
