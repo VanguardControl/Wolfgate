@@ -69,6 +69,11 @@ public sealed class WorldBudgetTest
             Assert.That(budget.WaitShare, Is.EqualTo(left), $"With a share of {share}.");
         }
 
+        // A time that isn't a number is taken as the shortest. It would stay in the average until a restart.
+        await server.WaitPost(() => server.CfgMan.SetCVar(WGWorldBudgetCVars.AverageSeconds, float.NaN));
+        await server.WaitRunTicks(3);
+        Assert.That(budget.TickMs, Is.GreaterThan(0f), "The average is no longer a number.");
+
         // Each has its own limit.
         await server.WaitPost(() => server.CfgMan.SetCVar(WGWorldBudgetCVars.JobsMs, 0f));
         await server.WaitRunTicks(3);

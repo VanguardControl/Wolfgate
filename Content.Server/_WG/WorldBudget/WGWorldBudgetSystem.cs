@@ -56,8 +56,8 @@ public sealed partial class WGWorldBudgetSystem : EntitySystem
         Subs.CVar(_cfg, WGWorldBudgetCVars.WaitsMs, value => _waitsMs = value, true);
         Subs.CVar(_cfg, WGWorldBudgetCVars.WaitShare, value => _waitShare = value > 0f ? Math.Clamp(value, LeastShare, 1f) : 1f, true);
         Subs.CVar(_cfg, WGWorldBudgetCVars.JobsMs, value => _jobsMs = value, true);
-        Subs.CVar(_cfg, WGWorldBudgetCVars.AverageSeconds, value => _averageSeconds = value, true);
-        Subs.CVar(_cfg, WGWorldBudgetCVars.CalmSeconds, value => _calmSeconds = value, true);
+        Subs.CVar(_cfg, WGWorldBudgetCVars.AverageSeconds, value => _averageSeconds = value > 1f ? value : 1f, true);
+        Subs.CVar(_cfg, WGWorldBudgetCVars.CalmSeconds, value => _calmSeconds = value > 0f ? value : 0f, true);
     }
 
     public override void Update(float frameTime)
@@ -69,7 +69,7 @@ public sealed partial class WGWorldBudgetSystem : EntitySystem
             return;
 
         _counted = tick;
-        TickMs += (MathF.Min((float) ms, LongestCounted) - TickMs) * MathF.Min(1f, frameTime / MathF.Max(1f, _averageSeconds));
+        TickMs += (MathF.Min((float) ms, LongestCounted) - TickMs) * MathF.Min(1f, frameTime / _averageSeconds);
         Look(_waits, "waits", _waitsMs, frameTime);
         Look(_jobs, "jobs", _jobsMs, frameTime);
     }
