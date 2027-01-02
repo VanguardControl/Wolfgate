@@ -100,6 +100,7 @@ public abstract partial class ServerDbBase
         var (id, server, role, instance) = (user.UserId, side.ServerId, (int) side.Role, side.Instance);
         var found = await db.DbContext.WolfgateCrossing.AsNoTracking()
             .Where(c => c.UserId == id && (c.ToRole == role || c.FromServerId == server) && c.SettledAt == null
+                        && (c.ArrivedAt == null || c.ArrivedServerId == server && c.ArrivedInstance != instance))
             .OrderByDescending(c => c.LeftAt)
             .FirstOrDefaultAsync(cancel);
         if (found != null)
