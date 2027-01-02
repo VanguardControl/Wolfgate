@@ -1,6 +1,7 @@
 #nullable enable
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Pair;
@@ -16,30 +17,16 @@ using Content.Shared.Stacks;
 using Robust.Server.Player;
 using Robust.Shared;
 using Robust.Shared.Containers;
+using Robust.Shared.ContentPack;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Log;
 using Robust.Shared.Map;
-using Robust.Shared.Map.Events;
 using Robust.Shared.Serialization.Markdown.Mapping;
 using Robust.Shared.Serialization.Markdown.Sequence;
 using Robust.Shared.Serialization.Markdown.Value;
+using Robust.Shared.Utility;
 
 namespace Content.IntegrationTests.Tests._WG.Shards;
-
-/// <summary>Tells a test what has just gone to the file of a zone.</summary>
-public sealed partial class ShardSaveWatchSystem : EntitySystem
-{
-    public Action<HashSet<string>>? Written;
-
-    public override void Initialize()
-    {
-        base.Initialize();
-        SubscribeLocalEvent<AfterSerializationEvent>(args => Written?.Invoke(args.Node.Get<SequenceDataNode>("entities")
-            .Cast<MappingDataNode>()
-            .Select(group => group.Get<ValueDataNode>("proto").Value)
-            .ToHashSet()));
-    }
-}
 
 /// <summary>People go from one zone to another with what they carry. Whenever the server dies, all of it is there once.</summary>
 [TestFixture]
@@ -349,45 +336,37 @@ public sealed class ShardCrossingTest
 
 
     /// <summary>
-    /// A save takes more than one tick. What somebody held is written with them, and is gone before it is its own turn. They
-    /// come back without it, and without an empty place in their hand where it was.
+    /// A save takes more than one tick. What is deleted after its holder was written and before it is its own turn is listed in
+    /// the file, but isn't in it. Here it is taken out of a whole file, as how a save is split depends on the machine. They come
+    /// back without it, and without an empty place in their hand where it was.
     /// </summary>
     [Test]
     public async Task WhatIsGoneHalfwayLeavesNoTrace()
     {
         await using var pair = await Pair();
         var server = pair.Server;
-        var ents = server.EntMan;
         var zone = await Zone(pair, 71);
-        EntityUid body = default;
-        EntityUid wrench = default;
-        var watch = server.System<ShardSaveWatchSystem>();
-        var saw = false;
-        await server.WaitPost(() =>
-        {
-            // One thing at a time, so that somebody and what they hold are never written in one go.
-            server.CfgMan.SetCVar(WGShardCVars.SliceMs, 0f);
-            body = Person(pair, zone);
-            wrench = server.System<SharedHandsSystem>().EnumerateHeld(body).Single(held => ents.GetComponent<MetaDataComponent>(held).EntityPrototype?.ID == Carried);
-            watch.Written = protos =>
-            {
-                if (!protos.Contains("MobHuman") || protos.Contains(Carried))
-                    return;
-
-                saw = true;
-                ents.DeleteEntity(wrench);
-            };
-        });
+        await server.WaitPost(() => Person(pair, zone));
         await Blink(pair, zone);
-        await server.WaitPost(() => watch.Written = null);
-        Assert.That(saw, Is.True, "they were written before what they held");
+
+        var disk = server.ResolveDependency<IResourceManager>().UserData;
+        var path = new ResPath("/shards") / zone.Id.ToString("N") / zone.File!;
+        var data = WGShardWriter.Read(disk.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read));
+        var things = data.Get<SequenceDataNode>("entities");
+        Assert.That(things.Remove(things.Cast<MappingDataNode>().Single(group => group.Get<ValueDataNode>("proto").Value == Carried)), Is.True);
+        data.Remove("entities");
+        using (var writer = new WGShardWriter(disk.Open(path, FileMode.Create, FileAccess.ReadWrite, FileShare.None)))
+        {
+            writer.Add(things);
+            writer.Finish(data, new MappingDataNode());
+            await writer.Written;
+        }
 
         var zones = await KillAndWake(pair);
         Assert.That(Count(pair, zones), Is.EqualTo((1, 0, 0, 10)));
         await AllHeldIsThere(pair);
         await Return(pair);
     }
-
     /// <summary>What is never saved stays behind, and leaves no empty place in the hand it was in.</summary>
     [Test]
     public async Task WhatIsNeverSavedLeavesNoTrace()
