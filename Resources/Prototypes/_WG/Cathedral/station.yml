@@ -1,0 +1,266 @@
+# The Wrong Station: a village built like Central by people who remember it badly (WGWrongStationSystem).
+
+# Unscrewed from wrecks, and hung up again where somebody thought they went.
+- type: entity
+  abstract: true
+  parent: BaseSign
+  id: WGCathedralSignBase
+  components:
+  - type: Sprite
+    color: "#b4a8ae"
+
+- type: entity
+  parent: WGCathedralSignBase
+  id: WGCathedralSignBridge
+  components:
+  - type: Sprite
+    state: bridge
+
+- type: entity
+  parent: WGCathedralSignBase
+  id: WGCathedralSignBar
+  components:
+  - type: Sprite
+    state: bar
+
+- type: entity
+  parent: WGCathedralSignBase
+  id: WGCathedralSignCargo
+  components:
+  - type: Sprite
+    state: cargo
+
+- type: entity
+  parent: WGCathedralSignBase
+  id: WGCathedralSignCryo
+  components:
+  - type: Sprite
+    state: cryo
+
+- type: entity
+  parent: WGCathedralSignBase
+  id: WGCathedralSignEvac
+  components:
+  - type: Sprite
+    state: dock
+
+- type: entity
+  parent: WGCathedralSignBase
+  id: WGCathedralSignReception
+  components:
+  - type: Sprite
+    state: reception
+
+- type: entity
+  parent: WGCathedralSignBase
+  id: WGCathedralSignMail
+  components:
+  - type: Sprite
+    state: mail
+
+# Somebody means to be back.
+- type: entity
+  parent: WGCathedralWardrobe
+  id: WGCathedralCryoCupboard
+  components:
+  - type: StorageFill
+    contents:
+    - id: WGCathedralFoldedRobe
+    - id: WGCathedralPaperBack
+
+- type: entity
+  parent: WGLostWorldsScrap
+  id: WGCathedralPaperBack
+  components:
+  - type: Paper
+    content: wg-cathedral-page-back
+
+- type: entity
+  parent: WGLostWorldsScrap
+  id: WGCathedralPaperNothing
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Paper
+    content: wg-cathedral-page-nothing
+
+# Those who play the crew.
+- type: entity
+  abstract: true
+  parent: WGMobPilgrim
+  id: WGMobStationHand
+  components:
+  - type: WGStationHand
+
+- type: entity
+  parent: WGMobStationHand
+  id: WGMobStationCaptain
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WGStationHand
+    role: Captain
+    hat: ClothingHeadHatCaptain
+
+- type: entity
+  parent: WGMobStationHand
+  id: WGMobStationClerk
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WGStationHand
+    role: Clerk
+    hat: ClothingHeadHatCargosoft
+  - type: WGStranger
+    dialogue: WGStationClerkDialogue
+    behaviour: Sit
+
+- type: entity
+  parent: WGMobStationHand
+  id: WGMobStationShopkeeper
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WGStationHand
+    role: Shopkeeper
+    hat: ClothingHeadHatBowlerHat
+  - type: WGStranger
+    dialogue: WGStationShopDialogue
+    behaviour: Sit
+
+- type: entity
+  parent: WGMobStationHand
+  id: WGMobStationBarkeeper
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WGStationHand
+    role: Barkeeper
+    hat: ClothingHeadHatTophat
+  - type: WGStranger
+    dialogue: WGStationBarDialogue
+    behaviour: Sit
+
+- type: entity
+  parent: WGMobStationHand
+  id: WGMobStationReception
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WGStationHand
+    role: Reception
+    hat: ClothingHeadHatHopcap
+  - type: WGStranger
+    dialogue: WGStationReceptionDialogue
+    behaviour: Sit
+
+- type: entity
+  parent: WGMobStationHand
+  id: WGMobStationWaiting
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WGStranger
+    dialogue: WGStationWaitingDialogue
+    behaviour: Sit
+
+- type: wgStrangerDialogue
+  id: WGStationClerkDialogue
+  start: next
+  nodes:
+    next:
+      line: wg-cathedral-station-clerk-next
+      options:
+      - text: wg-cathedral-station-clerk-ask-sells
+        next: sells
+      - text: wg-cathedral-station-clerk-ask-ship
+        next: ships
+      - text: wg-cathedral-station-clerk-ask-nothing
+        next: sells
+    # Once to each: WGWrongStationSystem.
+    sells:
+      line: wg-cathedral-station-clerk-sells
+    ships:
+      line: wg-cathedral-station-clerk-ships
+
+- type: wgStrangerDialogue
+  id: WGStationShopDialogue
+  start: open
+  nodes:
+    open:
+      line: wg-cathedral-station-shop-open
+      options:
+      - text: wg-cathedral-station-shop-ask-what
+        next: what
+      - text: wg-cathedral-station-shop-ask-price
+        next: price
+      - text: wg-cathedral-station-shop-ask-looking
+        next: looking
+    what:
+      line: wg-cathedral-station-shop-what
+      options:
+      - text: wg-cathedral-station-shop-ask-price
+        next: price
+      - text: wg-cathedral-station-shop-ask-looking
+        next: looking
+    price:
+      line: wg-cathedral-station-shop-price
+      options:
+      - text: wg-cathedral-station-shop-ask-card
+        next: sold
+      - text: wg-cathedral-station-shop-ask-keep
+        next: looking
+    # What comes of it depends on the card: WGWrongStationSystem.
+    sold:
+      line: wg-cathedral-station-shop-none
+    looking:
+      line: wg-cathedral-station-shop-looking
+
+- type: wgStrangerDialogue
+  id: WGStationBarDialogue
+  start: orders
+  nodes:
+    orders:
+      line: wg-cathedral-station-bar-orders
+      options:
+      - text: wg-cathedral-station-bar-ask-usual
+        next: serves
+      - text: wg-cathedral-station-bar-ask-water
+        next: serves
+      - text: wg-cathedral-station-bar-ask-nothing
+        next: serves
+    serves:
+      line: wg-cathedral-station-bar-serves
+
+- type: wgStrangerDialogue
+  id: WGStationReceptionDialogue
+  start: name
+  nodes:
+    name:
+      line: wg-cathedral-station-desk-name
+      options:
+      - text: wg-cathedral-station-desk-ask-secret
+        next: secret
+      - text: wg-cathedral-station-desk-ask-expected
+        next: expected
+      - text: wg-cathedral-station-desk-ask-shuttle
+        next: shuttle
+    secret:
+      line: wg-cathedral-station-desk-secret
+    expected:
+      line: wg-cathedral-station-desk-expected
+    shuttle:
+      line: wg-cathedral-station-desk-shuttle
+
+- type: wgStrangerDialogue
+  id: WGStationWaitingDialogue
+  start: called
+  nodes:
+    called:
+      line: wg-cathedral-station-waits-called
+      options:
+      - text: wg-cathedral-station-waits-ask-yes
+        next: "yes"
+      - text: wg-cathedral-station-waits-ask-no
+        next: "no"
+      - text: wg-cathedral-station-waits-ask-what
+        next: what
+    "yes":
+      line: wg-cathedral-station-waits-yes
+    "no":
+      line: wg-cathedral-station-waits-no
+    what:
+      line: wg-cathedral-station-waits-what

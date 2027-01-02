@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Taken from Paragon-Moon (https://github.com/Endless-Seas/Paragon-Moon), modular/Neu_Food/icons/cookware/pot.dmi; recoloured for Wolfgate. Taken from Paragon-Moon (https://github.com/Endless-Seas/Paragon-Moon), modular/Neu_Food/icons/cookware/pan.dmi; recoloured for Wolfgate. Taken from Paragon-Moon (https://github.com/Endless-Seas/Paragon-Moon), modular/Neu_Food/icons/cookware/bowl.dmi; recoloured for Wolfgate. Taken from Paragon-Moon (https://github.com/Endless-Seas/Paragon-Moon), modular/Neu_Food/icons/cookware/platter.dmi; recoloured for Wolfgate. Taken from Paragon-Moon (https://github.com/Endless-Seas/Paragon-Moon), modular/Neu_Food/icons/cookware/cup.dmi; recoloured for Wolfgate.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "pot"
+    },
+    {
+      "name": "kettle"
+    },
+    {
+      "name": "pan"
+    },
+    {
+      "name": "bowl"
+    },
+    {
+      "name": "platter"
+    }
+  ]
+}

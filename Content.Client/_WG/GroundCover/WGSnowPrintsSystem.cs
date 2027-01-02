@@ -5,6 +5,7 @@ using Content.Shared._WG.GroundCover;
 using Content.Shared.Gravity;
 using Content.Shared.Humanoid;
 using Content.Shared.Inventory;
+using Content.Shared.Maps;
 using Robust.Client.Graphics;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Timing;
@@ -42,6 +43,9 @@ public sealed partial class WGSnowPrintsSystem : EntitySystem
     public const int FullDepth = WGSnowCover.UnitsPerLevel;
 
     public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(4);
+
+    /// <summary>Raised as somebody's print is laid.</summary>
+    public event Action<EntityUid, WGSnowPrint>? Laid;
 
     private static readonly Vector2 SideOffset = new(0.1f, 0f);
     private static readonly Angle PrintRotation = Angle.FromDegrees(180);
@@ -85,7 +89,7 @@ public sealed partial class WGSnowPrintsSystem : EntitySystem
     /// <summary>How visible a print is now, from 1 fresh to 0 gone.</summary>
     public float Visibility(WGSnowPrint print)
     {
-        var age = (float) ((_timing.CurTime - print.Laid) / Lifetime);
+        var age = (float) ((_timing.CurTime - print.Laid) / print.Lasts);
         return Math.Clamp(1f - age, 0f, 1f) * (1f - print.Filled) * print.Thickness;
     }
 
@@ -106,7 +110,7 @@ public sealed partial class WGSnowPrintsSystem : EntitySystem
         }
 
         var now = _timing.CurTime;
-        while (_order.TryPeek(out var oldest) && (oldest.Gone || now - oldest.Laid > Lifetime || Count > MaxPrints))
+        while (_order.TryPeek(out var oldest) && (oldest.Gone || now - oldest.Laid > oldest.Lasts || Count > MaxPrints))
         {
             _order.Dequeue();
             Remove(oldest);
@@ -115,13 +119,13 @@ public sealed partial class WGSnowPrintsSystem : EntitySystem
         Walk();
     }
 
-    /// <summary>Lays a print for every mob that walked a step on snow cover since last frame.</summary>
+    /// <summary>Lays a print for every mob that walked a step on snow cover, or on ground that takes prints without any, since last frame.</summary>
     private void Walk()
     {
         var query = EntityQueryEnumerator<HumanoidAppearanceComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out var humanoid, out var xform))
         {
-            if (xform.GridUid is not { } grid || xform.ParentUid != grid || !_cover.HasSnow(grid))
+            if (xform.GridUid is not { } grid || xform.ParentUid != grid || !_cover.HasSnow(grid) && !HasComp<WGTakesPrintsComponent>(grid))
             {
                 _walkers.Remove(uid);
                 continue;
@@ -147,8 +151,14 @@ public sealed partial class WGSnowPrintsSystem : EntitySystem
 
             var tile = _map.LocalToTile(grid, gridComp, xform.Coordinates);
             var depth = _cover.GetDepth(grid, tile);
+            var lasts = Lifetime;
             if (depth < WGSnowCover.CoverFrom)
-                continue;
+            {
+                if (!Takes(grid, gridComp, tile, out lasts))
+                    continue;
+
+                depth = 0;
+            }
 
             // The way the body faces, not the way it moves, so walking backwards leaves prints pointing back.
             var facing = xform.LocalRotation;
@@ -157,7 +167,8 @@ public sealed partial class WGSnowPrintsSystem : EntitySystem
                 ? WGSnowPrintKind.Shoes
                 : WGPawPrints.HasPaws(humanoid) ? WGSnowPrintKind.Paw
                 : right ? WGSnowPrintKind.BareRight : WGSnowPrintKind.BareLeft;
-            Lay(grid, tile, position + side.RotateVec(SideOffset * size.Footprint), facing + PrintRotation, kind, depth, size.Footprint);
+            var print = Lay(grid, tile, position + side.RotateVec(SideOffset * size.Footprint), facing + PrintRotation, kind, depth, size.Footprint, lasts);
+            Laid?.Invoke(uid, print);
         }
 
         if (_walkers.Count == 0 || _timing.CurFrame % 600 != 0)
@@ -176,8 +187,20 @@ public sealed partial class WGSnowPrintsSystem : EntitySystem
         }
     }
 
-    /// <summary>Lays one print on a tile, making room on it if it's full.</summary>
-    public WGSnowPrint Lay(EntityUid grid, Vector2i tile, Vector2 position, Angle rotation, WGSnowPrintKind kind, int depth, float scale = 1f)
+    /// <summary>Whether a tile takes prints without any snow on it: only out of doors, and not under water.</summary>
+    public bool Takes(EntityUid grid, MapGridComponent gridComp, Vector2i tile, out TimeSpan lasts)
+    {
+        lasts = default;
+        if (!TryComp<WGTakesPrintsComponent>(grid, out var takes) || !_map.TryGetTileDef(gridComp, tile, out var def)
+            || def is not ContentTileDefinition { Weather: true, WGLiquidDepth: <= 0f })
+            return false;
+
+        lasts = takes.Lasts;
+        return true;
+    }
+
+    /// <summary>Lays one print on a tile, making room on it if it's full. A depth of nothing is a print in no snow.</summary>
+    public WGSnowPrint Lay(EntityUid grid, Vector2i tile, Vector2 position, Angle rotation, WGSnowPrintKind kind, int depth, float scale = 1f, TimeSpan? lasts = null)
     {
         if (!_prints.TryGetValue(grid, out var tiles))
         {
@@ -198,7 +221,7 @@ public sealed partial class WGSnowPrintsSystem : EntitySystem
             Count--;
         }
 
-        var print = new WGSnowPrint(grid, tile, position, rotation, kind, _timing.CurTime, depth, scale);
+        var print = new WGSnowPrint(grid, tile, position, rotation, kind, _timing.CurTime, depth, scale) { Lasts = lasts ?? Lifetime };
         list.Add(print);
         _order.Enqueue(print);
         Count++;
@@ -224,6 +247,9 @@ public sealed partial class WGSnowPrintsSystem : EntitySystem
                 for (var i = list.Count - 1; i >= 0; i--)
                 {
                     var print = list[i];
+                    if (print.Depth == 0)
+                        continue;
+
                     print.Filled = Math.Clamp((depth - print.Depth) / (float) FillUnits, 0f, 1f);
                     print.Thickness = Thickness(print.Depth, depth);
                     if (depth > 0 && print.Filled < 1f)
@@ -310,5 +336,15 @@ public sealed class WGSnowPrint(EntityUid grid, Vector2i tile, Vector2 position,
     /// <summary>How much of its snow is left, 1 to 0, as melt thins the cover.</summary>
     public float Thickness = 1f;
 
+    /// <summary>How long it is until nothing is left of it.</summary>
+    public TimeSpan Lasts = WGSnowPrintsSystem.Lifetime;
+
     public bool Gone;
+}
+
+/// <summary>On a grid whose bare ground out of doors keeps footprints, for as long as it says.</summary>
+[RegisterComponent]
+public sealed partial class WGTakesPrintsComponent : Component
+{
+    public TimeSpan Lasts = WGSnowPrintsSystem.Lifetime;
 }

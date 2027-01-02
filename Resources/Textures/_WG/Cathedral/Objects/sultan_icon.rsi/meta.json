@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "The frame made from Structures/Wallmounts/paintings.rsi, the lantern from Objects/Tools/lantern.rsi, the sun and the staff from _WG/BattleFlags (made for Wolfgate by Drift); see the meta.json of each. Changed for Wolfgate",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "icon",
+      "directions": 4
+    },
+    {
+      "name": "icon-lit",
+      "directions": 4
+    }
+  ]
+}

@@ -19,6 +19,10 @@ public sealed partial class WGPlanetApproachComponent : Component
     [DataField, AutoNetworkedField]
     public Vector2 PlanetPosition;
 
+    /// <summary>What the body is, when it was put on the map mid-round and so isn't one of the system's own.</summary>
+    [DataField, AutoNetworkedField]
+    public ProtoId<PlanetTypePrototype>? Added;
+
     /// <summary>Where the hull was in the sector when the hop began, or where it will be when it ends.</summary>
     [DataField, AutoNetworkedField]
     public Vector2 ShipPosition;

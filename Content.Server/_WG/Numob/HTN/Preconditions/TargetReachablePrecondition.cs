@@ -45,7 +45,7 @@ public sealed partial class TargetReachablePrecondition : HTNPrecondition
         var owner = blackboard.GetValue<EntityUid>(NPCBlackboard.Owner);
         var targetPosition = _transform.GetMapCoordinates(target);
 
-        if (_ai.CanReach(owner, targetPosition))
+        if (_ai.CanReach(owner, targetPosition, stepDown: false))
             return true;
 
         // A target the mob can hit from where it stands needs no path, which a mob on a blocked tile never gets.
@@ -57,7 +57,8 @@ public sealed partial class TargetReachablePrecondition : HTNPrecondition
         if (touch > 0f && _interaction.InRangeUnobstructed(owner, target, touch))
             return true;
 
-        if (!AllowLineOfSight)
+        // From a landed ship's deck it walks straight at the target, so it has to see it.
+        if (!AllowLineOfSight && !_ai.CanReach(owner, targetPosition))
             return false;
 
         var vision = blackboard.GetValueOrDefault<float>(blackboard.GetVisionRadiusKey(_entManager), _entManager);

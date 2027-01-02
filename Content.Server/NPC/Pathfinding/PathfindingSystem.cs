@@ -118,6 +118,7 @@ namespace Content.Server.NPC.Pathfinding
             var amount = Math.Min(PathTickLimit, _pathRequests.Count);
             var results = ArrayPool<PathResult>.Shared.Rent(amount);
 
+            WgNoteGround(amount); // WOLFGATE(NpcNav): which ships stand near the paths over a planet's ground
             WgHoldForGround(amount); // WOLFGATE(Planets): requests across unbuilt planet ground wait for it
             WgHoldForSlices(amount); // WOLFGATE(Performance): requests on a grid still being built wait for it
 

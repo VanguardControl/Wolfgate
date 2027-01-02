@@ -5,7 +5,7 @@ using Robust.Shared.GameObjects;
 
 namespace Content.IntegrationTests.Tests._WG.RoundSetup;
 
-/// <summary>Crashlanded excludes Aerumna and worlds in pockets behind rifts.</summary>
+/// <summary>Crashlanded excludes Aerumna, the Shard and worlds in pockets behind rifts.</summary>
 [TestFixture]
 [TestOf(typeof(WGCrashScenarioSystem))]
 public sealed class CrashPocketTest
@@ -25,6 +25,8 @@ public sealed class CrashPocketTest
             var planet = entMan.EnsureComponent<WGSectorPlanetComponent>(world);
             planet.Surface = "WGSurfaceAerumna";
             Assert.That(crash.CanCrashOn(world), Is.False, "Aerumna is excluded even in open space.");
+            planet.Surface = "WGSurfaceCathedral";
+            Assert.That(crash.CanCrashOn(world), Is.False, "The Shard takes its own few as they fall, and no others while it is up.");
             planet.Surface = "WGSurfaceMerak";
             Assert.That(crash.CanCrashOn(world), Is.True, "Merak is eligible in open space.");
             entMan.EnsureComponent<WGPocketComponent>(map.MapUid);

@@ -16,4 +16,10 @@ public sealed partial class RMCTetherSystem : SharedRMCTetherSystem
         base.Initialize();
         _overlay.AddOverlay(new RMCTetherOverlay(EntityManager, _playerManager, _timing));
     }
+
+    public override void Shutdown()
+    {
+        base.Shutdown();
+        _overlay.RemoveOverlay<RMCTetherOverlay>();
+    }
 }

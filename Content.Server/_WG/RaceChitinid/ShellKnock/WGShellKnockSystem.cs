@@ -113,6 +113,7 @@ public sealed partial class WGShellKnockSystem : EntitySystem
         ent.Comp.NextKnock = _timing.CurTime + ent.Comp.Cooldown;
         _actions.SetCooldown(ent.Comp.ActionEntity, ent.Comp.Cooldown);
         _adminLog.Add(LogType.Chat, LogImpact.Low, $"Shell knock from {ToPrettyString(ent.Owner):user}: {words}");
+        _calls.Called(ent, ent.Comp.Sound, ent.Comp.Range);
 
         // Those who can see the knocker see who it is.
         _body.Show(ent, Loc.GetString("wg-chitinid-knock-seen", ("user", Identity.Entity(ent, EntityManager))));

@@ -452,12 +452,15 @@ public sealed partial class WGEncounterTest : InteractionTest
             foreach (var profile in prototypes.EnumeratePrototypes<WGCrewProfilePrototype>())
             {
                 Assert.That(profile.Bodies, Is.Not.Empty, profile.ID);
+                // Crews that never sail, such as the Shard's beadles, have no deckhand.
+                var sails = profile.Loadouts.ContainsKey(WGCrewRoles.Deckhand);
+                var first = sails ? WGCrewRoles.Deckhand : profile.Loadouts.Keys.First();
                 foreach (var body in profile.Bodies.Distinct())
                 {
-                    var hand = crew.SpawnCrewman(WGCrewRoles.Deckhand, post, "bodies", profile.Loadouts[WGCrewRoles.Deckhand][0], body);
+                    var hand = crew.SpawnCrewman(first, post, "bodies", profile.Loadouts[first][0], body);
                     Assert.That(hand, Is.Not.Null, $"{profile.ID}: {body}");
                     SEntMan.GetComponent<Content.Server.NPC.HTN.HTNComponent>(hand!.Value).Enabled = false;
-                    Assert.That(SEntMan.HasComponent<WGCrewRepairComponent>(hand.Value), Is.True, $"{body} got no deckhand kit");
+                    Assert.That(SEntMan.HasComponent<WGCrewRepairComponent>(hand.Value), Is.EqualTo(sails), $"{body} got no deckhand kit");
                     spawned.Add(hand.Value);
                 }
 

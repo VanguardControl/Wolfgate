@@ -189,8 +189,13 @@ public partial class ChatSystem
             validEmote = true; // DeltaV
         }
 
+        // WOLFGATE(Cathedral): a greeting in words is given back on the Shard
         if (!validEmote) // DeltaV
+        {
+            var wgTyped = new Content.Server._WG.Cathedral.Laws.WGTypedEmoteEvent(uid, actionTrimmedLower);
+            RaiseLocalEvent(ref wgTyped);
             return;
+        }
 
         static string TrimPunctuation(string textInput)
         {

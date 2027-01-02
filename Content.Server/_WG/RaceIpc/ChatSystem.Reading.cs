@@ -1,3 +1,4 @@
+using Content.Server._WG.Speech;
 using Content.Shared._EinsteinEngines.Language.Systems;
 using Content.Shared.Chat;
 using Content.Shared.Database;
@@ -35,5 +36,7 @@ public sealed partial class ChatSystem
 
         _replay.RecordServerMessage(new ChatMessage(ChatChannel.Local, text, wrapped, GetNetEntity(source), null));
         _adminLogger.Add(LogType.Chat, LogImpact.Low, $"Machine reading from {ToPrettyString(source):user}: {text}");
+        var aloud = new WGSaidAloudEvent(source);
+        RaiseLocalEvent(ref aloud);
     }
 }

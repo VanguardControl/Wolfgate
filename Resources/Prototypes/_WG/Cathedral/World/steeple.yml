@@ -1,0 +1,120 @@
+# The steeple's candles, one in each window and twelve round the crossing, and the pole they are put out with.
+# WGChandlerSystem numbers them and keeps them; the feasts leave them alone.
+# Names are in Locale/en-US/_WG/Cathedral/steeple.ftl.
+
+- type: entity
+  parent: WGCathedralSmallBase
+  id: WGCathedralSteepleCandle
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Lighting/candles.rsi
+    state: holder
+  - type: PointLight
+    radius: 4
+    energy: 1.3
+    softness: 1
+    castShadows: false
+    netsync: false
+    color: "#ffb060"
+  - type: InteractionOutline
+  - type: WGSteepleCandle
+    lit: true
+    other: WGCathedralSteepleCandleOut
+  # As it is sung the Chandler is lighting them, and those are the ones still to do.
+  - type: WGTwofold
+    light: "#000000"
+    sung:
+    - sprite: _WG/Cathedral/Lighting/candles.rsi
+      state: holder_out
+
+- type: entity
+  parent: WGCathedralSmallBase
+  id: WGCathedralSteepleCandleOut
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Lighting/candles.rsi
+    state: holder_out
+  - type: InteractionOutline
+  - type: WGSteepleCandle
+    other: WGCathedralSteepleCandle
+  - type: WGTwofold
+    sung:
+    - sprite: _WG/Cathedral/Lighting/candles.rsi
+      state: holder
+
+- type: entity
+  parent: WGCathedralSteepleCandle
+  id: WGCathedralSteepleFloorCandle
+  components:
+  - type: Sprite
+    state: floor
+    drawdepth: FloorObjects
+  - type: WGSteepleCandle
+    lit: true
+    other: WGCathedralSteepleFloorCandleOut
+  - type: WGTwofold
+    light: "#000000"
+    sung:
+    - sprite: _WG/Cathedral/Lighting/candles.rsi
+      state: floor_out
+
+- type: entity
+  parent: WGCathedralSteepleCandleOut
+  id: WGCathedralSteepleFloorCandleOut
+  components:
+  - type: Sprite
+    state: floor_out
+    drawdepth: FloorObjects
+  - type: WGSteepleCandle
+    other: WGCathedralSteepleFloorCandle
+  - type: WGTwofold
+    sung:
+    - sprite: _WG/Cathedral/Lighting/candles.rsi
+      state: floor
+
+- type: entity
+  parent: BaseItem
+  id: WGChandlerPole
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Weapons/stave.rsi
+    state: icon
+  - type: Item
+    size: Large
+    sprite: _WG/Cathedral/Weapons/stave.rsi
+  - type: PointLight
+    radius: 2.5
+    energy: 1.2
+    softness: 1
+    castShadows: false
+    color: "#ffb060"
+  - type: MeleeWeapon
+    wideAnimationRotation: 45
+    attackRate: 0.8
+    damage:
+      types:
+        Blunt: 6
+  - type: Tag
+    tags:
+    - WGCathedralHarmless
+  - type: AlwaysHot
+  - type: WGChandlerPole
+
+# At the top. Its door, and the seat that is empty.
+- type: entity
+  parent: WGCathedralHeavyDoor
+  id: WGCathedralHarbourDoor
+  components:
+  - type: FTLSmashImmune
+  - type: NoDeconstruct
+  - type: RCDDeconstructable
+    deconstructable: false
+  - type: WGHarbourDoor
+  - type: WGCellDoor
+    shut: true
+
+- type: entity
+  parent: WGCathedralSeatFallen
+  id: WGCathedralNinthSeat
+  components:
+  - type: WGNinthSeat

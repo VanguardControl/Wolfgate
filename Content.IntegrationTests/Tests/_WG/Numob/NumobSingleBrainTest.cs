@@ -35,6 +35,9 @@ public sealed class NumobSingleBrainTest
         [("Vehicles/Npc/VehicleOccupantFactionSystem.cs", "aggro")] = "carries a grudge from an occupant to his vehicle; numob reads the same aggro",
         [("Vehicles/Npc/WGNpcBoardingSystem.cs", "steering")] = "switches the HTN off while it walks a boarder to a vehicle door",
         [("Cowardice/WGCowardiceSystem.cs", "steering")] = "steers only while the coward's HTN is off",
+        [("Cathedral/Nave/WGCathedralPrecentorSystem.Crowd.cs", "steering")] = "switches the HTN off while it walks the congregation back to their seats",
+        [("Cathedral/Strange/WGOneRoomSystem.Table.cs", "steering")] = "guests at the table have their HTN off for as long as they are there; it only walks them out of the room",
+        [("Cathedral/Procession/WGCathedralProcessionSystem.Follow.cs", "steering")] = "followers of the hymn have their HTN off; it only steers one who strayed, or walks them back",
         [("Remade/Roster/WGSkirmishOperator.cs", "steering")] = "Remade keep their own director and trees, an explicit exception to numob",
     };
 

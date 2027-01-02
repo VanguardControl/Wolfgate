@@ -8,7 +8,7 @@ namespace Content.Server._NF.CryoSleep;
 public sealed partial class CryoSleepSystem
 {
     /// <summary>Whether a body is in cryogenic storage already.</summary>
-    private bool WgIsStored(EntityUid body)
+    public bool WgIsStored(EntityUid body)
     {
         return _storageMap is { } stored && Transform(body).MapUid == stored;
     }

@@ -1,3 +1,5 @@
+using Robust.Shared.Map.Components;
+
 namespace Content.Server.Carrying;
 
 public sealed partial class CarryingSystem
@@ -9,6 +11,17 @@ public sealed partial class CarryingSystem
     public bool TryCrewCarry(EntityUid carrier, EntityUid carried)
     {
         if (HasComp<CarryingComponent>(carrier) || !CanCarry(carrier, carried))
+            return false;
+
+        Carry(carrier, carried);
+        return true;
+    }
+
+    /// <summary>Puts someone over an NPC's shoulder, whatever it has in its hands.</summary>
+    public bool TryShoulder(EntityUid carrier, EntityUid carried)
+    {
+        if (HasComp<CarryingComponent>(carrier) || HasComp<BeingCarriedComponent>(carrier) || HasComp<BeingCarriedComponent>(carried)
+            || !HasComp<CarriableComponent>(carried) || !HasComp<MapGridComponent>(Transform(carrier).ParentUid))
             return false;
 
         Carry(carrier, carried);

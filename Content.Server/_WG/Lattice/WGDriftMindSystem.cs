@@ -1,5 +1,8 @@
+using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.RaceSkrell.Dream;
 using Content.Server._WG.Remade.Conversion;
+using Content.Shared._WG.Cathedral.Land;
+using Content.Shared._WG.Cathedral.People;
 using Content.Shared._WG.Lattice;
 using Content.Shared.Alert;
 using Content.Shared.Bed.Sleep;
@@ -31,6 +34,7 @@ public sealed partial class WGDriftMindSystem : EntitySystem
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private SharedContainerSystem _container = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private WGCathedralWorldSystem _shard = default!;
     [Dependency] private WGDriftEffectsSystem _effects = default!;
 
     private static readonly TimeSpan TickRate = TimeSpan.FromSeconds(1);
@@ -88,6 +92,7 @@ public sealed partial class WGDriftMindSystem : EntitySystem
                && !HasComp<GhostComponent>(mob)
                && !HasComp<WGRemadeComponent>(mob)
                && !HasComp<WGChoirMemberComponent>(mob)
+               && !(HasComp<WGPilgrimComponent>(mob) && HasComp<WGCathedralLayerComponent>(Transform(mob).MapUid))
                && !_mobState.IsDead(mob);
     }
 
@@ -214,7 +219,8 @@ public sealed partial class WGDriftMindSystem : EntitySystem
 
     /// <summary>
     /// Shows each player the Drift gauge while they are out of anchored space or hold any Drift, filled to the greater of
-    /// their ship's and their own; in a garbling band it reads nothing.
+    /// their ship's and their own; in a garbling band it reads nothing. By the Shard's gate it isn't shown at all, however
+    /// much they hold.
     /// </summary>
     private void Gauge()
     {
@@ -222,7 +228,9 @@ public sealed partial class WGDriftMindSystem : EntitySystem
         while (players.MoveNext(out var uid, out _, out _, out var xform))
         {
             var own = CompOrNull<WGDriftComponent>(uid);
-            var carrier = xform.GridUid is { } grid && TryComp<WGDriftComponent>(grid, out var ship) ? ship : own;
+            // Whoever walks on the Shard has only what is in their head.
+            var carrier = xform.GridUid is { } grid && TryComp<WGDriftComponent>(grid, out var ship) ? ship
+                : HasComp<WGCathedralLayerComponent>(xform.MapUid) ? null : own;
             var band = carrier?.Band ?? 0;
 
             // What they feel, once worked out; off the Lattice it goes stale and drops away.
@@ -234,8 +242,14 @@ public sealed partial class WGDriftMindSystem : EntitySystem
                 Dirty(uid, own);
             }
 
+            if (own != null && own.Quiet != _shard.Agrees(uid))
+            {
+                own.Quiet = !own.Quiet;
+                Dirty(uid, own);
+            }
+
             var level = Math.Max(fresh ? own!.FeltLevel : carrier?.Level ?? 0, own?.MindLevel ?? 0);
-            if (!CanDrift(uid) || band == 0 && (carrier?.Drift ?? 0f) <= 0f && (own?.Mind ?? 0f) <= 0f)
+            if (!CanDrift(uid) || band == 0 && (carrier?.Drift ?? 0f) <= 0f && (own?.Mind ?? 0f) <= 0f || own is { Quiet: true } && _shard.ByGate(uid))
             {
                 _alerts.ClearAlert(uid, DriftAlert);
                 continue;

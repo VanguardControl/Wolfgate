@@ -256,6 +256,13 @@ vehicle interiors and the pockets behind rifts are never open space), and
 the broadcast by-ref `WGEncounterCollectMarkersEvent` (add markers of your own, as the ShipPa SOS does), `WGEncounterWeightEvent` (change a candidate's weight) and `WGEncounterStationsEvent` (drop stations
 from a map's list) let other modules shape what it picks and where.
 
+An abductor can also be sent by another module (the Cathedral's Slipway does). With `keeps` in its `abduct` block it asks
+no ransom, posts no warrant and announces nothing; only the scanner's label tells others whom to go after. Once it has
+held somebody for its time it raises `WGAbductCarriedOffEvent`: whoever handles that has them from then on, and with no
+handler they are sent home. `chair` is put into a hull that has no cell of its own, away from the crew's posts: there is
+no door to bolt then, and a prisoner who gets off it is fetched back at once. `spares` names a faction whose members it
+never takes. `TrySpawn` takes `hulls`, which gives ships of the encounter a hull and a name of their own by key.
+
 `Docs/_WG/Encounters/design.md` is the original design. Not built: mass scanner contacts and lazy loading (ships
 are always real), freight value and payouts, follow-up encounters, and a real FTL jump on exit.
 

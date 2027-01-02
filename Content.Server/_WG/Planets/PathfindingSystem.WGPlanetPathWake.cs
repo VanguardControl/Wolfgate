@@ -97,8 +97,8 @@ public sealed partial class PathfindingSystem
     }
 
     /// <summary>
-    /// Marks the unbuilt chunks along a request's straight line as wanted; false when it is not on a lazily built
-    /// planet layer or nothing on its way is unbuilt.
+    /// Marks the unbuilt chunks along a request's straight line and round the ships in its way as wanted; false when it is
+    /// not on a lazily built planet layer or nothing on its way is unbuilt.
     /// </summary>
     private bool WgWantGround(AStarPathRequest request, TimeSpan now, out (EntityUid Grid, List<Vector2i> Chunks, TimeSpan Until) waiting)
     {
@@ -131,18 +131,31 @@ public sealed partial class PathfindingSystem
             for (var x = -WgCorridor; x <= WgCorridor; x++)
             for (var y = -WgCorridor; y <= WgCorridor; y++)
             {
-                var origin = centre + new Vector2i(x, y);
-                if (!_wgCorridor.Add(origin) || !comp.DirtyChunks.Contains(origin))
-                    continue;
-
-                chunks.Add(origin);
-                var distance = along * along;
-                if (!wanted.TryGetValue(origin, out var known) || known.Distance > distance || known.Until < until)
-                    wanted[origin] = (MathF.Min(distance, known.Until > now ? known.Distance : distance), until);
+                Want(centre + new Vector2i(x, y), along * along);
             }
 
             if (along >= length)
                 break;
+        }
+
+        // The way may lead all round the ships in it.
+        if (request.WgWay?.Around is { } around)
+        {
+            for (var x = (int) MathF.Floor((float) around.Left / ChunkSize); x * ChunkSize < around.Right; x++)
+            for (var y = (int) MathF.Floor((float) around.Bottom / ChunkSize); y * ChunkSize < around.Top; y++)
+            {
+                Want(new Vector2i(x, y), Vector2.DistanceSquared(start, (new Vector2(x, y) + new Vector2(0.5f)) * ChunkSize));
+            }
+        }
+
+        void Want(Vector2i origin, float distance)
+        {
+            if (!_wgCorridor.Add(origin) || !comp.DirtyChunks.Contains(origin))
+                return;
+
+            chunks.Add(origin);
+            if (!wanted.TryGetValue(origin, out var known) || known.Distance > distance || known.Until < until)
+                wanted[origin] = (MathF.Min(distance, known.Until > now ? known.Distance : distance), until);
         }
 
         if (chunks.Count == 0)

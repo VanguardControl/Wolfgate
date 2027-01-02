@@ -325,7 +325,8 @@ client messages, and 23 were whole-process freezes with no readings at all. Thes
   things on their grid need `AllEntityQuery` (`AutoLinkSystem` does now). With `mapInit: false` the grid is left for the
   map it is placed on to initialise (RoundPrebuild), and `Finish` does the rest of a load at once.
   `WGGridFileReader.ReadMapAsync` takes a map file of one grid apart, so that its grid can be loaded this way too. Code that uses `AllEntityQuery` can meet entities of a half-built grid; `EntityQueryEnumerator` skips them.
-  A grid given up while it is being built is built to the end and then deleted, since systems trip over half of one.
+  A grid given up while it is being built is built to the end and then deleted, since systems trip over half of one. A
+  round restart, and any flush of all entities, gives up every load first.
 - `SharedStorageSystem.WGFreeSpot` marks a storage's stored items on a map of its grid once per search for a free spot.
   Pickup magnets stop at `wg.perf.magnet_budget_ms` (4) a tick and go on 3 ticks later.
 - A dungeon job places a room an entity at a time within its slice, and logs any step of 15 ms or more with the line it
@@ -773,6 +774,7 @@ Well bodies far from players rest as well (see the Dormancy README).
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGGravityRefreshTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGGravityRefreshTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGGridDeleteWatchTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGGridDeleteWatchTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGGridFileReaderTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGGridFileReaderTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Performance/WGGridLoadFlushTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGGridLoadFlushTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGGridLoadTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGGridLoadTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGGroundSampleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGGroundSampleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Performance/WGHeavyLoadTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Performance/WGHeavyLoadTest.cs)

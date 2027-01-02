@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Content.Server._WG.Cathedral.Laws;
 using Content.Server.Chat.Systems;
 using Content.Shared._WG.Lattice;
 using Content.Shared.Ghost;
@@ -17,6 +18,7 @@ public sealed partial class WGCodaTabooSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
+    [Dependency] private WGCathedralAgreementSystem _shard = default!;
 
     private static readonly Regex Word = new(@"\bcoda\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly TimeSpan PopupGap = TimeSpan.FromSeconds(10);
@@ -48,10 +50,10 @@ public sealed partial class WGCodaTabooSystem : EntitySystem
         Warn(args.Writer, "wg-coda-taboo-popup-written");
     }
 
-    /// <summary>Ghosts and the Choir name it freely.</summary>
+    /// <summary>Ghosts and the Choir name it freely, and so does everybody on the Shard and by its gate.</summary>
     private bool Spared(EntityUid uid)
     {
-        return HasComp<GhostComponent>(uid) || HasComp<WGChoirMemberComponent>(uid);
+        return HasComp<GhostComponent>(uid) || HasComp<WGChoirMemberComponent>(uid) || _shard.Whole(uid);
     }
 
     /// <summary>Tells someone the word caught, at most once every few seconds.</summary>

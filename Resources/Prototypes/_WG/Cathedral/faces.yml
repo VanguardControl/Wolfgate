@@ -1,0 +1,100 @@
+# The portraits of those the Shard knows by sight (WGCathedralFacesSystem): on a wall, and taken off it.
+# Names and descriptions are in Locale/en-US/_WG/Cathedral/faces.ftl.
+
+- type: entity
+  parent: BaseSign
+  id: WGCathedralPortrait
+  components:
+  - type: Sprite
+    drawdepth: WallMountedItems
+    sprite: _WG/Cathedral/Objects/portrait.rsi
+    layers:
+    - state: face0
+      map: [ "face" ]
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals: &faces
+      enum.WGPortraitVisuals.Face:
+        face:
+          0: { state: face0 }
+          1: { state: face1 }
+          2: { state: face2 }
+          3: { state: face3 }
+          4: { state: face4 }
+          5: { state: face5 }
+  - type: WGPortrait
+    hangs: true
+    becomes: WGCathedralPortraitLoose
+  # As it is sung the frame is a window, with whoever it is looking out of it.
+  - type: WGTwofold
+    sung:
+    - { sprite: _WG/Cathedral/Objects/portrait.rsi, state: window }
+  - type: Damageable
+    damageContainer: Inorganic
+    damageModifierSet: Wood
+  - type: Flammable
+    fireSpread: false
+    canResistFire: false
+    alwaysCombustible: true
+    canExtinguish: true
+    damage:
+      types:
+        Heat: 2
+  - type: Destructible
+    thresholds: &broken
+    - trigger:
+        !type:DamageTrigger
+        damage: 15
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          path: /Audio/Effects/poster_broken.ogg
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+  - type: ActivatableUI
+    key: enum.WGPortraitUiKey.Key
+    requiresComplex: false
+    verbText: wg-cathedral-portrait-look
+  - type: UserInterface
+    interfaces: &window
+      enum.WGPortraitUiKey.Key:
+        type: WGPortraitBoundUserInterface
+
+- type: entity
+  parent: BaseItem
+  id: WGCathedralPortraitLoose
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Objects/portrait.rsi
+    layers:
+    - state: face0
+      map: [ "face" ]
+  - type: Item
+    size: Normal
+    sprite: Objects/Misc/bureaucracy.rsi
+    heldPrefix: paper
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals: *faces
+  - type: WGPortrait
+    becomes: WGCathedralPortrait
+  - type: Damageable
+    damageContainer: Inorganic
+    damageModifierSet: Wood
+  - type: Flammable
+    fireSpread: true
+    alwaysCombustible: true
+    canExtinguish: true
+    damage:
+      types:
+        Heat: 2
+  - type: Destructible
+    thresholds: *broken
+  - type: ActivatableUI
+    key: enum.WGPortraitUiKey.Key
+    requiresComplex: false
+    verbText: wg-cathedral-portrait-look
+  - type: UserInterface
+    interfaces: *window
+  - type: StaticPrice
+    price: 400

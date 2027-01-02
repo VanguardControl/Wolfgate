@@ -252,7 +252,7 @@ public sealed partial class PaperSystem : EntitySystem
         {
             // WOLFGATE(Lattice) START: the Coda can't be written down either
             // SetContent(entity, args.Text);
-            SetContent(entity, Content.Shared._WG.Lattice.WGWrittenTextEvent.Apply(EntityManager, args.Actor, args.Text));
+            SetContent(entity, Content.Shared._WG.Lattice.WGWrittenTextEvent.Apply(EntityManager, args.Actor, args.Text, entity.Owner));
             // WOLFGATE END
 
             if (TryComp<AppearanceComponent>(entity, out var appearance))

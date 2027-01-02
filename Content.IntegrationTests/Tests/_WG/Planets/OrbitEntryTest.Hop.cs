@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Numerics;
 using Content.IntegrationTests.Pair;
+using Content.Server._Mono.Drone.Components;
 using Content.Server._NF.Shuttles.Components;
 using Content.Server._WG.Planets;
 using Content.Server._WG.Planets.Hop;
@@ -19,6 +20,7 @@ using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
+using Robust.Shared.Physics.Components;
 using Robust.Shared.Timing;
 using static Content.IntegrationTests.Tests._WG.Planets.PlanetFixture;
 
@@ -541,7 +543,7 @@ public sealed partial class OrbitEntryTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>A hull the world's gravity captures goes through the same hop, with no FTL on the way.</summary>
+    /// <summary>A hull the world's gravity captures goes through the same hop, with no FTL on the way. A drone it leaves where it is.</summary>
     [Test]
     public async Task GravityWellCaptureHops()
     {
@@ -555,6 +557,14 @@ public sealed partial class OrbitEntryTest
 
         await server.WaitPost(() => centre = transform.GetWorldPosition(site.Body));
         await MoveTo(pair, site.Hull, site.SectorMap, centre + new Vector2(150f, 0f));
+
+        await server.WaitPost(() => entMan.AddComponent<HostileDroneGridComponent>(site.Hull));
+        await server.WaitRunTicks(pair.SecondsToTicks((float) WGGravityWellSystem.PullDelay.TotalSeconds + 3f));
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.GetComponent<PhysicsComponent>(site.Hull).LinearVelocity.Length(), Is.LessThan(0.01f), "The well pulls at a drone.");
+            entMan.RemoveComponent<HostileDroneGridComponent>(site.Hull);
+        });
 
         var hopped = false;
         var landed = false;

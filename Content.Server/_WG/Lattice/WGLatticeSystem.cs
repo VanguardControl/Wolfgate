@@ -4,6 +4,7 @@ using Content.Server._WG.Planets;
 using Content.Server.Worldgen.Components;
 using Content.Shared._WG.DroneRings;
 using Content.Shared._WG.Announcements;
+using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.Lattice;
 using Content.Shared._WG.Planets;
 using Content.Shared.GameTicking;
@@ -22,7 +23,7 @@ namespace Content.Server._WG.Lattice;
 /// <summary>
 /// Holds the Lattice field on every sector map, builds Drift on the ships and people out in it, and tells crews when
 /// they cross into another band. A ship carries everyone aboard; a person off a ship carries themselves; anyone on a
-/// planet takes the band of the world's place in the sector.
+/// planet takes the band of the world's place in the sector, but for the Shard, where it has no say.
 /// </summary>
 public sealed partial class WGLatticeSystem : EntitySystem
 {
@@ -455,7 +456,7 @@ public sealed partial class WGLatticeSystem : EntitySystem
             return true;
         }
 
-        if (!TryGetPlanetBody(map, out var body) || Transform(body).MapUid != sector)
+        if (HasComp<WGCathedralLayerComponent>(map) || !TryGetPlanetBody(map, out var body) || Transform(body).MapUid != sector)
             return false;
 
         position = _transform.GetWorldPosition(body);

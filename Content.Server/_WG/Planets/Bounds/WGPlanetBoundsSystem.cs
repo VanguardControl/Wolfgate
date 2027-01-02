@@ -83,12 +83,13 @@ public sealed partial class WGPlanetBoundsSystem : EntitySystem
             if (layer == network.OrbitMap)
                 continue;
 
-            Mark(layer, centre, radius);
+            // In the air a hull may fly right up to the edge.
+            Mark(layer, centre, radius, layer == args.Ground ? args.Surface.LandingMargin : HullMargin);
         }
 
         foreach (var layer in network.LowerLayers)
         {
-            Mark(layer, centre, radius);
+            Mark(layer, centre, radius, HullMargin);
         }
 
         if (TryComp<WGOrbitLayerComponent>(network.OrbitMap, out var orbit))
@@ -123,11 +124,12 @@ public sealed partial class WGPlanetBoundsSystem : EntitySystem
         ClampHull(args.Entity);
     }
 
-    private void Mark(EntityUid layer, Vector2 centre, int radius)
+    private void Mark(EntityUid layer, Vector2 centre, int radius, float margin)
     {
         var bounds = EnsureComp<WGPlanetBoundsComponent>(layer);
         bounds.Centre = centre;
         bounds.Radius = radius;
+        bounds.HullMargin = margin;
         Dirty(layer, bounds);
     }
 
@@ -164,6 +166,12 @@ public sealed partial class WGPlanetBoundsSystem : EntitySystem
         return false;
     }
 
+    /// <summary>Tiles a hull keeps from the edge of a map's circle.</summary>
+    private float MarginOn(EntityUid map)
+    {
+        return TryComp<WGPlanetBoundsComponent>(map, out var bounds) ? bounds.HullMargin : HullMargin;
+    }
+
     /// <summary>How far a hull reaches from the middle of its bounds: the half-diagonal.</summary>
     public float HullReach(EntityUid grid)
     {
@@ -191,7 +199,7 @@ public sealed partial class WGPlanetBoundsSystem : EntitySystem
         if (xform.MapUid is not { } map || !TryGetBounds(map, out var centre, out var radius))
             return true;
 
-        var reach = HullReach(grid) + HullMargin;
+        var reach = HullReach(grid) + MarginOn(map);
         return Vector2.Distance(HullCentre(grid), centre) + reach <= radius;
     }
 
@@ -228,7 +236,7 @@ public sealed partial class WGPlanetBoundsSystem : EntitySystem
         if (!TryGetBounds(map, out var centre, out var radius))
             return position;
 
-        var reach = HullReach(grid) + HullMargin;
+        var reach = HullReach(grid) + MarginOn(map);
         var middle = position + HullCentre(grid) - _transform.GetWorldPosition(grid);
         var offset = middle - centre;
         var distance = offset.Length();

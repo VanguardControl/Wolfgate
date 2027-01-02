@@ -1,0 +1,326 @@
+# Those of the Shard who have opened their eyes and want to be gone from it, where they hide, and the signs they leave.
+# Names and lines are in Locale/en-US/_WG/Cathedral/dissenters.ftl.
+
+- type: startingGear
+  id: WGPilgrimGearSoot
+  equipment:
+    outerClothing: WGCathedralRobeSoot
+    head: WGCathedralHoodSoot
+
+# In a room behind a shelf, one to each passage.
+- type: entity
+  parent: WGMobPilgrim
+  id: WGMobDissenter
+  categories: [ HideSpawnMenu ]
+  components:
+  # They may leave with somebody, so they have a whole body.
+  - type: Body
+    prototype: Human
+  - type: WGInHiding
+  - type: WGStranger
+    dialogue: WGDissenterDialogue
+    sightRange: 3.5
+    wanderRange: 1.5
+
+# Out on the roads, by the lone well. They hum with the rest so that nobody notices them.
+- type: entity
+  parent: WGMobDissenter
+  id: WGMobDissenterRoad
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WGInHiding
+    hums: true
+  - type: WGStranger
+    dialogue: WGDissenterRoadDialogue
+    sightRange: 4
+    wanderRange: 6
+
+# Whoever had the place that somebody else has taken.
+- type: entity
+  parent: WGMobPilgrim
+  id: WGMobFreed
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Body
+    prototype: Human
+
+# What they came in, whenever that was.
+- type: startingGear
+  id: WGFreedGear1
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitColorBlue
+
+- type: startingGear
+  id: WGFreedGear2
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitCargo
+
+- type: startingGear
+  id: WGFreedGear3
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitEngineering
+
+- type: wgStrangerDialogue
+  id: WGDissenterDialogue
+  hail: wg-cathedral-dissenter-hail
+  start: awake
+  nodes:
+    awake:
+      line: wg-cathedral-dissenter-awake
+      options: &asks
+      - text: wg-cathedral-dissenter-ask-who
+        next: who
+      - text: wg-cathedral-dissenter-ask-way
+        next: way
+      - text: wg-cathedral-dissenter-ask-held
+        next: held
+      - text: wg-cathedral-dissenter-ask-bell
+        next: bell
+      - text: wg-cathedral-dissenter-ask-box
+        next: box
+      - text: wg-cathedral-dissenter-ask-come
+        next: come
+      - text: wg-cathedral-dissenter-ask-leave
+        next: leave
+    who:
+      line: wg-cathedral-dissenter-who
+      options: *asks
+    # What is said to these three depends on how things are: WGDissenterSystem.
+    way:
+      line: wg-cathedral-dissenter-way-none
+      options: *asks
+    held:
+      line: wg-cathedral-dissenter-held-none
+      options: *asks
+    box:
+      line: wg-cathedral-dissenter-box-none
+      options: *asks
+    bell:
+      line: wg-cathedral-dissenter-bell
+      options: *asks
+    come:
+      line: wg-cathedral-dissenter-come
+    leave:
+      line: wg-cathedral-dissenter-leave
+
+# The same, for the one who has no shelves to stand by. The nodes are the same because WGDissenterSystem goes by their names.
+- type: wgStrangerDialogue
+  id: WGDissenterRoadDialogue
+  hail: wg-cathedral-dissenter-road-hail
+  start: awake
+  nodes:
+    awake:
+      line: wg-cathedral-dissenter-road-awake
+      options: &roadasks
+      - text: wg-cathedral-dissenter-ask-who
+        next: who
+      - text: wg-cathedral-dissenter-ask-way
+        next: way
+      - text: wg-cathedral-dissenter-ask-held
+        next: held
+      - text: wg-cathedral-dissenter-ask-bell
+        next: bell
+      - text: wg-cathedral-dissenter-ask-come
+        next: come
+      - text: wg-cathedral-dissenter-ask-leave
+        next: leave
+    who:
+      line: wg-cathedral-dissenter-road-who
+      options: *roadasks
+    way:
+      line: wg-cathedral-dissenter-way-none
+      options: *roadasks
+    held:
+      line: wg-cathedral-dissenter-held-none
+      options: *roadasks
+    bell:
+      line: wg-cathedral-dissenter-bell
+      options: *roadasks
+    come:
+      line: wg-cathedral-dissenter-come
+    leave:
+      line: wg-cathedral-dissenter-leave
+
+# A shelf like the others, on runners. It never talks, and its lights don't go out at the bell.
+- type: entity
+  parent: BaseStructure
+  id: WGCathedralLooseShelf
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Walls/old.rsi
+    # It rolls over the wall beside it.
+    drawdepth: WallTops
+    layers:
+    - state: wall-0
+    - map: [ "boxes" ]
+      sprite: _WG/Cathedral/Land/shelf.rsi
+      state: boxes1
+    - map: [ "lights" ]
+      sprite: _WG/Cathedral/Land/shelf.rsi
+      state: lights1
+      shader: unshaded
+    # The door has its own picture, which nobody sees.
+    - map: [ "enum.DoorVisualLayers.Base" ]
+      sprite: Structures/Doors/secret_door.rsi
+      state: closed
+      visible: false
+  - type: IconSmooth
+    key: WGCathedralWall
+    base: wall-
+    mode: Bitmask
+  - type: WGHeardBreaking
+  - type: AnimationPlayer
+  - type: Appearance
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.5,-0.5,0.5,0.5"
+        density: 1000
+        mask:
+        - FullTileMask
+        layer:
+        - WallLayer
+  - type: Door
+    bumpOpen: false
+    clickOpen: true
+    canCrush: false
+    closeTimeOne: 0.2
+    closeTimeTwo: 0.6
+    openTimeOne: 0.6
+    openTimeTwo: 0.2
+    openingAnimationTime: 0.8
+    closingAnimationTime: 0.8
+    openSound:
+      path: /Audio/Effects/stonedoor_openclose.ogg
+    closeSound:
+      path: /Audio/Effects/stonedoor_openclose.ogg
+  - type: Occluder
+  - type: Airtight
+  - type: BlockWeather
+  - type: Damageable
+    damageContainer: StructuralInorganic
+    damageModifierSet: Metallic
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 400
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalBreak
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+  - type: Tag
+    tags:
+    - Structure
+    - Wall
+    - ForceNoFixRotations
+  - type: WGLooseShelf
+
+# Chalk, low down. They aren't in the song, so whoever sees the world as it is sung walks past them.
+- type: entity
+  abstract: true
+  id: WGCathedralMarkBase
+  categories: [ HideSpawnMenu ]
+  placement:
+    mode: PlaceFree
+  components:
+  - type: Clickable
+  - type: Transform
+    anchored: false
+  - type: Physics
+    bodyType: Static
+    canCollide: false
+  - type: Sprite
+    sprite: Effects/crayondecals.rsi
+    drawdepth: FloorTiles
+    noRot: false
+    color: "#cfc8bcb0"
+  - type: WGTwofold
+  - type: WGCathedralMark
+
+- type: entity
+  parent: WGCathedralMarkBase
+  id: WGCathedralMarkArrow
+  components:
+  - type: Sprite
+    state: arrow
+
+- type: entity
+  parent: WGCathedralMarkBase
+  id: WGCathedralMarkSafe
+  components:
+  - type: Sprite
+    state: like
+
+# What visitors scratch for each other, with anything sharp.
+- type: entity
+  abstract: true
+  parent: WGCathedralMarkBase
+  id: WGCathedralScratchedBase
+  components:
+  - type: Sprite
+    color: "#bdb3c4a0"
+
+- type: entity
+  parent: WGCathedralScratchedBase
+  id: WGCathedralScratchedArrow
+  components:
+  - type: Sprite
+    state: arrow
+
+- type: entity
+  parent: WGCathedralScratchedBase
+  id: WGCathedralScratchedHand
+  components:
+  - type: Sprite
+    state: like
+
+- type: entity
+  parent: WGCathedralScratchedBase
+  id: WGCathedralScratchedBarred
+  components:
+  - type: Sprite
+    state: nay
+    scale: 0.6, 0.6
+
+- type: entity
+  parent: WGCathedralScratchedBase
+  id: WGCathedralScratchedDanger
+  components:
+  - type: Sprite
+    state: danger
+    scale: 0.6, 0.6
+
+- type: entity
+  parent: WGCathedralScratchedBase
+  id: WGCathedralScratchedSkull
+  components:
+  - type: Sprite
+    state: skull
+
+- type: entity
+  parent: WGCathedralScratchedBase
+  id: WGCathedralScratchedQuestion
+  components:
+  - type: Sprite
+    state: questionmark
+
+- type: entity
+  parent: WGCathedralScratchedBase
+  id: WGCathedralScratchedPaw
+  components:
+  - type: Sprite
+    state: pawprint
+    scale: 2, 2
+
+- type: entity
+  parent: WGCathedralScratchedBase
+  id: WGCathedralScratchedBox
+  components:
+  - type: Sprite
+    state: toolbox
+    scale: 0.6, 0.6

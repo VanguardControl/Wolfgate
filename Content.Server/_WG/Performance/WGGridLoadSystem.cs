@@ -43,17 +43,25 @@ public sealed partial class WGGridLoadSystem : EntitySystem
     {
         base.Initialize();
         Subs.CVar(_cfg, PerformanceCVars.GridLoadBudgetMs, value => _budgetMs = value, true);
-        SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
+        SubscribeLocalEvent<RoundRestartCleanupEvent>(_ => GiveUp());
+        // The test pool flushes a server without restarting its round first.
+        EntityManager.BeforeEntityFlush += GiveUp;
     }
 
-    private void OnRoundRestart(RoundRestartCleanupEvent ev)
+    public override void Shutdown()
+    {
+        base.Shutdown();
+        EntityManager.BeforeEntityFlush -= GiveUp;
+    }
+
+    /// <summary>Gives up every load, and has all of it gone this tick.</summary>
+    private void GiveUp()
     {
         foreach (var load in _loads.ToArray())
         {
             Abort(load);
         }
 
-        // Everything goes in this tick.
         while (_leftovers.Count > 0)
         {
             StepLeftover(TimeSpan.MaxValue);

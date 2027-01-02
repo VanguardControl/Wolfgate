@@ -38,6 +38,7 @@ namespace Content.Shared.Movement.Systems;
 public abstract partial class SharedMoverController : VirtualController
 {
     [Dependency] private Content.Shared._WG.CharacterSize.SharedCharacterSizeSystem _sizes = default!; // WOLFGATE(CharacterSize)
+    [Dependency] private Content.Shared._WG.Cathedral.People.WGFootfallSystem _wgFootfalls = default!; // WOLFGATE(Cathedral)
     [Dependency] private   IConfigurationManager _configManager = default!;
     [Dependency] protected IGameTiming Timing = default!;
     [Dependency] private   ITileDefinitionManager _tileDefinitionManager = default!;
@@ -393,6 +394,10 @@ public abstract partial class SharedMoverController : VirtualController
                     .WithVolume(sound.Params.Volume + soundModifier)
                     .WithVariation(sound.Params.Variation ?? mobMover.FootstepVariation);
                 audioParams = _sizes.Footstep(uid, audioParams); // WOLFGATE(CharacterSize): scale the resolved step
+
+                // WOLFGATE(Cathedral): on the Shard a step is louder on the stroke, and with enough Drift it waits for the beat
+                if (relaySource == null && _wgFootfalls.Holds(uid, sound, ref audioParams))
+                    return;
 
                 // If we're a relay target then predict the sound for all relays.
                 if (relaySource != null)

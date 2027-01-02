@@ -24,6 +24,14 @@ public sealed partial class SpaceTextDisplaySystem : EntitySystem
         _overMan.AddOverlay(_overlay);
     }
 
+    // WOLFGATE START: the overlay of the first connection stayed up, so no place was named after a reconnect
+    public override void Shutdown()
+    {
+        base.Shutdown();
+        _overMan.RemoveOverlay(_overlay);
+    }
+    // WOLFGATE END
+
     private void OnSwap(ref SpaceBiomeSwapMessage ev)
     {
         // _audioSys.DisableAmbientMusic(); // WOLFGATE(Ambience): the music system crossfades on a biome change; stopping here cut tracks

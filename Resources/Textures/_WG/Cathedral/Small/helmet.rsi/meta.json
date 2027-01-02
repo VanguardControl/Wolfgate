@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Sprite edited by Flareguy for SS14, original unedited sprite can be found in https://github.com/tgstation/tgstation/commit/40d89d11ea4a5cb81d61dc1018b46f4e7d32c62a, Vulp helmet taken from DeltaV https://github.com/DeltaV-Station/Delta-v/pull/517 (Resources/Textures/Clothing/Head/Helmets/eva.rsi); recoloured for Wolfgate. Taken from cev-eris at commit https://github.com/discordia-space/CEV-Eris/commit/a75dee2e6d236612dbd403dd5f8687ca930c01f1 (Resources/Textures/Clothing/Head/Helmets/cosmonaut.rsi); recoloured for Wolfgate. Taken from tgstation at https://github.com/tgstation/tgstation/tree/fb2d71495bfe81446159ef528534193d09dd8d34, sprite repaletted by Flareguy for space-station-14 (Resources/Textures/Clothing/Head/Helmets/ancientvoidsuit.rsi); recoloured for Wolfgate.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "eva"
+    },
+    {
+      "name": "cosmonaut"
+    },
+    {
+      "name": "void"
+    }
+  ]
+}

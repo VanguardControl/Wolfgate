@@ -37,6 +37,12 @@ public sealed partial class WGPlanetWeatherSystem
     {
         if (HasComp<WGOrbitLayerComponent>(map))
             return;
+        if (profile.SteadyLight)
+        {
+            RemComp<LightCycleComponent>(map);
+            return;
+        }
+
         var light = EnsureComp<MapLightComponent>(map);
         var cycle = EnsureComp<LightCycleComponent>(map);
         var duration = TimeSpan.FromSeconds(Math.Max(1, profile.DaySeconds));

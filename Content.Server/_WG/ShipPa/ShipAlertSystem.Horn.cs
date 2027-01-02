@@ -1,6 +1,7 @@
 using Content.Server.Shuttles.Components;
 using Content.Shared._WG.ShipPa;
 using Content.Shared.Database;
+using Robust.Shared.Audio;
 using Robust.Shared.Audio.Components;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Map.Components;
@@ -27,6 +28,8 @@ public sealed partial class ShipAlertSystem
         }
 
         SoundHorn(grid);
+        var sounded = new WGShipHornEvent(args.Actor, alert.HornSound);
+        RaiseLocalEvent(ref sounded);
         _adminLogger.Add(LogType.Action, LogImpact.Low, $"{ToPrettyString(args.Actor):player} sounded the horn of {ToPrettyString(grid):grid}");
     }
 
@@ -51,3 +54,7 @@ public sealed partial class ShipAlertSystem
         Dirty(blast.Entity, blast.Component);
     }
 }
+
+/// <summary>Raised broadcast when somebody sounds the horn of a ship from its console.</summary>
+[ByRefEvent]
+public readonly record struct WGShipHornEvent(EntityUid User, SoundSpecifier Sound);

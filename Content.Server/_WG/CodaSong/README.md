@@ -28,6 +28,8 @@ of a piece at once, clean and turned, and mixes them live from the listener's Dr
   listener waits until it lets go, and one the song cuts short plays again then.
 - **A fragment's heart outranks all music**, combat music included. The server tells each player which heart has them
   and how near (`WGSongListenerComponent`), so it is heard from its whole range, not only once the client can see it.
+- **The Monolithian Shard has a song of its own.** This one ebbs away there and keeps other music held off, and while
+  the Shard's alarm is rung that includes combat music.
 - **In a fight** the song blends under the combat music instead of holding it off. The more hurt the listener, the
   further the choir sinks and the more its singers turn; once they are critical, every voice falls away but the
   soprano, who sings on, clear.

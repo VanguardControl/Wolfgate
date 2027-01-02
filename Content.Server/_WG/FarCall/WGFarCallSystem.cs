@@ -117,10 +117,18 @@ public sealed partial class WGFarCallSystem : EntitySystem
         Call(ent, call);
     }
 
+    /// <summary>Says that a call goes out, and how many tiles it carries at most, for anything but a player that ought to hear it.</summary>
+    public void Called(EntityUid caller, SoundSpecifier? sound, float range)
+    {
+        var called = new WGFarCalledEvent(caller, sound, range);
+        RaiseLocalEvent(ref called);
+    }
+
     /// <summary>Sends the call out to everyone it reaches.</summary>
     public void Call(Entity<WGFarCallerComponent> ent, WGFarCallPrototype call)
     {
         _adminLog.Add(LogType.Action, LogImpact.Low, $"{ToPrettyString(ent.Owner):player} made the call {call.ID}");
+        Called(ent, VoiceOf(ent, call)?.Sound, call.Range);
 
         var players = EntityQueryEnumerator<ActorComponent>();
         while (players.MoveNext(out var uid, out var actor))
@@ -250,3 +258,7 @@ public sealed partial class WGFarCallSystem : EntitySystem
         return call.Sound is { } sound ? (sound, sound.Params) : null;
     }
 }
+
+/// <summary>Raised broadcast as a call goes out, with its sound if the caller has a voice for it and the tiles it carries.</summary>
+[ByRefEvent]
+public readonly record struct WGFarCalledEvent(EntityUid Caller, SoundSpecifier? Sound, float Range);

@@ -106,7 +106,7 @@ public sealed partial class WGPlanetHopSystem
     {
         if (hop.Body is not { } body
             || !TryComp<StarSystemMapComponent>(Transform(body).MapUid, out var starMap)
-            || starMap.System is not { } system)
+            || SharedStarSystemMapSystem.WgSystemOf(starMap) is not { } system)
         {
             return;
         }
@@ -114,6 +114,13 @@ public sealed partial class WGPlanetHopSystem
         var comp = EnsureComp<WGPlanetApproachComponent>(grid);
         comp.System = system;
         comp.PlanetPosition = _transform.GetWorldPosition(body);
+        comp.Added = null;
+        foreach (var extra in starMap.WgExtraPlanets)
+        {
+            if ((extra.Position - comp.PlanetPosition).LengthSquared() < 1f)
+                comp.Added = extra.Type;
+        }
+
         comp.ShipPosition = shipPosition;
         comp.Arriving = hop.Arriving;
         comp.Start = hop.PhaseEnd;
@@ -130,6 +137,7 @@ public sealed partial class WGPlanetHopSystem
         var comp = EnsureComp<WGPlanetApproachComponent>(rider);
         comp.System = from.System;
         comp.PlanetPosition = from.PlanetPosition;
+        comp.Added = from.Added;
         comp.ShipPosition = from.ShipPosition;
         comp.Arriving = from.Arriving;
         comp.Start = from.Start;

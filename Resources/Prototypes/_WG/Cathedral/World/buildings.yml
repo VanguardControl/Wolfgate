@@ -1,0 +1,408 @@
+# Each building's maps, from the ground up. Tile 0, 0 of every one of them is its middle, and its door is to the south.
+# The chapels are never turned: an altar wall is drawn to be seen from the south.
+- type: wgCathedralBuilding
+  id: WGCathedralChurch
+  size: 61, 97
+  ground: WGFloorCathedralClose
+  stair: 21, 4
+  stairOut: -1, 0
+  storeys:
+  - /Maps/_WG/Cathedral/church.yml
+  - /Maps/_WG/Cathedral/church_1.yml
+  - /Maps/_WG/Cathedral/church_2.yml
+  - /Maps/_WG/Cathedral/church_3.yml
+  - /Maps/_WG/Cathedral/church_4.yml
+
+- type: wgCathedralBuilding
+  id: WGCathedralBelfry
+  size: 25, 25
+  ground: WGFloorCathedralYard
+  turns: false
+  stair: 10, -10
+  stairOut: -1, 0
+  storeys:
+  - /Maps/_WG/Cathedral/belfry.yml
+  - /Maps/_WG/Cathedral/belfry_1.yml
+  - /Maps/_WG/Cathedral/belfry_2.yml
+  - /Maps/_WG/Cathedral/belfry_3.yml
+
+- type: wgCathedralBuilding
+  id: WGCathedralKennel
+  size: 25, 25
+  ground: WGFloorCathedralYard
+  turns: false
+  stair: 9, 10
+  stairOut: -1, 0
+  storeys:
+  - /Maps/_WG/Cathedral/kennel.yml
+  - /Maps/_WG/Cathedral/kennel_1.yml
+
+- type: wgCathedralBuilding
+  id: WGCathedralSlipway
+  size: 25, 25
+  ground: WGFloorCathedralYard
+  turns: false
+  stair: -10, -10
+  stairOut: 1, 0
+  storeys:
+  - /Maps/_WG/Cathedral/slipway.yml
+  - /Maps/_WG/Cathedral/slipway_1.yml
+
+- type: wgCathedralBuilding
+  id: WGCathedralOrganLoft
+  size: 25, 25
+  ground: WGFloorCathedralYard
+  turns: false
+  stair: 10, -8
+  stairOut: -1, 0
+  storeys:
+  - /Maps/_WG/Cathedral/organloft.yml
+  - /Maps/_WG/Cathedral/organloft_1.yml
+
+- type: wgCathedralBuilding
+  id: WGCathedralCharnelHouse
+  size: 25, 25
+  ground: WGFloorCathedralYard
+  turns: false
+  stair: 10, -3
+  stairOut: -1, 0
+  storeys:
+  - /Maps/_WG/Cathedral/charnelhouse.yml
+  - /Maps/_WG/Cathedral/charnelhouse_1.yml
+
+- type: wgCathedralBuilding
+  id: WGCathedralCells
+  size: 25, 25
+  ground: WGFloorCathedralYard
+  turns: false
+  stair: 8, -10
+  stairOut: -1, 0
+  storeys:
+  - /Maps/_WG/Cathedral/cells.yml
+  - /Maps/_WG/Cathedral/cells_1.yml
+
+- type: wgCathedralBuilding
+  id: WGCathedralTorn
+  size: 17, 17
+  turns: false
+  storeys:
+  - /Maps/_WG/Cathedral/torn.yml
+
+- type: wgCathedralBuilding
+  id: WGCathedralHut
+  size: 9, 9
+  turns: false
+  storeys:
+  - /Maps/_WG/Cathedral/hut.yml
+
+# Villages, graveyards and what lies under them.
+- type: wgCathedralBuilding
+  id: WGCathedralVillage1
+  size: 45, 45
+  ground: WGFloorCathedralGrass
+  storeys:
+  - /Maps/_WG/Cathedral/village_1.yml
+  walks:
+  - "-11,6,-11,8"
+  - "4,10,4,12"
+  - "11,4,13,4"
+  - "8,-9,8,-7"
+  - "-11,-8,-9,-8"
+  - "-1,-22,1,-3"
+  - "-3,-3,3,3"
+  - "-11,3,-3,3"
+  - "-11,3,-11,6"
+  - "3,2,4,2"
+  - "4,2,4,10"
+  - "3,1,9,1"
+  - "9,1,9,4"
+  - "9,4,11,4"
+  - "2,-5,2,-3"
+  - "2,-5,8,-5"
+  - "8,-7,8,-5"
+  - "-6,-2,-3,-2"
+  - "-6,-8,-6,-2"
+  - "-9,-8,-6,-8"
+  homes: [ "-11, 8", "4, 12", "13, 4", "8, -9", "-11, -8" ]
+
+- type: wgCathedralBuilding
+  id: WGCathedralVillage2
+  size: 45, 45
+  ground: WGFloorCathedralGrass
+  storeys:
+  - /Maps/_WG/Cathedral/village_2.yml
+  walks:
+  - "-10,4,-8,4"
+  - "-3,11,-3,13"
+  - "9,7,9,9"
+  - "12,0,13,0"
+  - "-12,-6,-10,-6"
+  - "-1,-22,1,-3"
+  - "-3,-3,3,3"
+  - "-5,1,-3,1"
+  - "-5,1,-5,4"
+  - "-8,4,-5,4"
+  - "-2,3,-2,8"
+  - "-3,8,-2,8"
+  - "-3,8,-3,11"
+  - "3,3,9,3"
+  - "9,3,9,7"
+  - "3,0,12,0"
+  - "-7,-2,-3,-2"
+  - "-7,-6,-7,-2"
+  - "-10,-6,-7,-6"
+  homes: [ "-10, 4", "-3, 13", "9, 9", "13, 0", "-12, -6" ]
+
+- type: wgCathedralBuilding
+  id: WGCathedralVillage3
+  size: 45, 45
+  ground: WGFloorCathedralGrass
+  storeys:
+  - /Maps/_WG/Cathedral/village_3.yml
+  walks:
+  - "-4,9,-4,11"
+  - "6,8,6,10"
+  - "12,-2,14,-2"
+  - "6,-12,6,-10"
+  - "-13,-1,-11,-1"
+  - "-8,-12,-8,-10"
+  - "-1,-22,1,-3"
+  - "-3,-3,3,3"
+  - "-4,3,-3,3"
+  - "-4,3,-4,9"
+  - "3,3,6,3"
+  - "6,3,6,8"
+  - "3,-1,9,-1"
+  - "9,-2,9,-1"
+  - "9,-2,12,-2"
+  - "2,-7,2,-3"
+  - "2,-7,6,-7"
+  - "6,-10,6,-7"
+  - "-7,0,-3,0"
+  - "-7,-1,-7,0"
+  - "-11,-1,-7,-1"
+  - "-8,-3,-3,-3"
+  - "-8,-10,-8,-3"
+  homes: [ "-4, 11", "6, 10", "14, -2", "6, -12", "-13, -1", "-8, -12" ]
+
+- type: wgCathedralBuilding
+  id: WGCathedralVillage4
+  size: 45, 45
+  ground: WGFloorCathedralGrass
+  storeys:
+  - /Maps/_WG/Cathedral/village_4.yml
+  walks:
+  - "0,-6,0,-4"
+  - "-8,6,-8,8"
+  - "0,6,0,8"
+  - "8,6,8,8"
+  - "11,-3,13,-3"
+  - "-9,-8,-9,-6"
+  - "-1,-22,1,-7"
+  - "0,-7,0,-7"
+  - "-3,-3,3,3"
+  - "0,-4,0,-3"
+  - "-8,3,-3,3"
+  - "-8,3,-8,5"
+  - "0,3,0,5"
+  - "3,3,8,3"
+  - "8,3,8,5"
+  - "3,-3,10,-3"
+  - "-9,-3,-3,-3"
+  - "-9,-5,-9,-3"
+  homes: [ "0, -4", "-8, 8", "0, 8", "8, 8", "13, -3", "-9, -8" ]
+
+- type: wgCathedralBuilding
+  id: WGCathedralYard1
+  size: 37, 29
+  ground: WGFloorCathedralYard
+  stair: 14, 0
+  stairOut: -1, 0
+  under: WGCathedralVault1
+  storeys:
+  - /Maps/_WG/Cathedral/yard_1.yml
+  walks:
+  - "0,-14,0,-6"
+  - "-9,-6,0,-6"
+  - "-9,-6,-9,9"
+  - "0,-6,8,-6"
+  - "8,-6,8,0"
+  - "8,0,13,0"
+  homes: [ "-9, 8", "-5, -6", "8, -3" ]
+
+- type: wgCathedralBuilding
+  id: WGCathedralYard2
+  size: 33, 33
+  ground: WGFloorCathedralYard
+  stair: 12, 0
+  stairOut: -1, 0
+  under: WGCathedralVault2
+  storeys:
+  - /Maps/_WG/Cathedral/yard_2.yml
+  walks:
+  - "0,-16,0,-9"
+  - "-10,-9,0,-9"
+  - "-10,-9,-10,2"
+  - "-10,2,2,2"
+  - "2,2,2,9"
+  - "2,2,8,2"
+  - "8,0,8,2"
+  - "8,0,11,0"
+  homes: [ "2, 8", "-10, -4", "-4, 2" ]
+
+- type: wgCathedralBuilding
+  id: WGCathedralYard3
+  size: 41, 27
+  ground: WGFloorCathedralYard
+  stair: 16, 0
+  stairOut: -1, 0
+  under: WGCathedralVault3
+  storeys:
+  - /Maps/_WG/Cathedral/yard_3.yml
+  walks:
+  - "0,-13,0,-7"
+  - "-13,-7,0,-7"
+  - "-13,-7,-13,7"
+  - "0,-7,5,-7"
+  - "5,-7,5,1"
+  - "5,1,12,1"
+  - "12,0,12,1"
+  - "12,0,15,0"
+  homes: [ "-13, 6", "-6, -7", "5, -3" ]
+
+- type: wgCathedralBuilding
+  id: WGCathedralVault1
+  size: 11, 11
+  storeys:
+  - /Maps/_WG/Cathedral/vault_1.yml
+
+- type: wgCathedralBuilding
+  id: WGCathedralVault2
+  size: 11, 11
+  storeys:
+  - /Maps/_WG/Cathedral/vault_2.yml
+
+- type: wgCathedralBuilding
+  id: WGCathedralVault3
+  size: 11, 11
+  storeys:
+  - /Maps/_WG/Cathedral/vault_3.yml
+
+- type: wgCathedralBuilding
+  id: WGCathedralOneRoom
+  size: 21, 9
+  storeys:
+  - /Maps/_WG/Cathedral/one_room.yml
+
+- type: wgCathedralBuilding
+  id: WGCathedralCell1
+  size: 9, 7
+  storeys:
+  - /Maps/_WG/Cathedral/cell_1.yml
+
+- type: wgCathedralBuilding
+  id: WGCathedralCell2
+  size: 9, 7
+  storeys:
+  - /Maps/_WG/Cathedral/cell_2.yml
+
+- type: wgCathedralBuilding
+  id: WGCathedralCell3
+  size: 9, 7
+  storeys:
+  - /Maps/_WG/Cathedral/cell_3.yml
+
+# Where somebody hides, behind a shelf.
+- type: wgCathedralBuilding
+  id: WGCathedralHide1
+  size: 9, 7
+  storeys:
+  - /Maps/_WG/Cathedral/hide_1.yml
+
+- type: wgCathedralBuilding
+  id: WGCathedralHide2
+  size: 9, 7
+  storeys:
+  - /Maps/_WG/Cathedral/hide_2.yml
+
+- type: wgCathedralBuilding
+  id: WGCathedralHide3
+  size: 9, 7
+  storeys:
+  - /Maps/_WG/Cathedral/hide_3.yml
+
+# The scenes beside the roads, each once in a round. One with something hung on a wall is never turned.
+# People come to those with homes, by the walks, and look on past them.
+- type: wgCathedralBuilding
+  id: WGCathedralSceneHelmets
+  size: 11, 7
+  storeys:
+  - /Maps/_WG/Cathedral/scene_helmets.yml
+
+- type: wgCathedralBuilding
+  id: WGCathedralSceneViewport
+  size: 9, 7
+  turns: false
+  storeys:
+  - /Maps/_WG/Cathedral/scene_viewport.yml
+  walks: [ "0,-3,0,-2" ]
+  homes: [ "0, -2" ]
+
+- type: wgCathedralBuilding
+  id: WGCathedralSceneGloves
+  size: 11, 7
+  storeys:
+  - /Maps/_WG/Cathedral/scene_gloves.yml
+
+- type: wgCathedralBuilding
+  id: WGCathedralSceneDinghy
+  size: 7, 7
+  storeys:
+  - /Maps/_WG/Cathedral/scene_dinghy.yml
+
+- type: wgCathedralBuilding
+  id: WGCathedralSceneWatchBill
+  size: 11, 7
+  turns: false
+  storeys:
+  - /Maps/_WG/Cathedral/scene_watchbill.yml
+
+- type: wgCathedralBuilding
+  id: WGCathedralSceneBedroll
+  size: 7, 7
+  storeys:
+  - /Maps/_WG/Cathedral/scene_bedroll.yml
+
+- type: wgCathedralBuilding
+  id: WGCathedralSceneLetters
+  size: 7, 7
+  storeys:
+  - /Maps/_WG/Cathedral/scene_letters.yml
+
+- type: wgCathedralBuilding
+  id: WGCathedralSceneClock
+  size: 9, 7
+  turns: false
+  storeys:
+  - /Maps/_WG/Cathedral/scene_clock.yml
+
+- type: wgCathedralBuilding
+  id: WGCathedralSceneLockers
+  size: 9, 7
+  storeys:
+  - /Maps/_WG/Cathedral/scene_lockers.yml
+
+- type: wgCathedralBuilding
+  id: WGCathedralSceneDoor
+  size: 7, 9
+  storeys:
+  - /Maps/_WG/Cathedral/scene_door.yml
+  # From the road to before it, through it, and back.
+  walks: [ "-1,-4,0,-4", "-1,-4,-1,2" ]
+  homes: [ "-1, 2" ]
+
+- type: wgCathedralBuilding
+  id: WGCathedralSceneTable
+  size: 11, 7
+  storeys:
+  - /Maps/_WG/Cathedral/scene_table.yml

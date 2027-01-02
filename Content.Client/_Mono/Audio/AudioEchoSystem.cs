@@ -76,13 +76,15 @@ public sealed partial class AreaEchoSystem : EntitySystem
     {
         base.Initialize();
 
-        _configurationManager.OnValueChanged(MonoCVars.AreaEchoReflectionCount, x => _echoMaxReflections = x, invokeImmediately: true);
+        // WOLFGATE START: ends with the connection, so a reconnect does not keep the old systems in memory
+        Subs.CVar(_configurationManager, MonoCVars.AreaEchoReflectionCount, x => _echoMaxReflections = x, true);
 
-        _configurationManager.OnValueChanged(MonoCVars.AreaEchoEnabled, x => _echoEnabled = x, invokeImmediately: true);
-        _configurationManager.OnValueChanged(MonoCVars.AreaEchoHighResolution, x => _calculatedDirections = GetEffectiveDirections(x), invokeImmediately: true);
+        Subs.CVar(_configurationManager, MonoCVars.AreaEchoEnabled, x => _echoEnabled = x, true);
+        Subs.CVar(_configurationManager, MonoCVars.AreaEchoHighResolution, x => _calculatedDirections = GetEffectiveDirections(x), true);
 
-        _configurationManager.OnValueChanged(MonoCVars.AreaEchoRecalculationInterval, x => _calculationInterval = x, invokeImmediately: true);
-        _configurationManager.OnValueChanged(MonoCVars.AreaEchoStepFidelity, x => _calculationalFidelity = x, invokeImmediately: true);
+        Subs.CVar(_configurationManager, MonoCVars.AreaEchoRecalculationInterval, x => _calculationInterval = x, true);
+        Subs.CVar(_configurationManager, MonoCVars.AreaEchoStepFidelity, x => _calculationalFidelity = x, true);
+        // WOLFGATE END
 
         _gridQuery = GetEntityQuery<MapGridComponent>();
         _roofQuery = GetEntityQuery<RoofComponent>();

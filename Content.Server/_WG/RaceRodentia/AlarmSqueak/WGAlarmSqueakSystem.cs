@@ -78,6 +78,7 @@ public sealed partial class WGAlarmSqueakSystem : EntitySystem
             return false;
 
         _adminLog.Add(LogType.Action, LogImpact.Low, $"{ToPrettyString(ent.Owner):player} squeaked an alarm");
+        _calls.Called(ent, ent.Comp.Sound, ent.Comp.Range);
 
         var spot = GetNetCoordinates(SpotOf(ent));
         var players = EntityQueryEnumerator<ActorComponent>();

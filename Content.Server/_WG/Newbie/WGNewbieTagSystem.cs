@@ -1,5 +1,6 @@
 using Content.Server.Players.PlayTimeTracking;
 using Content.Shared._NF.Shipyard.Components;
+using Content.Shared._WG.Cathedral.People;
 using Content.Shared._WG.Newbie;
 using Content.Shared.Ghost;
 using Content.Shared.Players.PlayTimeTracking;
@@ -158,8 +159,8 @@ public sealed partial class WGNewbieTagSystem : EntitySystem
 
     private void SetTag(EntityUid body, bool tagged)
     {
-        // Ghosts are only seen by other ghosts, who have no use for the mark.
-        if (tagged && !HasComp<GhostComponent>(body))
+        // Ghosts are only seen by other ghosts, who have no use for the mark. It would give away who on the Shard is played.
+        if (tagged && !HasComp<GhostComponent>(body) && !HasComp<WGPilgrimComponent>(body))
             EnsureComp<WGNewbieComponent>(body);
         else
             RemComp<WGNewbieComponent>(body);

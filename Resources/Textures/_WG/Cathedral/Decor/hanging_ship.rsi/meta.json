@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Taken from Meridian-Rift (https://github.com/Aphelion-Moon/Meridian-Rift), icons/obj/toys/toy.dmi and icons/obj/machines/shuttle_manipulator.dmi, and from _WG/CodaSites/Decor/hanging.rsi; joined and recoloured for Wolfgate",
+  "size": {
+    "x": 32,
+    "y": 64
+  },
+  "states": [
+    {
+      "name": "wings"
+    },
+    {
+      "name": "hauler"
+    },
+    {
+      "name": "skiff"
+    }
+  ]
+}

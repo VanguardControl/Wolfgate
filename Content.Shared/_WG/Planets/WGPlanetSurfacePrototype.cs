@@ -48,6 +48,10 @@ public sealed partial class WGPlanetSurfacePrototype : IPrototype
     [DataField]
     public ProtoId<ContentTileDefinition>? BoundaryTile = "WGPlanetRimRock";
 
+    /// <summary>Tiles a hull keeps from the edge when it sets down.</summary>
+    [DataField]
+    public float LandingMargin = 4f;
+
     /// <summary>A wall laid on the outermost ring of ground tiles instead, one entity a tile; null lays none.</summary>
     [DataField]
     public EntProtoId? BoundaryWall;

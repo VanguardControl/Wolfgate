@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Taken from Meridian Rift at https://github.com/Aphelion-Moon/Meridian-Rift/tree/5cec204da500c61fa94fdaf5c5a138764920e2c1 (/obj/item/clothing/suit/hooded/chaplainsuit/monkhabit, /datum/greyscale_config/monk_habit), which carries the art of NovaSector, Skyrat-tg and tgstation; recoloured for Wolfgate, with a pale hem.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "ash"
+    },
+    {
+      "name": "clay"
+    },
+    {
+      "name": "peat"
+    },
+    {
+      "name": "wool"
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Taken from Paragon-Moon (https://github.com/Endless-Seas/Paragon-Moon), icons/roguetown/items/misc.dmi; recoloured for Wolfgate. Roguetown lineage, from Paragon Moon; icons/roguetown/items/crafting.dmi. Ported to Paragon Moon SS14 (Paragon-SS14, _PM/Items/item_construction_nail.rsi); recoloured for Wolfgate. Taken from Baystation12 at commit https://github.com/Baystation12/Baystation12/commit/c5dc6953e6e1fde87c2ded60038144f1d21fbd48 (Resources/Textures/Clothing/Multiple/towel.rsi); recoloured for Wolfgate. Roguetown lineage, from Paragon Moon; icons/roguetown/items/misc.dmi. Ported to Paragon Moon SS14 (Paragon-SS14, _PM/Items/item_paper.rsi); recoloured for Wolfgate. Taken from Meridian-Rift (https://github.com/Aphelion-Moon/Meridian-Rift), icons/obj/art/musician.dmi; recoloured for Wolfgate. Created by EmoGarbage404 (Resources/Textures/Objects/Fun/Instruments/recorder.rsi); recoloured for Wolfgate. Taken from Paragon-Moon (https://github.com/Endless-Seas/Paragon-Moon), icons/roguetown/items/keys.dmi; recoloured for Wolfgate. Roguetown lineage, from Paragon Moon; icons/obj/bodybag.dmi. Ported to Paragon Moon SS14 (Paragon-SS14, _PM/Items/item_burial_shroud.rsi); recoloured for Wolfgate. Roguetown lineage, from Paragon Moon; icons/roguetown/weapons/blunt32.dmi. Ported to Paragon Moon SS14 (Paragon-SS14, _PM/Items/item_rogueweapon_mace.rsi); recoloured for Wolfgate.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "hand"
+    },
+    {
+      "name": "hand-beat"
+    },
+    {
+      "name": "hand-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "hand-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "nail"
+    },
+    {
+      "name": "nail-driven"
+    },
+    {
+      "name": "page"
+    },
+    {
+      "name": "reed"
+    },
+    {
+      "name": "reed-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "reed-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "ring"
+    },
+    {
+      "name": "shroud"
+    },
+    {
+      "name": "shroud-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "shroud-inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "tongue"
+    },
+    {
+      "name": "whistle"
+    }
+  ]
+}

@@ -17,7 +17,8 @@ public sealed partial class BiomeSystem
         foreach (var index in indices)
         {
             var chunkOrigin = SharedMapSystem.GetChunkIndices(index, ChunkSize) * ChunkSize;
-            biome.Comp.ModifiedTiles.GetOrNew(chunkOrigin).Add(index);
+            if (biome.Comp.ModifiedTiles.GetOrNew(chunkOrigin).Add(index))
+                WgNoteOpened(biome, index);
         }
     }
 

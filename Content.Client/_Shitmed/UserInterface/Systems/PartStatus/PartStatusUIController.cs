@@ -15,7 +15,6 @@ public sealed partial class PartStatusUIController : UIController, IOnStateEnter
 {
     [Dependency] private IEntityManager _entManager = default!;
     [Dependency] private IEntityNetworkManager _net = default!;
-    private SpriteSystem _spriteSystem = default!;
     private TargetingComponent? _targetingComponent;
     private PartStatusControl? PartStatusControl => UIManager.GetActiveUIWidgetOrNull<PartStatusControl>();
 
@@ -74,9 +73,7 @@ public sealed partial class PartStatusUIController : UIController, IOnStateEnter
 
     public Texture GetTexture(SpriteSpecifier specifier)
     {
-        if (_spriteSystem == null)
-            _spriteSystem = _entManager.System<SpriteSystem>();
-
-        return _spriteSystem.Frame0(specifier);
+        // WOLFGATE: looked up each time, since a kept one belongs to a closed connection after a reconnect
+        return _entManager.System<SpriteSystem>().Frame0(specifier);
     }
 }

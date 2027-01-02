@@ -25,7 +25,7 @@ public sealed partial class WGCavernMouthSystem
             return;
 
         var ground = new Entity<WGCavernGroundComponent>(args.Ground, comp);
-        if (!TryGetContext(ground, out var context))
+        if (!TryGetContext(ground, out var context) || context.Spec.GroundTiles.Count == 0)
             return;
 
         // A cell a step, over as many ticks as the generation budget takes; the sites wait for it.

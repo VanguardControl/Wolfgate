@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Taken from Paragon-Moon (https://github.com/Endless-Seas/Paragon-Moon), icons/roguetown/misc/structure.dmi; recoloured for Wolfgate. Taken from Paragon-Moon (https://github.com/Endless-Seas/Paragon-Moon), icons/roguetown/clothing/armor.dmi; recoloured for Wolfgate.",
+  "size": {
+    "x": 96,
+    "y": 96
+  },
+  "states": [
+    {
+      "name": "pegs",
+      "directions": 4
+    },
+    {
+      "name": "pegs1",
+      "directions": 4
+    },
+    {
+      "name": "bare",
+      "directions": 4
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Roguetown lineage, from Paragon Moon; icons/roguetown/weapons/blunt32.dmi. Ported to Paragon Moon SS14 (Paragon-SS14, _PM/Items/item_rogueweapon_mace_inhand.rsi); recoloured for Wolfgate.",
+  "size": {
+    "x": 64,
+    "y": 64
+  },
+  "states": [
+    {
+      "name": "tongue-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "tongue-inhand-right",
+      "directions": 4
+    }
+  ]
+}

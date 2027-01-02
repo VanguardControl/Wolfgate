@@ -109,6 +109,12 @@ public sealed partial class PlayerTab : Control
             _adminSystem.OverlayEnabled -= OverlayEnabled;
             _adminSystem.OverlayDisabled -= OverlayDisabled;
 
+            // WOLFGATE START: these kept the old tab and its systems in memory after a reconnect
+            _config.UnsubValueChanged(CCVars.AdminPlayerTabRoleSetting, RoleSettingChanged);
+            _config.UnsubValueChanged(CCVars.AdminPlayerTabColorSetting, ColorSettingChanged);
+            _config.UnsubValueChanged(CCVars.AdminPlayerTabSymbolSetting, SymbolSettingChanged);
+            // WOLFGATE END
+
             OverlayButton.OnPressed -= OverlayButtonPressed;
 
             ListHeader.OnHeaderClicked -= HeaderClicked;

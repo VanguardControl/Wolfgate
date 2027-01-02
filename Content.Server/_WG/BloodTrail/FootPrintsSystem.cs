@@ -186,8 +186,8 @@ public sealed partial class FootPrintsSystem : EntitySystem
                 comp, static (prints, placed) => IsPrint(prints, placed.Id)))
             return;
 
-        if (_decals.TryAddDecal(decal, coords, out var index, comp.PrintsColor, rotation, cleanable: true) && comp.Tracks.Blood)
-            _blood.Track(grid, index, position, comp.PrintsColor);
+        if (_decals.TryAddDecal(decal, coords, out var index, comp.PrintsColor, rotation, cleanable: true))
+            _blood.Track(grid, index, position, comp.PrintsColor, comp.Tracks.Blood);
     }
 
     private static bool IsPrint(FootPrintsComponent comp, string decal)

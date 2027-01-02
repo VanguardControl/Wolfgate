@@ -36,6 +36,12 @@ public sealed partial class WGCrashScenarioSystem
             if (!crash.Started || crash.Descending || _timing.CurTime < crash.DescendAt)
                 continue;
 
+            var scenario = _scenarios.GetValueOrDefault(crash.LobbyId);
+            var entry = new WGCrashEntryEvent(hull, crash.LobbyId, scenario?.Planet ?? string.Empty);
+            RaiseLocalEvent(ref entry);
+            if (scenario != null)
+                scenario.Planet = entry.Planet;
+
             RemComp<ForceAnchorComponent>(hull);
             RemComp<PreventGridAnchorChangesComponent>(hull);
             _shuttle.Enable(hull, force: true);

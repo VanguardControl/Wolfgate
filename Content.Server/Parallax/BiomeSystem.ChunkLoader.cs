@@ -109,9 +109,13 @@ public sealed partial class BiomeSystem
         var loadedEntities = new Dictionary<EntityUid, Vector2i>();
         component.LoadedEntities.Add(chunk, loadedEntities);
         WgOccupiedTiles(gridUid, grid, chunk); // WOLFGATE(Planets): nobody standing in a chunk as it loads is walled in
+        WgBeginHollow(gridUid, component, chunk); // WOLFGATE(Caverns): some maps leave out the rock nobody can reach
 
         ForEachTileInChunk(chunk, modified, indices =>
         {
+            if (WgIsHollow(indices)) // WOLFGATE(Caverns)
+                return;
+
             if (HasAnchoredEntity(gridUid, grid, indices))
                 return;
 
@@ -120,6 +124,9 @@ public sealed partial class BiomeSystem
 
             if (TryGetEntity(indices, component, (gridUid, grid), out var entPrototype))
             {
+                if (_wgUndergrowth.IsUndergrowth(entPrototype)) // WOLFGATE(Undergrowth): every client grows these for itself
+                    return;
+
                 // WOLFGATE(Liquids) START: replace the water feature before it can spawn
                 if (WgLakeType(entPrototype) is { } lake)
                 {

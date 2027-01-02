@@ -1,7 +1,7 @@
 # Kinds of place mobs know on their grid (MobPlacesSystem) and go to when in need, through MobFindPlaceOperator. An
 # anchored entity that passes a kind's whitelist is one; MobPlace marks any other entity with the kinds it serves.
 
-# A seat to sit in: beds and operating tables are not seats (a medical bed heals on buckle).
+# A seat to sit in: beds and operating tables are not seats (a medical bed heals on buckle), nor is a prisoner's chair.
 - type: mobPlaceKind
   id: WGPlaceSeat
   whitelist:
@@ -12,6 +12,7 @@
     - HealOnBuckle
     - OperatingTable
     - Toilet
+    - WGAbductCell
 
 - type: mobPlaceKind
   id: WGPlaceVendor

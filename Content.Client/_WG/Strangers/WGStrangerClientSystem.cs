@@ -64,9 +64,8 @@ public sealed class WGStrangerClientSystem : EntitySystem
         window.Contents.AddChild(body);
         window.OnClose += () =>
         {
-            _hails.Remove(ev.Stranger);
-            // Closing the hail without an answer waves him off.
-            if (!answered)
+            // Closing the hail without an answer waves him off. One that he took back is off the list already.
+            if (_hails.Remove(ev.Stranger) && !answered)
                 RaiseNetworkEvent(new WGStrangerHailReplyEvent { Stranger = ev.Stranger, Accept = false });
         };
         _hails[ev.Stranger] = window;

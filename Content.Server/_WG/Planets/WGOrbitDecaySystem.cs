@@ -80,8 +80,8 @@ public sealed partial class WGOrbitDecaySystem : EntitySystem
             _settleAt.TryAdd(grid, _timing.CurTime + SettleDelay);
 
             // Clear rather than skip, so a grid that became detached terrain loses an existing countdown.
-            // Debris stays up: dozens of rocks falling at once swamp planet transit.
-            if (HasComp<WGDetachedTerrainComponent>(grid) || _debris.IsDebris(grid) || HasStationKeeping(grid))
+            // Debris stays up: dozens of rocks falling at once swamp planet transit. So do drones and encounters' ships.
+            if (HasComp<WGDetachedTerrainComponent>(grid) || _debris.StaysUp(grid) || HasStationKeeping(grid))
             {
                 ClearDecay(grid);
                 continue;

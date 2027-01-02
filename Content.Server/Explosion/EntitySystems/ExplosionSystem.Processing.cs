@@ -525,11 +525,13 @@ public sealed partial class ExplosionSystem
                 }
 
                 _wgFights.BeginBlast(entity); // WOLFGATE(BalanceStats): a creature's damage before the blast
+                _wgBlows.Deals(cause); // WOLFGATE(Cathedral): what the damage below comes from, which names nobody
                 // TODO EXPLOSIONS turn explosions into entities, and pass the the entity in as the damage origin.
                 if (!_wolfmedExplosion.TryApplyExplosionDamage(entity, damage)) // WOLFGATE(Wolfmed): HOOK 22 - wound hosts split the blast across their limbs; everyone else falls through unchanged.
                 _damageableSystem.TryChangeDamage(entity, damage, ignoreResistances: true, ignoreGlobalModifiers: true,
                 // Mono: Explosion flag for plate protection
                 originFlag: DamageableSystem.DamageOriginFlag.Explosion);
+                _wgBlows.Deals(null); // WOLFGATE(Cathedral)
                 _wgFights.EndBlast(entity, cause); // WOLFGATE(BalanceStats): what the blast did to it
 
                 // WOLFGATE(RMCCore) START: RMC explosion reactions (stun on explosion, destroyed or gibbed by explosion type)

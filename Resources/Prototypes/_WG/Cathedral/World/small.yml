@@ -1,0 +1,449 @@
+# Small things that lie about: on tables, by beds, in corners. Whatever a hand could lift can be picked up, and does what
+# such a thing does anywhere else.
+# Names are in Locale/en-US/_WG/Cathedral/small.ftl.
+
+# Paper. It is never brighter than old linen.
+- type: entity
+  parent: Paper
+  id: WGCathedralSheet
+  components:
+  - type: Sprite
+    noRot: true
+    sprite: Objects/Misc/bureaucracy.rsi
+    layers:
+    - state: paper
+      color: "#b5a890"
+    - state: paper_words
+      color: "#b5a890"
+      map: [ "enum.PaperVisualLayers.Writing" ]
+    - state: paper_stamp-generic
+      map: [ "enum.PaperVisualLayers.Stamp" ]
+      visible: false
+  - type: WGCathedralPage
+    kind: Names
+
+- type: entity
+  parent: Paper
+  id: WGCathedralPaperStack
+  components:
+  - type: Sprite
+    noRot: true
+    sprite: Objects/Misc/bureaucracy.rsi
+    layers:
+    - state: paper_words
+      color: "#8f8470"
+      offset: "0.12,-0.06"
+    - state: paper_words
+      color: "#a5987f"
+      offset: "-0.09,-0.03"
+    - state: paper
+      color: "#b5a890"
+    - state: paper_words
+      color: "#b5a890"
+      map: [ "enum.PaperVisualLayers.Writing" ]
+    - state: paper_stamp-generic
+      map: [ "enum.PaperVisualLayers.Stamp" ]
+      visible: false
+  - type: WGCathedralPage
+    kind: Log
+
+- type: entity
+  parent: BookBase
+  id: WGCathedralScroll
+  components:
+  - type: Sprite
+    noRot: true
+    sprite: _WG/Cathedral/Small/paper.rsi
+    layers:
+    - state: roll
+  - type: Paper
+    content: wg-cathedral-page-chart
+
+- type: entity
+  parent: BookBase
+  id: WGCathedralBook
+  components:
+  - type: Sprite
+    noRot: true
+    sprite: Objects/Misc/books.rsi
+    layers:
+    - state: paper
+      color: "#b5a890"
+    - state: cover_old
+      color: "#4a3a30"
+  - type: WGCathedralPage
+    kind: Log
+
+- type: entity
+  parent: BookBase
+  id: WGCathedralBookOpen
+  components:
+  - type: Sprite
+    noRot: true
+    sprite: _WG/Cathedral/Small/paper.rsi
+    layers:
+    - state: open
+      map: [ "paper" ]
+  - type: RandomSprite
+    available:
+    - paper:
+        open: ""
+        open_dark: ""
+  - type: WGCathedralPage
+    kind: Open
+
+# The one by the window. What visitors write is in it, a breath later.
+- type: entity
+  parent: BookBase
+  id: WGCathedralClerksBook
+  components:
+  - type: Sprite
+    noRot: true
+    sprite: _WG/Cathedral/Small/paper.rsi
+    layers:
+    - state: open
+  - type: Paper
+    contentSize: 12000
+    editingDisabled: true
+  - type: WGOpenBook
+
+# What is eaten off.
+- type: entity
+  parent: WGCathedralItemBase
+  id: WGCathedralBowl
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Small/ware.rsi
+    layers:
+    - state: bowl
+      map: [ "ware" ]
+  - type: RandomSprite
+    available:
+    - ware:
+        bowl: ""
+        platter: ""
+
+- type: entity
+  parent: DrinkMugMetal
+  id: WGCathedralCup
+  components:
+  - type: Sprite
+    noRot: true
+    color: "#b0aab6"
+
+- type: entity
+  parent: WGCookPot
+  id: WGCathedralPot
+  components:
+  - type: Sprite
+    noRot: true
+    sprite: _WG/Cathedral/Small/ware.rsi
+    layers:
+    - state: pot
+  - type: SolutionContainerVisuals
+    maxFillLevels: 0
+  - type: SolutionContainerManager
+    solutions:
+      pot:
+        maxVol: 240
+        reagents:
+        - ReagentId: Water
+          Quantity: 60
+        - ReagentId: Nutriment
+          Quantity: 30
+
+- type: entity
+  parent: WGCookKettle
+  id: WGCathedralKettle
+  components:
+  - type: Sprite
+    noRot: true
+    sprite: _WG/Cathedral/Small/ware.rsi
+    state: kettle
+  - type: SolutionContainerManager
+    solutions:
+      pot:
+        maxVol: 120
+        reagents:
+        - ReagentId: Water
+          Quantity: 60
+
+- type: entity
+  parent: WGCookPan
+  id: WGCathedralPan
+  components:
+  - type: Sprite
+    noRot: true
+    sprite: _WG/Cathedral/Small/ware.rsi
+    state: pan
+
+- type: entity
+  parent: FoodBreadPlain
+  id: WGCathedralLoaf
+  components:
+  - type: Sprite
+    noRot: true
+    color: "#77747c"
+
+- type: entity
+  parent: Pitcher
+  id: WGCathedralJug
+  components:
+  - type: Sprite
+    noRot: true
+  - type: SolutionContainerManager
+    solutions:
+      drink:
+        maxVol: 60
+        reagents:
+        - ReagentId: Water
+          Quantity: 60
+
+# What is worn.
+- type: entity
+  parent: WGCathedralRobe
+  id: WGCathedralFoldedRobe
+  components:
+  - type: Sprite
+    noRot: true
+    sprite: _WG/Cathedral/Small/cloth.rsi
+    state: ash
+
+- type: entity
+  parent: WGCathedralRobeClay
+  id: WGCathedralFoldedRobeClay
+  components:
+  - type: Sprite
+    noRot: true
+    sprite: _WG/Cathedral/Small/cloth.rsi
+    state: clay
+
+- type: entity
+  parent: WGCathedralRobePeat
+  id: WGCathedralFoldedRobePeat
+  components:
+  - type: Sprite
+    noRot: true
+    sprite: _WG/Cathedral/Small/cloth.rsi
+    state: peat
+
+- type: entity
+  parent: WGCathedralRobeWool
+  id: WGCathedralFoldedRobeWool
+  components:
+  - type: Sprite
+    noRot: true
+    sprite: _WG/Cathedral/Small/cloth.rsi
+    state: wool
+
+- type: entity
+  parent: ClothingShoesBootsWork
+  id: WGCathedralShoePair
+  components:
+  - type: Sprite
+    noRot: true
+    sprite: _WG/Cathedral/Small/shoes.rsi
+    state: boots
+
+- type: entity
+  parent: ClothingShoesBootsJack
+  id: WGCathedralShoePairTall
+  components:
+  - type: Sprite
+    noRot: true
+    sprite: _WG/Cathedral/Small/shoes.rsi
+    state: boots_tall
+
+- type: entity
+  parent: ClothingShoesLeather
+  id: WGCathedralShoePairLow
+  components:
+  - type: Sprite
+    noRot: true
+    sprite: _WG/Cathedral/Small/shoes.rsi
+    state: sandals
+
+- type: entity
+  parent: ClothingHeadHelmetEVA
+  id: WGCathedralSuitHelmet
+  components:
+  - type: Sprite
+    noRot: true
+    sprite: _WG/Cathedral/Small/helmet.rsi
+    state: eva
+
+- type: entity
+  parent: ClothingHeadHelmetCosmonaut
+  id: WGCathedralSuitHelmetRound
+  components:
+  - type: Sprite
+    noRot: true
+    sprite: _WG/Cathedral/Small/helmet.rsi
+    state: cosmonaut
+
+- type: entity
+  parent: ClothingHeadHelmetAncient
+  id: WGCathedralSuitHelmetOld
+  components:
+  - type: Sprite
+    noRot: true
+    sprite: _WG/Cathedral/Small/helmet.rsi
+    state: void
+
+# What work leaves.
+- type: entity
+  parent: WGCathedralItemBase
+  id: WGCathedralCoil
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Small/coil.rsi
+    state: rope
+  - type: Item
+    size: Normal
+
+- type: entity
+  parent: WGCathedralCoil
+  id: WGCathedralChainCoil
+  components:
+  - type: Sprite
+    state: chain
+
+- type: entity
+  id: WGCathedralRecorder
+  parent: WGCathedralSmallBase
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Objects/recorder.rsi
+    layers:
+    - state: box
+    - state: lamp
+      shader: unshaded
+      color: "#ffb048"
+
+# What a wall leaves when it comes down.
+- type: entity
+  parent: WGCathedralBrushBase
+  id: WGCathedralRubble
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Small/rubble.rsi
+    layers:
+    - state: stones1
+      map: [ "rubble" ]
+  - type: RandomSprite
+    available:
+    - rubble:
+        stones1: ""
+        stones2: ""
+        stones3: ""
+
+- type: entity
+  parent: WGCathedralBrushBase
+  id: WGCathedralGrit
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Small/rubble.rsi
+    drawdepth: FloorTiles
+    layers:
+    - state: grit1
+      map: [ "rubble" ]
+  - type: RandomSprite
+    available:
+    - rubble:
+        grit1: ""
+        grit2: ""
+        grit3: ""
+        grit4: ""
+
+- type: entity
+  parent: WGCathedralItemBase
+  id: WGCathedralScrap
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Small/rubble.rsi
+    drawdepth: FloorObjects
+    layers:
+    - state: plate1
+      map: [ "rubble" ]
+  - type: Item
+    size: Large
+  - type: RandomSprite
+    available:
+    - rubble:
+        plate1: ""
+        plate2: ""
+
+- type: entity
+  parent: WGCathedralBrushBase
+  id: WGCathedralGlassBits
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Small/rubble.rsi
+    state: glass
+
+- type: entity
+  parent: BaseStructure
+  id: WGCathedralFallenStone
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Small/rubble.rsi
+    noRot: true
+    layers:
+    - state: block1
+      map: [ "rubble" ]
+  - type: RandomSprite
+    available:
+    - rubble:
+        block1: ""
+        block2: ""
+
+# The One Room. A coat that somebody left in each of the villages hangs beside every door to it.
+- type: entity
+  parent: ClothingOuterCoatTrench
+  id: WGCathedralCoat1
+  components:
+  - type: Sprite
+    noRot: true
+    color: "#a89a94"
+
+- type: entity
+  parent: ClothingOuterCoatAcidRaincoatBlue
+  id: WGCathedralCoat2
+  components:
+  - type: Sprite
+    noRot: true
+
+- type: entity
+  parent: WGMeridianClothingSuitModernwintercoatthing
+  id: WGCathedralCoat3
+  components:
+  - type: Sprite
+    noRot: true
+
+# What is laid on its table, for those who are there and one more.
+- type: entity
+  parent: WGCathedralCup
+  id: WGCathedralRoomCup
+  components:
+  - type: SolutionContainerManager
+    solutions:
+      drink:
+        maxVol: 20
+        reagents:
+        - ReagentId: Tea
+          Quantity: 15
+
+- type: entity
+  parent: FoodBreadPlainSlice
+  id: WGCathedralRoomBread
+  components:
+  - type: Sprite
+    noRot: true
+  - type: WGWarmBread
+    mends:
+      types:
+        Blunt: -1
+        Slash: -1
+        Piercing: -1
+        Heat: -1
+        Cold: -1

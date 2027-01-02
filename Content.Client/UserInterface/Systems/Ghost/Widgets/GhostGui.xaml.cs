@@ -6,6 +6,7 @@ using Robust.Client.UserInterface.XAML;
 using Robust.Shared.Timing;
 using Robust.Shared.Configuration;
 using Content.Client._NF.CryoSleep; // Frontier
+using Content.Client._WG.Cathedral.Returned; // WOLFGATE(Cathedral)
 using Content.Client._WG.Ghost; // WOLFGATE(Ghost)
 using Content.Client.Administration.Managers; // WOLFGATE(Respawn)
 
@@ -17,6 +18,7 @@ public sealed partial class GhostGui : UIWidget
     [Dependency] private IGameTiming _gameTiming = default!;
     [Dependency] private IConfigurationManager _configurationManager = default!;
     [Dependency] private IClientAdminManager _admin = default!; // WOLFGATE(Respawn)
+    [Dependency] private IEntityManager _entMan = default!; // WOLFGATE(Cathedral)
 
     private TimeSpan? _respawnTime;
 
@@ -62,6 +64,7 @@ public sealed partial class GhostGui : UIWidget
         // GhostRespawnButton.OnPressed += _ => RulesWindow.OpenCentered();
         // WOLFGATE END
         CryosleepReturnButton.OnPressed += _ => CryosleepWakeupWindow.OpenCentered(); // Frontier
+        CathedralReturnButton.OnPressed += _ => _entMan.System<WGCathedralReturnSystem>().Open(); // WOLFGATE(Cathedral)
     }
 
     public void Hide()
@@ -99,6 +102,11 @@ public sealed partial class GhostGui : UIWidget
 
     protected override void FrameUpdate(FrameEventArgs args)
     {
+        // WOLFGATE(Cathedral) START: the time left until there is a way back on the Shard
+        if (_entMan.TrySystem(out WGCathedralReturnSystem? cathedral))
+            cathedral.Update(CathedralReturnButton);
+        // WOLFGATE END
+
         if (_respawnTime is null || _gameTiming.CurTime > _respawnTime || _admin.IsActive()) // WOLFGATE(Respawn): admins skip the respawn timer
         {
             GhostRespawnButton.Text = Loc.GetString("ghost-gui-respawn-button-allowed");

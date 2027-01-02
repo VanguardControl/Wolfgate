@@ -67,10 +67,11 @@ deposit there passes through.
 
 ## What a side server can't do
 
-It writes nothing of value but money. Refused with a message: deposit boxes, savings, companies, contracts with their favours
-and call-ins, augments, chemicals and cyborg modules in the editor and at ATMs, learned programs, and deleting or renaming
-a character. Silent: rank retainers and savings interest, which the main server pays, persistent items, which stay in
-storage, and new faction locks. Company tags and ranks don't show there, as companies aren't loaded.
+It writes nothing of value but money. Refused with a message: deposit boxes, savings, companies, contracts with their
+favours and call-ins, augments, chemicals and cyborg modules in the editor and at ATMs, learned programs, and deleting
+or renaming a character. Silent: rank retainers and savings interest, which the main server pays, persistent items,
+which stay in storage, new faction locks, and what the Monolithian Shard remembers of a round. Company tags and ranks
+don't show there, as companies aren't loaded.
 
 `WGSideWriteGuard` stops the rest: it reads every statement a side server sends to the database and throws for one that
 would write a table or column of value. `RollbackCoverageTest` fails when a new one isn't in its lists.

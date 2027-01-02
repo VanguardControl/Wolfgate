@@ -1,0 +1,211 @@
+# The floors of the Shard's buildings. None of them can be dug up or blown open, and none holds air of its own.
+
+- type: tile
+  id: WGFloorCathedralBuilding
+  abstract: true
+  parent: WGFloorCathedralAsh
+  weather: false
+
+# The decks of ships: small squares, rough underfoot. The main floor of a great room.
+- type: tile
+  id: WGFloorCathedralDeck
+  parent: WGFloorCathedralBuilding
+  name: tiles-wg-cathedral-deck
+  sprite: /Textures/_WG/Cathedral/Tiles/deck.png
+  variants: 7
+  placementVariants: [1, 1, 1, 1, 1, 1, 1]
+  footstepSounds:
+    collection: FootstepHull
+
+# Broad plates: aisles, thresholds, the floor of an outer room.
+- type: tile
+  id: WGFloorCathedralPlate
+  parent: WGFloorCathedralBuilding
+  name: tiles-wg-cathedral-plate
+  sprite: /Textures/_WG/Cathedral/Tiles/plate.png
+  variants: 6
+  placementVariants: [1, 1, 1, 1, 1, 1]
+  footstepSounds:
+    collection: FootstepHull
+
+# The same plates kept scrubbed: the dais, under a statue, round what matters.
+- type: tile
+  id: WGFloorCathedralPlatePale
+  parent: WGFloorCathedralBuilding
+  name: tiles-wg-cathedral-plate-pale
+  sprite: /Textures/_WG/Cathedral/Tiles/plate_pale.png
+  variants: 6
+  placementVariants: [1, 1, 1, 1, 1, 1]
+  footstepSounds:
+    collection: FootstepHull
+
+# Riveted plates: a walk through a rougher floor.
+- type: tile
+  id: WGFloorCathedralPlateDark
+  parent: WGFloorCathedralBuilding
+  name: tiles-wg-cathedral-plate-dark
+  sprite: /Textures/_WG/Cathedral/Tiles/plate_dark.png
+  variants: 5
+  placementVariants: [1, 1, 1, 1, 1]
+  footstepSounds:
+    collection: FootstepHull
+
+# Laid boards over plating: rooms that are lived in.
+- type: tile
+  id: WGFloorCathedralPlanks
+  parent: WGFloorCathedralBuilding
+  name: tiles-wg-cathedral-planks
+  sprite: /Textures/_WG/Cathedral/Tiles/planks.png
+  variants: 7
+  placementVariants: [1, 1, 1, 1, 1, 1, 1]
+  footstepSounds:
+    collection: FootstepWood
+  barestepSounds:
+    collection: BarestepWood
+
+- type: tile
+  id: WGFloorCathedralBoards
+  parent: WGFloorCathedralBuilding
+  name: tiles-wg-cathedral-boards
+  sprite: /Textures/_WG/Cathedral/Tiles/boards.png
+  variants: 1
+  placementVariants: [1]
+  footstepSounds:
+    collection: FootstepWood
+  barestepSounds:
+    collection: BarestepWood
+
+- type: tile
+  id: WGFloorCathedralBoardsAlong
+  parent: WGFloorCathedralBuilding
+  name: tiles-wg-cathedral-boards
+  sprite: /Textures/_WG/Cathedral/Tiles/boards_along.png
+  variants: 1
+  placementVariants: [1]
+  footstepSounds:
+    collection: FootstepWood
+  barestepSounds:
+    collection: BarestepWood
+
+# Ribbed plating: what a length of hull has for a floor, and what walls stand on.
+- type: tile
+  id: WGFloorCathedralCottage
+  parent: WGFloorCathedralBuilding
+  name: tiles-wg-cathedral-ribbed
+  sprite: /Textures/_WG/Cathedral/Tiles/ribbed.png
+  variants: 5
+  placementVariants: [1, 1, 1, 1, 1]
+  footstepSounds:
+    collection: FootstepHull
+
+- type: tile
+  id: WGFloorCathedralGrating
+  parent: WGFloorCathedralBuilding
+  name: tiles-wg-cathedral-grating
+  sprite: /Textures/_WG/Cathedral/Tiles/grating.png
+  variants: 1
+  placementVariants: [1]
+  footstepSounds:
+    collection: FootstepCatwalk
+
+- type: tile
+  id: WGFloorCathedralGrille
+  parent: WGFloorCathedralBuilding
+  name: tiles-wg-cathedral-grille
+  sprite: /Textures/_WG/Cathedral/Tiles/grille.png
+  variants: 1
+  placementVariants: [1]
+  footstepSounds:
+    collection: FootstepCatwalk
+
+# The older floors.
+- type: tile
+  id: WGFloorCathedralStone
+  parent: WGFloorCathedralBuilding
+  name: tiles-wg-cathedral-stone
+  sprite: /Textures/_WG/Cathedral/Tiles/stone.png
+  variants: 4
+  placementVariants: [1, 1, 1, 1]
+  footstepSounds:
+    collection: FootstepFloor
+
+- type: tile
+  id: WGFloorCathedralRough
+  parent: WGFloorCathedralBuilding
+  name: tiles-wg-cathedral-rough
+  sprite: /Textures/_WG/Cathedral/Tiles/rough.png
+  variants: 1
+  placementVariants: [1]
+  footstepSounds:
+    collection: FootstepAsteroid
+
+- type: tile
+  id: WGFloorCathedralBrick
+  parent: WGFloorCathedralBuilding
+  name: tiles-wg-cathedral-brick
+  sprite: /Textures/_WG/Cathedral/Tiles/brick.png
+  variants: 4
+  placementVariants: [1, 1, 0, 0]
+  footstepSounds:
+    collection: FootstepFloor
+
+- type: tile
+  id: WGFloorCathedralHex
+  parent: WGFloorCathedralBuilding
+  name: tiles-wg-cathedral-hex
+  sprite: /Textures/_WG/Cathedral/Tiles/hex.png
+  variants: 4
+  placementVariants: [1, 1, 1, 1]
+  footstepSounds:
+    collection: FootstepFloor
+
+- type: tile
+  id: WGFloorCathedralMarble
+  parent: WGFloorCathedralBuilding
+  name: tiles-wg-cathedral-marble
+  sprite: /Textures/_WG/Cathedral/Tiles/diamond.png
+  variants: 1
+  placementVariants: [1]
+  footstepSounds:
+    collection: FootstepFloor
+
+- type: tile
+  id: WGFloorCathedralWash
+  parent: WGFloorCathedralBuilding
+  name: tiles-wg-cathedral-wash
+  sprite: /Textures/_WG/Cathedral/Tiles/small_tile.png
+  variants: 1
+  placementVariants: [1]
+  footstepSounds:
+    collection: FootstepTile
+
+# A carpet; its hem is a trim of its own.
+- type: tile
+  id: WGFloorCathedralRunner
+  parent: WGFloorCathedralBuilding
+  name: tiles-wg-cathedral-runner
+  sprite: /Textures/_WG/Cathedral/Tiles/runner.png
+  variants: 4
+  placementVariants: [1, 1, 1, 1]
+  footstepSounds:
+    collection: FootstepCarpet
+  barestepSounds:
+    collection: BarestepCarpet
+
+# One step up. The first two pictures run across, the last two along.
+- type: tile
+  id: WGFloorCathedralStep
+  parent: WGFloorCathedralBuilding
+  name: tiles-wg-cathedral-step
+  sprite: /Textures/_WG/Cathedral/Tiles/step.png
+  variants: 4
+  placementVariants: [1, 1, 0, 0]
+  footstepSounds:
+    collection: FootstepFloor
+
+# The church's roof, that the steeple's decks stand on. Open to the weather.
+- type: tile
+  id: WGFloorCathedralRoof
+  parent: WGFloorCathedralPlateDark
+  name: tiles-wg-cathedral-roof
+  weather: true

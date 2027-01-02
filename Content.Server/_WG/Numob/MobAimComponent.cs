@@ -199,6 +199,10 @@ public sealed partial class MobAimComponent : Component
     [DataField]
     public float FireLineMelee = DefaultFireLineMelee;
 
+    /// <summary>An ally in the line doesn't block the mob's shot or hold its fire, for one whose rounds pass through them all.</summary>
+    [DataField]
+    public bool ShootsPastAllies;
+
     /// <summary>Seconds an ally has to block the shot before the mob moves for a clear line.</summary>
     [DataField]
     public float FireLineMoveAfter = 0.5f;

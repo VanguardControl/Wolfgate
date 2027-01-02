@@ -11,6 +11,7 @@ which of its eight neighbours are walls. A `WallFrill` wall also draws its top o
 ### Shared
 
 - [`Content.Shared/_WG/BitmaskWalls/WallFrillComponent.cs`](WallFrillComponent.cs)
+- [`Content.Shared/_WG/BitmaskWalls/WGSmoothLayerComponent.cs`](WGSmoothLayerComponent.cs)
 
 ### Client
 

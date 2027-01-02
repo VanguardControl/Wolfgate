@@ -370,10 +370,12 @@ public sealed partial class WGEncounterSystem : EntitySystem
     /// nothing behind, when a ship cannot be loaded or crewed or its orders are invalid. A simulated ship is only built
     /// when a player comes near; one that cannot be built then is lost, with whatever was made of it. Ships that fly by
     /// tier take <paramref name="tier"/>, else the sector threat's, else tier 0. Orders aimed at the nearest player ship
-    /// go for <paramref name="prey"/> instead while it lasts.
+    /// go for <paramref name="prey"/> instead while it lasts. <paramref name="hulls"/> gives ships, by their key, a hull and a
+    /// name of their own in place of the prototype's.
     /// </summary>
     public bool TrySpawn(WGEncounterPrototype prototype, MapCoordinates origin, out EntityUid encounter, EntityUid? spawner = null,
-        IReadOnlyList<EntityUid>? stops = null, bool pinned = false, bool offBudget = false, int? tier = null, EntityUid? prey = null)
+        IReadOnlyList<EntityUid>? stops = null, bool pinned = false, bool offBudget = false, int? tier = null, EntityUid? prey = null,
+        IReadOnlyDictionary<string, WGEncounterHull>? hulls = null)
     {
         encounter = default;
         if (origin.MapId == MapId.Nullspace || prototype.Ships.Count == 0 || !_mapSystem.TryGetMap(origin.MapId, out var map))
@@ -434,7 +436,7 @@ public sealed partial class WGEncounterSystem : EntitySystem
         comp.Manifest = manifest?.ID;
         foreach (var ship in prototype.Ships)
         {
-            if (comp.Ships.ContainsKey(ship.Key) || !TrySpawnShip((uid, comp), ship, designation, manifest, spawner))
+            if (comp.Ships.ContainsKey(ship.Key) || !TrySpawnShip((uid, comp), ship, designation, manifest, spawner, hulls?.GetValueOrDefault(ship.Key)))
             {
                 Log.Error($"Encounter {prototype.ID} could not spawn ship '{ship.Key}'.");
                 Remove((uid, comp));
@@ -726,11 +728,11 @@ public sealed partial class WGEncounterSystem : EntitySystem
     }
 
     private bool TrySpawnShip(Entity<WGEncounterComponent> encounter, WGEncounterShip ship, string designation,
-        WGEncounterManifestPrototype? manifest, EntityUid? spawner)
+        WGEncounterManifestPrototype? manifest, EntityUid? spawner, WGEncounterHull? hull)
     {
         var band = BandFor(ship, encounter.Comp.Tier);
         var vessels = band?.Vessels ?? ship.Vessels;
-        ProtoId<VesselPrototype>? vesselId = vessels.Count > 0 ? _random.Pick(vessels) : ship.Vessel;
+        ProtoId<VesselPrototype>? vesselId = hull?.Vessel ?? (vessels.Count > 0 ? _random.Pick(vessels) : ship.Vessel);
         if (vesselId is not { } id || !_prototypes.TryIndex(id, out var vessel))
             return false;
 
@@ -760,7 +762,7 @@ public sealed partial class WGEncounterSystem : EntitySystem
             Skill = band is { Skills.Count: > 0 } ? _random.Pick(band.Skills) : ship.Skill,
             Retrofit = band?.Retrofit ?? ship.Retrofit,
             Seed = _random.Next(),
-            Name = Loc.GetString("wg-encounter-ship-name", ("vessel", vessel.Name), ("designation", designation)),
+            Name = hull?.Name ?? Loc.GetString("wg-encounter-ship-name", ("vessel", vessel.Name), ("designation", designation)),
             Stranding = ship.Stranded == WGEncounterStranding.Random
                 ? (_random.Prob(0.5f) ? WGEncounterStranding.Fuel : WGEncounterStranding.Thrusters)
                 : ship.Stranded,

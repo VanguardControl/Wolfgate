@@ -1,0 +1,23 @@
+# How the Cathedral behaves (WGCathedralSystem).
+- type: wgCathedral
+  id: WGCathedral
+  # The outfits of the beadles (beadles.yml).
+  lanterns:
+  - WGBeadleGearLantern
+  - WGBeadleGearLanternHammer
+  - WGBeadleGearLanternStar
+  longArms:
+  - WGBeadleGearHalberd
+  - WGBeadleGearSpear
+  - WGBeadleGearBardiche
+  - WGBeadleGearPoleaxe
+  heavyArms:
+  - WGBeadleGearGreatsword
+  - WGBeadleGearMaul
+  - WGBeadleGearGreataxe
+  - WGBeadleGearShield
+  guns:
+  - WGBeadleGearLongGun
+  - WGBeadleGearLongGunHammer
+  - WGBeadleGearLongGunStar
+  - WGBeadleGearLongGunSword

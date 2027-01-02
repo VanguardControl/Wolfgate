@@ -50,6 +50,10 @@ public sealed partial class WGDriftComponent : Component
     [DataField, AutoNetworkedField]
     public int FeltLevel;
 
+    /// <summary>On a person: whether they are on the Shard or by its gate, where nothing reads wrong to them.</summary>
+    [DataField, AutoNetworkedField]
+    public bool Quiet;
+
     /// <summary>When <see cref="Felt"/> was last worked out. Server only.</summary>
     [DataField]
     public TimeSpan FeltAt;

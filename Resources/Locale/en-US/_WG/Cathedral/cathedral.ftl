@@ -1,0 +1,105 @@
+ent-WGCathedralKeystone = the Keystone
+    .desc = The heart of an anchor that was pulled down. It's heavy, and it hums. Use it on a dead anchor's station to raise the anchor again.
+
+wg-cathedral-sender = The Cathedral
+wg-cathedral-door-shut = The great door only opens from the other side.
+wg-cathedral-toll-unpaid = The door won't open until something is left on the bier.
+wg-cathedral-toll-taken = The bier is empty, and the doors unlock.
+wg-cathedral-hymn-stops = The hymn stops, and the congregation stands up.
+wg-cathedral-bell-still = The bell is still ringing.
+wg-cathedral-bell-tolls = A great bell tolls somewhere far off.
+wg-cathedral-confessional-voice = a voice behind the curtain
+wg-cathedral-skull-name = Scratched into the bone: { $name }.
+wg-cathedral-skull-worn = Whatever name was scratched here has worn away.
+wg-cathedral-lectern-blank = The pages are blank.
+wg-cathedral-lectern-heading = The ink is fresh:
+wg-cathedral-lectern-line = In minute { $minutes }, { $name } was taken, by { $cause }.
+wg-cathedral-keystone-taken = The Keystone has been taken from the altar.
+wg-cathedral-keystone-raised = The anchor { $anchor } has been raised again.
+wg-cathedral-keystone-nowhere = Nothing here answers. It must be used on a dead anchor's station.
+wg-cathedral-keystone-holds = The anchor here still holds.
+wg-cathedral-lantern-nowhere = It needs something to stand on.
+wg-cathedral-lantern-lit = A Keystone has been lit aboard { $place }. It's safe from the dark there.
+ent-WGCathedralLantern = lantern
+    .desc = A Keystone, set down and lit. It keeps the dark away from everything around it.
+wg-cathedral-vigil-watchful = The Cathedral's statues are waking up.
+wg-cathedral-vigil-open = The Lattice is down, and the Cathedral has opened its doors.
+wg-cathedral-vigil-lantern = Everything goes dark except for the Cathedral.
+wg-cathedral-vigil-mourns = The Cathedral's bell tolls once for a fallen anchor.
+wg-cathedral-watchers-wake = Stone grinds on stone as the watchers step down from their plinths.
+wg-cathedral-restring = The Lattice is back up, and the Coda is pulling back.
+wg-cathedral-restring-title = The Lattice Holds
+wg-cathedral-restring-chip = The Keystone has restrung the Lattice.
+wg-cathedral-cause-brute = wounds
+wg-cathedral-cause-burn = fire
+wg-cathedral-cause-toxin = poison
+wg-cathedral-cause-airloss = the void
+wg-cathedral-cause-genetic = the Remaking
+wg-cathedral-cause-unknown = something unseen
+wg-cathedral-cause-choir = the song
+
+wg-cathedral-wall-title = The Wall of Names
+wg-cathedral-wall-this-round = Fallen This Round
+wg-cathedral-wall-all = All Who Have Fallen
+wg-cathedral-wall-search = Search for a name
+wg-cathedral-wall-find = Find
+wg-cathedral-wall-none-yet = Nobody yet.
+wg-cathedral-wall-empty = No names here.
+wg-cathedral-wall-round = Round { $round }
+wg-cathedral-wall-line-now = { $name }{ $times }: { $cause }{ $fate }, { $when }
+wg-cathedral-wall-line = {"   "}{ $name }{ $times }: { $cause }{ $fate }
+wg-cathedral-wall-times = { " " }({ $count } times)
+wg-cathedral-wall-total = { $count } names
+wg-cathedral-wall-page = Page { $page } of { $pages }
+wg-cathedral-wall-minutes = minute { $minutes }
+wg-cathedral-wall-fate-remade = {", "}rose Remade
+wg-cathedral-wall-fate-choir = {", "}joined the Choir
+
+cmd-wgcathedral-desc = Says how the Monolithian Shard stands, or makes it, goes to it, raises it, sinks it, turns it on or off, has it keep a feast, rings its alarm, brings a crash start down on it or says what it remembers.
+cmd-wgcathedral-help = Usage: wgcathedral <status | gate | build | goto [place [number] | x y] | rise [x y] | sink [minutes] | on | off | feast [which | none] | alarm [off] | memory [clear] | box clear <name> | book [clear] | wall remove <name> | walk | fold [on | off] | castaway>
+cmd-wgcathedral-action = What to do
+cmd-wgcathedral-place = Where to, or tiles east and north of the church's middle
+cmd-wgcathedral-nowhere = It has no such place.
+cmd-wgcathedral-none = The Shard has no gate yet. "wgcathedral gate" places it in the sector you are in.
+cmd-wgcathedral-none-off = The Shard is off, so it has no gate this round. "wgcathedral gate" places it in the sector you are in, and "wgcathedral on" turns it on.
+cmd-wgcathedral-on = The Shard is on. It gets its rift and rises by itself.
+cmd-wgcathedral-off = The Shard is off until the server restarts. It doesn't rise by itself, and next round it gets no rift. "wgcathedral rise" still works.
+cmd-wgcathedral-off-up = It is up now. "wgcathedral sink" sends it down.
+cmd-wgcathedral-cannot = It can't do that now.
+cmd-wgcathedral-unbuilt = Its ground has not been made. Use "wgcathedral build" first.
+cmd-wgcathedral-gate = Its gate stands at { $position }.
+cmd-wgcathedral-building = Its ground is forming, or has formed.
+cmd-wgcathedral-unread = Can't make out "{ $text }". Nothing has changed.
+cmd-wgcathedral-tolling = It tolls from the next stroke, and comes up in { $left }.
+cmd-wgcathedral-sinking = It sinks in { $left }.
+cmd-wgcathedral-alarm-rung = The alarm is ringing. It lasts 5 minutes.
+cmd-wgcathedral-alarm-off = The alarm is over.
+cmd-wgcathedral-alarm-help = off, or nothing to ring it
+cmd-wgcathedral-status = { $phase ->
+        [Under] Under. It comes up in { $left }.
+        [Off] Under, and turned off. It only comes up if an admin has it rise.
+        [Tolling] On its way. It comes up in { $left }.
+        [Up] Up. It sinks in { $left }.
+       *[Sinking] Up, and everyone has been told. It sinks in { $left }.
+    } Risings: { $rises }. Gate at { $gate }. Ground: { $ground }.
+cmd-wgcathedral-spot = In the sector it is at { $position }.
+cmd-wgcathedral-breath = Second { $at } of its breath. Players on it: { $visitors }.
+cmd-wgcathedral-pews = Pews filled: { $count } of { $seats }.
+cmd-wgcathedral-memory = It remembers of the last round: { $marks }.
+cmd-wgcathedral-memory-none = It remembers nothing.
+cmd-wgcathedral-memory-cleared = It has forgotten every round before this one.
+cmd-wgcathedral-memory-help = clear, or nothing to see it
+cmd-wgcathedral-box-help = Usage: wgcathedral box clear <name>. It wipes what a character or a ship said off every recorder.
+cmd-wgcathedral-box-cleared = Wiped { $count } recorders.
+cmd-wgcathedral-wall-help = Usage: wgcathedral wall remove <name>.
+cmd-wgcathedral-wall-none = { $name } isn't on the Wall of Names.
+cmd-wgcathedral-wall-removed = Took { $name } off the Wall of Names.
+cmd-wgcathedral-book-help = "wgcathedral book clear" wipes it.
+cmd-wgcathedral-book-cleared = Wiped { $count } entries.
+cmd-wgcathedral-walk = They set out.
+cmd-wgcathedral-castaway = Every crash start that is still in orbit falls on the Shard, or the next one if there is none. Its ground forms now if it hasn't.
+cmd-wgcathedral-fold = Folding is { $on }. Put away: { $away } of { $all } walls, rails and lamps.
+cmd-wgcathedral-fold-help = on, off, or nothing to see it
+cmd-wgcathedral-ground-none = not made
+cmd-wgcathedral-ground-forming = forming
+cmd-wgcathedral-ground-ready = ready

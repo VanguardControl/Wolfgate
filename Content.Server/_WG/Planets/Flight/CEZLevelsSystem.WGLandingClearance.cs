@@ -24,7 +24,10 @@ public sealed partial class CEZLevelsSystem
 
     private readonly List<CESharedZLevelsSystem.CEWallContact> _wgLandedContacts = new();
 
-    /// <summary>Clear breathing room around a hull that came down, without touching other grids or occupants.</summary>
+    /// <summary>
+    /// Clear breathing room around a hull that came down, without touching other grids, occupants or what
+    /// <see cref="FTLSmashImmuneComponent"/> spares.
+    /// </summary>
     /// <param name="grownOnly">Break only what the planet grew, such as trees and rock, and leave what someone built.</param>
     public void WgClearLandingObstacles(EntityUid hull, bool reportImpacts = false, float clearance = WGLandingClearance,
         bool grownOnly = false)
@@ -39,7 +42,7 @@ public sealed partial class CEZLevelsSystem
         var obstacles = new HashSet<EntityUid>();
         foreach (var obstacle in _map.GetAnchoredEntities(ground, groundGrid, new Box2Rotated(bounds, Angle.Zero)))
         {
-            if (TerminatingOrDeleted(obstacle) || Transform(obstacle).GridUid != ground
+            if (TerminatingOrDeleted(obstacle) || Transform(obstacle).GridUid != ground || HasComp<FTLSmashImmuneComponent>(obstacle)
                 || !TryComp<FixturesComponent>(obstacle, out var fixtures) || !WGLandingSurveySystem.IsSolid(fixtures))
                 continue;
 

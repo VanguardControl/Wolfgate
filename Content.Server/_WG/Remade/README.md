@@ -269,8 +269,7 @@ does on its own. `wg_remade outbreak [uid]` forces an outbreak.
 The blows, stabs, bites, fractures and dismemberment in `Resources/Audio/_WG/Remade/combat` are Roguetown sounds as carried
 by [Paragon Moon](https://github.com/Endless-Seas/Paragon-Moon), whose README licenses its sound under
 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Paragon Moon doesn't record who first made them.
-`port_paragon_combat.py`, kept outside the repo, downmixes them to mono and levels them, and writes each one's source
-path and commit into the folder's `attributions.yml`.
+They are mixed down to mono and levelled, and the folder's `attributions.yml` has each one's source path and commit.
 
 ## DS13 sprite credits
 

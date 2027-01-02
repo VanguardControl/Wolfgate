@@ -131,6 +131,7 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
         if (biome.LoadedEntities.TryGetValue(chunk, out var loaded) && loaded.Remove(uid))
         {
             biome.ModifiedTiles.GetOrNew(chunk).Add(tile);
+            WgNoteOpened(gridUid, tile); // WOLFGATE(Caverns): the rock behind it may have been left out
             return;
         }
 
@@ -140,6 +141,7 @@ public sealed partial class BiomeSystem : SharedBiomeSystem
                 continue;
 
             biome.ModifiedTiles.GetOrNew(chunkOrigin).Add(storedTile);
+            WgNoteOpened(gridUid, storedTile); // WOLFGATE(Caverns): as above
             return;
         }
     }

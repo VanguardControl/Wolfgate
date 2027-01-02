@@ -7,6 +7,11 @@ public sealed class RejuvenateEvent : EntityEventArgs
     public bool WGCleanupLooseParts = true;
     // WOLFGATE END
 
+    // WOLFGATE(Lattice) START: a heal that isn't an admin's mends a prisoner without freeing them
+    /// <summary>Whether handcuffs fall off.</summary>
+    public bool WGFreeCuffs = true;
+    // WOLFGATE END
+
     // WOLFGATE(Wolfmed) START: only a heal by staff empties the stomach, drops what is stuck in the body and closes surgeries
     /// <summary>Whether staff heal the body, rather than something in the game.</summary>
     public bool WGStaff;

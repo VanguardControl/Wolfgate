@@ -221,7 +221,7 @@ public sealed partial class WGGravityWellSystem : EntitySystem
         return found
                && !_hop.IsBusy(grid)
                && !HasComp<ForceAnchorComponent>(grid)
-               && !_debris.IsDebris(grid)
+               && !_debris.StaysUp(grid)
                && !_decay.HasStationKeeping(grid);
     }
 

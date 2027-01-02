@@ -37,7 +37,8 @@ public sealed class LivingWorldAudioTest
                 }
             }
 
-            foreach (var profile in prototypes.EnumeratePrototypes<WGPlanetAmbiencePrototype>().Where(p => p.PlanetType != null))
+            // The Shard has sounds of its own.
+            foreach (var profile in prototypes.EnumeratePrototypes<WGPlanetAmbiencePrototype>().Where(p => p.PlanetType != null && p.ID != "WGPlanetAmbienceCathedral"))
             {
                 var sounds = profile.Loops.Concat(profile.DayLoops).Concat(profile.NightLoops)
                     .Concat(profile.OneShots).Concat(profile.DayOneShots).Concat(profile.NightOneShots)

@@ -1,0 +1,125 @@
+# A ship's frame where there is no wall on it, low walls, mended places, and what stands on a roof.
+# Names are in Locale/en-US/_WG/Cathedral/frames.ftl.
+
+# The frame alone. It joins walls, and nobody gets through it.
+- type: entity
+  parent: WGCathedralWallBase
+  id: WGCathedralFrame
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Frames/frame.rsi
+  - type: Icon
+    sprite: _WG/Cathedral/Frames/frame.rsi
+  - type: Occluder
+    enabled: false
+  - type: Airtight
+    airBlocked: false
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.5,-0.5,0.5,0.5"
+        density: 1000
+        mask:
+        - FullTileMask
+        layer:
+        - GlassLayer
+
+# As high as a knee: round a roof, or what is left of a wall. It joins only its own kind.
+- type: entity
+  parent: WGCathedralIronBase
+  id: WGCathedralLowWall
+  components:
+  - type: Sprite
+    drawdepth: Walls
+    noRot: false
+    sprite: _WG/Cathedral/Frames/low_wall.rsi
+    state: wall-0
+  - type: Icon
+    sprite: _WG/Cathedral/Frames/low_wall.rsi
+    state: wall-0
+  - type: IconSmooth
+    key: WGCathedralLowWall
+    base: wall-
+    mode: Bitmask
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.5,-0.5,0.5,0.5"
+        density: 1000
+        mask:
+        - TableMask
+        layer:
+        - TableLayer
+  - type: Climbable
+
+# A pillar, by itself or against a wall.
+- type: entity
+  parent: WGCathedralIronBase
+  id: WGCathedralFramePost
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Frames/pier.rsi
+    state: pier
+    offset: 0,0.5
+    drawdepth: Overdoors
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.35
+        density: 1000
+        mask:
+        - FullTileMask
+        layer:
+        - WallLayer
+
+# On a roof.
+- type: entity
+  parent: WGCathedralIronBase
+  id: WGCathedralRoofVent
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Roof/vent.rsi
+    state: vent
+
+- type: entity
+  parent: WGCathedralBrushBase
+  id: WGCathedralRoofHatch
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Roof/hatch.rsi
+    state: hatch
+
+- type: entity
+  parent: WGCathedralIronBase
+  id: WGCathedralStovePipe
+  components:
+  - type: Sprite
+    sprite: _WG/DecorImport/Structures/Decoration/vents.rsi
+    state: roof3
+
+- type: entity
+  parent: WGCathedralIronBase
+  id: WGCathedralMast
+  components:
+  - type: Sprite
+    sprite: _Mono/Structures/Decoration/Greeble/32x96.rsi
+    state: antenna2
+    offset: 0,1
+    drawdepth: Overdoors
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.25
+        density: 1000
+        mask:
+        - FullTileMask
+        layer:
+        - WallLayer

@@ -1,5 +1,6 @@
 using System.Numerics;
 using Content.Client._FarHorizons.StarSystem;
+using Content.Client._WG.Cathedral.World;
 using Content.Shared._FarHorizons.StarSystem.Helpers;
 using Content.Shared._WG.PlanetScan;
 using Robust.Client.Graphics;
@@ -24,6 +25,7 @@ public sealed class WGPlanetScopeSprites
 
     private readonly PlanetOverlay _builder;
     private readonly WGPlanetScanReader _reader;
+    private readonly WGCathedralOrbitSystem _cathedral;
     private readonly Dictionary<Planet, ShaderInstance?> _shaders = new();
     private readonly Dictionary<Planet, float> _radii = new();
     private PlanetarySystem? _system;
@@ -32,6 +34,7 @@ public sealed class WGPlanetScopeSprites
     {
         _builder = new PlanetOverlay(entities, prototypes);
         _reader = new WGPlanetScanReader(entities, prototypes);
+        _cathedral = entities.System<WGCathedralOrbitSystem>();
     }
 
     /// <summary>
@@ -70,6 +73,9 @@ public sealed class WGPlanetScopeSprites
         Vector2 star, UIBox2 bounds)
     {
         var reach = planet.Rings is { } rings ? MathF.Max(AtmosphereReach, rings.RadiusOuter + RingMargin) : AtmosphereReach;
+        // One that stands taller than its glow says how far it reaches.
+        if (planet.CustomData.Floats.TryGetValue("reach", out var tall))
+            reach = MathF.Max(reach, tall);
         var half = radius * reach;
         var box = UIBox2.FromDimensions(centre - new Vector2(half), new Vector2(half * 2f));
         if (!box.Intersects(bounds))
@@ -98,6 +104,7 @@ public sealed class WGPlanetScopeSprites
         var toStar = star - centre;
         var light = toStar.LengthSquared() > 0.01f ? Vector2.Normalize(new Vector2(toStar.X, -toStar.Y)) : Vector2.UnitX;
         shader.SetParameter("starPos", planet.Position + light * 1000f);
+        _cathedral.Feed(planet, system.Star, shader, reach / half, light);
 
         handle.UseShader(shader);
         handle.DrawRect(box, Color.White);

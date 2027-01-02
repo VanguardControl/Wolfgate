@@ -518,6 +518,18 @@ public sealed partial class WGEncounterAbduct
     /// <summary>Fluent prefix of what it says: see abductors.ftl.</summary>
     [DataField]
     public string Lines = "wg-encounter-abduct";
+
+    /// <summary>It takes people, not money: no ransom or warrant. After <see cref="HoldTime"/> its sender collects them, or they are let go.</summary>
+    [DataField]
+    public bool Keeps;
+
+    /// <summary>Put in the hold of a hull that was built without a chair for a prisoner.</summary>
+    [DataField]
+    public EntProtoId? Chair;
+
+    /// <summary>A ship with any of this faction aboard is no mark.</summary>
+    [DataField]
+    public ProtoId<NpcFactionPrototype>? Spares;
 }
 
 /// <summary>A warrant for an encounter's target, posted on the sector bounty board when it starts.</summary>

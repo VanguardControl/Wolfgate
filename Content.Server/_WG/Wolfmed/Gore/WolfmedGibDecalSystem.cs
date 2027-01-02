@@ -1,3 +1,4 @@
+using Content.Server._WG.BloodTrail;
 using Content.Server._WG.Wolfmed.Wounds;
 using Content.Server.Decals;
 using Content.Shared._Onyx.Wounds;
@@ -30,6 +31,7 @@ public sealed partial class WolfmedGibDecalSystem : EntitySystem
     [Dependency] private IPrototypeManager _prototypes = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private WGBloodDecalSystem _marks = default!;
 
     /// <summary>Every gib decal id starts with this; the layer suffixes are _meat and _flesh.</summary>
     public const string Prefix = "WGWolfmedGib_";
@@ -117,7 +119,11 @@ public sealed partial class WolfmedGibDecalSystem : EntitySystem
 
     private bool Add(string id, EntityCoordinates coordinates, Color? color, Angle rotation, int zIndex)
     {
-        return _prototypes.HasIndex<DecalPrototype>(id) &&
-               _decals.TryAddDecal(id, coordinates, out _, color, rotation, zIndex, cleanable: true);
+        if (!_prototypes.HasIndex<DecalPrototype>(id) ||
+            !_decals.TryAddDecal(id, coordinates, out var decal, color, rotation, zIndex, cleanable: true))
+            return false;
+
+        _marks.Track(coordinates.EntityId, decal, coordinates.Position, color ?? Color.White, blood: false);
+        return true;
     }
 }

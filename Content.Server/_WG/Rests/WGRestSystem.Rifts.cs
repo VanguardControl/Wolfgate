@@ -86,8 +86,8 @@ public sealed partial class WGRestSystem
         args.Reason = Loc.GetString("wg-rift-pocket-ftl-dead");
     }
 
-    /// <summary>Opens a rift at a point: the way in at a Rest, or the way back from its pocket.</summary>
-    public EntityUid OpenRift(MapCoordinates at, EntityUid rest, bool back)
+    /// <summary>Opens a rift: a Rest's way in, or a pocket's way back. One away from a Rest is told which pocket it opens on.</summary>
+    public EntityUid OpenRift(MapCoordinates at, EntityUid rest, bool back, ProtoId<WGPocketPrototype>? kind = null)
     {
         // On the map itself, never a grid that happens to be there, or the rift would ride off with it.
         var uid = SpawnAttachedTo(RiftPrototype, new EntityCoordinates(_map.GetMap(at.MapId), at.Position));
@@ -95,6 +95,7 @@ public sealed partial class WGRestSystem
         rift.Rest = rest;
         rift.Back = back;
         rift.Home = at.Position;
+        rift.Kind = kind;
         // The way home asks nothing: nobody is stranded for want of a shard.
         if (back)
             rift.Toll = null;
@@ -102,7 +103,7 @@ public sealed partial class WGRestSystem
         // Few and far apart, and a crew needs to see one from well past the usual view range.
         _pvs.AddGlobalOverride(uid);
         if (!back)
-            Tint(uid, CompOrNull<WGRestComponent>(rest)?.Kind);
+            Tint(uid, kind ?? CompOrNull<WGRestComponent>(rest)?.Kind);
         return uid;
     }
 
@@ -168,7 +169,7 @@ public sealed partial class WGRestSystem
 
         // Wrecks and derelicts load one a second (LoadHulls), within the nine seconds a ship takes to come through.
         var wrecks = _proto.EnumeratePrototypes<SalvageMapPrototype>().ToList();
-        var count = _random.Next(3, 6);
+        var count = kind == null ? _random.Next(3, 6) : _random.Next(kind.MinWrecks, kind.MaxWrecks + 1);
         for (var i = 0; i < count && wrecks.Count > 0; i++)
         {
             var at = pocket.Entry + _random.NextAngle().ToWorldVec() * _random.NextFloat(600f, 1600f);
@@ -276,17 +277,27 @@ public sealed partial class WGRestSystem
     /// <summary>Where a rift's ships come out, or null if the place it leads is gone.</summary>
     public MapCoordinates? Exit(WGRiftComponent rift)
     {
-        if (TerminatingOrDeleted(rift.Rest))
-            return null;
-
         var offset = _random.NextAngle().ToWorldVec() * _random.NextFloat(ExitMin, ExitMax);
+        if (TerminatingOrDeleted(rift.Rest))
+        {
+            // Where it led is gone. The way back comes out at another Rest, so nobody is shut in.
+            var others = EntityQueryEnumerator<WGRestComponent, TransformComponent>();
+            while (rift.Back && others.MoveNext(out var other, out _, out var at))
+            {
+                if (!TerminatingOrDeleted(other))
+                    return new MapCoordinates(_transform.GetWorldPosition(at) + offset, at.MapID);
+            }
+
+            return null;
+        }
+
         if (rift.Back)
         {
             var xform = Transform(rift.Rest);
             return new MapCoordinates(_transform.GetWorldPosition(xform) + offset, xform.MapID);
         }
 
-        var pocket = EnsurePocket(rift.Rest);
+        var pocket = EnsurePocket(rift.Rest, rift.Kind);
         return new MapCoordinates(pocket.Comp.Entry + offset, Comp<MapComponent>(pocket).MapId);
     }
 
@@ -351,9 +362,9 @@ public sealed partial class WGRestSystem
 
     /// <summary>
     /// Carries a ship, and anything docked to it, through a rift. Returns false if she can't jump, has nowhere to
-    /// come out or carries no toll.
+    /// come out, is turned away or carries no toll. Admins and tests may force her past whatever turns ships away.
     /// </summary>
-    public bool PullThrough(EntityUid grid, Entity<WGRiftComponent> rift)
+    public bool PullThrough(EntityUid grid, Entity<WGRiftComponent> rift, bool force = false)
     {
         if (!TryComp<ShuttleComponent>(grid, out var shuttle) || HasComp<FTLComponent>(grid))
             return false;
@@ -362,10 +373,19 @@ public sealed partial class WGRestSystem
         _shuttle.GetAllDockedShuttles(grid, group);
         group.Add(grid);
 
+        var attempt = new WGRiftAttemptEvent(grid, group);
+        if (!force)
+            RaiseLocalEvent(rift, ref attempt);
+        if (attempt.Cancelled)
+        {
+            Refuse(grid, group, rift, attempt.Reason ?? "wg-rift-wants");
+            return false;
+        }
+
         var toll = rift.Comp.Toll == null ? null : TollAboard(group, rift.Comp.Toll);
         if (rift.Comp.Toll != null && toll == null)
         {
-            Refuse(grid, group, rift);
+            Refuse(grid, group, rift, "wg-rift-wants");
             return false;
         }
 
@@ -411,6 +431,8 @@ public sealed partial class WGRestSystem
             _audio.PlayGlobal(rift.Comp.Carried, crew, false);
         }
 
+        var carried = new WGRiftCarriedEvent(grid, group);
+        RaiseLocalEvent(rift, ref carried);
         Log.Info($"{ToPrettyString(grid)} was carried through a rift {(rift.Comp.Back ? "back to" : "to the pocket of")} {ToPrettyString(rift.Comp.Rest)}.");
         return true;
     }
@@ -428,15 +450,15 @@ public sealed partial class WGRestSystem
         return null;
     }
 
-    /// <summary>Tells a crew, now and then, that the rift wants feeding before it will take them.</summary>
-    private void Refuse(EntityUid grid, HashSet<EntityUid> group, Entity<WGRiftComponent> rift)
+    /// <summary>Tells a crew, now and then, why the rift won't take them.</summary>
+    private void Refuse(EntityUid grid, HashSet<EntityUid> group, Entity<WGRiftComponent> rift, LocId reason)
     {
         var now = _timing.CurTime;
         if (group.Any(member => rift.Comp.Refused.TryGetValue(member, out var again) && now < again))
             return;
 
         rift.Comp.Refused[grid] = now + RefusalEvery;
-        Tell(group, "wg-rift-wants");
+        Tell(group, reason);
     }
 
     /// <summary>A player aboard any of a group of hulls: whoever the title of a salvaged one is written to.</summary>
@@ -452,7 +474,7 @@ public sealed partial class WGRestSystem
         return null;
     }
 
-    private void Tell(HashSet<EntityUid> group, string message)
+    private void Tell(HashSet<EntityUid> group, LocId message)
     {
         var aboard = EntityQueryEnumerator<ActorComponent, TransformComponent>();
         while (aboard.MoveNext(out var uid, out _, out var xform))

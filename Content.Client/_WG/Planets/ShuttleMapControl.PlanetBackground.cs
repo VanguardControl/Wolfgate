@@ -1,5 +1,6 @@
 using System.Numerics;
 using Content.Client._FarHorizons.StarSystem;
+using Content.Client._WG.Cathedral.World;
 using Content.Shared._FarHorizons.StarSystem;
 using Content.Shared._FarHorizons.StarSystem.Helpers;
 using Content.Shared._WG.Planets;
@@ -16,6 +17,7 @@ public sealed partial class ShuttleMapControl
     private PlanetOverlay? _wgPlanets;
     private ShaderInstance? _wgPlanetShader;
     private Planet? _wgPlanet;
+    private Star? _wgPlanetStar;
     private EntityUid? _wgPlanetBody;
 
     /// <summary>
@@ -34,6 +36,9 @@ public sealed partial class ShuttleMapControl
         shader.SetParameter("parallaxCenter", planet.Position);
         shader.SetParameter("viewportMin", planet.Position - size / 2f);
         shader.SetParameter("viewportSize", size);
+        // It doesn't breathe here: a ring that moves behind the plot is in the way.
+        if (_wgPlanetStar != null)
+            EntManager.System<WGCathedralOrbitSystem>().Feed(planet, _wgPlanetStar, shader, size.X / PixelWidth / (size.Length() * WgPlanetFill * WGCathedralOrbitSystem.Size), still: true);
 
         var box = new UIBox2(Vector2.Zero, PixelSize);
         handle.DrawRect(box, Color.Black);
@@ -86,6 +91,7 @@ public sealed partial class ShuttleMapControl
         if (_wgPlanet == null)
             return false;
 
+        _wgPlanetStar = stars.Star;
         _wgPlanets ??= new PlanetOverlay(EntManager, IoCManager.Resolve<IPrototypeManager>());
         _wgPlanetShader = _wgPlanets.SetupPlanetShader(_wgPlanet, stars.Star);
         return _wgPlanetShader != null;

@@ -1,0 +1,336 @@
+# The Shard's beadles: its one garrison, whose squads walk the roads by the timetable (WGCathedralGarrisonSystem).
+# What they say is in Locale/en-US/_WG/Cathedral/news.ftl.
+
+# The only white light on the roads. It never goes out, and dips a second before each volley.
+- type: entity
+  parent: BaseItem
+  id: WGBeadleLantern
+  components:
+  - type: Sprite
+    sprite: Objects/Tools/lantern.rsi
+    layers:
+    - state: lantern
+    - state: lantern-on
+      shader: unshaded
+      color: "#E8EDFF"
+  - type: Item
+    sprite: Objects/Tools/lantern.rsi
+    heldPrefix: on
+  - type: PointLight
+    radius: 6
+    energy: 2.2
+    color: "#E8EDFF"
+    netsync: false
+  - type: WGBeadleLantern
+  - type: Tag
+    tags:
+    - WGCathedralHarmless
+  - type: StaticPrice
+    price: 25
+
+# One round at a time. Too dear in powder and too slow for anyone who doesn't fire in a row.
+- type: entity
+  parent: [ BaseWeaponSniper, BaseGunWieldable ]
+  id: WGCathedralLongGun
+  components:
+  - type: Sprite
+    sprite: Objects/Weapons/Guns/Snipers/bolt_gun_wood.rsi
+  - type: Gun
+    fireRate: 0.5
+    damageModifier: 1.8
+    soundGunshot:
+      path: /Audio/Weapons/Guns/Gunshots/sniper.ogg
+  - type: BallisticAmmoProvider
+    capacity: 1
+  - type: StaticPrice
+    price: 50
+
+# What each of them has on and carries is in beadle_gear.yml, and who of a squad gets which in cathedral.yml.
+# The first is what they all have. It isn't abstract, because in this kind the children would be too, and none would load.
+- type: startingGear
+  id: WGBeadleGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitColorBlack
+    shoes: WGBeadleSabatons
+
+- type: startingGear
+  parent: WGBeadleGear
+  id: WGBeadleGearLantern
+  equipment:
+    outerClothing: WGBeadlePlate
+    head: WGBeadleHelm
+    gloves: WGBeadleGauntlets
+  inhand:
+  - WGBeadleSword
+  - WGBeadleLantern
+
+- type: startingGear
+  parent: WGBeadleGear
+  id: WGBeadleGearLanternHammer
+  equipment:
+    outerClothing: WGBeadlePlate
+    head: WGBeadleGreatHelm
+    gloves: WGBeadleGauntlets
+  inhand:
+  - WGBeadleWarhammer
+  - WGBeadleLantern
+
+- type: startingGear
+  parent: WGBeadleGear
+  id: WGBeadleGearLanternStar
+  equipment:
+    outerClothing: WGBeadlePlate
+    head: WGBeadleGrilleHelm
+    gloves: WGBeadleGauntlets
+  inhand:
+  - WGBeadleMorningstar
+  - WGBeadleLantern
+
+- type: startingGear
+  parent: WGBeadleGear
+  id: WGBeadleGearHalberd
+  equipment:
+    outerClothing: WGBeadleCoat
+    head: WGCathedralHoodSoot
+  inhand:
+  - WGBeadleHalberd
+
+- type: startingGear
+  parent: WGBeadleGear
+  id: WGBeadleGearSpear
+  equipment:
+    outerClothing: WGBeadleHauberk
+    head: WGBeadleKettleHat
+  inhand:
+  - WGBeadleSpear
+
+- type: startingGear
+  parent: WGBeadleGear
+  id: WGBeadleGearBardiche
+  equipment:
+    outerClothing: WGBeadleCoat
+    head: WGBeadleSallet
+  inhand:
+  - WGBeadleBardiche
+
+- type: startingGear
+  parent: WGBeadleGear
+  id: WGBeadleGearPoleaxe
+  equipment:
+    outerClothing: WGBeadleHalfPlate
+    head: WGBeadleSallet
+  inhand:
+  - WGBeadlePoleaxe
+
+- type: startingGear
+  parent: WGBeadleGear
+  id: WGBeadleGearGreatsword
+  equipment:
+    outerClothing: WGBeadleCoat
+    head: WGCathedralHoodSoot
+  inhand:
+  - WGBeadleGreatsword
+
+- type: startingGear
+  parent: WGBeadleGear
+  id: WGBeadleGearMaul
+  equipment:
+    outerClothing: WGBeadleHalfPlate
+    head: WGBeadleGrilleHelm
+    gloves: WGBeadleGauntlets
+  inhand:
+  - WGBeadleMaul
+
+- type: startingGear
+  parent: WGBeadleGear
+  id: WGBeadleGearGreataxe
+  equipment:
+    outerClothing: WGBeadleCoat
+    head: WGBeadleSallet
+  inhand:
+  - WGBeadleGreataxe
+
+- type: startingGear
+  parent: WGBeadleGear
+  id: WGBeadleGearShield
+  equipment:
+    outerClothing: WGBeadleHalfPlate
+    head: WGBeadleGreatHelm
+    gloves: WGBeadleGauntlets
+  inhand:
+  - WGBeadleFlail
+  - WGBeadleShield
+
+- type: startingGear
+  parent: WGBeadleGear
+  id: WGBeadleGearLongGun
+  equipment:
+    outerClothing: WGBeadleCoat
+    head: WGCathedralHoodSoot
+    back: WGCathedralLongGun
+  inhand:
+  - WGBeadleMace
+
+- type: startingGear
+  parent: WGBeadleGear
+  id: WGBeadleGearLongGunHammer
+  equipment:
+    outerClothing: WGBeadleBrigandine
+    head: WGBeadleKettleHat
+    back: WGCathedralLongGun
+  inhand:
+  - WGBeadleWarhammer
+
+- type: startingGear
+  parent: WGBeadleGear
+  id: WGBeadleGearLongGunStar
+  equipment:
+    outerClothing: WGBeadleHauberk
+    head: WGCathedralHoodSoot
+    back: WGCathedralLongGun
+  inhand:
+  - WGBeadleMorningstar
+
+- type: startingGear
+  parent: WGBeadleGear
+  id: WGBeadleGearLongGunSword
+  equipment:
+    outerClothing: WGBeadleBrigandine
+    head: WGCathedralHoodSoot
+    back: WGCathedralLongGun
+  inhand:
+  - WGBeadleLongsword
+
+# Their eyes are open, all the time. They envy nobody for it, and nobody envies them.
+- type: entity
+  parent: WGMobCrewBodyHuman
+  id: WGMobBeadleBody
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Body
+    prototype: WGPilgrim
+  - type: BreathingImmunity
+  - type: FootstepModifier
+  - type: WGPilgrim
+    eyesOpen: true
+    stave: true
+  - type: WGWatcher
+    beadle: true
+    takes:
+      components: [ Food, Drink, Cash ]
+      tags: [ Candle, Flower ]
+  - type: WGVolley
+  # All of them go for whoever they hunt, however far that is from where they began, and nobody calls them off.
+  - type: MobSquad
+    hunters: 0
+    rallies: false
+  - type: MobLeash
+    range: 0
+  # What they fire passes through their own, so they fire past them.
+  - type: MobAim
+    lastAmmoFocus: 0
+    shootsPastAllies: true
+
+# How they fight: whoever has a shot stands and takes it with the volley, and the others walk straight up to whoever it
+# is, behind a shield if they have one. None of them takes cover, waits for a turn or goes round.
+- type: mobTrait
+  id: WGBeadleAdvances
+  layer: Ability
+  components:
+  - type: MobShield
+  slots:
+    WGNumobSlotCombat: [ WGBeadleCombatCompound ]
+
+- type: htnCompound
+  id: WGBeadleCombatCompound
+  branches:
+  - preconditions:
+    - !type:MobReloadPrecondition
+    tasks:
+    - !type:HTNCompoundTask
+      task: WGNumobReloadCompound
+  - preconditions:
+    - !type:MobGunReadyPrecondition
+    - !type:MobTargetVisiblePrecondition
+      clearShot: true
+    tasks:
+    - !type:HTNPrimitiveTask
+      operator: !type:MobPickTargetOperator
+    - !type:HTNPrimitiveTask
+      preconditions:
+      - !type:KeyExistsPrecondition
+        key: Target
+      operator: !type:GunOperator
+        targetKey: Target
+        requireLOS: true
+  - preconditions:
+    - !type:MobHasGunPrecondition
+      invert: true
+    - !type:MobTargetVisiblePrecondition
+      within: 2
+    tasks:
+    # One that can't get there waits a moment before it tries again.
+    - !type:HTNPrimitiveTask
+      operator: !type:MobHoldOnFailOperator
+        wait: 2
+    - !type:HTNPrimitiveTask
+      operator: !type:MobPickTargetOperator
+    - !type:HTNCompoundTask
+      task: WGNumobBeforeMeleeCompound
+  # Out of sight: to where they were last.
+  - preconditions:
+    - !type:MobInContactPrecondition
+      sensedOnly: true
+    tasks:
+    - !type:HTNPrimitiveTask
+      operator: !type:MobHoldOnFailOperator
+        wait: 2
+    - !type:HTNPrimitiveTask
+      operator: !type:MobPickTargetOperator
+    - !type:HTNPrimitiveTask
+      operator: !type:MoveToOperator
+        pathfindInPlanning: true
+        removeKeyOnFinish: false
+        targetKey: TargetCoordinates
+        pathfindKey: TargetPathfind
+        stopOnLineOfSight: true
+        rangeKey: MeleeRange
+    - !type:HTNPrimitiveTask
+      operator: !type:MobWaitOperator
+        min: 0.2
+        max: 0.4
+        breakOnClearShot: true
+
+- type: wgCrewProfile
+  id: WGCrewProfileBeadle
+  traits: [ WGBeadleAdvances ]
+  components:
+  - type: PressureImmunity
+  bodies:
+  - WGMobBeadleBody
+  skills: [ Regular ]
+  titles:
+    WGCrewMarine: wg-cathedral-beadle
+  loadouts:
+    WGCrewMarine:
+    - WGBeadleGearHalberd
+    - WGBeadleGearSpear
+    - WGBeadleGearBardiche
+    - WGBeadleGearPoleaxe
+    - WGBeadleGearGreatsword
+    - WGBeadleGearMaul
+    - WGBeadleGearGreataxe
+    - WGBeadleGearShield
+    - WGBeadleGearLongGun
+    - WGBeadleGearLongGunHammer
+    - WGBeadleGearLongGunStar
+    - WGBeadleGearLongGunSword
+
+- type: Tag
+  id: WGCathedralRobe
+
+- type: Tag
+  id: WGCathedralHood
+
+- type: Tag
+  id: WGCathedralHarmless

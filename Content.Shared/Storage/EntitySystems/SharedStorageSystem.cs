@@ -222,6 +222,7 @@ public abstract partial class SharedStorageSystem : EntitySystem
 
     public override void Shutdown()
     {
+        base.Shutdown(); // WOLFGATE: drops the settings listeners, which kept the old systems in memory after a reconnect
         _prototype.PrototypesReloaded -= OnPrototypesReloaded;
     }
 

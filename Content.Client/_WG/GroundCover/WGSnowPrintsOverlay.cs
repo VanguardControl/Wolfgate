@@ -17,6 +17,9 @@ public sealed partial class WGSnowPrintsOverlay : Overlay
     /// <summary>A trodden-in blue grey, so prints read as hollows in the snow.</summary>
     private static readonly Color Tint = new(0.48f, 0.55f, 0.68f, 0.55f);
 
+    /// <summary>Of a print in no snow: trodden dirt.</summary>
+    private static readonly Color Bare = new(0.16f, 0.14f, 0.17f, 0.6f);
+
     private readonly WGSnowPrintsSystem _prints;
     private readonly WGGroundCoverSystem _cover;
     private readonly SpriteSystem _sprite;
@@ -71,9 +74,10 @@ public sealed partial class WGSnowPrintsOverlay : Overlay
                     if (alpha <= 0f)
                         continue;
 
+                    var tint = print.Depth == 0 ? Bare : Tint;
                     var box = Box2.CenteredAround(print.Position, Vector2.One * print.Scale);
                     handle.DrawTextureRect(_textures[(int) print.Kind], new Box2Rotated(box, print.Rotation, print.Position),
-                        Tint.WithAlpha(Tint.A * alpha));
+                        tint.WithAlpha(tint.A * alpha));
                 }
             }
         }

@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Numerics;
+using Content.Client._WG.Cathedral.People; // WOLFGATE(Cathedral)
 using Content.Client._WG.Input; // WOLFGATE(Input)
 using Content.Client._WG.ShipRepair; // WOLFGATE(ShipRepair)
 using Content.Client._WG.Vehicles.Interaction; // WOLFGATE(Vehicles)
@@ -194,7 +195,9 @@ namespace Content.Client.Gameplay
             // Do drawdepth & y-sorting. First index is the top-most sprite (opposite of normal render order).
             foundEntities.Sort(_comparer);
 
-            return foundEntities.Select(a => a.Item1);
+            // WOLFGATE(Cathedral): a click on the picture of somebody who is drawn as they are sung is a click on them
+            // return foundEntities.Select(a => a.Item1);
+            return _entityManager.System<WGStandInSystem>().Clicked(foundEntities.Select(a => a.Item1));
         }
 
         private sealed class ClickableEntityComparer : IComparer<(EntityUid clicked, int depth, uint renderOrder, float bottom)>

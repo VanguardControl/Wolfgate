@@ -18,7 +18,7 @@ public sealed partial class WGSongExcisionConditionComponent : Component
 [RegisterComponent, NetworkedComponent]
 public sealed partial class WGSongExcisionEffectComponent : Component
 {
-    /// <summary>Chance the patient dies on the table and turns Remade.</summary>
+    /// <summary>Chance the patient dies on the table with the song still in them.</summary>
     [DataField]
     public float FailChance = 0.3f;
 

@@ -10,7 +10,8 @@ Entry points: `Form(map, voice)`, `Join(squad, crewman)`, `Command(squad, order,
 
 **Orders** (`WGSquadOrder`): Hold (stand at the posts given, the most important first; survivors close up onto the
 first ones), Move (go to the objective together and fight what is met on the way), Assault (take the objective and
-keep coming under fire) and Withdraw (back to the rally point).
+keep coming under fire) and Withdraw (back to the rally point). A squad has arrived when the middle of it is near the
+objective, or, ordered with `together`, only once every man is.
 
 **What a squad does about the enemy** (`WGSquadPosture`, `WGSquadSystem.Tactics.cs`):
 
@@ -25,9 +26,14 @@ keep coming under fire) and Withdraw (back to the rally point).
   for its rally point, or straight away from the enemy if it has none, and holds there.
 - **Leaders.** When the leader falls the next man takes over and says so.
 
+- **Ships.** On a planet nobody is sent under a ship that has landed: a place under her is moved out beside her, on the
+  side the squad comes from (`WGSquadSystem.Footing.cs`), a post she comes down on as well, and a bound goes past her.
+  The squad's own entity stays on the ground, whatever comes down on it.
+
 A man sent somewhere (`WGSquadMemberComponent.MoveOrder`) goes at once, ahead of his own fight: `WGSquadCompound`
 puts that move before the crew's plan (`WGSquadMoveOperator`). A man in a squad does not go off after an enemy by
-himself (`Pursues` off); the squad decides that.
+himself; the squad decides that. One with `Pursues` on (`WGSquadSystem.SetPursues`) lets its men go, as the Shard's
+beadles do once they have met somebody.
 
 **Voices** (`WGSquadSystem.Voice.cs`). The men say what is happening as it happens, and answer each other: contact
 (with the bearing), a stranger who is a player, fire from nowhere, a hit and the man next to him, a man down by name,
@@ -42,7 +48,7 @@ and down. A player who drops a squad's man is remembered by every squad for the 
 ("That's the one in the red hardsuit!"). A mouth gets its breath back for 2.5 s between lines and a squad does not repeat a kind of line
 straight away. Lines are Fluent strings, `wg-squad-<voice>-<kind>-<n>` numbered from 1 with no gaps, in
 `Resources/Locale/en-US/_WG/NpcSquads`: `common.ftl` is said by every voice, `tsf.ftl` and `pdv.ftl` by the
-United Nations' and the Dynasty's. `SquadVoiceTest` checks that every kind the brain calls for has words and that
+United Nations' and the Dynasty's. A voice with a `wg-squad-<voice>-alone` string says only its own. `SquadVoiceTest` checks that every kind the brain calls for has words and that
 every line takes the numbers it is given. A new voice is a new file and a name on the squad. The lines are text; a recorded
 line can be added later by giving the kinds sounds.
 
@@ -60,11 +66,13 @@ toward the squad's enemy count.
 - [`Content.Server/_WG/NpcSquads/WGSquadComponents.cs`](WGSquadComponents.cs)
 - [`Content.Server/_WG/NpcSquads/WGSquadMoveOperator.cs`](WGSquadMoveOperator.cs)
 - [`Content.Server/_WG/NpcSquads/WGSquadSystem.cs`](WGSquadSystem.cs)
+- [`Content.Server/_WG/NpcSquads/WGSquadSystem.Footing.cs`](WGSquadSystem.Footing.cs)
 - [`Content.Server/_WG/NpcSquads/WGSquadSystem.Tactics.cs`](WGSquadSystem.Tactics.cs)
 - [`Content.Server/_WG/NpcSquads/WGSquadSystem.Voice.cs`](WGSquadSystem.Voice.cs)
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/NpcSquads/SquadShipTest.cs`](../../../Content.IntegrationTests/Tests/_WG/NpcSquads/SquadShipTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/NpcSquads/SquadVoiceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/NpcSquads/SquadVoiceTest.cs)
 
 ### Prototypes

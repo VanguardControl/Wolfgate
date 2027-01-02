@@ -1,0 +1,248 @@
+# What the Shard keeps, and what each costs whoever has it (WGRelicSystem). There is one of each in a round.
+# Names and descriptions are in Locale/en-US/_WG/Cathedral/relics.ftl.
+
+- type: entity
+  abstract: true
+  parent: BaseItem
+  id: WGRelicBase
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Objects/relics.rsi
+  - type: Item
+    size: Small
+    sprite: _WG/Cathedral/Objects/relics.rsi
+  - type: WGDriftSource
+    rate: 0.2
+    range: 2
+    carried: 0.8
+    touch: 5
+    cap: 60
+  - type: StaticPrice
+    price: 60000
+  - type: Tag
+    tags:
+    # One that was put by would be in every round from then on.
+    - SafetyDepositBlacklist
+
+- type: entity
+  parent: WGRelicBase
+  id: WGRelicTongue
+  components:
+  - type: Sprite
+    state: tongue
+  - type: Item
+    size: Large
+    sprite: _WG/Cathedral/Objects/relics_held.rsi
+    heldPrefix: tongue
+  - type: MeleeWeapon
+    attackRate: 0.7
+    damage:
+      types:
+        Blunt: 16
+  - type: UseDelay
+    delay: 60
+  - type: WGDriftSource
+    rate: 0.3
+    range: 3
+    carried: 1.2
+    touch: 5
+    cap: 60
+  - type: StaticPrice
+    price: 90000
+  - type: WGRelic
+    kind: Tongue
+    chapel: Belfry
+    sound:
+      path: /Audio/_WG/Cathedral/Shard/relic_tongue.ogg
+      params:
+        volume: 2
+        maxDistance: 40
+        referenceDistance: 6
+
+- type: entity
+  parent: WGRelicBase
+  id: WGRelicWhistle
+  components:
+  - type: Sprite
+    state: whistle
+  - type: Item
+    size: Tiny
+  - type: UseDelay
+    delay: 60
+  - type: StaticPrice
+    price: 40000
+  - type: WGRelic
+    kind: Whistle
+    chapel: Kennel
+    sound:
+      path: /Audio/_WG/Cathedral/Shard/relic_whistle.ogg
+      params:
+        maxDistance: 20
+
+- type: entity
+  parent: WGRelicBase
+  id: WGRelicNail
+  components:
+  - type: Sprite
+    layers:
+    - state: nail
+      map: [ "enum.WGRelicLayer.Base" ]
+  - type: Item
+    storedRotation: -45
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.WGRelicVisuals.Driven:
+        enum.WGRelicLayer.Base:
+          True: { state: nail-driven }
+          False: { state: nail }
+  - type: StaticPrice
+    price: 75000
+  - type: WGRelic
+    kind: Nail
+    chapel: Slipway
+    sound:
+      path: /Audio/_WG/Cathedral/Shard/relic_nail.ogg
+
+- type: entity
+  parent: WGRelicBase
+  id: WGRelicReed
+  components:
+  - type: Sprite
+    state: reed
+  - type: Item
+    heldPrefix: reed
+    storedRotation: -45
+  - type: WGDriftSource
+    rate: 0.2
+    range: 2
+    carried: 0.5
+    touch: 5
+    cap: 60
+  - type: StaticPrice
+    price: 50000
+  - type: WGRelic
+    kind: Reed
+    chapel: OrganLoft
+    sound:
+      path: /Audio/_WG/Cathedral/Shard/relic_reed.ogg
+      params:
+        maxDistance: 8
+
+- type: entity
+  parent: WGRelicBase
+  id: WGRelicShroud
+  components:
+  - type: Sprite
+    state: shroud
+    noRot: true
+  - type: Item
+    size: Normal
+    heldPrefix: shroud
+    storedSprite:
+      sprite: _WG/Cathedral/Objects/relics.rsi
+      state: shroud
+  - type: StaticPrice
+    price: 55000
+  - type: WGRelic
+    kind: Shroud
+    chapel: CharnelHouse
+
+# As it lies over somebody.
+- type: entity
+  id: WGRelicShroudLaid
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Objects/shroud_laid.rsi
+    state: laid
+    noRot: true
+    drawdepth: OverMobs
+  - type: Tag
+    tags:
+    - HideContextMenu
+
+- type: entity
+  parent: WGRelicBase
+  id: WGRelicRing
+  components:
+  - type: Sprite
+    state: ring
+  - type: Item
+    size: Tiny
+  - type: StaticPrice
+    price: 70000
+  - type: WGRelic
+    kind: Ring
+    chapel: Cells
+    sound:
+      path: /Audio/_WG/Cathedral/Shard/relic_ring.ogg
+      params:
+        maxDistance: 10
+
+- type: entity
+  parent: WGRelicBase
+  id: WGRelicHand
+  components:
+  - type: Sprite
+    noRot: true
+    layers:
+    - state: hand
+      map: [ "enum.WGRelicLayer.Base" ]
+  - type: Item
+    heldPrefix: hand
+    # It is too tall for the space a small thing takes in a bag.
+    shape:
+    - 0,0,1,1
+    storedSprite:
+      sprite: _WG/Cathedral/Objects/relics.rsi
+      state: hand
+  - type: WGConducting
+    out: hand
+    beat: hand-beat
+  - type: UseDelay
+    delay: 60
+  - type: WGDriftSource
+    rate: 0.3
+    range: 3
+    carried: 1.5
+    touch: 10
+    cap: 60
+  - type: StaticPrice
+    price: 90000
+  - type: WGRelic
+    kind: Hand
+    sound:
+      path: /Audio/_WG/Cathedral/Shard/relic_hand.ogg
+      params:
+        maxDistance: 24
+
+# It isn't made from Paper, which a fax can send: then there would be two.
+- type: entity
+  parent: WGRelicBase
+  id: WGRelicPage
+  components:
+  - type: Sprite
+    state: page
+  - type: Item
+    size: Tiny
+  - type: Paper
+  - type: ActivatableUI
+    key: enum.PaperUiKey.Key
+    requiresComplex: false
+  - type: UserInterface
+    interfaces:
+      enum.PaperUiKey.Key:
+        type: PaperBoundUserInterface
+  - type: Appearance
+  - type: PaperVisuals
+  - type: WGDriftSource
+    rate: 0.1
+    range: 2
+    carried: 0.5
+    touch: 5
+    cap: 60
+  - type: StaticPrice
+    price: 30000
+  - type: WGRelic
+    kind: Page

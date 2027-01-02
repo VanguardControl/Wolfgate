@@ -1,0 +1,207 @@
+# Seats, each a left end, a middle and a right end. Every bay of the nave has another ship's: steel benches, cabin seats,
+# and at the front the oldest, of wood. Whoever sits in one is under its back, so they face north.
+- type: entity
+  parent: ChairBase
+  id: WGCathedralShuttleBench
+  name: steel bench
+  description: A long chair made for a metro. Really standard design.
+  components:
+  # They are the church's score, and there may be somebody's body in one: nothing breaks them or takes them apart.
+  - type: Destructible
+    thresholds: []
+  - type: Anchorable
+    flags: None
+  - type: Sprite
+    sprite: SimpleStation14/Structures/Furniture/Benches/steel_bench.rsi
+    layers:
+    - state: middle
+  - type: Physics
+    bodyType: Static
+  - type: Transform
+    anchored: true
+
+- type: entity
+  parent: WGCathedralShuttleBench
+  id: WGCathedralShuttleBenchLeft
+  components:
+  - type: Sprite
+    layers:
+    - state: left
+
+- type: entity
+  parent: WGCathedralShuttleBench
+  id: WGCathedralShuttleBenchRight
+  components:
+  - type: Sprite
+    layers:
+    - state: right
+
+- type: entity
+  parent: WGCathedralShuttleBench
+  id: WGCathedralCabinBench
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Furniture/cabin_seat.rsi
+    layers:
+    - state: pale
+
+- type: entity
+  parent: WGCathedralCabinBench
+  id: WGCathedralCabinBenchLeft
+
+- type: entity
+  parent: WGCathedralCabinBench
+  id: WGCathedralCabinBenchRight
+
+- type: entity
+  parent: WGCathedralShuttleBench
+  id: WGCathedralOldBench
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Furniture/pew_old.rsi
+
+- type: entity
+  parent: WGCathedralOldBench
+  id: WGCathedralOldBenchLeft
+  components:
+  - type: Sprite
+    layers:
+    - state: left
+
+- type: entity
+  parent: WGCathedralOldBench
+  id: WGCathedralOldBenchRight
+  components:
+  - type: Sprite
+    layers:
+    - state: right
+
+# Those that count: 120 for the congregation, and the seat at the end of each row, by the aisle, which is kept.
+- type: entity
+  parent: WGCathedralShuttleBench
+  id: WGCathedralPewKept
+  components:
+  - type: WGCathedralPost
+    kind: KeptSeat
+
+- type: entity
+  parent: WGCathedralPewKept
+  id: WGCathedralPewKeptLeft
+  components:
+  - type: Sprite
+    layers:
+    - state: left
+
+- type: entity
+  parent: WGCathedralPewKept
+  id: WGCathedralPewKeptRight
+  components:
+  - type: Sprite
+    layers:
+    - state: right
+
+# As it is sung the church is full, whoever is there, but for the kept ones.
+- type: entity
+  parent: WGCathedralShuttleBench
+  id: WGCathedralPew
+  components:
+  - type: WGCathedralPost
+    kind: Seat
+  - type: WGFolk
+    as: Seat
+
+- type: entity
+  parent: WGCathedralPew
+  id: WGCathedralPewLeft
+  components:
+  - type: Sprite
+    layers:
+    - state: left
+
+- type: entity
+  parent: WGCathedralPew
+  id: WGCathedralPewRight
+  components:
+  - type: Sprite
+    layers:
+    - state: right
+
+- type: entity
+  parent: WGCathedralPewKept
+  id: WGCathedralPewCabinKept
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Furniture/cabin_seat.rsi
+    layers:
+    - state: pale
+
+- type: entity
+  parent: WGCathedralPewCabinKept
+  id: WGCathedralPewCabinKeptLeft
+
+- type: entity
+  parent: WGCathedralPewCabinKept
+  id: WGCathedralPewCabinKeptRight
+
+- type: entity
+  parent: WGCathedralPew
+  id: WGCathedralPewCabin
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Furniture/cabin_seat.rsi
+    layers:
+    - state: pale
+
+- type: entity
+  parent: WGCathedralPewCabin
+  id: WGCathedralPewCabinLeft
+
+- type: entity
+  parent: WGCathedralPewCabin
+  id: WGCathedralPewCabinRight
+
+- type: entity
+  parent: WGCathedralPewKept
+  id: WGCathedralPewOldKept
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Furniture/pew_old.rsi
+
+- type: entity
+  parent: WGCathedralPewOldKept
+  id: WGCathedralPewOldKeptLeft
+  components:
+  - type: Sprite
+    layers:
+    - state: left
+
+- type: entity
+  parent: WGCathedralPewOldKept
+  id: WGCathedralPewOldKeptRight
+  components:
+  - type: Sprite
+    layers:
+    - state: right
+
+- type: entity
+  parent: WGCathedralPew
+  id: WGCathedralPewOld
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Furniture/pew_old.rsi
+
+- type: entity
+  parent: WGCathedralPewOld
+  id: WGCathedralPewOldLeft
+  components:
+  - type: Sprite
+    layers:
+    - state: left
+
+- type: entity
+  parent: WGCathedralPewOld
+  id: WGCathedralPewOldRight
+  components:
+  - type: Sprite
+    layers:
+    - state: right

@@ -1,0 +1,10 @@
+// Somebody on their knees: what is below the ground isn't drawn. The sprite itself is moved down by as much.
+light_mode unshaded;
+
+const highp float ground = 0.276;
+
+void fragment()
+{
+    highp vec4 tex = zTexture(UV);
+    COLOR = vec4(tex.xyz, UV.y > ground ? tex.w : 0.0);
+}

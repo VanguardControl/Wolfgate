@@ -4,7 +4,10 @@ Planets you can fly to, land on and crash into. Each world of the sector's star 
 a stack of CE z-levels: an orbit layer, air layers and the ground. Ships hop into orbit from the sector with the
 shuttle console's orbit button (an unsanctioned world asks first, in the surface's own words if it has an `entryWarning`), descend through the atmosphere on landing
 thrusters, lift off again, and land hard, skid, break up or crash when lift is lost. Hulls that stop keeping station
-fall out of orbit, and a world's gravity well pulls adrift hulls in from the sector. A crash section still skidding
+fall out of orbit, and a world's gravity well pulls adrift hulls in from the sector. Asteroids, wrecks, drones and
+encounters' ships that no player has taken, and the pieces of them, are left where they are
+(`WGLooseDebrisSystem.StaysUp`): the Shard rises inside the drone belt, and a drone shot down over it would come down on
+a chapel. A crash section still skidding
 8 s after the breakup (`WGFlightSystem.DebrisSettleTime`) is wedged against the others; it is stopped and made static
 wreckage, since pinned sections never slowed below the skid stop speed and bumped each other every tick. A hull
 climbing into orbit keeps its x and y, and the CE exit explodes whatever it arrives inside, so a climb under a grid
@@ -57,7 +60,8 @@ below (Merak's sand), and the lattice and floor laid over it start from that air
 that life in `WGPlanetNatives` on its network (wildlife tables, entities, slime breeds), and `WGPlanetNativesSystem`
 gives each `BreathingImmunity` while it is there; Carcinoma's carbon dioxide (`_WG/PlanetVents`) is the one so far.
 Players use landing thruster kits, parachutes and the
-planet timepiece. Admins get the Planet Control panel in the Wolfgate admin tab (`planetcontrol`) for sanction, time
+planet timepiece. Whoever comes to a planet sees its name written across the screen (`WGPlanetNameSystem`), once and not
+at each of its layers. Admins get the Planet Control panel in the Wolfgate admin tab (`planetcontrol`) for sanction, time
 of day, weather and gravity, and `wgplanet` to build a star system's worlds.
 
 Seasons and climate: a world's `wgPlanetWeather` lists `seasons`, looped in order from a random one each round (one
@@ -74,7 +78,8 @@ straight away); rooms keep their own air. Other code reads it with `WGPlanetClim
 `GetSeason(map, at)`. The timepiece HUD shows the season and outside temperature, Planet Control shows and sets the
 season (`planetcontrol <world> season <id>`), and the weather forecast computer (`WGComputerWeatherForecast`, its
 board from the circuit imprinter; one on Caelestinus Central) lists a world's weather and temperature for the next
-three hours, exact for the next change and vaguer further out.
+three hours, exact for the next change and vaguer further out. A world nobody is meant to know of yet gets
+`WGUnchartedWorldComponent` on its network: the forecast and the lobby's forming bar then leave it out.
 
 The corpse of a wild animal goes after `wg.planet_corpse_retire` seconds (900) with nobody within 96 m, unless someone
 dragged it, it left its ground, it lies on or beside a built floor or it holds an item it wasn't born with
@@ -132,12 +137,12 @@ stands on is left bare when the rest comes back. A planet layer's navmesh, and t
 (a city's upper levels, wrecks), is built only within `wg.planet_pathfinding_range` of players and awake NPCs,
 `wg.planet_pathfinding_chunk_budget` chunks an update (`PathfindingSystem.WGPlanetLazy`); upstream built a whole
 world's in one tick and kept it. A path asked for across ground not built yet has the unbuilt chunks along its straight
-line built first, nearest its start first, and waits for them up to ten seconds instead of finding no way
-(`PathfindingSystem.WGPlanetPathWake`). Generation steps that can't be split and run past 100 ms are logged as
-`Slow world generation step` (`WGPlanetPreloadSystem.Time`).
-`WGPlanetPreloadStartingEvent` goes out the tick before,
-for whatever must be placed while the ground is still unloaded, such as cavern mouths, and `WGPlanetPreloadedEvent`
-once the ring is laid. Caverns stay streamed, inside the same circle, with their own ring laid onto bare pinned ground.
+line and round the ships in its way built first, nearest its start first, and waits for them up to ten seconds instead
+of finding no way (`PathfindingSystem.WGPlanetPathWake`). Generation steps that can't be split and run past
+100 ms are logged as `Slow world generation step` (`WGPlanetPreloadSystem.Time`). `WGPlanetPreloadStartingEvent` goes
+out the tick before, for whatever must be placed while the ground is still unloaded, such as cavern mouths, and
+`WGPlanetPreloadedEvent` once the ring is laid. Caverns stay streamed, inside the same circle, with their own ring laid
+onto bare pinned ground.
 While the lobby is open, `WGPlanetRegistrySystem` builds the lobby preset's round-start worlds where its star system
 will put them (`wg.planet_prebuild`), so the preload runs at `wg.planet_preload_budget_lobby` before anyone is in the
 round; the body that spawns at a prebuilt centre under the same name takes that network over in `TryBuildNetwork`,
@@ -403,6 +408,7 @@ left dirty, and built again when someone comes near or a path is asked for acros
 - [`Content.Server/_WG/Planets/WGPlanetWildlifeComponent.cs`](WGPlanetWildlifeComponent.cs)
 - [`Content.Server/_WG/Planets/WGPlanetWildlifeKeepsRoleComponent.cs`](WGPlanetWildlifeKeepsRoleComponent.cs)
 - [`Content.Server/_WG/Planets/WGRoundStartHoldEvent.cs`](WGRoundStartHoldEvent.cs)
+- [`Content.Server/_WG/Planets/WGUnchartedWorldComponent.cs`](WGUnchartedWorldComponent.cs)
 - [`Content.Server/_WG/Planets/WGWorldFormingSystem.cs`](WGWorldFormingSystem.cs)
 
 ### Shared
@@ -428,6 +434,7 @@ left dirty, and built again when someone comes near or a path is asked for acros
 - [`Content.Shared/_WG/Planets/SharedWeatherSystem.Planets.cs`](../../../Content.Shared/_WG/Planets/SharedWeatherSystem.Planets.cs)
 - [`Content.Shared/_WG/Planets/WGBiomeKeepComponent.cs`](../../../Content.Shared/_WG/Planets/WGBiomeKeepComponent.cs)
 - [`Content.Shared/_WG/Planets/WGBiomeNoiseCacheSystem.cs`](../../../Content.Shared/_WG/Planets/WGBiomeNoiseCacheSystem.cs)
+- [`Content.Shared/_WG/Planets/WGBiomeRepeatLayer.cs`](../../../Content.Shared/_WG/Planets/WGBiomeRepeatLayer.cs)
 - [`Content.Shared/_WG/Planets/WGCarcinomaTendrilVisuals.cs`](../../../Content.Shared/_WG/Planets/WGCarcinomaTendrilVisuals.cs)
 - [`Content.Shared/_WG/Planets/WGConsoleLiftComponent.cs`](../../../Content.Shared/_WG/Planets/WGConsoleLiftComponent.cs)
 - [`Content.Shared/_WG/Planets/WGConsoleOrbitTargetComponent.cs`](../../../Content.Shared/_WG/Planets/WGConsoleOrbitTargetComponent.cs)
@@ -447,6 +454,7 @@ left dirty, and built again when someone comes near or a path is asked for acros
 - [`Content.Shared/_WG/Planets/WGPlanetTimepieceComponent.cs`](../../../Content.Shared/_WG/Planets/WGPlanetTimepieceComponent.cs)
 - [`Content.Shared/_WG/Planets/WGPlanetView.cs`](../../../Content.Shared/_WG/Planets/WGPlanetView.cs)
 - [`Content.Shared/_WG/Planets/WGPlanetWeatherPrototype.cs`](../../../Content.Shared/_WG/Planets/WGPlanetWeatherPrototype.cs)
+- [`Content.Shared/_WG/Planets/WGRepeat.cs`](../../../Content.Shared/_WG/Planets/WGRepeat.cs)
 - [`Content.Shared/_WG/Planets/WGSectorPlanetComponent.cs`](../../../Content.Shared/_WG/Planets/WGSectorPlanetComponent.cs)
 - [`Content.Shared/_WG/Planets/WGWorldFormingEvents.cs`](../../../Content.Shared/_WG/Planets/WGWorldFormingEvents.cs)
 
@@ -470,6 +478,7 @@ left dirty, and built again when someone comes near or a path is asked for acros
 - [`Content.Client/_WG/Planets/WGPlanetAmbienceSystem.cs`](../../../Content.Client/_WG/Planets/WGPlanetAmbienceSystem.cs)
 - [`Content.Client/_WG/Planets/WGPlanetApproachOverlay.cs`](../../../Content.Client/_WG/Planets/WGPlanetApproachOverlay.cs)
 - [`Content.Client/_WG/Planets/WGPlanetApproachSystem.cs`](../../../Content.Client/_WG/Planets/WGPlanetApproachSystem.cs)
+- [`Content.Client/_WG/Planets/WGPlanetNameSystem.cs`](../../../Content.Client/_WG/Planets/WGPlanetNameSystem.cs)
 - [`Content.Client/_WG/Planets/WGPlanetTimepieceHud.cs`](../../../Content.Client/_WG/Planets/WGPlanetTimepieceHud.cs)
 - [`Content.Client/_WG/Planets/WGPlanetTimepieceHudSystem.cs`](../../../Content.Client/_WG/Planets/WGPlanetTimepieceHudSystem.cs)
 - [`Content.Client/_WG/Planets/WGUnsanctionedOrbitConfirmWindow.xaml`](../../../Content.Client/_WG/Planets/WGUnsanctionedOrbitConfirmWindow.xaml)
@@ -485,6 +494,7 @@ left dirty, and built again when someone comes near or a path is asked for acros
 - [`Content.IntegrationTests/Tests/_WG/Planets/AtmosphericJetpackTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/AtmosphericJetpackTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/AudioExhaustionTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/AudioExhaustionTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/BiomeNoiseCacheTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/BiomeNoiseCacheTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Planets/BiomeRepeatTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/BiomeRepeatTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/Biomes/AerumnaBiomeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/Biomes/AerumnaBiomeTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/Biomes/AerumnaLifeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/Biomes/AerumnaLifeTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/Biomes/CarcinomaBiomeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/Biomes/CarcinomaBiomeTest.cs)
@@ -543,6 +553,7 @@ left dirty, and built again when someone comes near or a path is asked for acros
 - [`Content.IntegrationTests/Tests/_WG/Planets/PlanetLayerNamesTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/PlanetLayerNamesTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/PlanetLayerReturnTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/PlanetLayerReturnTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/PlanetLitterTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/PlanetLitterTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Planets/PlanetNameTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/PlanetNameTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/PlanetNetworkTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/PlanetNetworkTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/PlanetOreMarkerTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/PlanetOreMarkerTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/PlanetPathWakeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/PlanetPathWakeTest.cs)
@@ -572,11 +583,17 @@ left dirty, and built again when someone comes near or a path is asked for acros
 - [`Content.IntegrationTests/Tests/_WG/Planets/TerrainLoadTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/TerrainLoadTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/TerrainUnloadTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/TerrainUnloadTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/ThrustAmbienceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/ThrustAmbienceTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Planets/TransitDebrisTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/TransitDebrisTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/TransitOrphanTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/TransitOrphanTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Planets/UnchartedWorldTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/UnchartedWorldTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/WeatherAudioTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/WeatherAudioTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/WGPathfindingEvictTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/WGPathfindingEvictTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/WorldFormingProgressTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/WorldFormingProgressTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Planets/ZLevelJumpTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Planets/ZLevelJumpTest.cs)
+
+### Unit tests
+
+- [`Content.Tests/_WG/Planets/WGRepeatTest.cs`](../../../Content.Tests/_WG/Planets/WGRepeatTest.cs)
 
 ### Prototypes
 
@@ -930,6 +947,7 @@ left dirty, and built again when someone comes near or a path is asked for acros
   - atmospheric efficiency and continuous power demand.
   - severed engines retain their last firing command while powered.
   - preserve upgraded rating across atmosphere transitions.
+- [`Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.Activation.cs`](../../../Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.Activation.cs): while a client applies a state, the server has already taken the thing out of the gap
 - [`Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.Movement.cs`](../../../Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.Movement.cs)
   - lift and transit hold a hull, not the tile at its origin; one with none there sank.
   - a roof one layer down is something to stand on, not to drop through.
@@ -959,6 +977,9 @@ left dirty, and built again when someone comes near or a path is asked for acros
 - [`Content.Shared/Movement/Systems/SharedMoverController.cs`](../../../Content.Shared/Movement/Systems/SharedMoverController.cs): every species can move in air for z-levels, so a thrown mob (a jump) must not, or ground friction stops it.
 - [`Content.Shared/Movement/Systems/SharedMoverController.Input.cs`](../../../Content.Shared/Movement/Systems/SharedMoverController.Input.cs): a planet surface is a map that is also a grid, and its tiles are ground, not space.
 - [`Content.Shared/Parallax/Biomes/SharedBiomeSystem.cs`](../../../Content.Shared/Parallax/Biomes/SharedBiomeSystem.cs)
+  - ground can be the same several times over
+  - so can what grows on it
+  - and the marks on it, which are moved to where they are wanted
   - reuse one copy per source noise and seed, since callers only read it
   - keep the copy for later calls
 - [`Content.Shared/Shuttles/Systems/SharedShuttleSystem.cs`](../../../Content.Shared/Shuttles/Systems/SharedShuttleSystem.cs): you only FTL out of a planet network from orbit, and never FTL into an orbit layer.

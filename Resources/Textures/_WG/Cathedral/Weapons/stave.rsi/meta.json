@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "icon taken from Paragon-Moon (https://github.com/Endless-Seas/Paragon-Moon), icons/roguetown/weapons/misc32.dmi; inhands taken from Meridian-Rift (https://github.com/Aphelion-Moon/Meridian-Rift), icons/mob/inhands/weapons/staves_lefthand.dmi and staves_righthand.dmi; recoloured for Wolfgate",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "icon"
+    },
+    {
+      "name": "inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "wielded-inhand-left",
+      "directions": 4
+    },
+    {
+      "name": "inhand-right",
+      "directions": 4
+    },
+    {
+      "name": "wielded-inhand-right",
+      "directions": 4
+    }
+  ]
+}

@@ -17,7 +17,7 @@ namespace Content.Server._WG.Lattice;
 
 /// <summary>
 /// Cutting the song out of a Choir member's head. It uses up a shard of exotic matter and hurts the brain; most of
-/// the time the patient wakes free of the Choir, and sometimes the song takes them on the table and they rise Remade.
+/// the time the patient wakes free of the Choir, and sometimes the song holds on and they die on the table, still its.
 /// </summary>
 public sealed partial class WGSongExcisionSystem : EntitySystem
 {
@@ -30,7 +30,6 @@ public sealed partial class WGSongExcisionSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedRoleSystem _roles = default!;
     [Dependency] private SharedStackSystem _stacks = default!;
-    [Dependency] private WGDeepRisingSystem _rising = default!;
     [Dependency] private WolfmedSurgeryConditionSystem _conditions = default!;
 
     public override void Initialize()
@@ -80,12 +79,11 @@ public sealed partial class WGSongExcisionSystem : EntitySystem
         _adminLog.Add(LogType.Action, LogImpact.High, $"{ToPrettyString(surgeon):player} cut the song out of {ToPrettyString(body):player}; they left the Choir");
     }
 
-    /// <summary>The song keeps them: they die on the table and rise Remade.</summary>
+    /// <summary>The song keeps them: they die on the table still Choir, and it raises them as it does any member.</summary>
     private void Fail(EntityUid body, EntityUid surgeon)
     {
         _popup.PopupEntity(Loc.GetString("wg-song-excision-failed"), body, PopupType.LargeCaution);
-        _adminLog.Add(LogType.Action, LogImpact.High, $"{ToPrettyString(surgeon):player} failed to cut the song out of {ToPrettyString(body):player}; they are turning Remade");
+        _adminLog.Add(LogType.Action, LogImpact.High, $"{ToPrettyString(surgeon):player} failed to cut the song out of {ToPrettyString(body):player}; they died still Choir");
         _mobState.ChangeMobState(body, MobState.Dead);
-        _rising.Raise(body, false);
     }
 }

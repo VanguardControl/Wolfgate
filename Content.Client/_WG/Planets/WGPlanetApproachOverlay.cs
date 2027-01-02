@@ -1,5 +1,6 @@
 using System.Numerics;
 using Content.Client._FarHorizons.StarSystem;
+using Content.Client._WG.Cathedral.World;
 using Content.Client.Parallax;
 using Content.Shared._FarHorizons.StarSystem;
 using Content.Shared._FarHorizons.StarSystem.Helpers;
@@ -17,6 +18,7 @@ public sealed class WGPlanetApproachOverlay : Overlay
 {
     private readonly IEntityManager _entMan;
     private readonly IPlayerManager _player;
+    private readonly IPrototypeManager _protoMan;
     private readonly IGameTiming _timing;
     private readonly SharedStarSystemMapSystem _starSystems;
     private readonly PlanetOverlay _planets;
@@ -31,6 +33,7 @@ public sealed class WGPlanetApproachOverlay : Overlay
 
     private ShaderInstance? _shader;
     private Planet? _planet;
+    private Star? _star;
     private (ProtoId<Content.Shared._FarHorizons.StarSystem.Prototypes.StarSystemPrototype> System, Vector2 Position)? _built;
 
     public override OverlaySpace Space => OverlaySpace.WorldSpaceBelowWorld;
@@ -40,6 +43,7 @@ public sealed class WGPlanetApproachOverlay : Overlay
         ZIndex = ParallaxSystem.ParallaxZIndex + 2;
         _entMan = entMan;
         _player = player;
+        _protoMan = protoMan;
         _timing = timing;
         _starSystems = entMan.System<SharedStarSystemMapSystem>();
         _planets = new PlanetOverlay(entMan, protoMan);
@@ -83,6 +87,8 @@ public sealed class WGPlanetApproachOverlay : Overlay
         _shader.SetParameter("parallaxCenter", _planet.Position);
         _shader.SetParameter("viewportMin", _planet.Position - offset - bounds.Size / 2f);
         _shader.SetParameter("viewportSize", bounds.Size);
+        if (_star != null)
+            _entMan.System<WGCathedralOrbitSystem>().Feed(_planet, _star, _shader, bounds.Width / args.Viewport.Size.X / (radius * WGCathedralOrbitSystem.Size));
 
         handle.UseShader(_shader);
         handle.DrawRect(bounds, Color.White);
@@ -116,7 +122,7 @@ public sealed class WGPlanetApproachOverlay : Overlay
         _shader = null;
         _planet = null;
 
-        if (_starSystems.BuildPlanetarySystem(approach.System) is not { } system)
+        if (_starSystems.WgBuild(approach.System) is not { } system)
             return false;
 
         var best = float.MaxValue;
@@ -132,9 +138,14 @@ public sealed class WGPlanetApproachOverlay : Overlay
             _planet = planet;
         }
 
+        // One put on the map mid-round isn't among its system's own.
+        if (approach.Added is { } added && _protoMan.TryIndex(added, out var type))
+            _planet = new Planet(type, _protoMan, approach.PlanetPosition);
+
         if (_planet == null)
             return false;
 
+        _star = system.Star;
         _shader = _planets.SetupPlanetShader(_planet, system.Star);
         return _shader != null;
     }

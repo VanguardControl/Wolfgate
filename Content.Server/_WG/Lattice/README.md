@@ -30,7 +30,8 @@ band, depth and garble sums.
 **Drift in the head.** Apart from a carrier's Drift, a person holds their own (`WGDriftComponent.Mind`,
 `WGDriftMindSystem`). A Monolith's dread feeds it (red on the gauge), and so does any entity with `WGDriftSource`: by
 vicinity, falling off over its `range`, more when carried, and a lump on touch or pick-up (exotic matter has a weak one).
-It fades at 0.4 a second once nothing feeds it. The Unmooring's hallucinations play off the greater of the two, and off
+It fades at 0.4 a second once nothing feeds it. On the Monolithian Shard and by its gate everything agrees: Drift rises
+as it would, and none of it shows (`WGDriftComponent.Quiet`). The Unmooring's hallucinations play off the greater of the two, and off
 a map with no Lattice they play off the head alone with the `WGDefault` profile. The Choir and the Remade hold none.
 
 **What a person feels.** The Lattice works out what each person aboard feels (`WGDriftComponent.Felt`, `FeltLevel`,
@@ -266,16 +267,26 @@ the shadow and watches the viewer (`black_hole.swsl`, set in `StarOverlay.BlackH
 and an "Answer the song" action for five minutes. Using it is the only way in: two confirmation dialogs spell out the
 coin toss, then half join and half die where they stand and rise as Remade, with the player in the Remade
 (`WGDeepRisingSystem.Raise`). A body that can never turn, such as a cyborg's, always joins; one only necrotoxin
-protects loses the offer when the toss goes against it. Members are `Unrevivable`; one lying dead 30 s turns Remade and takes the player with it.
+protects loses the offer when the toss goes against it. On a map with `WGChoirHomeComponent`, the Choir's own world, there
+is no toss: everyone who answers joins, and the dialogs say so.
+
+Members are `Unrevivable`, and never turn Remade (`WGRemadeConversionSystem.CanConvert` refuses them). Once they die, or
+lie too badly hurt to wake by themselves, the song gets them up (`WGChoirSystem.Rising.cs`): the body hums at 45 s and rises at 60 s, healed and then laid with injuries
+worth 0.95 of its Dead threshold (`RiseInjury`), half of it lost blood, or whole on the Choir's own world. Handcuffs stay
+on (`RejuvenateEvent.WGFreeCuffs`). There is no limit to how often. A player still in the body rises with it; one out as a ghost is asked once per fall, and a no leaves the body
+as it is; with nobody to come back it waits. It never happens to a body with no brain left in it, so taking the head,
+destroying the body or cutting the song out ends it.
+
 Members show a white C on red (`WGChoirFaction`) to ghosts, admins and each other, carry the `WGMindRoleChoir`
 antagonist role, and their PDA examines with red glyphs (`WGChoirMarkComponent`). Surgeons can cut the song out
 (`WGSurgeryExciseSong`, `WGSongExcisionSystem`): saw the skull, then excise with a shard of exotic matter (used up),
-15 s, 30 brain damage. 70% leave the Choir and can be revived again; 30% die on the table and rise Remade with the
-player. Not in the Coda. A Choir player takes the `WGChoir`
+15 s, 30 brain damage. 70% leave the Choir and can be revived again; 30% die on the table still Choir, and the
+song raises them. Not in the Coda. A Choir player takes the `WGChoir`
 faction (the Choir's NPC ships and the Remade leave them be), is untouched by Drift, its gauge, screen sway and garbled readouts (the Monolith's dread still reaches them, though it adds no Drift), and is briefed to break anchors
 and carry Scions inward as an antagonist. Admins get an alert for each offer and join, and joins are admin-logged.
 Removing `WGChoirMemberComponent` takes them out again. `wg.lattice.choir`, `wg.lattice.choir_min_players` (15),
-`wg.lattice.choir_max` (3) and `wg.lattice.choir_min_drift` (80) gate it. Each Choir player adds 2 to the DEFCON
+`wg.lattice.choir_max` (20) and `wg.lattice.choir_min_drift` (80) gate it. There is room for one Choir player to every ten
+players with a body, never fewer than 3 or more than `choir_max`: 3 up to 39 players, 10 at 100, 17 at 175. Each Choir player adds 2 to the DEFCON
 score, and each lost primary anchor 25 (`breachDefcon`) and holds DEFCON a step worse per anchor lost (one lost is at
 least 4, four is 1).
 
@@ -351,6 +362,7 @@ open a breach. A carrier's band and Drift are on its `WGDriftComponent` in VV.
 - [`Content.Server/_WG/Lattice/WGBandSignatureSystem.cs`](WGBandSignatureSystem.cs)
 - [`Content.Server/_WG/Lattice/WGChoirRoleComponent.cs`](WGChoirRoleComponent.cs)
 - [`Content.Server/_WG/Lattice/WGChoirSystem.cs`](WGChoirSystem.cs)
+- [`Content.Server/_WG/Lattice/WGChoirSystem.Rising.cs`](WGChoirSystem.Rising.cs)
 - [`Content.Server/_WG/Lattice/WGCodaFleshSystem.cs`](WGCodaFleshSystem.cs)
 - [`Content.Server/_WG/Lattice/WGCodaFlutterComponent.cs`](WGCodaFlutterComponent.cs)
 - [`Content.Server/_WG/Lattice/WGCodaGearComponents.cs`](WGCodaGearComponents.cs)
@@ -369,6 +381,7 @@ open a breach. A carrier's band and Drift are on its `WGDriftComponent` in VV.
 - [`Content.Server/_WG/Lattice/WGDriftMindSystem.cs`](WGDriftMindSystem.cs)
 - [`Content.Server/_WG/Lattice/WGHallucinateCommand.cs`](WGHallucinateCommand.cs)
 - [`Content.Server/_WG/Lattice/WGLatticeEndCommand.cs`](WGLatticeEndCommand.cs)
+- [`Content.Server/_WG/Lattice/WGLatticeHavenComponent.cs`](WGLatticeHavenComponent.cs)
 - [`Content.Server/_WG/Lattice/WGLatticeShelterSystem.cs`](WGLatticeShelterSystem.cs)
 - [`Content.Server/_WG/Lattice/WGLatticeSystem.Armoury.cs`](WGLatticeSystem.Armoury.cs)
 - [`Content.Server/_WG/Lattice/WGLatticeSystem.Barrier.cs`](WGLatticeSystem.Barrier.cs)
@@ -385,6 +398,7 @@ open a breach. A carrier's band and Drift are on its `WGDriftComponent` in VV.
 - [`Content.Server/_WG/Lattice/WGLatticeSystem.LostShips.cs`](WGLatticeSystem.LostShips.cs)
 - [`Content.Server/_WG/Lattice/WGLatticeSystem.Rejection.cs`](WGLatticeSystem.Rejection.cs)
 - [`Content.Server/_WG/Lattice/WGLatticeSystem.RelayFuel.cs`](WGLatticeSystem.RelayFuel.cs)
+- [`Content.Server/_WG/Lattice/WGLatticeSystem.Restring.cs`](WGLatticeSystem.Restring.cs)
 - [`Content.Server/_WG/Lattice/WGLatticeSystem.Stations.cs`](WGLatticeSystem.Stations.cs)
 - [`Content.Server/_WG/Lattice/WGLatticeSystem.Strikes.cs`](WGLatticeSystem.Strikes.cs)
 - [`Content.Server/_WG/Lattice/WGLatticeSystem.Swarm.cs`](WGLatticeSystem.Swarm.cs)
@@ -394,6 +408,7 @@ open a breach. A carrier's band and Drift are on its `WGDriftComponent` in VV.
 ### Shared
 
 - [`Content.Shared/_WG/Lattice/WGChoir.cs`](../../../Content.Shared/_WG/Lattice/WGChoir.cs)
+- [`Content.Shared/_WG/Lattice/WGChoirHomeComponent.cs`](../../../Content.Shared/_WG/Lattice/WGChoirHomeComponent.cs)
 - [`Content.Shared/_WG/Lattice/WGCodaMutation.cs`](../../../Content.Shared/_WG/Lattice/WGCodaMutation.cs)
 - [`Content.Shared/_WG/Lattice/WGDriftComponent.cs`](../../../Content.Shared/_WG/Lattice/WGDriftComponent.cs)
 - [`Content.Shared/_WG/Lattice/WGDriftLoggerComponent.cs`](../../../Content.Shared/_WG/Lattice/WGDriftLoggerComponent.cs)
@@ -463,6 +478,7 @@ open a breach. A carrier's band and Drift are on its `WGDriftComponent` in VV.
 
 ### Unit tests
 
+- [`Content.Tests/_WG/Lattice/WGChoirCapTest.cs`](../../../Content.Tests/_WG/Lattice/WGChoirCapTest.cs)
 - [`Content.Tests/_WG/Lattice/WGLatticeImplosionTest.cs`](../../../Content.Tests/_WG/Lattice/WGLatticeImplosionTest.cs)
 - [`Content.Tests/_WG/Lattice/WGLatticeMathTest.cs`](../../../Content.Tests/_WG/Lattice/WGLatticeMathTest.cs)
 
@@ -550,9 +566,12 @@ open a breach. A carrier's band and Drift are on its `WGDriftComponent` in VV.
 - [`Content.Server/Shuttles/Systems/ShuttleConsoleSystem.FTL.cs`](../../Shuttles/Systems/ShuttleConsoleSystem.FTL.cs)
   - drives don't work past the Lattice's hold
   - no jumping into a band where drives die
+- [`Content.Shared/Cuffs/SharedCuffableSystem.cs`](../../../Content.Shared/Cuffs/SharedCuffableSystem.cs): some heals leave a prisoner cuffed
 - [`Content.Shared/Labels/EntitySystems/SharedHandLabelerSystem.cs`](../../../Content.Shared/Labels/EntitySystems/SharedHandLabelerSystem.cs): the Coda can't be written down either
 - [`Content.Shared/Paper/PaperSystem.cs`](../../../Content.Shared/Paper/PaperSystem.cs): the Coda can't be written down either
-- [`Content.Shared/Rejuvenate/RejuvenateEvent.cs`](../../../Content.Shared/Rejuvenate/RejuvenateEvent.cs): a heal that isn't an admin's can leave loose body parts, which may be anyone's, alone
+- [`Content.Shared/Rejuvenate/RejuvenateEvent.cs`](../../../Content.Shared/Rejuvenate/RejuvenateEvent.cs)
+  - a heal that isn't an admin's can leave loose body parts, which may be anyone's, alone
+  - a heal that isn't an admin's mends a prisoner without freeing them
 - [`Resources/Maps/_Mono/POI/pdvhelios.yml`](../../../Resources/Maps/_Mono/POI/pdvhelios.yml): Mapped a station anchor beside an APC so Helios stays anchored space past the Lattice's hold.
 - [`Resources/Maps/_Mono/POI/underground.yml`](../../../Resources/Maps/_Mono/POI/underground.yml): Mapped a station anchor beside an APC so the Syndicate FOB stays anchored space past the Lattice's hold.
 - [`Resources/Prototypes/_Mono/Entities/Structures/Machines/ore_magnet.yml`](../../../Resources/Prototypes/_Mono/Entities/Structures/Machines/ore_magnet.yml): exotic matter mined from asteroids

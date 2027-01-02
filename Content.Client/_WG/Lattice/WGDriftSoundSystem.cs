@@ -184,7 +184,6 @@ public sealed partial class WGDriftSoundSystem : EntitySystem
 
     private bool InDetune()
     {
-        var drift = EntityManager.System<WGLatticeHallucinationSystem>().LocalDrift();
-        return drift is { Band: 1 } && _player.LocalEntity is { } local && !HasComp<WGChoirMemberComponent>(local);
+        return EntityManager.System<WGLatticeHallucinationSystem>().LocalDrift() is { Band: 1 } && !EntityManager.System<WGLatticeViewSystem>().SeesThrough();
     }
 }

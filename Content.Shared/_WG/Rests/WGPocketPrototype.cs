@@ -53,6 +53,13 @@ public sealed partial class WGPocketPrototype : IPrototype
     [DataField]
     public Color? RiftColor;
 
+    /// <summary>How many nameless wrecks lie round its way back, for salvage.</summary>
+    [DataField]
+    public int MinWrecks = 3;
+
+    [DataField]
+    public int MaxWrecks = 5;
+
     /// <summary>Named hulls found adrift in it, such as those of the navy that was lost there; none when empty.</summary>
     [DataField]
     public List<ProtoId<VesselPrototype>> Derelicts = new();

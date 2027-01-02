@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Taken from Paragon-Moon (https://github.com/Endless-Seas/Paragon-Moon), icons/roguetown/misc/foliage.dmi; recoloured for Wolfgate",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "hedge1"
+    },
+    {
+      "name": "hedge2"
+    },
+    {
+      "name": "hedge3"
+    },
+    {
+      "name": "hedge4"
+    }
+  ]
+}

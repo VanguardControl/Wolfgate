@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Taken from Meridian-Rift (https://github.com/Aphelion-Moon/Meridian-Rift), icons/obj/debris.dmi; recoloured for Wolfgate. Taken from Meridian-Rift (https://github.com/Aphelion-Moon/Meridian-Rift), icons/obj/fluff/flora/rocks.dmi; recoloured for Wolfgate.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "stones1"
+    },
+    {
+      "name": "stones2"
+    },
+    {
+      "name": "stones3"
+    },
+    {
+      "name": "block1"
+    },
+    {
+      "name": "block2"
+    },
+    {
+      "name": "grit1"
+    },
+    {
+      "name": "grit2"
+    },
+    {
+      "name": "grit3"
+    },
+    {
+      "name": "grit4"
+    },
+    {
+      "name": "plate1"
+    },
+    {
+      "name": "plate2"
+    },
+    {
+      "name": "glass"
+    }
+  ]
+}

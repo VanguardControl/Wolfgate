@@ -373,30 +373,37 @@ public sealed partial class CEZLevelsSystem
         WgRefreshOrbitParking(grid, Transform(grid).MapUid);
     }
 
-    /// <summary>A skidding hull breaks anchored obstacles it hits, losing speed, instead of bouncing.</summary>
+    /// <summary>
+    /// A skidding hull breaks anchored obstacles it hits, losing speed, instead of bouncing. Of its contacts only what
+    /// no crash brings down is left.
+    /// </summary>
+    /// <returns>False if the hull still has to be shoved off something.</returns>
     private bool WgPloughThroughWalls(EntityUid grid, PhysicsComponent body)
     {
         if (!TryComp<WGSkidComponent>(grid, out var skid) || !WgHasSkidGround(grid))
             return false;
 
         // Rate-limited to avoid a destruction sound per obstacle per tick; between bites the hull passes through.
-        if (_timing.CurTime < skid.NextPlough)
-            return true;
-
-        skid.NextPlough = _timing.CurTime + WGFlightSystem.SkidBiteInterval;
+        var bites = _timing.CurTime >= skid.NextPlough;
+        if (bites)
+            skid.NextPlough = _timing.CurTime + WGFlightSystem.SkidBiteInterval;
 
         _wgPloughed.Clear();
+        var left = 0;
 
-        foreach (var contact in _wallContacts)
+        for (var i = 0; i < _wallContacts.Count; i++)
         {
             // Only obstacles CE found touching hull tiles, once each.
-            var ent = contact.Wall;
-            if (!TerminatingOrDeleted(ent) && _physQuery.TryComp(ent, out var obstacle) && obstacle.CanCollide && obstacle.Hard)
+            var ent = _wallContacts[i].Wall;
+            if (HasComp<FTLSmashImmuneComponent>(ent))
+                _wallContacts[left++] = _wallContacts[i];
+            else if (bites && !TerminatingOrDeleted(ent) && _physQuery.TryComp(ent, out var obstacle) && obstacle.CanCollide && obstacle.Hard)
                 _wgPloughed.Add(ent);
         }
 
+        _wallContacts.RemoveRange(left, _wallContacts.Count - left);
         if (_wgPloughed.Count == 0)
-            return true;
+            return left == 0;
 
         foreach (var ent in _wgPloughed)
         {
@@ -416,6 +423,6 @@ public sealed partial class CEZLevelsSystem
             !float.IsFinite(speed) || speed <= cost ? Vector2.Zero : velocity / speed * (speed - cost),
             body: body);
 
-        return true;
+        return left == 0;
     }
 }

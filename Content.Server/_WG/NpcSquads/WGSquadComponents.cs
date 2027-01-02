@@ -86,6 +86,10 @@ public sealed partial class WGSquadComponent : Component
     [DataField]
     public float BoundLength = 7f;
 
+    /// <summary>Whether each of its men goes after an enemy he knows of but can't see. Left off, they stay until the squad sends them.</summary>
+    [DataField]
+    public bool Pursues;
+
     public TimeSpan NextThink;
 
     /// <summary>When an enemy was last seen, or last hit one of its men; null until one has.</summary>
@@ -115,6 +119,10 @@ public sealed partial class WGSquadComponent : Component
 
     /// <summary>Whether it has reached its objective.</summary>
     public bool Arrived;
+
+    /// <summary>Whether it is there only once every man is, and not as soon as most are.</summary>
+    [ViewVariables]
+    public bool Together;
 
     public TimeSpan NextIdle;
 

@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Taken from Paragon-Moon (https://github.com/Endless-Seas/Paragon-Moon), icons/roguetown/misc/beds.dmi; recoloured for Wolfgate.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "cloth",
+      "directions": 4
+    },
+    {
+      "name": "wool",
+      "directions": 4
+    },
+    {
+      "name": "brown",
+      "directions": 4
+    }
+  ]
+}

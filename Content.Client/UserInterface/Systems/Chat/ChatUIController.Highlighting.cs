@@ -47,6 +47,7 @@ public sealed partial class ChatUIController : IOnSystemChanged<CharacterInfoSys
     public void OnSystemUnloaded(CharacterInfoSystem system)
     {
         system.OnCharacterUpdate -= OnCharacterUpdated;
+        WgDropSpeechBubbles(); // WOLFGATE(SpeechBubbles): the connection has ended
     }
 
     private void UpdateAutoFillHighlights()

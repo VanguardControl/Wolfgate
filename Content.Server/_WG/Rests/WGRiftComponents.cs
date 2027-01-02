@@ -17,6 +17,10 @@ public sealed partial class WGRiftComponent : Component
     [ViewVariables]
     public bool Back;
 
+    /// <summary>The kind of pocket it opens on, for a rift that isn't a Rest's own; a Rest says it for its rift.</summary>
+    [ViewVariables]
+    public ProtoId<WGPocketPrototype>? Kind;
+
     [DataField]
     public float Radius = 40f;
 
@@ -39,10 +43,18 @@ public sealed partial class WGRiftComponent : Component
     [ViewVariables]
     public Dictionary<EntityUid, float> Holding = new();
 
-    /// <summary>Ships turned away for want of the toll, and when their crews may be told again.</summary>
+    /// <summary>Ships turned away, and when their crews may be told again.</summary>
     [ViewVariables]
     public Dictionary<EntityUid, TimeSpan> Refused = new();
 }
+
+/// <summary>Raised on a rift as a ship has held in it long enough, before any toll is asked. A handler may turn her away, and say why.</summary>
+[ByRefEvent]
+public record struct WGRiftAttemptEvent(EntityUid Ship, HashSet<EntityUid> Group, bool Cancelled = false, LocId? Reason = null);
+
+/// <summary>Raised on a rift once a ship is on her way through it, with every hull docked to her.</summary>
+[ByRefEvent]
+public readonly record struct WGRiftCarriedEvent(EntityUid Ship, HashSet<EntityUid> Group);
 
 /// <summary>A ship just through a rift; no rift takes it again until this runs out.</summary>
 [RegisterComponent]

@@ -3,6 +3,7 @@
   defaultHostile: true
   friendly:
   - WGChoir
+  - WGPilgrim
 
 # Armour numbers from DS13-2.0's slasher.
 - type: damageModifierSet

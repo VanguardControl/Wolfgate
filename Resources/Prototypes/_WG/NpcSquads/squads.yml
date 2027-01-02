@@ -3,6 +3,8 @@
   id: WGSquad
   categories: [ HideSpawnMenu ]
   components:
+  - type: Transform
+    gridTraversal: false # A ship that comes down on it doesn't take it along.
   - type: WGSquad
 
 # A squad member's plan: somewhere the squad has sent him comes before anything, his fight included, so a man told to

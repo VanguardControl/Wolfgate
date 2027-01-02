@@ -68,9 +68,24 @@ public sealed partial class NPCSteeringSystem
         }
 
         // A path already on its way would land over the sidestep.
-        if (steering.Pathfind || xform.GridUid is not { } grid || !TryComp<MapGridComponent>(grid, out var gridComp)
-            || direction.LengthSquared() < 0.0001f)
+        if (steering.Pathfind || Aside(uid, xform, direction) is not { } poly)
             return false;
+
+        steering.CurrentPath.Clear();
+        steering.CurrentPath.Enqueue(poly);
+        ResetStuck(steering, xform.Coordinates);
+        PruneMobUnsticks(now);
+        _mobUnsticks[uid] = (tries.Since, tries.Count + 1);
+        _mobSidesteps[uid] = poly;
+        return true;
+    }
+
+    /// <summary>A free tile next to a mob, off the line it was going along. None that another grid stands on, such as a ship on the ground.</summary>
+    internal PathPoly? Aside(EntityUid uid, TransformComponent xform, Vector2 direction)
+    {
+        if (xform.GridUid is not { } grid || xform.MapUid is not { } map || !TryComp<MapGridComponent>(grid, out var gridComp)
+            || direction.LengthSquared() < 0.0001f)
+            return null;
 
         // The direction is a world one; tiles are counted in the grid's own frame.
         var ahead = Vector2.Normalize((-_transform.GetWorldRotation(grid)).RotateVec(direction));
@@ -84,23 +99,16 @@ public sealed partial class NPCSteeringSystem
 
             var tile = mine + offset;
             if (!_mapSystem.TryGetTileRef(grid, gridComp, tile, out var turf) || turf.Tile.IsEmpty
-                || _mobTurf.IsTileBlocked(grid, tile, CollisionGroup.MobMask, gridComp))
+                || _mobTurf.IsTileBlocked(grid, tile, CollisionGroup.MobMask, gridComp)
+                || _mapSystem.TryFindGridAt(map, _mapSystem.GridTileToWorldPos(grid, gridComp, tile), out var over, out _) && over != grid)
                 continue;
 
             var centre = _mapSystem.GridTileToLocal(grid, gridComp, tile);
-            if (IsMobAt(uid, centre) || _pathfindingSystem.GetPoly(centre) is not { } poly)
-                continue;
-
-            steering.CurrentPath.Clear();
-            steering.CurrentPath.Enqueue(poly);
-            ResetStuck(steering, xform.Coordinates);
-            PruneMobUnsticks(now);
-            _mobUnsticks[uid] = (tries.Since, tries.Count + 1);
-            _mobSidesteps[uid] = poly;
-            return true;
+            if (!IsMobAt(uid, centre) && _pathfindingSystem.GetPoly(centre) is { } poly)
+                return poly;
         }
 
-        return false;
+        return null;
     }
 
     /// <summary>

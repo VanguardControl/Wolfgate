@@ -310,8 +310,8 @@ removes that access. Movement and duty changes never enroll crew on another ship
 configured access tags and cards. The access-aware steering partial lives in this module, with small marked hooks
 in upstream navigation.
 Crew (`NavShove`) plan through loose crates at a cost, so they go round one when they can; one on their path is
-braced against for a second and shoved onto a free tile beside it, never ahead or back onto them and never into a
-doorway (numob's `NPCSteeringSystem.Shove.cs`). The pathfinder marks points held only by unanchored pullables as `Movable`.
+braced against for a second and shoved onto a free tile beside it, never ahead, back onto them, onto anybody or into a
+doorway, and onto a seat only when nothing else is free (numob's `NPCSteeringSystem.Shove.cs`). The pathfinder marks points held only by unanchored pullables as `Movable`.
 Encounter cargo and raiders' stashes go on `CargoTiles`: open deck all round first, else a tile that keeps the deck
 joined and blocks no door or machine.
 Reloading is numob's (`MobReloadOperator`): real compatible magazines from equipment slots, webbing or a pack worn in
@@ -330,7 +330,8 @@ and `MobItemUse` (the `CrewBody` trait; no marker slots, so no numob weapon kit 
 elites treat their own wounds with carried or nearby medicine at most once a minute (`MobItemUse.Treats`/`TreatGap`,
 set from the skill), and any crewman picks a grenade up to throw. A crewman with no weapon in hand or slot picks up
 a loaded gun, else a melee weapon (numob's `WGNumobRearmCompound`); a weapon he picked up is drawn where it is held
-and holstered in the first slot that takes it, else a bag, else the floor.
+and holstered in the first slot that takes it, else a bag, else the floor. Drawing a better weapon puts away the one in
+his hand: in a bag, else in a free slot that takes it, else on the floor.
 
 `WGCrewRallySystem` turns a whole crew on whoever downs one of them, through `WGCrewSystem.AnswerAttack` with
 `stations: true` (the blow's wielder, else the downed man's
@@ -761,6 +762,7 @@ server's timeout, which compared the seconds part of a reading's age instead of 
 - [`Content.IntegrationTests/Tests/_WG/NpcCrew/WGCrewLifeTest.Upkeep.cs`](../../../Content.IntegrationTests/Tests/_WG/NpcCrew/WGCrewLifeTest.Upkeep.cs)
 - [`Content.IntegrationTests/Tests/_WG/NpcCrew/WGCrewMedicTest.cs`](../../../Content.IntegrationTests/Tests/_WG/NpcCrew/WGCrewMedicTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/NpcCrew/WGCrewPostRangeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/NpcCrew/WGCrewPostRangeTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/NpcCrew/WGCrewShoveTest.cs`](../../../Content.IntegrationTests/Tests/_WG/NpcCrew/WGCrewShoveTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/NpcCrew/WGCrewSidestepPruneTest.cs`](../../../Content.IntegrationTests/Tests/_WG/NpcCrew/WGCrewSidestepPruneTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/NpcCrew/WGCrewSuitHelmetTest.cs`](../../../Content.IntegrationTests/Tests/_WG/NpcCrew/WGCrewSuitHelmetTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/NpcCrew/WGCrewSurgeonTest.cs`](../../../Content.IntegrationTests/Tests/_WG/NpcCrew/WGCrewSurgeonTest.cs)

@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Numerics;
+using Content.Server._WG.Cathedral.World;
 using Content.Server._WG.Remade.Conversion;
 using Content.Server.Chat.Managers;
 using Content.Shared._WG.Lattice;
@@ -36,6 +37,7 @@ public sealed partial class WGDriftEffectsSystem : EntitySystem
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
+    [Dependency] private WGCathedralWorldSystem _shard = default!;
     [Dependency] private WGRemadeConversionSystem _conversion = default!;
 
     private const int WhisperLines = 12;
@@ -82,19 +84,19 @@ public sealed partial class WGDriftEffectsSystem : EntitySystem
             : 1f;
     }
 
-    /// <summary>Rolls this player's next hallucination, if one is due.</summary>
-    public void Roll(ICommonSession session, EntityUid mob, float drift, WGLatticeProfilePrototype profile)
+    /// <summary>Rolls this player's next hallucination. False if none is due, or none come where they are.</summary>
+    public bool Roll(ICommonSession session, EntityUid mob, float drift, WGLatticeProfilePrototype profile)
     {
         var now = _timing.CurTime;
-        if (_next.TryGetValue(session.UserId, out var next) && now < next)
-            return;
+        if (_next.TryGetValue(session.UserId, out var next) && now < next || _shard.Agrees(mob))
+            return false;
 
         var share = Math.Clamp(drift / profile.DriftMax, 0f, 1f);
         // The rolls come closer together as Drift climbs, until at full Drift something is always happening.
         var interval = MathHelper.Lerp(profile.EffectInterval, profile.EffectIntervalAtMax, MathF.Pow(share, 1.5f));
         _next[session.UserId] = now + TimeSpan.FromSeconds(interval * _random.NextFloat(0.6f, 1.4f));
         if (!_mobState.IsAlive(mob))
-            return;
+            return true;
 
         _open.Clear();
         var total = 0f;
@@ -108,7 +110,7 @@ public sealed partial class WGDriftEffectsSystem : EntitySystem
         }
 
         if (_open.Count == 0 || !_random.Prob(MathHelper.Lerp(profile.EffectChance.X, profile.EffectChance.Y, share)))
-            return;
+            return true;
 
         // Near the top they pile on each other.
         var count = share >= 0.95f ? 3 : share >= 0.8f ? 2 : 1;
@@ -116,6 +118,8 @@ public sealed partial class WGDriftEffectsSystem : EntitySystem
         {
             Pick(session, mob, total);
         }
+
+        return true;
     }
 
     private void Pick(ICommonSession session, EntityUid mob, float total)

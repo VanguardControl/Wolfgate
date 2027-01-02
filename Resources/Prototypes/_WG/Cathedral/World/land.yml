@@ -1,0 +1,851 @@
+# What stands on the Shard. The biome grows most of it on the plan's tiles (world.yml); what has to keep its state is
+# placed by WGCathedralLandSystem. Names are in Locale/en-US/_WG/Cathedral/land.ftl.
+
+# Dead trees. Whatever stands up here throws its shadow toward the church.
+- type: entity
+  parent: BaseTree
+  id: WGCathedralTree1
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Land/dead_tree.rsi
+    state: tree1
+    offset: 0,1.1
+  - type: SunShadowCast
+    points: [ "-0.2,-0.25", "0.2,-0.25", "0.2,0.05", "-0.2,0.05" ]
+  - type: WGTwofold
+    sung:
+    - sprite: _WG/DecorImport/Objects/Decoration/Flora/flora_trees.rsi
+      state: cherry_blossom_1
+      offset: 0,-0.48
+
+- type: entity
+  parent: WGCathedralTree1
+  id: WGCathedralTree2
+  components:
+  - type: Sprite
+    state: tree2
+  - type: WGTwofold
+    sung:
+    - sprite: _WG/DecorImport/Objects/Decoration/Flora/flora_trees_goonstation.rsi
+      state: sakuratree
+      color: "#ffe6f4"
+      offset: 0.12,-0.08
+
+- type: entity
+  parent: WGCathedralTree1
+  id: WGCathedralTree3
+  components:
+  - type: Sprite
+    state: tree3
+  - type: WGTwofold
+    sung:
+    - sprite: _WG/DecorImport/Objects/Decoration/Flora/flora_trees.rsi
+      state: cherry_blossom_3
+      offset: -0.2,-0.48
+
+- type: entity
+  parent: WGCathedralTree1
+  id: WGCathedralTree4
+  components:
+  - type: Sprite
+    state: tree4
+  - type: WGTwofold
+    sung:
+    - sprite: _WG/DecorImport/Objects/Decoration/Flora/flora_trees_goonstation.rsi
+      state: tree
+      offset: 0.1,0.05
+
+- type: entity
+  parent: WGCathedralTree1
+  id: WGCathedralTree5
+  components:
+  - type: Sprite
+    state: tree5
+  - type: WGTwofold
+    sung:
+    - sprite: _WG/DecorImport/Objects/Decoration/Flora/flora_trees.rsi
+      state: cherry_blossom_3
+      color: "#fff0e0"
+      offset: -0.2,-0.48
+
+- type: entity
+  parent: WGCathedralTree1
+  id: WGCathedralTree6
+  components:
+  - type: Sprite
+    state: tree6
+  - type: WGTwofold
+    sung:
+    - sprite: _WG/DecorImport/Objects/Decoration/Flora/flora_trees_goonstation.rsi
+      state: sakuratree
+      offset: 0.12,-0.08
+
+- type: entity
+  parent: WGCathedralTree1
+  id: WGCathedralTree7
+  components:
+  - type: Sprite
+    state: tree7
+  - type: WGTwofold
+    sung:
+    - sprite: _WG/DecorImport/Objects/Decoration/Flora/flora_trees.rsi
+      state: cherry_blossom_1
+      color: "#fff4ec"
+      offset: 0,-0.48
+
+- type: entity
+  parent: WGCathedralTree1
+  id: WGCathedralTree8
+  components:
+  - type: Sprite
+    state: tree8
+  - type: WGTwofold
+    sung:
+    - sprite: _WG/DecorImport/Objects/Decoration/Flora/flora_trees_goonstation.rsi
+      state: sakuratree
+      color: "#fff4e4"
+      offset: 0.12,-0.08
+
+# Low black trees that hold the ash.
+- type: entity
+  parent: BaseTree
+  id: WGCathedralAshTree1
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Land/ash_tree.rsi
+    state: tree1
+    offset: 0,0.8
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.2,-0.35,0.2,0.1"
+        density: 1000
+        layer:
+        - WallLayer
+  - type: SunShadowCast
+    points: [ "-0.12,-0.25", "0.12,-0.25", "0.12,0", "-0.12,0" ]
+  - type: WGTwofold
+    sung:
+    - sprite: _WG/DecorImport/Objects/Decoration/Flora/flora_trees.rsi
+      state: cherry_blossom_1
+      offset: 0,-0.18
+
+- type: entity
+  parent: WGCathedralAshTree1
+  id: WGCathedralAshTree2
+  components:
+  - type: Sprite
+    state: tree2
+  - type: WGTwofold
+    sung:
+    - sprite: _WG/DecorImport/Objects/Decoration/Flora/flora_trees.rsi
+      state: tree_5_coyote
+      offset: 0,-0.21
+
+- type: entity
+  parent: WGCathedralAshTree1
+  id: WGCathedralAshTree3
+  components:
+  - type: Sprite
+    state: tree3
+  - type: WGTwofold
+    sung:
+    - sprite: _WG/DecorImport/Objects/Decoration/Flora/flora_trees.rsi
+      state: cherry_blossom_3
+      offset: -0.2,-0.18
+
+- type: entity
+  parent: WGCathedralAshTree1
+  id: WGCathedralAshTree4
+  components:
+  - type: Sprite
+    state: tree4
+  - type: WGTwofold
+    sung:
+    - sprite: _WG/DecorImport/Objects/Decoration/Flora/flora_trees.rsi
+      state: cherry_blossom_1
+      offset: 0,-0.18
+
+- type: entity
+  parent: WGCathedralAshTree1
+  id: WGCathedralAshTree5
+  components:
+  - type: Sprite
+    state: tree5
+  - type: WGTwofold
+    sung:
+    - sprite: _WG/DecorImport/Objects/Decoration/Flora/flora_trees.rsi
+      state: tree_4
+      offset: 0,-0.24
+
+- type: entity
+  parent: WGCathedralAshTree1
+  id: WGCathedralAshTree6
+  components:
+  - type: Sprite
+    state: tree6
+  - type: WGTwofold
+    sung:
+    - sprite: _WG/DecorImport/Objects/Decoration/Flora/flora_trees.rsi
+      state: cherry_blossom_3
+      offset: -0.2,-0.18
+
+# Ground cover that nobody bumps into.
+- type: entity
+  id: WGCathedralBrushBase
+  abstract: true
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: Clickable
+  - type: Sprite
+    sprite: _WG/Cathedral/Land/brush.rsi
+    drawdepth: FloorObjects
+    noRot: true
+
+# What grows by itself. Clients draw it, and the server has none of it as entities.
+- type: entity
+  parent: WGCathedralBrushBase
+  id: WGCathedralUndergrowthBase
+  abstract: true
+  components:
+  - type: WGUndergrowth
+
+- type: entity
+  parent: WGCathedralUndergrowthBase
+  id: WGCathedralWeeds1
+  components:
+  - type: Sprite
+    state: weeds1
+  - type: WGTwofold
+    sung:
+    - sprite: _WG/DecorImport/Objects/Decoration/Flora/flora_flowers.rsi
+      state: wild_blossom
+
+- type: entity
+  parent: WGCathedralUndergrowthBase
+  id: WGCathedralWeeds2
+  components:
+  - type: Sprite
+    state: weeds2
+  - type: WGTwofold
+    sung:
+    - sprite: _WG/DecorImport/Objects/Decoration/Flora/flora_flowers.rsi
+      state: prairie_flax
+
+- type: entity
+  parent: WGCathedralUndergrowthBase
+  id: WGCathedralWeeds3
+  components:
+  - type: Sprite
+    state: weeds3
+  - type: WGTwofold
+    sung:
+    - sprite: _WG/DecorImport/Objects/Decoration/Flora/flora_flowers.rsi
+      state: forget_me_not
+
+- type: entity
+  parent: WGCathedralUndergrowthBase
+  id: WGCathedralWeeds4
+  components:
+  - type: Sprite
+    state: weeds4
+  - type: WGTwofold
+    sung:
+    - sprite: _WG/DecorImport/Objects/Decoration/Flora/flora_flowers.rsi
+      state: wild_datura
+
+- type: entity
+  parent: WGCathedralUndergrowthBase
+  id: WGCathedralWeeds5
+  components:
+  - type: Sprite
+    state: weeds5
+  - type: WGTwofold
+    sung:
+    - sprite: _WG/DecorImport/Objects/Decoration/Flora/flora_flowers.rsi
+      state: geranium
+
+- type: entity
+  parent: WGCathedralUndergrowthBase
+  id: WGCathedralWeeds6
+  components:
+  - type: Sprite
+    state: weeds6
+  - type: WGTwofold
+    sung:
+    - sprite: _WG/DecorImport/Objects/Decoration/Flora/flora_flowers.rsi
+      state: marigold
+
+- type: entity
+  parent: WGCathedralUndergrowthBase
+  id: WGCathedralThorns1
+  components:
+  - type: Sprite
+    state: thorn1
+  - type: WGTwofold
+    sung:
+    - sprite: _WG/Cathedral/Sung/flowers.rsi
+      state: harebell
+
+- type: entity
+  parent: WGCathedralUndergrowthBase
+  id: WGCathedralThorns2
+  components:
+  - type: Sprite
+    state: thorn2
+  - type: WGTwofold
+    sung:
+    - sprite: _WG/DecorImport/Objects/Decoration/Flora/flora_bushes.rsi
+      state: bush2
+
+- type: entity
+  parent: WGCathedralUndergrowthBase
+  id: WGCathedralReeds1
+  components:
+  - type: Sprite
+    state: reeds1
+  - type: WGTwofold
+
+- type: entity
+  parent: WGCathedralUndergrowthBase
+  id: WGCathedralReeds2
+  components:
+  - type: Sprite
+    state: reeds2
+  - type: WGTwofold
+
+- type: entity
+  parent: WGCathedralUndergrowthBase
+  id: WGCathedralReeds3
+  components:
+  - type: Sprite
+    state: reeds3
+  - type: WGTwofold
+
+- type: entity
+  parent: WGCathedralUndergrowthBase
+  id: WGCathedralReeds4
+  components:
+  - type: Sprite
+    state: reeds4
+  - type: WGTwofold
+
+- type: entity
+  parent: BaseStructure
+  id: WGCathedralRock1
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Land/brush.rsi
+    state: stone1
+    noRot: true
+  - type: SunShadowCast
+    points: [ "-0.25,-0.3", "0.25,-0.3", "0.25,0", "-0.25,0" ]
+  - type: WGTwofold
+    sung:
+    - sprite: _WG/DecorImport/Objects/Decoration/Flora/flora_bushes.rsi
+      state: bush1_coyote
+
+- type: entity
+  parent: WGCathedralRock1
+  id: WGCathedralRock2
+  components:
+  - type: Sprite
+    state: stone2
+  - type: WGTwofold
+    sung:
+    - sprite: _WG/DecorImport/Objects/Decoration/Flora/flora_bushes.rsi
+      state: grove_bush1
+
+- type: entity
+  parent: WGCathedralRock1
+  id: WGCathedralRock3
+  components:
+  - type: Sprite
+    state: stone3
+  - type: WGTwofold
+    sung:
+    - sprite: _WG/DecorImport/Objects/Decoration/Flora/flora_bushes.rsi
+      state: bush5
+
+- type: entity
+  parent: WGCathedralRock1
+  id: WGCathedralRock4
+  components:
+  - type: Sprite
+    state: stone4
+  - type: WGTwofold
+    sung:
+    - sprite: _WG/DecorImport/Objects/Decoration/Flora/flora_bushes.rsi
+      state: grove_bush1
+
+# Headstones. These stay where they are; the ones beside the roads are each client's own.
+- type: entity
+  abstract: true
+  parent: BaseStructure
+  id: WGCathedralHeadstoneBase
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Land/headstone.rsi
+    state: stone1
+    offset: 0,0.25
+    noRot: true
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.3,-0.05,0.3,0.3"
+        density: 60
+        mask:
+        - TableMask
+        layer:
+        - TableLayer
+  - type: SunShadowCast
+    points: [ "-0.24,0", "0.24,0", "0.24,0.12", "-0.24,0.12" ]
+
+- type: entity
+  parent: WGCathedralHeadstoneBase
+  id: WGCathedralHeadstone1
+  components:
+  - type: WGHeadstone
+
+# One to each third of the road that repeats. It is always the same name.
+- type: entity
+  parent: WGCathedralHeadstoneBase
+  id: WGCathedralHeadstoneTamm
+  components:
+  - type: Sprite
+    state: stone4
+
+- type: entity
+  parent: WGCathedralHeadstone1
+  id: WGCathedralHeadstone2
+  components:
+  - type: Sprite
+    state: stone2
+
+- type: entity
+  parent: WGCathedralHeadstone1
+  id: WGCathedralHeadstone3
+  components:
+  - type: Sprite
+    state: stone3
+
+- type: entity
+  parent: WGCathedralHeadstone1
+  id: WGCathedralHeadstone4
+  components:
+  - type: Sprite
+    state: stone4
+
+- type: entity
+  parent: WGCathedralHeadstone1
+  id: WGCathedralHeadstone5
+  components:
+  - type: Sprite
+    state: stone5
+
+# The light in an open grave, a well or a stair. It comes and goes with the breath, by each client's own clock.
+- type: entity
+  id: WGCathedralGraveLight
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: PointLight
+    netsync: false
+    radius: 3
+    energy: 0
+    softness: 1
+    castShadows: false
+    color: "#ffe0b8"
+  - type: WGBreathLight
+    energy: 1.6
+
+# A grave with nobody in it. Whoever lies down there is out of sight of the road.
+- type: entity
+  parent: WGCathedralGraveLight
+  id: WGCathedralOpenGrave
+  components:
+  - type: Clickable
+  - type: InteractionOutline
+  - type: Sprite
+    sprite: _WG/Cathedral/Land/grave.rsi
+    state: open
+    drawdepth: FloorObjects
+    noRot: true
+  - type: ContainerContainer
+    containers:
+      wg-grave: !type:ContainerSlot
+        showEnts: false
+        occludes: false
+  - type: DragInsertContainer
+    containerId: wg-grave
+    useVerbs: false
+    entryDelay: 2
+  - type: WGOpenGrave
+  - type: WGTwofold
+
+- type: entity
+  parent: BaseStructure
+  id: WGCathedralHedge1
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Land/hedge.rsi
+    state: hedge1
+    noRot: true
+  - type: Occluder
+  - type: SunShadowCast
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.5,-0.5,0.5,0.5"
+        density: 1000
+        mask:
+        - FullTileMask
+        layer:
+        - WallLayer
+  - type: Damageable
+    damageContainer: StructuralInorganic
+    damageModifierSet: Wood
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 80
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          path: /Audio/Effects/chop.ogg
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+  - type: WGTwofold
+    sung:
+    - sprite: _WG/DecorImport/Structures/Walls/hedge.rsi
+      state: full
+
+- type: entity
+  parent: WGCathedralHedge1
+  id: WGCathedralHedge2
+  components:
+  - type: Sprite
+    state: hedge2
+  - type: WGTwofold
+    sung:
+    - sprite: _WG/DecorImport/Structures/Walls/hedge.rsi
+      state: full
+
+- type: entity
+  parent: WGCathedralWallDressed
+  id: WGCathedralYardWall
+
+- type: entity
+  id: WGCathedralYardGate
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: Clickable
+  - type: Sprite
+    sprite: _WG/Cathedral/Land/gate.rsi
+    state: arch
+    drawdepth: Overdoors
+    noRot: true
+
+# A road lamp. Its light has a wedge missing, where the steeple's shadow points. Anybody can put it out, and light it again.
+- type: entity
+  parent: WGCodaLanternPost
+  id: WGCathedralLamp
+  components:
+  - type: InteractionOutline
+  - type: PointLight
+    netsync: false
+    radius: 7
+    energy: 2.2
+    lightMask: WGLightMaskHand
+    color: "#d8a86a"
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.2
+        density: 200
+        mask:
+        - TableMask
+        layer:
+        - TableLayer
+        - BulletImpassable
+  # Nobody hits one who doesn't aim at it.
+  - type: RequireProjectileTarget
+  - type: Damageable
+    damageContainer: Inorganic
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 12
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: GlassBreak
+      - !type:DoActsBehavior
+        acts: [ Breakage ]
+  # It stops as the lamp dips, just before the bell.
+  - type: AmbientSound
+    volume: -12
+    range: 4
+    sound:
+      path: /Audio/Ambience/Objects/light_hum.ogg
+  - type: SunShadowCast
+    points: [ "-0.08,-0.3", "0.08,-0.3", "0.08,-0.15", "-0.08,-0.15" ]
+  - type: WGHandLamp
+  - type: WGHeardBreaking
+  - type: WGTwofold
+    sung:
+    - sprite: _WG/DecorImport/Structures/Lighting/lamppost_sidewalk.rsi
+      state: civ
+      offset: 0,1.4
+    light: "#ffd9a0"
+
+- type: entity
+  parent: BaseStructure
+  id: WGCathedralWell
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Land/well.rsi
+    noRot: true
+    offset: 0,0.15
+    layers:
+    - state: well
+    - state: lid
+      map: [ "lid" ]
+      visible: false
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.WGWellVisuals.Lid:
+        lid:
+          True: { visible: true }
+          False: { visible: false }
+  - type: InteractionOutline
+  - type: ContainerContainer
+    containers:
+      wg-well: !type:Container
+  - type: WGWell
+    lost:
+    - ToyRubberDuck
+    - GoldRing
+    - HarmonicaInstrument
+    - Lighter
+    - FlashlightLantern
+    - ClothingEyesGlasses
+    - DrinkFlask
+    - d6Dice
+    - WGCathedralCup
+    - WGCathedralFoldedRobe
+    - WGCathedralShoePair
+    - WGCathedralSuitHelmetOld
+  - type: PointLight
+    netsync: false
+    radius: 5
+    energy: 0
+    softness: 1
+    castShadows: false
+    color: "#ffe0b8"
+  - type: WGBreathLight
+    energy: 2.4
+  - type: SunShadowCast
+
+# What they walked here in. In pairs, heels together; nobody has come back for any. The layers are only where they stand.
+- type: entity
+  id: WGCathedralShoes
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: Clickable
+  - type: Sprite
+    drawdepth: FloorObjects
+    noRot: true
+    layers:
+    - sprite: Clothing/Shoes/Boots/workboots.rsi
+      state: icon
+      scale: 0.55,0.55
+      offset: -1.25,0.54
+    - sprite: Clothing/Shoes/Misc/slippers.rsi
+      state: icon
+      scale: 0.55,0.55
+      offset: -0.78,0.57
+    - sprite: Clothing/Shoes/Boots/magboots.rsi
+      state: icon
+      scale: 0.55,0.55
+      offset: -0.29,0.55
+    - sprite: Clothing/Shoes/Boots/jackboots.rsi
+      state: icon
+      scale: 0.55,0.55
+      offset: 0.28,0.52
+    - sprite: Clothing/Shoes/Misc/leather.rsi
+      state: icon
+      scale: 0.55,0.55
+      offset: 0.75,0.56
+    - sprite: Clothing/Shoes/Boots/laceups.rsi
+      state: icon
+      scale: 0.55,0.55
+      offset: 1.21,0.54
+    - sprite: Clothing/Shoes/Specific/galoshes.rsi
+      state: icon
+      scale: 0.55,0.55
+      offset: -1.23,-0.00
+    - sprite: Clothing/Shoes/Boots/winterboots.rsi
+      state: icon
+      scale: 0.55,0.55
+      offset: -0.73,-0.02
+    - sprite: Clothing/Shoes/Boots/combatboots.rsi
+      state: icon
+      scale: 0.55,0.55
+      offset: -0.27,-0.02
+    - sprite: Clothing/Shoes/Boots/cowboybootsbrown.rsi
+      state: icon
+      scale: 0.55,0.55
+      offset: 0.25,0.03
+    - sprite: Clothing/Shoes/Boots/workboots.rsi
+      state: icon
+      scale: 0.55,0.55
+      offset: 0.76,0.02
+    - sprite: Clothing/Shoes/Misc/tourist.rsi
+      state: icon
+      scale: 0.55,0.55
+      offset: 1.24,0.01
+    - sprite: Clothing/Shoes/Boots/jackboots.rsi
+      state: icon
+      scale: 0.55,0.55
+      offset: -1.28,-0.56
+    - sprite: Clothing/Shoes/Specific/chef.rsi
+      state: icon
+      scale: 0.55,0.55
+      offset: -0.74,-0.54
+    - sprite: Clothing/Shoes/Boots/winterbootsengi.rsi
+      state: icon
+      scale: 0.55,0.55
+      offset: -0.26,-0.57
+    - sprite: Clothing/Shoes/Boots/magboots.rsi
+      state: icon
+      scale: 0.55,0.55
+      offset: 0.23,-0.57
+    - sprite: Clothing/Shoes/Boots/laceups.rsi
+      state: icon
+      scale: 0.55,0.55
+      offset: 0.73,-0.53
+    - sprite: Clothing/Shoes/Misc/leather.rsi
+      state: icon
+      scale: 0.55,0.55
+      offset: 1.23,-0.53
+  - type: WGCathedralShoes
+    kinds:
+    - Clothing/Shoes/Boots/workboots.rsi
+    - Clothing/Shoes/Boots/workboots.rsi
+    - Clothing/Shoes/Boots/workboots.rsi
+    - Clothing/Shoes/Boots/jackboots.rsi
+    - Clothing/Shoes/Boots/jackboots.rsi
+    - Clothing/Shoes/Boots/laceups.rsi
+    - Clothing/Shoes/Boots/laceups.rsi
+    - Clothing/Shoes/Boots/laceups.rsi
+    - Clothing/Shoes/Boots/magboots.rsi
+    - Clothing/Shoes/Boots/magboots.rsi
+    - Clothing/Shoes/Boots/magboots.rsi
+    - Clothing/Shoes/Boots/combatboots.rsi
+    - Clothing/Shoes/Boots/winterboots.rsi
+    - Clothing/Shoes/Boots/winterboots.rsi
+    - Clothing/Shoes/Boots/winterbootscargo.rsi
+    - Clothing/Shoes/Boots/winterbootsengi.rsi
+    - Clothing/Shoes/Boots/winterbootsmed.rsi
+    - Clothing/Shoes/Boots/winterbootssci.rsi
+    - Clothing/Shoes/Boots/cowboybootsblack.rsi
+    - Clothing/Shoes/Boots/cowboybootsbrown.rsi
+    - Clothing/Shoes/Boots/explorer.rsi
+    - Clothing/Shoes/Boots/highheelboots.rsi
+    - Clothing/Shoes/Boots/mercboots.rsi
+    - Clothing/Shoes/Misc/damedaneshoes.rsi
+    - Clothing/Shoes/Misc/flippers.rsi
+    - Clothing/Shoes/Misc/leather.rsi
+    - Clothing/Shoes/Misc/leather.rsi
+    - Clothing/Shoes/Misc/leather.rsi
+    - Clothing/Shoes/Misc/leather.rsi
+    - Clothing/Shoes/Misc/slippers.rsi
+    - Clothing/Shoes/Misc/slippers.rsi
+    - Clothing/Shoes/Misc/slippers.rsi
+    - Clothing/Shoes/Misc/tourist.rsi
+    - Clothing/Shoes/Misc/tourist.rsi
+    - Clothing/Shoes/Specific/chef.rsi
+    - Clothing/Shoes/Specific/galoshes.rsi
+    - Clothing/Shoes/Specific/galoshes.rsi
+
+# The crypts.
+- type: entity
+  parent: WGCavernStairsCutBase
+  id: WGCathedralCryptStairs
+  components:
+  - type: Sprite
+    color: "#8f88a0"
+  # The light from below comes up it as the world opens.
+  - type: PointLight
+    radius: 4
+    energy: 0
+    color: "#ffd9a0"
+    castShadows: false
+    netsync: false
+  - type: WGBreathLight
+    energy: 1.6
+
+- type: entity
+  parent: WGCathedralWallOld
+  id: WGCathedralCryptWall
+
+# Racks out of ships' avionics bays, a recorder in every one, still running.
+- type: entity
+  parent: WGCathedralCryptWall
+  id: WGCathedralShelf
+  components:
+  - type: Sprite
+    layers:
+    - state: wall-0
+    - map: [ "boxes" ]
+      sprite: _WG/Cathedral/Land/shelf.rsi
+      state: boxes0
+    - map: [ "lights" ]
+      sprite: _WG/Cathedral/Land/shelf.rsi
+      state: lights0
+      shader: unshaded
+  - type: WGCryptShelf
+  - type: WGTwofold
+    sung:
+    - { sprite: _WG/Cathedral/Walls/old.rsi, state: "wall-*" }
+    - { sprite: _WG/Cathedral/Land/shelf.rsi, state: empty }
+
+# The oldest course of the church, and the round room: the Monolith's own stone. Nothing marks it.
+- type: entity
+  parent: WallReinforcedChitinMonolithic
+  id: WGCathedralMonolithWall
+  components:
+  - type: FTLSmashImmune
+  - type: WGHeardBreaking
+
+# All round but for a narrow wedge to the east, which each client turns to where the steeple's shadow lies.
+- type: lightMask
+  id: WGLightMaskHand
+  maskPath: /Textures/_WG/Cathedral/Lighting/hand_mask.png
+  lightCones:
+  - direction: 270
+    innerWidth: 325
+    outerWidth: 325

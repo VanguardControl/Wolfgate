@@ -1,0 +1,1328 @@
+# The 48 people of the Shard (WGFolk): their looks, the robe they wear as it is and what they take on the road, their best as it is sung, and
+# what they worked in. A seat in the nave has a number, and so has everybody, so whoever gets up from a seat is who sat in it. The order in
+# WGFolkShard counts: people 1, 2, 6 to 11 and 14 places apart sit or stand near each other, and shouldn't look alike.
+# Keep to markings of 32 by 32, to colours no brighter than these, and hair to a tone that can be told from the skin.
+
+- type: humanoidProfile
+  id: WGFolk00
+  profile:
+    species: Reptilian
+    sex: Female
+    gender: Female
+    age: 61
+    appearance:
+      skinColor: "#6a5a3a"
+      eyeColor: "#4a3a2a"
+      markings:
+      - markingId: LizardTailSmooth
+        markingColor: [ "#6a5a3a", "#8f9870", "#6a5a3a", "#8f9870" ]
+      - markingId: LizardSnoutSharp
+        markingColor: [ "#6a5a3a" ]
+      - markingId: LizardHornsShort
+        markingColor: [ "#8f8868", "#8f8868" ]
+
+- type: wgFolk
+  id: WGFolk00
+  profile: WGFolk00
+  robe: WGPilgrimGearAshCape
+  best: WGFolkBestBlueDress
+  work: WGFolkWorkEngineering
+
+- type: humanoidProfile
+  id: WGFolk01
+  profile:
+    species: Human
+    sex: Female
+    gender: Female
+    age: 43
+    appearance:
+      skinColor: "#a5714a"
+      eyeColor: "#4a3a2a"
+      hair: HumanHairParted
+      hairColor: "#2a1c14"
+
+- type: wgFolk
+  id: WGFolk01
+  profile: WGFolk01
+  robe: WGPilgrimGearWoolCloak
+  road: WGPilgrimRoadHatWool
+  best: WGFolkBestSuit
+  work: WGFolkWorkHydro
+  lift: 1
+  bow: 1
+
+- type: humanoidProfile
+  id: WGFolk02
+  profile:
+    species: Dwarf
+    sex: Male
+    gender: Male
+    age: 26
+    appearance:
+      skinColor: "#8a5a3c"
+      eyeColor: "#4a3a2a"
+      hair: HumanHairPonytail
+      hairColor: "#8f8b84"
+      facialHair: HumanFacialHairDwarf
+      facialHairColor: "#8f8b84"
+
+- type: wgFolk
+  id: WGFolk02
+  profile: WGFolk02
+  robe: WGPilgrimGearClay
+  road: WGPilgrimRoadStaff
+  best: WGFolkBestCurator
+  work: WGFolkWorkChef
+
+- type: humanoidProfile
+  id: WGFolk03
+  profile:
+    species: Vulpkanin
+    sex: Female
+    gender: Female
+    age: 44
+    appearance:
+      skinColor: "#7d5a40"
+      eyeColor: "#4a3a2a"
+      markings:
+      - markingId: FoxTail
+        markingColor: [ "#7d5a40", "#9a8c78", "#7d5a40", "#9a8c78" ]
+      - markingId: VulpSnout
+        markingColor: [ "#7d5a40", "#9a8c78" ]
+      - markingId: VulpEar
+        markingColor: [ "#7d5a40", "#9a8c78" ]
+
+- type: wgFolk
+  id: WGFolk03
+  profile: WGFolk03
+  robe: WGPilgrimGearClayCape
+  best: WGFolkBestWhiteDress
+  work: WGFolkWorkParamedic
+  lift: 2
+
+- type: humanoidProfile
+  id: WGFolk04
+  profile:
+    species: Moth
+    sex: Female
+    gender: Female
+    age: 59
+    appearance:
+      skinColor: "#b8a480"
+      eyeColor: "#604830"
+      markings:
+      - markingId: MothWingsDefault
+        markingColor: [ "#6a6258", "#6a6258" ]
+      - markingId: MothAntennasDefault
+        markingColor: [ "#6a6258" ]
+
+- type: wgFolk
+  id: WGFolk04
+  profile: WGFolk04
+  robe: WGPilgrimGearAsh
+  best: WGFolkBestYellowDress
+  work: WGFolkWorkSalvage
+  bare: true
+  lift: 1
+
+- type: humanoidProfile
+  id: WGFolk05
+  profile:
+    species: Dwarf
+    sex: Male
+    gender: Male
+    age: 29
+    appearance:
+      skinColor: "#f0cdb0"
+      eyeColor: "#4a3a2a"
+      hair: HumanHairMessy
+      hairColor: "#8f8b84"
+      facialHair: HumanFacialHairDwarf
+      facialHairColor: "#8f8b84"
+
+- type: wgFolk
+  id: WGFolk05
+  profile: WGFolk05
+  robe: WGPilgrimGearWool
+  road: WGPilgrimRoadBundle
+  best: WGFolkBestBlueSuit
+  work: WGFolkWorkLibrarian
+  bow: 2
+
+- type: humanoidProfile
+  id: WGFolk06
+  profile:
+    species: Tajaran
+    sex: Male
+    gender: Male
+    age: 70
+    appearance:
+      skinColor: "#8a7a6a"
+      eyeColor: "#4a3a2a"
+      markings:
+      - markingId: TajaranEarsBasic
+        markingColor: [ "#8a7a6a", "#7a5858" ]
+      - markingId: TajaranTailRetro
+        markingColor: [ "#8a7a6a", "#8a7a6a" ]
+
+- type: wgFolk
+  id: WGFolk06
+  profile: WGFolk06
+  robe: WGPilgrimGearClayCape
+  best: WGFolkBestWaistcoat
+  work: WGFolkWorkSecurity
+  lift: 2
+
+- type: humanoidProfile
+  id: WGFolk07
+  profile:
+    species: Vulpkanin
+    sex: Female
+    gender: Female
+    age: 28
+    appearance:
+      skinColor: "#6a4a34"
+      eyeColor: "#4a3a2a"
+      markings:
+      - markingId: FoxTail
+        markingColor: [ "#6a4a34", "#9a8c78", "#6a4a34", "#9a8c78" ]
+      - markingId: VulpSnout
+        markingColor: [ "#6a4a34", "#9a8c78" ]
+      - markingId: VulpEar
+        markingColor: [ "#6a4a34", "#9a8c78" ]
+
+- type: wgFolk
+  id: WGFolk07
+  profile: WGFolk07
+  robe: WGPilgrimGearAsh
+  road: WGPilgrimRoadStaff
+  best: WGFolkBestGreenDress
+  work: WGFolkWorkCargotech
+  lift: 1
+
+- type: humanoidProfile
+  id: WGFolk08
+  profile:
+    species: Vulpkanin
+    sex: Female
+    gender: Female
+    age: 56
+    appearance:
+      skinColor: "#7d5a40"
+      eyeColor: "#4a3a2a"
+      markings:
+      - markingId: FoxTail
+        markingColor: [ "#7d5a40", "#9a8c78", "#7d5a40", "#9a8c78" ]
+      - markingId: VulpSnout
+        markingColor: [ "#7d5a40", "#9a8c78" ]
+      - markingId: VulpEar
+        markingColor: [ "#7d5a40", "#9a8c78" ]
+
+- type: wgFolk
+  id: WGFolk08
+  profile: WGFolk08
+  robe: WGPilgrimGearPeatCape
+  road: WGPilgrimRoadHatPeatSatchel
+  best: WGFolkBestGreySkirt
+  work: WGFolkWorkJanitor
+
+- type: humanoidProfile
+  id: WGFolk09
+  profile:
+    species: Tajaran
+    sex: Female
+    gender: Female
+    age: 24
+    appearance:
+      skinColor: "#a08c70"
+      eyeColor: "#4a3a2a"
+      markings:
+      - markingId: TajaranEarsBasic
+        markingColor: [ "#a08c70", "#7a5858" ]
+      - markingId: TajaranTailRetro
+        markingColor: [ "#a08c70", "#a08c70" ]
+
+- type: wgFolk
+  id: WGFolk09
+  profile: WGFolk09
+  robe: WGPilgrimGearWool
+  road: WGPilgrimRoadSatchel
+  best: WGFolkBestGreySuit
+  work: WGFolkWorkMedical
+  bow: 2
+
+- type: humanoidProfile
+  id: WGFolk10
+  profile:
+    species: Human
+    sex: Female
+    gender: Female
+    age: 48
+    appearance:
+      skinColor: "#5a3a28"
+      eyeColor: "#4a3a2a"
+      hair: HumanHairBuzzcut
+      hairColor: "#77726c"
+
+- type: wgFolk
+  id: WGFolk10
+  profile: WGFolk10
+  robe: WGPilgrimGearPeatCloak
+  best: WGFolkBestBlackDress
+  work: WGFolkWorkOveralls
+  lift: 1
+
+- type: humanoidProfile
+  id: WGFolk11
+  profile:
+    species: Vulpkanin
+    sex: Male
+    gender: Male
+    age: 57
+    appearance:
+      skinColor: "#8a8078"
+      eyeColor: "#4a3a2a"
+      markings:
+      - markingId: FoxTail
+        markingColor: [ "#8a8078", "#9a8c78", "#8a8078", "#9a8c78" ]
+      - markingId: VulpSnout
+        markingColor: [ "#8a8078", "#9a8c78" ]
+      - markingId: VulpEar
+        markingColor: [ "#8a8078", "#9a8c78" ]
+
+- type: wgFolk
+  id: WGFolk11
+  profile: WGFolk11
+  robe: WGPilgrimGearWoolCape
+  best: WGFolkBestDarkSuit
+  work: WGFolkWorkScientist
+  lift: 1
+
+- type: humanoidProfile
+  id: WGFolk12
+  profile:
+    species: Tajaran
+    sex: Male
+    gender: Male
+    age: 37
+    appearance:
+      skinColor: "#8a7a6a"
+      eyeColor: "#4a3a2a"
+      markings:
+      - markingId: TajaranEarsBasic
+        markingColor: [ "#8a7a6a", "#7a5858" ]
+      - markingId: TajaranTailRetro
+        markingColor: [ "#8a7a6a", "#8a7a6a" ]
+
+- type: wgFolk
+  id: WGFolk12
+  profile: WGFolk12
+  robe: WGPilgrimGearAsh
+  road: WGPilgrimRoadHatAsh
+  best: WGFolkBestFlannel
+  work: WGFolkWorkEngineering
+  lift: 2
+
+- type: humanoidProfile
+  id: WGFolk13
+  profile:
+    species: Human
+    sex: Female
+    gender: Female
+    age: 67
+    appearance:
+      skinColor: "#e0b090"
+      eyeColor: "#4a3a2a"
+      hair: HumanHairBalding
+      hairColor: "#4a3020"
+
+- type: wgFolk
+  id: WGFolk13
+  profile: WGFolk13
+  robe: WGPilgrimGearPeatCape
+  best: WGFolkBestBlueDress
+  work: WGFolkWorkHydro
+  lift: 2
+  bow: 1
+
+- type: humanoidProfile
+  id: WGFolk14
+  profile:
+    species: Human
+    sex: Male
+    gender: Male
+    age: 47
+    appearance:
+      skinColor: "#8a5a3c"
+      eyeColor: "#4a3a2a"
+      hair: HumanHairMessy
+      hairColor: "#4a3020"
+
+- type: wgFolk
+  id: WGFolk14
+  profile: WGFolk14
+  robe: WGPilgrimGearClay
+  road: WGPilgrimRoadHatClayStaff
+  best: WGFolkBestSuit
+  work: WGFolkWorkChef
+  lift: 1
+
+- type: humanoidProfile
+  id: WGFolk15
+  profile:
+    species: Human
+    sex: Female
+    gender: Female
+    age: 24
+    appearance:
+      skinColor: "#f0cdb0"
+      eyeColor: "#4a3a2a"
+      hair: HumanHairBob
+      hairColor: "#2a1c14"
+
+- type: wgFolk
+  id: WGFolk15
+  profile: WGFolk15
+  robe: WGPilgrimGearAshCloak
+  best: WGFolkBestWhiteDress
+  work: WGFolkWorkParamedic
+  lift: 1
+  bow: 1
+
+- type: humanoidProfile
+  id: WGFolk16
+  profile:
+    species: Reptilian
+    sex: Male
+    gender: Male
+    age: 62
+    appearance:
+      skinColor: "#3f5a5a"
+      eyeColor: "#4a3a2a"
+      markings:
+      - markingId: LizardTailSmooth
+        markingColor: [ "#3f5a5a", "#8f9870", "#3f5a5a", "#8f9870" ]
+      - markingId: LizardSnoutSharp
+        markingColor: [ "#3f5a5a" ]
+      - markingId: LizardHornsCurled
+        markingColor: [ "#8f8868", "#8f8868" ]
+
+- type: wgFolk
+  id: WGFolk16
+  profile: WGFolk16
+  robe: WGPilgrimGearPeatCape
+  best: WGFolkBestCurator
+  work: WGFolkWorkSalvage
+
+- type: humanoidProfile
+  id: WGFolk17
+  profile:
+    species: Human
+    sex: Female
+    gender: Female
+    age: 35
+    appearance:
+      skinColor: "#5a3a28"
+      eyeColor: "#4a3a2a"
+      hair: HumanHairBun
+      hairColor: "#8a6f48"
+
+- type: wgFolk
+  id: WGFolk17
+  profile: WGFolk17
+  robe: WGPilgrimGearWool
+  road: WGPilgrimRoadHatWoolBundle
+  best: WGFolkBestBlueSuit
+  work: WGFolkWorkLibrarian
+  lift: 2
+
+- type: humanoidProfile
+  id: WGFolk18
+  profile:
+    species: Human
+    sex: Male
+    gender: Male
+    age: 55
+    appearance:
+      skinColor: "#5a3a28"
+      eyeColor: "#4a3a2a"
+      hair: HumanHairBuzzcut
+      hairColor: "#8f8b84"
+
+- type: wgFolk
+  id: WGFolk18
+  profile: WGFolk18
+  robe: WGPilgrimGearClayCloak
+  road: WGPilgrimRoadStaff
+  best: WGFolkBestWaistcoat
+  work: WGFolkWorkSecurity
+  lift: 2
+
+- type: humanoidProfile
+  id: WGFolk19
+  profile:
+    species: Reptilian
+    sex: Female
+    gender: Female
+    age: 30
+    appearance:
+      skinColor: "#6a5a3a"
+      eyeColor: "#4a3a2a"
+      markings:
+      - markingId: LizardTailSmooth
+        markingColor: [ "#6a5a3a", "#8f9870", "#6a5a3a", "#8f9870" ]
+      - markingId: LizardSnoutSharp
+        markingColor: [ "#6a5a3a" ]
+      - markingId: LizardHornsShort
+        markingColor: [ "#8f8868", "#8f8868" ]
+
+- type: wgFolk
+  id: WGFolk19
+  profile: WGFolk19
+  robe: WGPilgrimGearClayCape
+  best: WGFolkBestYellowDress
+  work: WGFolkWorkCargotech
+
+- type: humanoidProfile
+  id: WGFolk20
+  profile:
+    species: Moth
+    sex: Male
+    gender: Male
+    age: 48
+    appearance:
+      skinColor: "#b8a480"
+      eyeColor: "#604830"
+      markings:
+      - markingId: MothWingsDefault
+        markingColor: [ "#6a6258", "#6a6258" ]
+      - markingId: MothAntennasDefault
+        markingColor: [ "#6a6258" ]
+
+- type: wgFolk
+  id: WGFolk20
+  profile: WGFolk20
+  robe: WGPilgrimGearPeat
+  road: WGPilgrimRoadStaff
+  best: WGFolkBestGreySuit
+  work: WGFolkWorkJanitor
+  bare: true
+
+- type: humanoidProfile
+  id: WGFolk21
+  profile:
+    species: Dwarf
+    sex: Female
+    gender: Female
+    age: 64
+    appearance:
+      skinColor: "#a5714a"
+      eyeColor: "#4a3a2a"
+      hair: HumanHairShorthair2
+      hairColor: "#7a5230"
+
+- type: wgFolk
+  id: WGFolk21
+  profile: WGFolk21
+  robe: WGPilgrimGearWoolCloak
+  best: WGFolkBestGreenDress
+  work: WGFolkWorkMedical
+
+- type: humanoidProfile
+  id: WGFolk22
+  profile:
+    species: Reptilian
+    sex: Male
+    gender: Male
+    age: 47
+    appearance:
+      skinColor: "#4e6b3a"
+      eyeColor: "#4a3a2a"
+      markings:
+      - markingId: LizardTailSmooth
+        markingColor: [ "#4e6b3a", "#8f9870", "#4e6b3a", "#8f9870" ]
+      - markingId: LizardSnoutSharp
+        markingColor: [ "#4e6b3a" ]
+      - markingId: LizardHornsShort
+        markingColor: [ "#8f8868", "#8f8868" ]
+
+- type: wgFolk
+  id: WGFolk22
+  profile: WGFolk22
+  robe: WGPilgrimGearAsh
+  road: WGPilgrimRoadStaff
+  best: WGFolkBestDarkSuit
+  work: WGFolkWorkOveralls
+  lift: 2
+
+- type: humanoidProfile
+  id: WGFolk23
+  profile:
+    species: Human
+    sex: Male
+    gender: Male
+    age: 38
+    appearance:
+      skinColor: "#e0b090"
+      eyeColor: "#4a3a2a"
+      hair: HumanHairTightbun
+      hairColor: "#4a3020"
+
+- type: wgFolk
+  id: WGFolk23
+  profile: WGFolk23
+  robe: WGPilgrimGearClayCape
+  best: WGFolkBestFlannel
+  work: WGFolkWorkScientist
+  lift: 2
+
+- type: humanoidProfile
+  id: WGFolk24
+  profile:
+    species: Vulpkanin
+    sex: Male
+    gender: Male
+    age: 70
+    appearance:
+      skinColor: "#4a3a34"
+      eyeColor: "#4a3a2a"
+      markings:
+      - markingId: FoxTail
+        markingColor: [ "#4a3a34", "#9a8c78", "#4a3a34", "#9a8c78" ]
+      - markingId: VulpSnout
+        markingColor: [ "#4a3a34", "#9a8c78" ]
+      - markingId: VulpEar
+        markingColor: [ "#4a3a34", "#9a8c78" ]
+
+- type: wgFolk
+  id: WGFolk24
+  profile: WGFolk24
+  robe: WGPilgrimGearWoolCape
+  best: WGFolkBestSuit
+  work: WGFolkWorkEngineering
+
+- type: humanoidProfile
+  id: WGFolk25
+  profile:
+    species: Moth
+    sex: Female
+    gender: Female
+    age: 34
+    appearance:
+      skinColor: "#8a7a68"
+      eyeColor: "#604830"
+      markings:
+      - markingId: MothWingsDefault
+        markingColor: [ "#6a6258", "#6a6258" ]
+      - markingId: MothAntennasDefault
+        markingColor: [ "#6a6258" ]
+
+- type: wgFolk
+  id: WGFolk25
+  profile: WGFolk25
+  robe: WGPilgrimGearWool
+  road: WGPilgrimRoadStaff
+  best: WGFolkBestCurator
+  work: WGFolkWorkHydro
+  bare: true
+  lift: 1
+
+- type: humanoidProfile
+  id: WGFolk26
+  profile:
+    species: Human
+    sex: Female
+    gender: Female
+    age: 27
+    appearance:
+      skinColor: "#c68a62"
+      eyeColor: "#4a3a2a"
+      hair: HumanHairShorthair2
+      hairColor: "#4a3020"
+
+- type: wgFolk
+  id: WGFolk26
+  profile: WGFolk26
+  robe: WGPilgrimGearAshCloak
+  road: WGPilgrimRoadStaff
+  best: WGFolkBestGreySkirt
+  work: WGFolkWorkChef
+  bow: 2
+
+- type: humanoidProfile
+  id: WGFolk27
+  profile:
+    species: Human
+    sex: Female
+    gender: Female
+    age: 26
+    appearance:
+      skinColor: "#5a3a28"
+      eyeColor: "#4a3a2a"
+      hair: HumanHairPonytail
+      hairColor: "#8a6f48"
+
+- type: wgFolk
+  id: WGFolk27
+  profile: WGFolk27
+  robe: WGPilgrimGearClay
+  road: WGPilgrimRoadHatClay
+  best: WGFolkBestBlackDress
+  work: WGFolkWorkParamedic
+  lift: 1
+  bow: 1
+
+- type: humanoidProfile
+  id: WGFolk28
+  profile:
+    species: Tajaran
+    sex: Male
+    gender: Male
+    age: 31
+    appearance:
+      skinColor: "#a08c70"
+      eyeColor: "#4a3a2a"
+      markings:
+      - markingId: TajaranEarsBasic
+        markingColor: [ "#a08c70", "#7a5858" ]
+      - markingId: TajaranTailRetro
+        markingColor: [ "#a08c70", "#a08c70" ]
+
+- type: wgFolk
+  id: WGFolk28
+  profile: WGFolk28
+  robe: WGPilgrimGearWoolCape
+  best: WGFolkBestBlueSuit
+  work: WGFolkWorkSalvage
+  lift: 2
+
+- type: humanoidProfile
+  id: WGFolk29
+  profile:
+    species: Vulpkanin
+    sex: Female
+    gender: Female
+    age: 67
+    appearance:
+      skinColor: "#8a8078"
+      eyeColor: "#4a3a2a"
+      markings:
+      - markingId: FoxTail
+        markingColor: [ "#8a8078", "#9a8c78", "#8a8078", "#9a8c78" ]
+      - markingId: VulpSnout
+        markingColor: [ "#8a8078", "#9a8c78" ]
+      - markingId: VulpEar
+        markingColor: [ "#8a8078", "#9a8c78" ]
+
+- type: wgFolk
+  id: WGFolk29
+  profile: WGFolk29
+  robe: WGPilgrimGearPeat
+  road: WGPilgrimRoadSatchel
+  best: WGFolkBestWaistcoat
+  work: WGFolkWorkLibrarian
+
+- type: humanoidProfile
+  id: WGFolk30
+  profile:
+    species: Human
+    sex: Female
+    gender: Female
+    age: 65
+    appearance:
+      skinColor: "#f0cdb0"
+      eyeColor: "#4a3a2a"
+      hair: HumanHairBob
+      hairColor: "#7a5230"
+
+- type: wgFolk
+  id: WGFolk30
+  profile: WGFolk30
+  robe: WGPilgrimGearAsh
+  road: WGPilgrimRoadHatAshStaff
+  best: WGFolkBestBlueDress
+  work: WGFolkWorkSecurity
+
+- type: humanoidProfile
+  id: WGFolk31
+  profile:
+    species: Tajaran
+    sex: Female
+    gender: Female
+    age: 24
+    appearance:
+      skinColor: "#8a7a6a"
+      eyeColor: "#4a3a2a"
+      markings:
+      - markingId: TajaranEarsBasic
+        markingColor: [ "#8a7a6a", "#7a5858" ]
+      - markingId: TajaranTailRetro
+        markingColor: [ "#8a7a6a", "#8a7a6a" ]
+
+- type: wgFolk
+  id: WGFolk31
+  profile: WGFolk31
+  robe: WGPilgrimGearAshCape
+  best: WGFolkBestWhiteDress
+  work: WGFolkWorkCargotech
+  lift: 1
+  bow: 1
+
+- type: humanoidProfile
+  id: WGFolk32
+  profile:
+    species: Tajaran
+    sex: Female
+    gender: Female
+    age: 51
+    appearance:
+      skinColor: "#5a5048"
+      eyeColor: "#4a3a2a"
+      markings:
+      - markingId: TajaranEarsBasic
+        markingColor: [ "#5a5048", "#7a5858" ]
+      - markingId: TajaranTailRetro
+        markingColor: [ "#5a5048", "#5a5048" ]
+
+- type: wgFolk
+  id: WGFolk32
+  profile: WGFolk32
+  robe: WGPilgrimGearPeat
+  road: WGPilgrimRoadHatPeat
+  best: WGFolkBestYellowDress
+  work: WGFolkWorkJanitor
+
+- type: humanoidProfile
+  id: WGFolk33
+  profile:
+    species: Dwarf
+    sex: Female
+    gender: Female
+    age: 51
+    appearance:
+      skinColor: "#f0cdb0"
+      eyeColor: "#4a3a2a"
+      hair: HumanHairBob
+      hairColor: "#8a6f48"
+
+- type: wgFolk
+  id: WGFolk33
+  profile: WGFolk33
+  robe: WGPilgrimGearPeatCloak
+  best: WGFolkBestGreenDress
+  work: WGFolkWorkMedical
+
+- type: humanoidProfile
+  id: WGFolk34
+  profile:
+    species: Vulpkanin
+    sex: Male
+    gender: Male
+    age: 24
+    appearance:
+      skinColor: "#6a4a34"
+      eyeColor: "#4a3a2a"
+      markings:
+      - markingId: FoxTail
+        markingColor: [ "#6a4a34", "#9a8c78", "#6a4a34", "#9a8c78" ]
+      - markingId: VulpSnout
+        markingColor: [ "#6a4a34", "#9a8c78" ]
+      - markingId: VulpEar
+        markingColor: [ "#6a4a34", "#9a8c78" ]
+
+- type: wgFolk
+  id: WGFolk34
+  profile: WGFolk34
+  robe: WGPilgrimGearClayCape
+  best: WGFolkBestGreySuit
+  work: WGFolkWorkOveralls
+  lift: 2
+
+- type: humanoidProfile
+  id: WGFolk35
+  profile:
+    species: Reptilian
+    sex: Male
+    gender: Male
+    age: 50
+    appearance:
+      skinColor: "#3f5a5a"
+      eyeColor: "#4a3a2a"
+      markings:
+      - markingId: LizardTailSmooth
+        markingColor: [ "#3f5a5a", "#8f9870", "#3f5a5a", "#8f9870" ]
+      - markingId: LizardSnoutSharp
+        markingColor: [ "#3f5a5a" ]
+      - markingId: LizardHornsShort
+        markingColor: [ "#8f8868", "#8f8868" ]
+
+- type: wgFolk
+  id: WGFolk35
+  profile: WGFolk35
+  robe: WGPilgrimGearClay
+  road: WGPilgrimRoadBundleStaff
+  best: WGFolkBestDarkSuit
+  work: WGFolkWorkScientist
+  lift: 1
+
+- type: humanoidProfile
+  id: WGFolk36
+  profile:
+    species: Tajaran
+    sex: Female
+    gender: Female
+    age: 61
+    appearance:
+      skinColor: "#5a5048"
+      eyeColor: "#4a3a2a"
+      markings:
+      - markingId: TajaranEarsBasic
+        markingColor: [ "#5a5048", "#7a5858" ]
+      - markingId: TajaranTailRetro
+        markingColor: [ "#5a5048", "#5a5048" ]
+
+- type: wgFolk
+  id: WGFolk36
+  profile: WGFolk36
+  robe: WGPilgrimGearPeatCape
+  best: WGFolkBestGreySkirt
+  work: WGFolkWorkEngineering
+  bow: 1
+
+- type: humanoidProfile
+  id: WGFolk37
+  profile:
+    species: Dwarf
+    sex: Male
+    gender: Male
+    age: 58
+    appearance:
+      skinColor: "#a5714a"
+      eyeColor: "#4a3a2a"
+      hair: HumanHairTightbun
+      hairColor: "#7a5230"
+      facialHair: HumanFacialHairDwarf
+      facialHairColor: "#7a5230"
+
+- type: wgFolk
+  id: WGFolk37
+  profile: WGFolk37
+  robe: WGPilgrimGearPeat
+  road: WGPilgrimRoadBundleStaff
+  best: WGFolkBestFlannel
+  work: WGFolkWorkHydro
+  bow: 2
+
+- type: humanoidProfile
+  id: WGFolk38
+  profile:
+    species: Human
+    sex: Male
+    gender: Male
+    age: 45
+    appearance:
+      skinColor: "#a5714a"
+      eyeColor: "#4a3a2a"
+      hair: HumanHairTightbun
+      hairColor: "#4a3020"
+
+- type: wgFolk
+  id: WGFolk38
+  profile: WGFolk38
+  robe: WGPilgrimGearClayCloak
+  best: WGFolkBestSuit
+  work: WGFolkWorkChef
+  lift: 2
+  bow: 1
+
+- type: humanoidProfile
+  id: WGFolk39
+  profile:
+    species: Human
+    sex: Female
+    gender: Female
+    age: 39
+    appearance:
+      skinColor: "#e0b090"
+      eyeColor: "#4a3a2a"
+      hair: HumanHairBuzzcut
+      hairColor: "#4a3020"
+
+- type: wgFolk
+  id: WGFolk39
+  profile: WGFolk39
+  robe: WGPilgrimGearAsh
+  road: WGPilgrimRoadSatchel
+  best: WGFolkBestBlackDress
+  work: WGFolkWorkParamedic
+  lift: 2
+
+- type: humanoidProfile
+  id: WGFolk40
+  profile:
+    species: Reptilian
+    sex: Female
+    gender: Female
+    age: 56
+    appearance:
+      skinColor: "#4e6b3a"
+      eyeColor: "#4a3a2a"
+      markings:
+      - markingId: LizardTailSmooth
+        markingColor: [ "#4e6b3a", "#8f9870", "#4e6b3a", "#8f9870" ]
+      - markingId: LizardSnoutSharp
+        markingColor: [ "#4e6b3a" ]
+      - markingId: LizardHornsCurled
+        markingColor: [ "#8f8868", "#8f8868" ]
+
+- type: wgFolk
+  id: WGFolk40
+  profile: WGFolk40
+  robe: WGPilgrimGearWoolCape
+  best: WGFolkBestBlueDress
+  work: WGFolkWorkSalvage
+
+- type: humanoidProfile
+  id: WGFolk41
+  profile:
+    species: Human
+    sex: Female
+    gender: Female
+    age: 37
+    appearance:
+      skinColor: "#8a5a3c"
+      eyeColor: "#4a3a2a"
+      hair: HumanHairParted
+      hairColor: "#8f8b84"
+
+- type: wgFolk
+  id: WGFolk41
+  profile: WGFolk41
+  robe: WGPilgrimGearWoolCloak
+  best: WGFolkBestCurator
+  work: WGFolkWorkLibrarian
+  lift: 1
+
+- type: humanoidProfile
+  id: WGFolk42
+  profile:
+    species: Human
+    sex: Male
+    gender: Male
+    age: 58
+    appearance:
+      skinColor: "#a5714a"
+      eyeColor: "#4a3a2a"
+      hair: HumanHairLong
+      hairColor: "#2a1c14"
+
+- type: wgFolk
+  id: WGFolk42
+  profile: WGFolk42
+  robe: WGPilgrimGearPeat
+  road: WGPilgrimRoadHatPeatSatchel
+  best: WGFolkBestBlueSuit
+  work: WGFolkWorkSecurity
+  lift: 2
+
+- type: humanoidProfile
+  id: WGFolk43
+  profile:
+    species: Human
+    sex: Female
+    gender: Female
+    age: 66
+    appearance:
+      skinColor: "#c68a62"
+      eyeColor: "#4a3a2a"
+      hair: HumanHairShorthair2
+      hairColor: "#77726c"
+
+- type: wgFolk
+  id: WGFolk43
+  profile: WGFolk43
+  robe: WGPilgrimGearAshCape
+  road: WGPilgrimRoadHatAsh
+  best: WGFolkBestWhiteDress
+  work: WGFolkWorkCargotech
+
+- type: humanoidProfile
+  id: WGFolk44
+  profile:
+    species: Human
+    sex: Male
+    gender: Male
+    age: 59
+    appearance:
+      skinColor: "#e0b090"
+      eyeColor: "#4a3a2a"
+      hair: HumanHairTightbun
+      hairColor: "#8f8b84"
+
+- type: wgFolk
+  id: WGFolk44
+  profile: WGFolk44
+  robe: WGPilgrimGearWool
+  road: WGPilgrimRoadHatWool
+  best: WGFolkBestWaistcoat
+  work: WGFolkWorkJanitor
+  lift: 1
+
+- type: humanoidProfile
+  id: WGFolk45
+  profile:
+    species: Reptilian
+    sex: Female
+    gender: Female
+    age: 32
+    appearance:
+      skinColor: "#7a7450"
+      eyeColor: "#4a3a2a"
+      markings:
+      - markingId: LizardTailSmooth
+        markingColor: [ "#7a7450", "#8f9870", "#7a7450", "#8f9870" ]
+      - markingId: LizardSnoutSharp
+        markingColor: [ "#7a7450" ]
+      - markingId: LizardHornsCurled
+        markingColor: [ "#8f8868", "#8f8868" ]
+
+- type: wgFolk
+  id: WGFolk45
+  profile: WGFolk45
+  robe: WGPilgrimGearPeat
+  road: WGPilgrimRoadBundle
+  best: WGFolkBestGreySuit
+  work: WGFolkWorkMedical
+  bow: 1
+
+- type: humanoidProfile
+  id: WGFolk46
+  profile:
+    species: Human
+    sex: Male
+    gender: Male
+    age: 55
+    appearance:
+      skinColor: "#a5714a"
+      eyeColor: "#4a3a2a"
+      hair: HumanHairPonytail
+      hairColor: "#7a5230"
+
+- type: wgFolk
+  id: WGFolk46
+  profile: WGFolk46
+  robe: WGPilgrimGearPeatCloak
+  road: WGPilgrimRoadStaff
+  best: WGFolkBestDarkSuit
+  work: WGFolkWorkOveralls
+
+- type: humanoidProfile
+  id: WGFolk47
+  profile:
+    species: Human
+    sex: Male
+    gender: Male
+    age: 38
+    appearance:
+      skinColor: "#f0cdb0"
+      eyeColor: "#4a3a2a"
+      hair: HumanHairBraid
+      hairColor: "#2a1c14"
+
+- type: wgFolk
+  id: WGFolk47
+  profile: WGFolk47
+  robe: WGPilgrimGearClayCape
+  best: WGFolkBestFlannel
+  work: WGFolkWorkScientist
+  lift: 2
+
+- type: wgFolkSet
+  id: WGFolkShard
+  folk:
+  - WGFolk00
+  - WGFolk01
+  - WGFolk02
+  - WGFolk03
+  - WGFolk04
+  - WGFolk05
+  - WGFolk06
+  - WGFolk07
+  - WGFolk08
+  - WGFolk09
+  - WGFolk10
+  - WGFolk11
+  - WGFolk12
+  - WGFolk13
+  - WGFolk14
+  - WGFolk15
+  - WGFolk16
+  - WGFolk17
+  - WGFolk18
+  - WGFolk19
+  - WGFolk20
+  - WGFolk21
+  - WGFolk22
+  - WGFolk23
+  - WGFolk24
+  - WGFolk25
+  - WGFolk26
+  - WGFolk27
+  - WGFolk28
+  - WGFolk29
+  - WGFolk30
+  - WGFolk31
+  - WGFolk32
+  - WGFolk33
+  - WGFolk34
+  - WGFolk35
+  - WGFolk36
+  - WGFolk37
+  - WGFolk38
+  - WGFolk39
+  - WGFolk40
+  - WGFolk41
+  - WGFolk42
+  - WGFolk43
+  - WGFolk44
+  - WGFolk45
+  - WGFolk46
+  - WGFolk47
+
+- type: startingGear
+  id: WGFolkBestSuit
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitLawyerGood
+    shoes: ClothingShoesLeather
+
+- type: startingGear
+  id: WGFolkBestBlueSuit
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitLawyerBlue
+    shoes: ClothingShoesLeather
+
+- type: startingGear
+  id: WGFolkBestBlueDress
+  equipment:
+    jumpsuit: ClothingUniformJumpskirtBlueElegantDress
+    shoes: ClothingShoesLeather
+
+- type: startingGear
+  id: WGFolkBestYellowDress
+  equipment:
+    jumpsuit: ClothingUniformJumpskirtYellowOldDress
+    shoes: ClothingShoesLeather
+
+- type: startingGear
+  id: WGFolkBestWaistcoat
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitBartender
+    shoes: ClothingShoesLeather
+
+- type: startingGear
+  id: WGFolkBestWhiteDress
+  equipment:
+    jumpsuit: ClothingUniformJumpskirtOldDress
+    shoes: ClothingShoesLeather
+
+- type: startingGear
+  id: WGFolkBestGreenDress
+  equipment:
+    jumpsuit: ClothingUniformJumpskirtGreenElegantDress
+    shoes: ClothingShoesLeather
+
+- type: startingGear
+  id: WGFolkBestBlackDress
+  equipment:
+    jumpsuit: ClothingUniformJumpskirtBlackElegantDress
+    shoes: ClothingShoesLeather
+
+- type: startingGear
+  id: WGFolkBestGreySkirt
+  equipment:
+    jumpsuit: ClothingUniformJumpskirtDetectiveGrey
+    shoes: ClothingShoesLeather
+
+- type: startingGear
+  id: WGFolkBestGreySuit
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitDetectiveGrey
+    shoes: ClothingShoesLeather
+
+- type: startingGear
+  id: WGFolkBestDarkSuit
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitJournalist
+    shoes: ClothingShoesLeather
+
+- type: startingGear
+  id: WGFolkBestFlannel
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitFlannel
+    shoes: ClothingShoesLeather
+
+- type: startingGear
+  id: WGFolkBestCurator
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitCurator
+    shoes: ClothingShoesLeather
+
+- type: startingGear
+  id: WGFolkWorkEngineering
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitEngineering
+
+- type: startingGear
+  id: WGFolkWorkCargotech
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitCargo
+
+- type: startingGear
+  id: WGFolkWorkChef
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitChef
+
+- type: startingGear
+  id: WGFolkWorkMedical
+  equipment:
+    jumpsuit: UniformScrubsColorBlue
+
+- type: startingGear
+  id: WGFolkWorkSalvage
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitSalvageSpecialist
+
+- type: startingGear
+  id: WGFolkWorkScientist
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitScientist
+
+- type: startingGear
+  id: WGFolkWorkSecurity
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitSec
+
+- type: startingGear
+  id: WGFolkWorkHydro
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitHydroponics
+
+- type: startingGear
+  id: WGFolkWorkJanitor
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitJanitor
+
+- type: startingGear
+  id: WGFolkWorkParamedic
+  equipment:
+    jumpsuit: UniformScrubsColorGreen
+
+- type: startingGear
+  id: WGFolkWorkOveralls
+  equipment:
+    jumpsuit: ClothingUniformOveralls
+
+- type: startingGear
+  id: WGFolkWorkLibrarian
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitLibrarian

@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Content.Client._WG.Strangers;
 using Content.IntegrationTests.Pair;
 using Content.Server._WG.Strangers;
 using Content.Server.NPC.HTN;
@@ -11,10 +12,15 @@ using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Damage;
 using Content.Shared.Damage.Prototypes;
 using Content.Shared.Hands.EntitySystems;
+using Content.Shared.Mobs;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.NPC.Components;
 using Content.Shared.Stacks;
+using Robust.Client.UserInterface;
+using Robust.Client.UserInterface.Controls;
+using Robust.Client.UserInterface.CustomControls;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
@@ -487,6 +493,96 @@ public sealed class StrangerTest
             Assert.That(strangers.HoldsGrudge((dealer, stranger), player), Is.False);
         });
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>His hail is on the screen only while he waits for an answer, and his questions only while he is there to hear one.</summary>
+    [Test]
+    public async Task WhatHeSaysGoesWithHim()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var (map, player) = await Rig(pair);
+        var away = await pair.CreateTestMap();
+        var strangers = server.System<WGStrangerSystem>();
+        var mobs = server.System<MobStateSystem>();
+        var loc = server.ResolveDependency<ILocalizationManager>();
+        var title = "";
+        foreach (var end in new[] { "he gave up", "he died", "they woke in another body" })
+        {
+            // One who has nothing to say to being ignored.
+            var preacher = await Preacher();
+            await RunUntil(pair, () => entMan.GetComponent<WGStrangerComponent>(preacher).Hailed, 45);
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(entMan.GetComponent<WGStrangerComponent>(preacher).Hailed, Is.True, $"He never hailed: {Stuck(pair, preacher, player)}.");
+                title = loc.GetString("wg-stranger-hail-title", ("name", entMan.GetComponent<MetaDataComponent>(preacher).EntityName));
+            });
+            await pair.RunTicksSync(10);
+            Assert.That(await Hails(), Is.EqualTo(1), $"There was no hail to go when {end}.");
+            await server.WaitPost(() =>
+            {
+                if (end == "he died")
+                    mobs.ChangeMobState(preacher, MobState.Dead);
+                else if (end != "he gave up")
+                    server.PlayerMan.SetAttachedEntity(pair.Player!, entMan.SpawnAttachedTo("MobHuman", away.GridCoords));
+            });
+            await RunUntil(pair, () => !entMan.GetComponent<WGStrangerComponent>(preacher).Hailed, 20);
+            await pair.RunTicksSync(10);
+            Assert.That(await Hails(), Is.Zero, $"It was still on the screen after {end}.");
+            await server.WaitPost(() => entMan.DeleteEntity(preacher));
+        }
+
+        // His last line stays to be read. There is nothing left to answer it with.
+        await server.WaitPost(() => server.PlayerMan.SetAttachedEntity(pair.Player!, player));
+        var talker = await Preacher();
+        await server.WaitPost(() => strangers.StartConversation((talker, entMan.GetComponent<WGStrangerComponent>(talker)), player));
+        await pair.RunTicksSync(10);
+        Assert.That(await Answers(), Has.Count.GreaterThan(1));
+        await server.WaitPost(() => mobs.ChangeMobState(talker, MobState.Dead));
+        await pair.RunTicksSync(10);
+        Assert.That(await Answers(), Is.EqualTo(new[] { loc.GetString("wg-stranger-dialogue-close") }));
+        await pair.Client.WaitPost(() => Windows().OfType<WGStrangerDialogueWindow>().Single().Close());
+        await pair.CleanReturnAsync();
+        return;
+
+        async Task<EntityUid> Preacher()
+        {
+            EntityUid preacher = default;
+            await server.WaitPost(() => preacher = entMan.SpawnAttachedTo("WGStrangerPreacher", new EntityCoordinates(map.Grid.Owner, 4.5f, 0.5f)));
+            return preacher;
+        }
+
+        List<DefaultWindow> Windows() => pair.Client.ResolveDependency<IUserInterfaceManager>().WindowRoot.Children.OfType<DefaultWindow>().ToList();
+
+        async Task<int> Hails()
+        {
+            var count = 0;
+            await pair.Client.WaitPost(() => count = Windows().Count(window => window.Title == title));
+            return count;
+        }
+
+        async Task<List<string>> Answers()
+        {
+            var answers = new List<string>();
+            await pair.Client.WaitPost(() =>
+            {
+                foreach (var window in Windows().OfType<WGStrangerDialogueWindow>())
+                    Add(window);
+            });
+            return answers;
+
+            void Add(Control control)
+            {
+                foreach (var child in control.Children)
+                {
+                    if (child is Button { Text: { } text })
+                        answers.Add(text);
+                    else
+                        Add(child);
+                }
+            }
+        }
     }
 
     /// <summary>A roamer walks a leg, then stands about a good while before the next instead of turning straight round.</summary>

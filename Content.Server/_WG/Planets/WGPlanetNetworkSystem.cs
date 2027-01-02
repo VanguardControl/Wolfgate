@@ -257,12 +257,9 @@ public sealed partial class WGPlanetNetworkSystem : EntitySystem
         orbitLayer.LinearDamping = surface.OrbitDamping;
         orbitLayer.Network = networkNet;
         orbitLayer.RadarGround = GetNetEntity(ground);
-        if (TryComp<BiomeComponent>(ground, out var radarBiome))
-        {
-            orbitLayer.RadarLayers = new(radarBiome.Layers);
-            orbitLayer.RadarSeed = radarBiome.Seed;
-        }
         Dirty(orbit, orbitLayer);
+        if (TryComp<BiomeComponent>(ground, out var radarBiome))
+            CopyRadar((ground, radarBiome));
 
         _meta.SetEntityName(orbit, Loc.GetString(surface.OrbitMapName, ("planet", displayName)));
 
@@ -288,6 +285,22 @@ public sealed partial class WGPlanetNetworkSystem : EntitySystem
         RaiseLocalEvent(ref built);
 
         return network.Owner;
+    }
+
+    /// <summary>Has the chart of a world drawn from the layers that its ground has now.</summary>
+    public void CopyRadar(Entity<BiomeComponent> ground)
+    {
+        var net = GetNetEntity(ground);
+        var orbits = EntityQueryEnumerator<WGOrbitLayerComponent>();
+        while (orbits.MoveNext(out var uid, out var orbit))
+        {
+            if (orbit.RadarGround != net)
+                continue;
+
+            orbit.RadarLayers = new(ground.Comp.Layers);
+            orbit.RadarSeed = ground.Comp.Seed;
+            Dirty(uid, orbit);
+        }
     }
 
     /// <summary>Deletes a half-built network and every map spawned for it.</summary>

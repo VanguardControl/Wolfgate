@@ -17,6 +17,7 @@ using Content.Server.Administration;
 using Content.Server.GameTicking;
 using Content.Shared.GameTicking; // Frontier
 using Content.Shared._Mono.CorticalBorer;
+using Content.Server._WG.Cathedral.Returned; // WOLFGATE(Cathedral)
 
 namespace Content.Server._Corvax.Respawn;
 
@@ -100,6 +101,11 @@ public sealed partial class RespawnSystem : EntitySystem
         if (!_player.TryGetSessionByEntity(entity, out var session))
             return;
 
+        // WOLFGATE(Cathedral) START: a life as a pilgrim on the Shard fills the wait and never adds to it
+        if (HasComp<WGCathedralReturnedComponent>(entity))
+            return;
+        // WOLFGATE END
+
         var respawnData = GetRespawnData(session.UserId);
         // WOLFGATE(Respawn) START: dying again while a death's timer runs, as a reviver implant loops, doesn't restart it
         // Only a timer this method set counts, so a shorter cryosleep timer is never carried over to a death.
@@ -136,6 +142,11 @@ public sealed partial class RespawnSystem : EntitySystem
 
         if (HasComp<GhostComponent>(entity)) // Don't penalize user for reobserving
             return;
+
+        // WOLFGATE(Cathedral) START: as above
+        if (HasComp<WGCathedralReturnedComponent>(entity))
+            return;
+        // WOLFGATE END
 
         if (_player.TryGetSessionById(e.Mind.Comp.UserId, out var session) && _admin.IsAdmin(session)) // Admins get free respawns
             return;

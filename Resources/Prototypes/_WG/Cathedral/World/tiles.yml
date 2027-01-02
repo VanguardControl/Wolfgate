@@ -1,0 +1,224 @@
+# The Shard's ground. WGCathedralLandSystem lays most of it from its plan before the world forms, and the biome in
+# world.yml grows what stands on it. None of it can be dug up or blown open.
+
+- type: tile
+  id: WGFloorCathedralAsh
+  name: tiles-wg-cathedral-ash
+  sprite: /Textures/_WG/Cathedral/Tiles/ash.png
+  variants: 4
+  placementVariants: [4, 4, 4, 1]
+  baseTurf: WGFloorCathedralAsh
+  isSubfloor: true
+  indestructible: true
+  weather: true
+  deconstructTools: []
+  footstepSounds:
+    collection: FootstepAsteroid
+  heatCapacity: 10000
+
+- type: tile
+  id: WGFloorCathedralGrass
+  parent: WGFloorCathedralAsh
+  name: tiles-wg-cathedral-grass
+  sprite: /Textures/_WG/Cathedral/Tiles/grass.png
+  placementVariants: [1, 1, 1, 1]
+  edgeSpritePriority: 1
+  edgeSprites:
+    South: /Textures/_WG/Cathedral/Tiles/grass_edge.png
+    East: /Textures/_WG/Cathedral/Tiles/grass_edge.png
+    North: /Textures/_WG/Cathedral/Tiles/grass_edge.png
+    West: /Textures/_WG/Cathedral/Tiles/grass_edge.png
+  footstepSounds:
+    collection: FootstepGrass
+
+# Kept clear of everything that grows: along the roads, and before doors.
+- type: tile
+  id: WGFloorCathedralVerge
+  parent: WGFloorCathedralAsh
+  name: tiles-wg-cathedral-ash
+
+- type: tile
+  id: WGFloorCathedralRoad
+  parent: WGFloorCathedralAsh
+  name: tiles-wg-cathedral-road
+  sprite: /Textures/_WG/Cathedral/Tiles/road.png
+  variants: 1
+  placementVariants: [1]
+  edgeSpritePriority: 6
+  edgeSprites:
+    South: /Textures/_WG/Cathedral/Tiles/road_edge.png
+    East: /Textures/_WG/Cathedral/Tiles/road_edge.png
+    North: /Textures/_WG/Cathedral/Tiles/road_edge.png
+    West: /Textures/_WG/Cathedral/Tiles/road_edge.png
+  footstepSounds:
+    collection: FootstepFloor
+
+- type: tile
+  id: WGFloorCathedralPath
+  parent: WGFloorCathedralAsh
+  name: tiles-wg-cathedral-path
+  sprite: /Textures/_WG/Cathedral/Tiles/path.png
+  placementVariants: [1, 1, 1, 1]
+  edgeSpritePriority: 4
+  edgeSprites:
+    South: /Textures/_WG/Cathedral/Tiles/path_edge.png
+    East: /Textures/_WG/Cathedral/Tiles/path_edge.png
+    North: /Textures/_WG/Cathedral/Tiles/path_edge.png
+    West: /Textures/_WG/Cathedral/Tiles/path_edge.png
+
+- type: tile
+  id: WGFloorCathedralBridge
+  parent: WGFloorCathedralAsh
+  name: tiles-wg-cathedral-bridge
+  sprite: /Textures/_WG/CodaSites/Tiles/wood.png
+  variants: 1
+  placementVariants: [1]
+  footstepSounds:
+    collection: FootstepWood
+  barestepSounds:
+    collection: BarestepWood
+
+# A grave beside a road: the hole. Its stone is drawn by each client, since it leaves and comes back with the breath.
+- type: tile
+  id: WGFloorCathedralGrave
+  parent: WGFloorCathedralAsh
+  name: tiles-wg-cathedral-grave
+  sprite: /Textures/_WG/Cathedral/Tiles/grave.png
+
+- type: tile
+  id: WGFloorCathedralGraveOpen
+  parent: WGFloorCathedralAsh
+  name: tiles-wg-cathedral-grave-open
+  sprite: /Textures/_WG/Cathedral/Tiles/grave_open.png
+
+- type: tile
+  id: WGFloorCathedralYard
+  parent: WGFloorCathedralAsh
+  name: tiles-wg-cathedral-yard
+  sprite: /Textures/_WG/Cathedral/Tiles/yard.png
+  placementVariants: [1, 1, 1, 1]
+  edgeSpritePriority: 2
+  edgeSprites:
+    South: /Textures/_WG/Cathedral/Tiles/yard_edge.png
+    East: /Textures/_WG/Cathedral/Tiles/yard_edge.png
+    North: /Textures/_WG/Cathedral/Tiles/yard_edge.png
+    West: /Textures/_WG/Cathedral/Tiles/yard_edge.png
+  footstepSounds:
+    collection: FootstepGrass
+
+- type: tile
+  id: WGFloorCathedralYardGrave
+  parent: WGFloorCathedralAsh
+  name: tiles-wg-cathedral-grave
+  sprite: /Textures/_WG/Cathedral/Tiles/yard_grave.png
+  placementVariants: [1, 1, 1, 1]
+  edgeSpritePriority: 2
+  footstepSounds:
+    collection: FootstepGrass
+
+- type: tile
+  id: WGFloorCathedralHedge
+  parent: WGFloorCathedralAsh
+  name: tiles-wg-cathedral-ash
+
+- type: tile
+  id: WGFloorCathedralWood
+  parent: WGFloorCathedralAsh
+  name: tiles-wg-cathedral-ash
+
+- type: tile
+  id: WGFloorCathedralSapling
+  parent: WGFloorCathedralAsh
+  name: tiles-wg-cathedral-ash
+
+# The one wet place: black water, knee deep.
+- type: tile
+  id: WGFloorCathedralMarsh
+  parent: WGFloorVallumFlooded
+  name: tiles-wg-cathedral-marsh
+  baseTurf: WGFloorCathedralMarsh
+  mobAcceleration: 0.6
+
+- type: tile
+  id: WGFloorCathedralReeds
+  parent: WGFloorVallumMire
+  name: tiles-wg-cathedral-reeds
+  baseTurf: WGFloorCathedralReeds
+
+# The Shard itself, bare for seventy tiles round the church and in the round room under it: the Monolith's own stone.
+- type: tile
+  id: WGFloorCathedralClose
+  parent: WGFloorCathedralAsh
+  name: tiles-wg-cathedral-close
+  sprite: /Textures/_WG/Cathedral/Tiles/close.png
+  placementVariants: [6, 6, 6, 1]
+  edgeSpritePriority: 3
+  edgeSprites:
+    South: /Textures/_WG/Cathedral/Tiles/close_edge.png
+    East: /Textures/_WG/Cathedral/Tiles/close_edge.png
+    North: /Textures/_WG/Cathedral/Tiles/close_edge.png
+    West: /Textures/_WG/Cathedral/Tiles/close_edge.png
+  footstepSounds:
+    collection: FootstepFloor
+
+- type: tile
+  id: WGFloorCathedralMirror
+  parent: WGFloorCathedralAsh
+  name: tiles-wg-cathedral-mirror
+  sprite: /Textures/_WG/Cathedral/Tiles/mirror.png
+  footstepSounds:
+    collection: FootstepFloor
+
+- type: tile
+  id: WGFloorCathedralCandles
+  parent: WGFloorCathedralYard
+  name: tiles-wg-cathedral-candles
+  sprite: /Textures/_WG/Cathedral/Tiles/candles.png
+
+# The crypts. Nothing under these: a hole in one would open on nothing.
+- type: tile
+  id: WGFloorCathedralCryptRock
+  name: tiles-wg-cathedral-crypt
+  sprite: /Textures/_WG/Cathedral/Tiles/rough.png
+  baseTurf: ""
+  isSubfloor: true
+  indestructible: true
+  deconstructTools: []
+  footstepSounds:
+    collection: FootstepAsteroid
+  heatCapacity: 10000
+
+- type: tile
+  id: WGFloorCathedralPassage
+  parent: WGFloorCathedralCryptRock
+  name: tiles-wg-cathedral-crypt
+  sprite: /Textures/_WG/Cathedral/Tiles/stone.png
+  variants: 4
+  placementVariants: [1, 1, 1, 1]
+  footstepSounds:
+    collection: FootstepFloor
+
+- type: tile
+  id: WGFloorCathedralCryptCell
+  parent: WGFloorCathedralCryptRock
+  name: tiles-wg-cathedral-crypt
+
+- type: tile
+  id: WGFloorCathedralCryptWall
+  parent: WGFloorCathedralCryptRock
+  name: tiles-wg-cathedral-crypt
+
+- type: tile
+  id: WGFloorCathedralShelf
+  parent: WGFloorCathedralCryptRock
+  name: tiles-wg-cathedral-crypt
+
+- type: tile
+  id: WGFloorCathedralRound
+  parent: WGFloorCathedralCryptRock
+  name: tiles-wg-cathedral-close
+  sprite: /Textures/_WG/Cathedral/Tiles/close.png
+  variants: 4
+  placementVariants: [6, 6, 6, 1]
+  footstepSounds:
+    collection: FootstepFloor

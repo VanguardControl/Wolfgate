@@ -42,9 +42,11 @@ public sealed partial class WGSquadSystem
             return;
         }
 
-        var xform = Transform(men[0]);
-        if ((xform.GridUid ?? xform.MapUid) is not { } ground)
+        if (Ground(comp, men[0]) is not { } ground)
             return;
+
+        if (comp.Objective is { } goal && !comp.Arrived)
+            comp.Objective = Freed(ground, goal, Centre(men));
 
         Lead(squad, men);
         var spotted = Look(squad, men, now);
@@ -271,7 +273,7 @@ public sealed partial class WGSquadSystem
                 {
                     Release(men[i]);
                     if (comp.Posts.Count > 0)
-                        Post(men[i], comp.Posts[i % comp.Posts.Count]);
+                        Post(men[i], Freed(ground, comp.Posts[i % comp.Posts.Count]));
                 }
 
                 break;
@@ -282,7 +284,7 @@ public sealed partial class WGSquadSystem
                     break;
 
                 var target = _transform.ToMapCoordinates(objective).Position;
-                if ((Centre(men) - target).Length() <= ArriveRange)
+                if (comp.Together ? men.TrueForAll(man => (_transform.GetWorldPosition(man) - target).Length() <= ArriveRange) : (Centre(men) - target).Length() <= ArriveRange)
                 {
                     Arrive(squad, men, ground, target);
                     break;
@@ -371,13 +373,13 @@ public sealed partial class WGSquadSystem
 
         var from = Centre(next);
         var way = target - from;
-        var reach = MathF.Min(comp.BoundLength, way.Length());
+        var end = Along(ground, from, target, comp.BoundLength);
         way = way.Length() < 0.01f ? Vector2.UnitY : Vector2.Normalize(way);
         var across = new Vector2(-way.Y, way.X);
         for (var i = 0; i < next.Count; i++)
         {
             var spread = (i - (next.Count - 1) / 2f) * 1.4f;
-            Send(next[i], Footing(ground, from + way * reach + across * spread), (float) BoundTime.TotalSeconds + 1f);
+            Send(next[i], Footing(ground, end + across * spread), (float) BoundTime.TotalSeconds + 1f);
         }
 
         comp.NextBound = now + BoundTime;
@@ -403,7 +405,7 @@ public sealed partial class WGSquadSystem
         var point = comp.EnemyAt + across * FlankReach - way * 1.5f;
         for (var i = 0; i < round.Count; i++)
         {
-            Send(round[i], Footing(ground, point + Slot(i)), 14f);
+            Send(round[i], Footing(ground, point + Slot(i), Centre(men)), 14f);
         }
 
         SetPosture(squad, WGSquadPosture.Flanking);
@@ -426,6 +428,9 @@ public sealed partial class WGSquadSystem
             var away = Centre(men) - comp.EnemyAt;
             rally = Centre(men) + (away.Length() < 0.01f ? Vector2.UnitY : Vector2.Normalize(away)) * 18f;
         }
+
+        if (rally is { } under && IsUnderShip(ground, under))
+            rally = _transform.ToWorldPosition(Footing(ground, under, Centre(men)));
 
         if (rally is { } point && now - comp.PostureSince < TimeSpan.FromSeconds(30))
         {

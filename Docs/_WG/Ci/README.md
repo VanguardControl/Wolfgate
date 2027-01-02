@@ -63,7 +63,8 @@ Repository tooling run by GitHub Actions; nothing in game.
   passes the second time failed by chance, or depends on what ran before it: the shard passes, the run carries a
   "Failed, then passed alone" warning naming the test, and the shard uploads a `flaky-tests-<shard>` artifact. A
   test that fails again fails the shard. Nothing is run again when the run crashed or hung, when more than five
-  tests failed, or when a failed test is in a test file the pull request changes; those fail as before.
+  tests failed, or when a failed test is in a test file the pull request changes; those fail as before, and the
+  run carries a "Failed" error naming each such test.
   `test_retry_failed.py` tests these rules, and `wg-modules.yml` runs it.
 - `flaky_tests.py` counts those records by test over the last 14 days. `.github/workflows/wg-flaky-tests.yml` runs
   it once a day with `--issue`, which rewrites the issue "Tests That Fail by Chance". The second run only keeps such
@@ -89,6 +90,7 @@ request or a status check refuses the built-in token; it can exempt the deploy k
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/Ci/WGLobbyScreenResetTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ci/WGLobbyScreenResetTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Ci/WGPlayerBodyResetTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ci/WGPlayerBodyResetTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Ci/WGRoundMapStationTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ci/WGRoundMapStationTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Ci/WGStaleSpriteBounds.cs`](../../../Content.IntegrationTests/Tests/_WG/Ci/WGStaleSpriteBounds.cs)
 - [`Content.IntegrationTests/Tests/_WG/Ci/WGStaleSpriteBoundsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Ci/WGStaleSpriteBoundsTest.cs)

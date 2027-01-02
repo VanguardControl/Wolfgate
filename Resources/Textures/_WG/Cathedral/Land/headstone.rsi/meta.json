@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "stone1 to stone3 are tombstone1, tombstone3 and tombstone4 of ADT/Structures/Furniture/Memorials/tombstone.rsi (imported from furniture_cut for ADT); stone4 is gravestone2 of _RMC14/Structures/Furniture/gravestone.rsi (cmss13, https://github.com/cmss13-devs/cmss13/blob/789a362bc55d2d6331bc89699bb4f9f792695853/icons/obj/structures/props/props.dmi); stone5 is stone-1 of _WG/DecorImport/Structures/Furniture/Memorials/gravestones.rsi (Coyote Bayou, https://github.com/ARF-SS13/coyote-bayou/commit/af94b33c76dffc30896d97f20bcea09cbed14b22). Recoloured to one grey for Wolfgate.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "stone1"
+    },
+    {
+      "name": "stone2"
+    },
+    {
+      "name": "stone3"
+    },
+    {
+      "name": "stone4"
+    },
+    {
+      "name": "stone5"
+    }
+  ]
+}

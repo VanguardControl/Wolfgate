@@ -1,3 +1,4 @@
+using Content.Shared._WG.Cathedral.Laws; // WOLFGATE(Cathedral)
 using Content.Shared.Examine;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Popups;
@@ -75,6 +76,11 @@ public abstract partial class SharedDiceSystem : EntitySystem
         var rand = new System.Random((int)_timing.CurTick.Value);
 
         var roll = rand.Next(1, entity.Comp.Sides + 1);
+        // WOLFGATE(Cathedral) START: on the Shard a die counts instead of falling
+        var wgThrown = new WGDiceThrownEvent(entity, entity.Comp.Sides);
+        RaiseLocalEvent(ref wgThrown);
+        roll = wgThrown.Side ?? roll;
+        // WOLFGATE END
         SetCurrentSide(entity, roll);
 
         var popupString = Loc.GetString("dice-component-on-roll-land",

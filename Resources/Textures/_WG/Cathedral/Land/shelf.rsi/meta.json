@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Made for Wolfgate from the tape recorder of tgstation at https://github.com/tgstation/tgstation/commit/92dc954ab5317b370e98dd070ad60ba8c3e8a6e9",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "boxes0"
+    },
+    {
+      "name": "lights0"
+    },
+    {
+      "name": "boxes1"
+    },
+    {
+      "name": "lights1"
+    },
+    {
+      "name": "boxes2"
+    },
+    {
+      "name": "lights2"
+    },
+    {
+      "name": "boxes3"
+    },
+    {
+      "name": "lights3"
+    },
+    {
+      "name": "empty"
+    }
+  ]
+}

@@ -189,7 +189,9 @@ public sealed partial class WGCavernSystem : EntitySystem
             ground.Prototype = cavern.ID;
             ground.Centre = centre;
 
-            _mouths.ClaimGate((args.Ground, ground));
+            // A level with no ground of its own to open in is dug by whoever planned it.
+            if (cavern.Mouths.GroundTiles.Count > 0)
+                _mouths.ClaimGate((args.Ground, ground));
         }
     }
 

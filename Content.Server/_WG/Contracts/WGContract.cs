@@ -192,6 +192,9 @@ public sealed class WGContract
     public string? Story;
     public int Chapter;
 
+    /// <summary>What it is about on the Monolithian Shard; null for work anywhere else.</summary>
+    public WGShardJob? Shard;
+
     /// <summary>A destination pad for an errand on foot.</summary>
     public EntityUid? Pad;
 

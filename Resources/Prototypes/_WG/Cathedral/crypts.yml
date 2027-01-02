@@ -1,0 +1,71 @@
+# The crypts' recorders that can be taken, and the one that can't. The shelves are in World/land.yml.
+# Names, descriptions and what is on them are in Locale/en-US/_WG/Cathedral/crypts.ftl.
+
+- type: entity
+  parent: BaseItem
+  id: WGCryptRecorder
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Objects/recorder.rsi
+    layers:
+    - state: box
+    - map: [ "lamp" ]
+      state: lamp
+      shader: unshaded
+      color: "#ffb048"
+  - type: Item
+    size: Small
+    sprite: _WG/Cathedral/Objects/recorder.rsi
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.WGRecorderVisuals.Light:
+        lamp:
+          Amber: { color: "#ffb048" }
+          White: { color: "#f4f6ff" }
+  - type: Speech
+  - type: StaticPrice
+    price: 300
+  - type: WGRecorder
+    kind: Pilgrim
+  # There are none in the song: with shut eyes it isn't there.
+  - type: WGTwofold
+  - type: Tag
+    tags:
+    - SafetyDepositBlacklist
+
+# A ship's own. The survey pays for one, and so may whoever had her.
+- type: entity
+  parent: WGCryptRecorder
+  id: WGCryptRecorderShip
+  components:
+  - type: StaticPrice
+    price: 6000
+  - type: WGRecorder
+    kind: Ship
+
+- type: entity
+  parent: BaseStructure
+  id: WGCryptLastRecorder
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Transform
+    anchored: true
+  - type: Sprite
+    noRot: true
+    drawdepth: SmallObjects
+    layers:
+    - sprite: _WG/Cathedral/Dead/bier.rsi
+      state: bier
+    - sprite: _WG/Cathedral/Objects/recorder.rsi
+      state: last
+      offset: 0, 0.2
+    - sprite: _WG/Cathedral/Objects/recorder.rsi
+      state: lamp
+      offset: 0, 0.2
+      shader: unshaded
+      color: "#e02824"
+  - type: InteractionOutline
+  - type: Speech
+  - type: WGLastRecorder
+  - type: WGTwofold

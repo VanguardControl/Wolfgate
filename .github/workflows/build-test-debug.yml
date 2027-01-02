@@ -243,7 +243,8 @@ jobs:
       shell: pwsh
       run: |
         $where = python3 Tools/_WG/Ci/retry_failed.py plan test_results
-        if ($LASTEXITCODE -ne 0) { exit 1 }
+        # When it stops, it has printed an error for each failed test instead.
+        if ($LASTEXITCODE -ne 0) { $where; exit 1 }
         $env:DOTNET_gcServer=1
         $env:DOTNET_GCHeapHardLimit = '0x2A0000000'
         dotnet test --no-build --configuration DebugOpt Content.IntegrationTests/Content.IntegrationTests.csproj --blame-hang-timeout 10m --blame-hang-dump-type none --results-directory "$(pwd)/test_results/retry/blame" -- "NUnit.Where=$where" NUnit.AssemblySelectLimit=100000 NUnit.ConsoleOut=0 NUnit.MapWarningTo=Failed NUnit.TestOutputXml="logs" NUnit.WorkDirectory="$(pwd)/test_results/retry"

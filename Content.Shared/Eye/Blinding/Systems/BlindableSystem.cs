@@ -37,7 +37,10 @@ public sealed partial class BlindableSystem : EntitySystem
         var old = blindable.Comp.IsBlind;
 
         // Don't bother raising an event if the eye is too damaged.
-        if (blindable.Comp.EyeDamage >= blindable.Comp.MaxDamage)
+        // WOLFGATE(Cathedral): what is seen with shut eyes on the Shard doesn't take good ones. A blindfold and sleep still blind.
+        // if (blindable.Comp.EyeDamage >= blindable.Comp.MaxDamage)
+        if (blindable.Comp.EyeDamage >= blindable.Comp.MaxDamage
+            && !(TryComp<Content.Shared._WG.Cathedral.Sight.WGShutEyesComponent>(blindable, out var wgShut) && wgShut.Sees))
         {
             blindable.Comp.IsBlind = true;
         }

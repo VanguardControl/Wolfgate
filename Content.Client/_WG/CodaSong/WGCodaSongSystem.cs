@@ -93,6 +93,12 @@ public sealed partial class WGCodaSongSystem : EntitySystem
     /// <summary>Seconds a stem can go unheard before its memory is given back; it rejoins in step if it is needed again.</summary>
     private const float KeepQuiet = 15f;
 
+    /// <summary>Another song has the listener, as on the Shard: this one ebbs away, and keeps the music held for it.</summary>
+    public bool Yields { get; set; }
+
+    /// <summary>What it yields to outranks combat music too, as the Shard's alarm does.</summary>
+    public bool Commands { get; set; }
+
     private WGCodaSongPrototype? _song;
     private WGCodaSongPrototype? _upcoming;
     private ResPath? _lastSong;
@@ -157,7 +163,7 @@ public sealed partial class WGCodaSongSystem : EntitySystem
     {
         base.FrameUpdate(frameTime);
         var now = _timing.CurTime;
-        var (pull, turn, source, drift) = Listen();
+        var (pull, turn, source, drift) = Yields ? default : Listen();
 
         // The moment only runs once the turned stems it needs are there to be heard.
         if (_disturbedFor > 0f && !_turnWaiting)
@@ -184,8 +190,9 @@ public sealed partial class WGCodaSongSystem : EntitySystem
         }
 
         // While the song has the listener, between its pieces too, music is faded out and then held off. Combat music
-        // is blended with instead, unless a heart is singing. Once the song has faded away, the music fades back in.
-        var want = (pull >= Threshold || _song != null) && (heart || !_music.WgCombatMusicPlaying);
+        // is blended with instead, unless a heart or the alarm is singing. Once the song has faded away, the music fades
+        // back in.
+        var want = (Yields || pull >= Threshold || _song != null) && (heart || Yields && Commands || !_music.WgCombatMusicPlaying);
         if (want && !_holding)
         {
             _holding = true;

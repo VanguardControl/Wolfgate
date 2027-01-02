@@ -180,10 +180,10 @@ public sealed partial class WGPlanetHopSystem : EntitySystem
         hop.Angle = angle;
         hop.OriginMap = Transform(hull.Owner).MapUid ?? EntityUid.Invalid;
         hop.Origin = origin;
-        hop.Target = FindSpot(hull.Owner, riders, targetMap, worldPos, angle);
+        hop.Target = FindSpot(hull.Owner, riders, targetMap, Across(body, hop.OriginMap, targetMap, worldPos), angle);
 
         BeginWarmEffects(hull, hop);
-        MarkApproach(hull.Owner, hop, origin);
+        MarkApproach(hull.Owner, hop, arriving ? origin : hop.Target);
 
         _console.RefreshShuttleConsoles(hull.Owner);
         return true;

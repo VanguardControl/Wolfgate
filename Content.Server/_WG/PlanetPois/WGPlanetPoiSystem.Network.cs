@@ -855,9 +855,11 @@ public sealed partial class WGPlanetPoiSystem
             // A decal sits on its bottom-left corner, so it turns about its middle.
             var position = Turns(turns).RotateVec(decal.Coordinates + new Vector2(0.5f)) - new Vector2(0.5f) + origin;
             var turned = decal.WithCoordinates(position).WithRotation(decal.Angle + Turns(turns));
-            if (!_decals.TryAddDecal(turned, new EntityCoordinates(ground, position), out var id))
-                throw new InvalidOperationException($"Could not transfer POI decal {decal.Id} at {position}.");
-            createdDecals.Add(id);
+            // One whose corner is off the floor can't be kept. A site without a stain is better than one without a roof.
+            if (_decals.TryAddDecal(turned, new EntityCoordinates(ground, position), out var id))
+                createdDecals.Add(id);
+            else
+                Log.Warning($"Could not transfer POI decal {decal.Id} at {position}.");
         }
     }
 

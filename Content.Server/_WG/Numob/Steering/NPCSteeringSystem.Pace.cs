@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Numob;
 using Content.Server.NPC.Components;
 using Content.Shared.Movement.Components;
@@ -10,6 +11,8 @@ namespace Content.Server.NPC.Systems;
 /// </summary>
 public sealed partial class NPCSteeringSystem
 {
+    [Dependency] private EntityQuery<WGHeldComponent> _wgHeldQuery = default!;
+
     /// <summary>Slack on the distance a mob covers before its next steer, in tiles.</summary>
     private const float HoldMargin = 0.15f;
 
@@ -22,6 +25,15 @@ public sealed partial class NPCSteeringSystem
     private bool HoldsCourse(EntityUid uid, NPCSteeringComponent steering, InputMoverComponent mover,
         TransformComponent xform, ref float frameTime)
     {
+        // On the Shard's stroke its own stand still. Their path is kept, so their jobs go on afterwards.
+        if (_wgHeldQuery.HasComp(uid))
+        {
+            mover.CurTickWalkMovement = mover.CurTickSprintMovement = Vector2.Zero;
+            mover.LastInputTick = _timing.CurTick;
+            mover.LastInputSubTick = ushort.MaxValue;
+            return true;
+        }
+
         if (!_numob.InLowEnergy(uid, out var senses))
             return false;
 

@@ -1,5 +1,6 @@
 using System.Threading;
 using System.Threading.Tasks;
+using Content.Server._WG.NpcNav; // WOLFGATE(NpcNav)
 using Content.Shared.NPC;
 using Robust.Shared.Map;
 using Robust.Shared.Timing;
@@ -20,6 +21,9 @@ public abstract class PathRequest
     public List<PathPoly> Polys = new();
 
     public bool Started = false;
+
+    public WGGroundWay? WgWay; // WOLFGATE(NpcNav): the ships near a path over a planet's ground, and the way round them
+    public TimeSpan WgWayUntil; // WOLFGATE(NpcNav): how long that holds good while the path waits to start
 
     #region Pathfinding state
 

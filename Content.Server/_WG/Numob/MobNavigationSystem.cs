@@ -9,7 +9,8 @@ namespace Content.Server._WG.Numob;
 
 /// <summary>
 /// Walks mobs between grids docked together: a goal on another grid is reached leg by leg through the docking ports,
-/// each leg pathed on one grid, instead of a straight line into whatever stands between.
+/// each leg pathed on one grid, instead of a straight line into whatever stands between. From a ship standing on a
+/// planet they step down to its ground.
 /// </summary>
 public sealed partial class MobNavigationSystem : EntitySystem
 {
@@ -18,7 +19,10 @@ public sealed partial class MobNavigationSystem : EntitySystem
     [Dependency] private MobJobSystem _jobs = default!;
     [Dependency] private SharedMapSystem _maps = default!;
 
-    /// <summary>The destination stays relative to its owner, even while steering walks to a port.</summary>
+    /// <summary>
+    /// The destination stays relative to its owner, even while steering walks to a port. Off a ship standing on a planet, the
+    /// port is the ship and its mate the ground.
+    /// </summary>
     internal readonly record struct DockRoute(EntityCoordinates Destination, EntityUid Port, EntityUid Mate, EntityCoordinates Waypoint);
 
     private readonly Dictionary<EntityUid, DockRoute> _crossings = new();
@@ -35,8 +39,8 @@ public sealed partial class MobNavigationSystem : EntitySystem
 
     internal bool Connected(DockRoute route)
     {
-        return route.Destination.IsValid(EntityManager) && !TerminatingOrDeleted(route.Mate)
-            && CompOrNull<DockingComponent>(route.Port)?.DockedWith == route.Mate;
+        return route.Destination.IsValid(EntityManager) && !TerminatingOrDeleted(route.Mate) && !TerminatingOrDeleted(route.Port)
+            && (CompOrNull<DockingComponent>(route.Port)?.DockedWith == route.Mate || StandsOn(route.Port, route.Mate));
     }
 
     internal void Started(EntityUid mob, DockRoute route) => _crossings[mob] = route;
@@ -100,8 +104,8 @@ public sealed partial class MobNavigationSystem : EntitySystem
 
     /// <summary>
     /// The next place to walk to on the way to <paramref name="destination"/>: on another grid docked to the mob's, this
-    /// grid's port, then a point <paramref name="reach"/> inside the other grid past its port. Anywhere else the
-    /// destination itself.
+    /// grid's port, then a point <paramref name="reach"/> inside the other grid past its port. On the ground under the ship
+    /// the mob stands on, a place beside her. Anywhere else the destination itself.
     /// </summary>
     public EntityCoordinates Waypoint(EntityUid mob, EntityCoordinates destination, float reach)
     {
@@ -116,6 +120,15 @@ public sealed partial class MobNavigationSystem : EntitySystem
         route = null;
         if (Transform(mob).GridUid is not { } here || _transform.GetGrid(destination) is not { } there || here == there)
             return destination;
+
+        if (StandsOn(here, there))
+        {
+            if (StepDown(mob, here, there) is not { } down)
+                return destination;
+
+            route = new DockRoute(destination, here, there, down);
+            return down;
+        }
 
         if (!TryNextGrid(here, there, out var next))
             return destination;

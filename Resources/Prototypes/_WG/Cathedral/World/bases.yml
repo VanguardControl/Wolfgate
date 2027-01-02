@@ -1,0 +1,117 @@
+# What the Shard's furniture is built on. None of it is spawned by itself.
+
+# Plate and iron. It stands where it was put, and it can be broken.
+- type: entity
+  abstract: true
+  parent: BaseStructure
+  id: WGCathedralIronBase
+  components:
+  - type: Sprite
+    noRot: true
+  - type: InteractionOutline
+  - type: Damageable
+    damageContainer: StructuralInorganic
+    damageModifierSet: Metallic
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 150
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalBreak
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+  - type: WGHeardBreaking
+
+# Deck boards, poles and cloth.
+- type: entity
+  abstract: true
+  parent: BaseStructure
+  id: WGCathedralWoodBase
+  components:
+  - type: Sprite
+    noRot: true
+  - type: InteractionOutline
+  - type: RangedDamageSound
+    soundGroups:
+      Brute:
+        collection: WGBulletImpactWood
+  - type: Damageable
+    damageContainer: StructuralInorganic
+    damageModifierSet: Wood
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 60
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: WoodDestroy
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+  - type: WGHeardBreaking
+
+# What is kept shut and can be opened. Its pictures are named shut and open.
+- type: entity
+  abstract: true
+  parent: WGCathedralIronBase
+  id: WGCathedralStoreBase
+  components:
+  - type: Sprite
+    layers:
+    - state: shut
+      map: [ "enum.StorageVisualLayers.Door" ]
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.4,-0.4,0.4,0.3"
+        density: 75
+        mask:
+        - MachineMask
+        layer:
+        - MachineLayer
+  - type: EntityStorage
+  - type: ContainerContainer
+    containers:
+      entity_storage: !type:Container
+  - type: Appearance
+  - type: EntityStorageVisuals
+    stateDoorOpen: open
+    stateDoorClosed: shut
+
+# Hung on a wall, from the floor beside it. Turned to the south it hangs on a wall to the north, to the east on a wall
+# to the west, and so on round, as lamps do.
+- type: entity
+  abstract: true
+  id: WGCathedralHungBase
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: Clickable
+  - type: Sprite
+    drawdepth: WallMountedItems
+
+# Small things that lie about, on the floor or on a table. Nobody trips over them.
+- type: entity
+  abstract: true
+  parent: WGCathedralBrushBase
+  id: WGCathedralSmallBase
+  components:
+  - type: Sprite
+    drawdepth: Items
+
+# The same, for whatever a hand could lift. What the game has a working one of is built on that instead.
+- type: entity
+  abstract: true
+  parent: BaseItem
+  id: WGCathedralItemBase
+  components:
+  - type: Sprite
+    noRot: true

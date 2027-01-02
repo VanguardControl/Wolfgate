@@ -81,7 +81,7 @@ public sealed partial class StarSystemMapSystem : SharedStarSystemMapSystem
 
     private void OnStateChanged(Entity<StarSystemMapComponent> ent, ref AfterAutoHandleStateEvent args)
     {
-        ent.Comp.StarSystem = ent.Comp.System is { } system ? BuildPlanetarySystem(system) : null;
+        ent.Comp.StarSystem = WgBuildWithExtras(ent.Comp); // WOLFGATE(Cathedral): with the planets added mid-round
         _starOverlay.ResetShader();
         _planetOverlay.ResetShader();
         _beltOverlay.ResetShader();

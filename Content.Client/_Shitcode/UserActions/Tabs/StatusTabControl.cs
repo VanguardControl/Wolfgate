@@ -27,7 +27,8 @@ public sealed partial class StatusTabControl : BaseTabControl
     [Dependency] private readonly ISharedPlayerManager _playerManager = default!;
     [Dependency] private readonly IGameTiming _gameTiming = default!;
 
-    private ClientGameTicker? _gameTicker;
+    // WOLFGATE: looked up each time: the tab outlives a connection, and after a reconnect it still told the time of the old round
+    private ClientGameTicker? _gameTicker => _entManager.TrySystem(out ClientGameTicker? ticker) ? ticker : null;
 
     public StatusTabControl()
     {
@@ -51,10 +52,6 @@ public sealed partial class StatusTabControl : BaseTabControl
 
     public override bool UpdateState()
     {
-        if (_gameTicker == null)
-        {
-            _gameTicker = _entManager.System<ClientGameTicker>();
-        }
         UpdateInfoBlob();
         return true;
     }

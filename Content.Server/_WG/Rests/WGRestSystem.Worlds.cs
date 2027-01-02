@@ -1,6 +1,7 @@
 using System.Numerics;
 using Content.Server._WG.Planets;
 using Content.Server.Shuttles.Components;
+using Content.Shared._WG.Cathedral.Land;
 using Content.Shared._WG.CodaSong;
 using Content.Shared._WG.Planets;
 using Robust.Shared.Map;
@@ -49,8 +50,9 @@ public sealed partial class WGRestSystem
         var worlds = EntityQueryEnumerator<WGSectorPlanetComponent, TransformComponent>();
         while (worlds.MoveNext(out _, out var world, out var xform))
         {
+            // The Shard sings for itself.
             if (!TryComp<WGPocketComponent>(xform.MapUid, out var pocket) || !TryGetEntity(world.Network, out var network)
-                || !TryComp<WGPlanetNetworkComponent>(network, out var layers))
+                || !TryComp<WGPlanetNetworkComponent>(network, out var layers) || HasComp<WGCathedralLayerComponent>(layers.GroundMap))
                 continue;
 
             Sing(layers.GroundMap, pocket);

@@ -12,6 +12,7 @@ using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.NPC;
+using Content.Shared.NPC.Systems;
 using Content.Shared.Popups;
 using Robust.Shared.Containers;
 using Robust.Shared.Map;
@@ -34,6 +35,7 @@ public sealed partial class WGRemadePreySystem : EntitySystem, IMobJob
     [Dependency] private MobJobSystem _jobs = default!;
     [Dependency] private MobNavigationSystem _navigation = default!;
     [Dependency] private MobStateSystem _mobState = default!;
+    [Dependency] private NpcFactionSystem _factions = default!;
     [Dependency] private NumobSystem _ai = default!;
     [Dependency] private PullingSystem _pulling = default!;
     [Dependency] private SharedContainerSystem _container = default!;
@@ -295,6 +297,7 @@ public sealed partial class WGRemadePreySystem : EntitySystem, IMobJob
         {
             if (body.Owner == ent.Owner
                 || IsRemade(body)
+                || _factions.IsEntityFriendly(ent.Owner, body.Owner)
                 || !Down(body)
                 || _container.IsEntityOrParentInContainer(body)
                 || _errands.RejectedFor(ent, body, LeftKind))

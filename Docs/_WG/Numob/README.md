@@ -574,6 +574,7 @@ It holds fire while an ally is in the way:
   line when the bullet arrives, even from behind a wall.
 - `fireLineContact` (0.85) - an ally this close to the shooter blocks at any angle.
 - `fireLineMelee` (1.5) - an ally this close to the aim point blocks at any angle.
+- `shootsPastAllies` (off) - no ally blocks the shot, for a mob whose rounds pass through them all.
 - `fireLineMoveAfter` (0.5) - blocked this long, the mob reloads if its magazine is at or below `blockedReload`
   (0.75, on `MobInventory`). Otherwise it takes cover if hurt or under gunfire, or walks to a tile with a clear line.
 
@@ -825,6 +826,12 @@ MeleeBrawler, MeleeTrained and MeleeDuelist traits. A humanoid without it only r
   target's reach, and comes back at the second. 0 turns it off.
 - Each answer is a decision: `MeleeGuard`, `MeleeParry`, `MeleeStepBack`, `MeleeDodge`, `MeleeClash`,
   `MeleePunish`, `MeleeFeint`, `MeleeRest`, `MeleeItemPunish`, `MeleeGuardBreak`, `MeleeBackstab`.
+
+**MobShield** - a mob with a hand shield comes on behind it. While it sees its hostile further off than `lowersAt` (2.6)
+it holds its guard up, which stops shots from the front, and walks as slowly as the shield makes it. Nearer than that, or
+with the hostile out of sight, it lowers the shield, since nobody strikes from behind a raised one. At `tired` (60)
+stamina damage it lowers it as well, until `rested` (30). Without a shield in hand it does nothing. The Shard's beadles
+have it.
 
 **MobPullBack** - decides when a mob that would fall back with its squad, regroup or flee fights on, and when one
 that pulled back returns. The Animal and Humanoid traits add it. The squad retreat and the morale states ask it, and
@@ -1226,8 +1233,9 @@ it to the member it elects.
 stand by fires, sit on chairs and benches and rest in beds. A grid's spots are listed once, the first time one of
 its mobs looks for one.
 
-- `uses` - the kinds of idle spot. Each has a `whitelist`, a `pose`, `seats` (1, how many mobs share a spot),
-  `stayMin` (15) and `stayMax` (40) in seconds, and `cooldown` (60), how long a mob stays away from a spot it left.
+- `uses` - the kinds of idle spot. Each has a `whitelist`, a `blacklist` if some of those are to be left alone, a `pose`,
+  `seats` (1, how many mobs share a spot), `stayMin` (15) and `stayMax` (40) in seconds, and `cooldown` (60), how long a
+  mob stays away from a spot it left.
 - `pose` - `Stand` puts the mob beside the spot, facing it. `Sit` buckles it onto an anchored seat. `Lie` buckles it
   into an anchored bed, where it rests. A seat or bed a player is in is left alone.
 - `range` (12) - how far from the mob a spot may be.

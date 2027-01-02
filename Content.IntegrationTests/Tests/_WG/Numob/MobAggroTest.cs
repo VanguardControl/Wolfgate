@@ -50,6 +50,12 @@ public sealed class MobAggroTest
             aggro.Release(mob, earlier, "first");
             Assert.That(factions.GetHostiles(mob).ToList(), Does.Contain(earlier), "the ledger took away hostility it never gave");
 
+            aggro.Claim(mob, earlier, "first");
+            aggro.Grudge(mob, earlier, null);
+            aggro.Forgive(mob, earlier);
+            Assert.That(factions.GetHostiles(mob).ToList(), Does.Not.Contain(earlier), "a forgiven target is still hostile");
+            Assert.That(aggro.HasGrudge(mob, earlier), Is.False, "a forgiven target is still held a grudge");
+
             aggro.Claim(mob, dropped, "first");
             factions.DeAggroEntity(mob, dropped);
             aggro.Claim(mob, expiring, "first", now + TimeSpan.FromSeconds(0.2));

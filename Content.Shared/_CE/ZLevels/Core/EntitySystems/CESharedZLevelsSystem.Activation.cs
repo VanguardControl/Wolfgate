@@ -92,6 +92,10 @@ public abstract partial class CESharedZLevelsSystem
     /// </summary>
     private void SnapOutOfTransitMap(Entity<CEZPhysicsComponent> entity)
     {
+        // WOLFGATE(Planets): while a client applies a state, the server has already taken the thing out of the gap
+        if (_timing.ApplyingState)
+            return;
+
         // Grids don't count. We don't talk about grids.
         if (_gridQuery.HasComp(entity) || _mapQuery.HasComp(entity))
             return;

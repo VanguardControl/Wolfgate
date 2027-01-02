@@ -87,7 +87,7 @@ public sealed partial class WGRestSystem : EntitySystem
     /// <summary>Whether a map has been given its own Rests.</summary>
     public bool Settled(EntityUid map)
     {
-        return _settled.Contains(map);
+        return _settled.Contains(map) || _config.GetCVar(WGRestCVars.Count) <= 0;
     }
 
     /// <summary>
@@ -168,7 +168,7 @@ public sealed partial class WGRestSystem : EntitySystem
         for (var attempt = 0; attempt < 40; attempt++)
         {
             var position = _random.NextAngle().ToVec() * _random.NextFloat(nearest, farthest);
-            if (_lattice.Locate(map, position).Band < profile.HazardBand || !Clear(map, position, others))
+            if (_lattice.Locate(map, position).Band < profile.HazardBand || !Clear(map, position, others, Apart, Clearance))
                 continue;
 
             rest = PlaceAt(map, position, kind, kept);
@@ -220,18 +220,20 @@ public sealed partial class WGRestSystem : EntitySystem
         return profile.Reach * WGLatticeMath.LocalReachShare * MathF.Pow(peak / threshold - 1f, 0.25f);
     }
 
-    private bool Clear(EntityUid map, Vector2 position, List<(EntityUid Uid, Vector2 Position, float Radius)> others)
+    /// <summary>Whether a point keeps one distance from every given Rest and another from every grid.</summary>
+    internal bool Clear(EntityUid map, Vector2 position, List<(EntityUid Uid, Vector2 Position, float Radius)> others,
+        float apart, float clearance)
     {
         foreach (var other in others)
         {
-            if ((other.Position - position).Length() < Apart)
+            if ((other.Position - position).Length() < apart)
                 return false;
         }
 
         var grids = EntityQueryEnumerator<MapGridComponent, TransformComponent>();
         while (grids.MoveNext(out _, out _, out var xform))
         {
-            if (xform.MapUid == map && (_transform.GetWorldPosition(xform) - position).Length() < Clearance)
+            if (xform.MapUid == map && (_transform.GetWorldPosition(xform) - position).Length() < clearance)
                 return false;
         }
 

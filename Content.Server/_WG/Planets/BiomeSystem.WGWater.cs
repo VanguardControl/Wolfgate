@@ -39,6 +39,7 @@ public sealed partial class BiomeSystem
 
     private bool WgWaterCandidate(List<IBiomeLayer> layers, int seed, Vector2i indices)
     {
+        indices = WgSource(indices, layers);
         foreach (var path in WgWaterGates(layers))
         {
             var pass = true;

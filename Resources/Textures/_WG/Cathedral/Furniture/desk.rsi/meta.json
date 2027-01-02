@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "original sprites by Mithrandalf for N14 (Resources/Textures/_Nuclear14/Structures/Furniture/Tables/desks.rsi); recoloured for Wolfgate.",
+  "size": {
+    "x": 64,
+    "y": 64
+  },
+  "states": [
+    {
+      "name": "desk",
+      "directions": 4
+    }
+  ]
+}

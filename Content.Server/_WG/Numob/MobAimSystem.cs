@@ -175,7 +175,7 @@ public sealed partial class MobAimSystem : EntitySystem
             && gun.Target is { } target && aim.Target == target
             && _senses.Sense(ent) is { HostileVisible: true } senses && senses.Hostile == target
             && _combat.GetGunClass(args.Used) != MobGunClass.Explosive;
-        if (!_senses.AllyInFireLine(ent, from, to, aim, gun.ProjectileSpeedModified, (float) cone, checkPassThrough)
+        if ((aim.ShootsPastAllies || !_senses.AllyInFireLine(ent, from, to, aim, gun.ProjectileSpeedModified, (float) cone, checkPassThrough))
             && !(_windowCare.Cares(ent) && _windowCare.VentingWindowOnLine(ent, from, to, (float) cone)))
         {
             if (checkPassThrough)

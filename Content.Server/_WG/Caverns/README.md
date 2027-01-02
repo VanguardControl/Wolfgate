@@ -62,6 +62,10 @@ carve one by hand (`open`) and measure the terrain around them (`stats <planet>`
 ore share and how much of the tunnel floor is within a short walk of a light, over a 192-tile square, read from noise
 by `WGCavernSampler`, the same sampler the cavern tests use).
 
+A cavern level with `WGHollowRock` grows only the rock within two tiles of something open, and more as it is dug into
+(`WGHollowRockSystem`). Solid rock is most of what such a level would otherwise hold, and nobody can see it. The crypts
+of the Monolithian Shard have it. The worlds' own caverns don't, as their noise opens them everywhere.
+
 There are ways down everywhere, not only at the gate. On a world that preloads its ground (the Planets
 `WGPlanetPreloadStartingEvent`) every cell inside the circle is claimed first, in one go, since the lazy claims below
 only ever cut unloaded ground; a site must lie wholly inside the circle. The ground is split into cells about 96 tiles across, and each
@@ -130,6 +134,7 @@ the driver's stair action. The far landing loads before the hull check and can u
 ### Server
 
 - [`Content.Server/_WG/Caverns/BiomeSystem.Caverns.cs`](BiomeSystem.Caverns.cs)
+- [`Content.Server/_WG/Caverns/BiomeSystem.Hollow.cs`](BiomeSystem.Hollow.cs)
 - [`Content.Server/_WG/Caverns/CEZLevelsSystem.Caverns.cs`](CEZLevelsSystem.Caverns.cs)
 - [`Content.Server/_WG/Caverns/WGCavernCommand.cs`](WGCavernCommand.cs)
 - [`Content.Server/_WG/Caverns/WGCavernDigSystem.cs`](WGCavernDigSystem.cs)
@@ -149,6 +154,7 @@ the driver's stair action. The far landing loads before the hull check and can u
 - [`Content.Server/_WG/Caverns/WGCavernViewerComponent.cs`](WGCavernViewerComponent.cs)
 - [`Content.Server/_WG/Caverns/WGDigestiveAcidHissComponent.cs`](WGDigestiveAcidHissComponent.cs)
 - [`Content.Server/_WG/Caverns/WGDigestiveAcidHissSystem.cs`](WGDigestiveAcidHissSystem.cs)
+- [`Content.Server/_WG/Caverns/WGHollowRockSystem.cs`](WGHollowRockSystem.cs)
 
 ### Shared
 
@@ -166,6 +172,7 @@ the driver's stair action. The far landing loads before the hull check and can u
 - [`Content.Shared/_WG/Caverns/WGCavernStairsSite.cs`](../../../Content.Shared/_WG/Caverns/WGCavernStairsSite.cs)
 - [`Content.Shared/_WG/Caverns/WGDigestiveAcidComponent.cs`](../../../Content.Shared/_WG/Caverns/WGDigestiveAcidComponent.cs)
 - [`Content.Shared/_WG/Caverns/WGDigestiveAcidSystem.cs`](../../../Content.Shared/_WG/Caverns/WGDigestiveAcidSystem.cs)
+- [`Content.Shared/_WG/Caverns/WGHollowRockComponent.cs`](../../../Content.Shared/_WG/Caverns/WGHollowRockComponent.cs)
 - [`Content.Shared/_WG/Caverns/WGWideBodyStairsSystem.cs`](../../../Content.Shared/_WG/Caverns/WGWideBodyStairsSystem.cs)
 
 ### Client
@@ -189,6 +196,7 @@ the driver's stair action. The far landing loads before the hull check and can u
 - [`Content.IntegrationTests/Tests/_WG/Caverns/CavernGenerationTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Caverns/CavernGenerationTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Caverns/CavernGutTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Caverns/CavernGutTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Caverns/CavernHoleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Caverns/CavernHoleTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Caverns/CavernHollowRockTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Caverns/CavernHollowRockTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Caverns/CavernHullTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Caverns/CavernHullTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Caverns/CavernLifeKarstCinderSandstoneTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Caverns/CavernLifeKarstCinderSandstoneTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Caverns/CavernLifeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Caverns/CavernLifeTest.cs)
@@ -306,6 +314,10 @@ the driver's stair action. The far landing loads before the hull check and can u
   - under a ground layer, eyes only on its cavern and only while a hole is in view.
   - track the level above the next eye.
 - [`Content.Server/Chemistry/TileReactions/PryTileReaction.cs`](../../Chemistry/TileReactions/PryTileReaction.cs): acid never opens ground over a cavern that no tool can dig, such as Aerumna's chromite.
+- [`Content.Server/Parallax/BiomeSystem.ChunkLoader.cs`](../../Parallax/BiomeSystem.ChunkLoader.cs): some maps leave out the rock nobody can reach
+- [`Content.Server/Parallax/BiomeSystem.cs`](../../Parallax/BiomeSystem.cs)
+  - the rock behind it may have been left out
+  - as above
 - [`Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.Update.cs`](../../../Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.Update.cs)
   - time a stair descent without delaying falls
   - stepping down onto stairs is not a fall

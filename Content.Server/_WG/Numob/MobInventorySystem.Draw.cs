@@ -77,6 +77,13 @@ public sealed partial class MobInventorySystem
         if (!found || item == null || slot == null)
             return DrawCarried(uid, comp);
 
+        // A lesser weapon in hand that no bag takes goes into a free slot of its own, not on the floor.
+        if (FindHeldWeapon(uid, comp) is { } lesser && !CanStowHeld(uid, lesser))
+        {
+            Unwield(uid, lesser);
+            EquipAnyDrawSlot(uid, comp, lesser);
+        }
+
         // With something in each hand, such as two drinks, one is put away or the weapon has no hand to go to.
         if (!_hands.TryGetEmptyHand(uid, out _))
             FreeHand(uid);

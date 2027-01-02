@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Roguetown lineage, from Paragon Moon; icons/roguetown/misc/64x64.dmi. Ported to Paragon Moon SS14 (Paragon-SS14, _PM/Decor/decal_carpet_kover_black.rsi); recoloured for Wolfgate.",
+  "size": {
+    "x": 64,
+    "y": 64
+  },
+  "states": [
+    {
+      "name": "rug"
+    }
+  ]
+}

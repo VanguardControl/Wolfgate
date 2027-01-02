@@ -19,6 +19,10 @@ public sealed partial class WGPlanetBoundsComponent : Component
     [DataField, AutoNetworkedField]
     public float Radius;
 
+    /// <summary>Tiles a hull on this layer keeps between itself and the edge.</summary>
+    [DataField, AutoNetworkedField]
+    public float HullMargin = 4f;
+
     /// <summary>Whether a world position lies inside the circle.</summary>
     public bool Contains(Vector2 position)
     {

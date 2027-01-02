@@ -3,6 +3,7 @@
 wg-contract-bonus-fast = Done inside {$minutes} minutes: +{$percent}%
 wg-contract-bonus-no-deaths = No crew deaths: +{$percent}%
 wg-contract-bonus-intact = Every parcel arrives undamaged: +{$percent}%
+wg-contract-bonus-unhunted = Nobody in the crew is wanted there: +{$percent}%
 wg-contract-bonuses-met = "{$title}": bonuses met. {$list}.
 
 wg-contract-twist-fired = There's been a complication. The job now pays {$percent}% more.

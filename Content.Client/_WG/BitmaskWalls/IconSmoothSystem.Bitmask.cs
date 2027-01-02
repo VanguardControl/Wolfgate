@@ -1,4 +1,5 @@
 using Content.Client._WG.BitmaskWalls;
+using Content.Shared._WG.BitmaskWalls;
 using Robust.Client.GameObjects;
 using Robust.Shared.Map.Components;
 
@@ -40,5 +41,13 @@ public sealed partial class IconSmoothSystem
 
         _sprite.LayerSetRsiState(sprite.AsNullable(), 0, $"{smooth.StateBase}{junction}");
         _frills.UpdateFrill(sprite, junction, gridEntity?.Owner, tile);
+        if (TryComp<WGSmoothLayerComponent>(sprite, out var second))
+        {
+            // Neighbours differ, and every client picks the same one.
+            var variant = second.Variants > 1 ? MathHelper.Mod(tile.X * 7 + tile.Y * 3, second.Variants) : 0;
+            second.Joins = $"{variant}-{junction & 15}";
+            if (_sprite.LayerMapTryGet(sprite.AsNullable(), second.Layer, out var layer, false))
+                _sprite.LayerSetRsiState(sprite.AsNullable(), layer, second.Base + second.Joins);
+        }
     }
 }

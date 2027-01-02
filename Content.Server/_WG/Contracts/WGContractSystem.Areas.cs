@@ -288,6 +288,7 @@ public sealed partial class WGContractSystem
             case WGContractFence:
             case WGContractResponse:
             case WGContractPests:
+            case WGContractShard:
                 AddStop(map, PostedAt(contract, proto));
                 break;
             case WGContractLaunch:

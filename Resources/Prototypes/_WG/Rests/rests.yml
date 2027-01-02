@@ -27,6 +27,8 @@
   id: WGPocketSinger
   categories: [ HideSpawnMenu ]
   components:
+  - type: Transform
+    gridTraversal: false # A ship that comes down on it doesn't take it along.
   - type: WGSongSource
     source: site-mercy
 

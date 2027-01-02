@@ -1,0 +1,534 @@
+# Altars, the font, the pulpit, the Chapter House's chart, and what the dead lie in. Statues.
+# Names are in Locale/en-US/_WG/Cathedral/altars.ftl.
+
+# The church's own. It has a side to either hand: WGCathedralAltarLeft and WGCathedralAltarRight.
+- type: entity
+  id: WGCathedralAltar
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: FTLSmashImmune
+  - type: Clickable
+  - type: InteractionOutline
+  - type: Sprite
+    sprite: _WG/Cathedral/Altars/altar.rsi
+    state: middle
+    noRot: true
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.45,-0.45,0.45,0.45"
+        density: 1000
+        mask:
+        - TableMask
+        layer:
+        - TableLayer
+  - type: PlaceableSurface
+  - type: WGCathedralAltar
+  # The heart of the Coda: standing near it fills the head with Drift.
+  - type: WGDriftSource
+    rate: 1.5
+    range: 8
+  - type: PointLight
+    radius: 2
+    energy: 1
+    color: "#ffd8a0"
+
+# Altars. Only the church's holds a Keystone (WGCathedralAltar).
+- type: entity
+  parent: BaseStructure
+  id: WGCathedralAltarSide
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Altars/altar.rsi
+    state: single
+    noRot: true
+  - type: PlaceableSurface
+
+- type: entity
+  parent: WGCathedralAltarSide
+  id: WGCathedralAltarLeft
+  components:
+  - type: Sprite
+    state: left
+
+- type: entity
+  parent: WGCathedralAltarSide
+  id: WGCathedralAltarRight
+  components:
+  - type: Sprite
+    state: right
+
+# The middle of a chapel's altar.
+- type: entity
+  parent: WGCathedralAltarSide
+  id: WGCathedralChapelAltar
+  components:
+  - type: Sprite
+    state: middle
+  - type: PointLight
+    radius: 6
+    energy: 1.2
+    netsync: false
+    color: "#8f7ad8"
+  - type: WGChapelLight
+  - type: WGChapelAltar
+  - type: WGCathedralPost
+    kind: Altar
+
+# The dead.
+- type: entity
+  parent: BaseStructure
+  id: WGCathedralBier
+  components:
+  - type: WGCathedralBier
+  # A body is laid on it as on a table.
+  - type: Climbable
+  - type: Sprite
+    sprite: _WG/Cathedral/Dead/bier.rsi
+    state: bier
+    noRot: true
+  - type: PlaceableSurface
+
+# Not solid, so a body can be laid on it, or someone can stand on it.
+- type: entity
+  parent: WGCathedralBier
+  id: WGCathedralTollBier
+  components:
+  - type: FTLSmashImmune
+  - type: WGCathedralTollBier
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.45,-0.45,0.45,0.45"
+        hard: false
+        mask:
+        - MachineMask
+        layer:
+        - MidImpassable
+
+- type: entity
+  parent: WGCathedralWoodBase
+  id: WGCathedralCoffin
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Dead/coffin.rsi
+    state: coffin
+
+- type: entity
+  parent: Urn
+  id: WGCathedralUrn
+  components:
+  - type: Sprite
+    noRot: true
+    sprite: _WG/Cathedral/Dead/urn.rsi
+    state: urn
+
+- type: entity
+  parent: BaseStructure
+  id: WGCathedralSarcophagus
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Dead/tomb.rsi
+    noRot: true
+    layers:
+    - state: plain
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.45,-0.45,0.45,0.3"
+        density: 1000
+        mask:
+        - MachineMask
+        layer:
+        - MidImpassable
+        - LowImpassable
+  - type: WGCathedralSleeper
+    rises: [ WGRemadeUndying ]
+    share: 0.25
+    opened: WGCathedralSarcophagusOpen
+
+# Nothing gets out of this one.
+- type: entity
+  parent: WGCathedralSarcophagus
+  id: WGCathedralSarcophagusPlain
+  components:
+  - type: WGCathedralSleeper
+    rises: []
+
+- type: entity
+  parent: WGCathedralSarcophagusPlain
+  id: WGCathedralSarcophagusOpen
+  components:
+  - type: Sprite
+    layers:
+    - state: open
+  - type: WGCathedralSleeper
+    opened: null
+
+# Somebody sleeps on it.
+- type: entity
+  parent: WGCathedralSarcophagusPlain
+  id: WGCathedralSarcophagusBlanket
+  components:
+  - type: Sprite
+    layers:
+    - state: blanket
+  - type: WGCathedralSleeper
+    opened: null
+
+- type: entity
+  parent: WGCathedralBrushBase
+  id: WGCathedralTombLid
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Dead/lid.rsi
+    state: lid
+    noRot: false
+
+# A row of these is a wall of the dead.
+- type: entity
+  parent: WGCathedralIronBase
+  id: WGCathedralDrawer
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Dead/drawer.rsi
+    state: drawer
+
+# In the wall itself, seen from the floor beside it.
+- type: entity
+  parent: WGCathedralHungBase
+  id: WGCathedralNiche
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Dead/niche.rsi
+    layers:
+    - state: urn
+      map: [ "niche" ]
+  - type: RandomSprite
+    available:
+    - niche:
+        urn: ""
+        box: ""
+        bundle: ""
+
+- type: entity
+  parent: WGCathedralHungBase
+  id: WGCathedralNicheEmpty
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Dead/niche.rsi
+    state: empty
+
+# What is said, and what is written.
+- type: entity
+  parent: WGCathedralAltarSide
+  id: WGCathedralFont
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Altars/font.rsi
+    offset: 0,0.25
+    layers:
+    - state: font
+    - state: water
+      shader: unshaded
+      color: "#ffffff90"
+  - type: PointLight
+    netsync: false
+    radius: 5
+    energy: 0
+    softness: 1
+    castShadows: false
+    color: "#ffe0b8"
+  - type: WGBreathLight
+    energy: 1.8
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.7
+        density: 1000
+        mask:
+        - MachineMask
+        layer:
+        - MidImpassable
+        - LowImpassable
+  - type: InteractionOutline
+  - type: WGCathedralFont
+
+- type: entity
+  parent: WGCathedralIronBase
+  id: WGCathedralLectern
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Altars/pulpit.rsi
+    state: lectern
+  - type: PlaceableSurface
+  - type: WGCathedralLectern
+
+- type: entity
+  parent: WGCathedralLectern
+  id: WGCathedralPulpit
+  components:
+  - type: FTLSmashImmune
+  - type: Sprite
+    state: pulpit
+  - type: WGCathedralPulpit
+  - type: ActivatableUI
+    key: enum.WGCathedralPulpitUiKey.Key
+    requiresComplex: false
+  - type: UserInterface
+    interfaces:
+      enum.WGCathedralPulpitUiKey.Key:
+        type: WGCathedralPulpitBoundUserInterface
+
+# The Chapter House's chart lies on two tables' length. Its table is the tile it stands on.
+- type: entity
+  id: WGCathedralChapterTable
+  components:
+  - type: Transform
+    anchored: true
+  - type: FTLSmashImmune
+  - type: Sprite
+    sprite: _WG/Cathedral/Furniture/chart.rsi
+    drawdepth: SmallObjects
+    noRot: false
+    offset: 0,-0.5
+    layers:
+    - state: chart
+      map: [ "chart" ]
+    - state: pin
+      map: [ "pin" ]
+      visible: false
+  - type: Clickable
+  - type: InteractionOutline
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.WGChapterTableVisuals.Chart:
+        chart:
+          Bare: { state: chart }
+          Pinned: { state: chart }
+          Torn: { state: torn }
+        pin:
+          Bare: { visible: false }
+          Pinned: { visible: true }
+          Torn: { visible: false }
+  - type: WGChapterTable
+  - type: ActivatableUI
+    key: enum.WGChapterTableUiKey.Key
+    requiresComplex: false
+  - type: UserInterface
+    interfaces:
+      enum.WGChapterTableUiKey.Key:
+        type: WGChapterTableBoundUserInterface
+
+# Two arches side by side, a curtain in one and a grille in the other: its own tile, and the one to the east of it.
+- type: entity
+  parent: BaseStructure
+  id: WGCathedralBooth
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Storage/booth.rsi
+    state: booth
+    noRot: false
+    offset: 0.5,0
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.45,-0.45,1.45,0.45"
+        density: 200
+        mask:
+        - MachineMask
+        layer:
+        - MidImpassable
+        - LowImpassable
+  - type: InteractionOutline
+  - type: WGCathedralConfessional
+
+- type: entity
+  parent: WGCathedralHungBase
+  id: WGCathedralNamePanel
+  components:
+  - type: FTLSmashImmune
+  - type: InteractionOutline
+  - type: Sprite
+    sprite: _WG/Cathedral/Decor/name_plaque.rsi
+    layers:
+    - state: plaque
+      map: [ "plaque" ]
+  - type: RandomSprite
+    available:
+    - plaque:
+        plaque: ""
+        plaque1: ""
+  - type: WGCathedralNamePanel
+  - type: ActivatableUI
+    key: enum.WGWallOfNamesUiKey.Key
+    requiresComplex: false
+  - type: UserInterface
+    interfaces:
+      enum.WGWallOfNamesUiKey.Key:
+        type: WGWallOfNamesBoundUserInterface
+
+# A small one, by a door or on a pier. It says who a thing was for.
+- type: entity
+  parent: WGCathedralHungBase
+  id: WGCathedralNamePlate
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Decor/name_plaque.rsi
+    state: mark
+
+# By the steeple's door. Whatever was on it has been taken off.
+- type: entity
+  parent: WGCathedralNamePlate
+  id: WGCathedralShipPlate
+  components:
+  - type: InteractionOutline
+  - type: Sprite
+    sprite: _WG/Cathedral/Decor/name_plaque.rsi
+    state: blank
+
+# In the porch: the twelve calls left of the doors, the twelve answers right of them. Looked at, they can be read.
+- type: entity
+  parent: WGCathedralNamePlate
+  id: WGCathedralCallWall
+  components:
+  - type: FTLSmashImmune
+  - type: InteractionOutline
+
+- type: entity
+  parent: WGCathedralCallWall
+  id: WGCathedralAnswerWall
+
+- type: entity
+  parent: WGCathedralBrushBase
+  id: WGCathedralMark
+  components:
+  - type: Sprite
+    sprite: Effects/crayondecals.rsi
+    state: arrow
+    color: "#4a4452"
+    noRot: false
+    drawdepth: FloorTiles
+
+# One for each who died in the Coda this round. Which one it is of is set on the map.
+- type: entity
+  parent: WGCathedralSmallBase
+  id: WGCathedralHelmet
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Small/helmet.rsi
+    layers:
+    - state: eva
+      map: [ "helmet" ]
+  - type: RandomSprite
+    available:
+    - helmet:
+        eva: ""
+        cosmonaut: ""
+        void: ""
+  - type: WGCathedralOssuarySkull
+  - type: InteractionOutline
+
+# The glass is a thing of its own, so that it is over what lies in the case.
+- type: entity
+  parent: WGCathedralIronBase
+  id: WGCathedralReliquaryCase
+  components:
+  - type: FTLSmashImmune
+  - type: Sprite
+    sprite: _WG/Cathedral/Altars/case.rsi
+    state: base
+  - type: Clickable
+    bounds:
+      all: "-0.5,-0.5,0.5,0.5"
+  - type: PlaceableSurface
+    isPlaceable: false
+  - type: WGCathedralReliquary
+  - type: WGCathedralPost
+    kind: Case
+
+- type: entity
+  id: WGCathedralCaseGlass
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: FTLSmashImmune
+  - type: Sprite
+    sprite: _WG/Cathedral/Altars/case.rsi
+    state: glass
+    drawdepth: SmallMobs
+    noRot: true
+
+# Statues.
+- type: entity
+  parent: BaseStructure
+  id: WGCathedralGargoyle
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Statues/gargoyle.rsi
+    state: gargoyle
+    offset: 0,0.5
+    noRot: true
+  - type: WGCathedralWatcher
+    rises: [ WGRemadeHunter, WGRemadeTwitcher ]
+  - type: WGTwofold
+
+- type: entity
+  parent: BaseStructure
+  id: WGCathedralKnightStatueLeft
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Statues/knight.rsi
+    state: left
+    offset: 0,0.5
+    noRot: true
+  - type: WGCathedralWatcher
+    knight: true
+    rises: [ WGRemadeBrute, WGRemadeHunter ]
+  - type: WGTwofold
+
+- type: entity
+  parent: WGCathedralKnightStatueLeft
+  id: WGCathedralKnightStatueRight
+  components:
+  - type: Sprite
+    state: right
+
+# Nobody is in it. It is held up by a pole.
+- type: entity
+  parent: WGCathedralIronBase
+  id: WGCathedralSuitStand
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Statues/suit.rsi
+    state: suit
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.25
+        density: 100
+        mask:
+        - MachineMask
+        layer:
+        - MidImpassable
+        - LowImpassable

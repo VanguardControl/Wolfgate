@@ -1,3 +1,4 @@
+using Content.Server._WG.Cathedral.Laws; // WOLFGATE(Cathedral)
 using Content.Server.Body.Components;
 using Content.Server.Medical.Components;
 using Content.Server.Medical.Stethoscope.Components;
@@ -135,7 +136,11 @@ namespace Content.Server.Medical.Stethoscope
 
             var message = GetDamageMessage(value);
 
-            _popupSystem.PopupEntity(Loc.GetString(message), target, user);
+            // WOLFGATE(Cathedral) START: everyone who belongs to the Shard has the one pulse
+            var wgListened = new WGListenedEvent(target);
+            RaiseLocalEvent(ref wgListened);
+            _popupSystem.PopupEntity(wgListened.Heard ?? Loc.GetString(message), target, user);
+            // WOLFGATE END
         }
 
         private string GetDamageMessage(FixedPoint2 totalOxyloss)

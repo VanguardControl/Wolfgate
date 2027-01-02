@@ -189,6 +189,10 @@
     - whitelist:
         components:
         - Strap
+      # A prisoner's chair is kept free for the prisoner.
+      blacklist:
+        components:
+        - WGAbductCell
       pose: Sit
       stayMin: 30
       stayMax: 90

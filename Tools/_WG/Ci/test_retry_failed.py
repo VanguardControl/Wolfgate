@@ -98,13 +98,16 @@ class RetryFailedTest(unittest.TestCase):
         out = self.plan()
         self.assertEqual(out.returncode, 1)
         self.assertIn("6 tests failed", out.stderr)
+        self.assertEqual(out.stdout.count("::error title=Failed::"), 6)
 
     def test_a_test_file_the_pull_request_changes_is_not_retried(self):
         self.changed.write_text("Content.IntegrationTests/Tests/_WG/Audio/PlaylistTest.Tracks.cs\n", encoding="utf-8")
-        self.first_run(case("Audio.PlaylistTest", "Waits", "Failed"))
+        self.first_run(case("Audio.PlaylistTest", "Waits", "Failed", message="At 90%.\n  Expected: True"))
         out = self.plan()
         self.assertEqual(out.returncode, 1)
         self.assertIn("this pull request changes", out.stderr)
+        self.assertEqual(out.stdout.strip(),
+                         f"::error title=Failed::{NS}.Audio.PlaylistTest.Waits%0AAt 90%25.%0AExpected: True%0ATest.cs:line 8")
 
     def test_a_name_the_filter_cannot_hold_is_not_retried(self):
         self.first_run(case("Audio.PlaylistTest`1", "Waits", "Failed"))

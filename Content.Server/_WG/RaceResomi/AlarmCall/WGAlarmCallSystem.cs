@@ -79,6 +79,7 @@ public sealed partial class WGAlarmCallSystem : EntitySystem
             return false;
 
         _adminLog.Add(LogType.Action, LogImpact.Low, $"{ToPrettyString(ent.Owner):player} made an alarm call");
+        _calls.Called(ent, ent.Comp.Sound, ent.Comp.FlockRange);
 
         var spot = SpotOf(ent);
         var aim = spot.Offset(side.ToVec());

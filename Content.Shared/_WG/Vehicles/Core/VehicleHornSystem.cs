@@ -1,6 +1,7 @@
 using System;
 using Content.Shared._WG.Vehicles.Base;
 using Content.Shared.Input;
+using Robust.Shared.Audio;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Input.Binding;
@@ -112,8 +113,14 @@ public sealed partial class VehicleHornSystem : EntitySystem
         sound.NextHornSound = now + TimeSpan.FromSeconds(sound.HornCooldown);
         _audio.PlayPvs(sound.HornSound, vehicle);
         Dirty(vehicle, sound);
+        var sounded = new WGVehicleHornEvent(vehicle, sound.HornSound);
+        RaiseLocalEvent(ref sounded);
     }
 }
+
+/// <summary>Raised broadcast on the server when somebody sounds the horn of the vehicle they drive.</summary>
+[ByRefEvent]
+public readonly record struct WGVehicleHornEvent(EntityUid Vehicle, SoundSpecifier Sound);
 
 /// <summary>A client's request to sound the horn of the vehicle it drives.</summary>
 [Serializable, NetSerializable]

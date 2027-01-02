@@ -37,6 +37,10 @@ public sealed partial class MobSpotUse
     [DataField(required: true)]
     public EntityWhitelist Whitelist = new();
 
+    /// <summary>Which of them are not.</summary>
+    [DataField]
+    public EntityWhitelist? Blacklist;
+
     /// <summary>What the mob does at the spot.</summary>
     [DataField]
     public MobSpotPose Pose = MobSpotPose.Stand;

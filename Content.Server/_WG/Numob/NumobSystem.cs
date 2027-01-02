@@ -1361,18 +1361,22 @@ public sealed partial class NumobSystem : EntitySystem
     /// Whether the target is on the mob's grid or one joined to it through docks, such as ship, station and the ship
     /// docked beyond it, or the mob can move in space.
     /// </summary>
-    public bool CanReach(EntityUid uid, MapCoordinates target)
+    public bool CanReach(EntityUid uid, MapCoordinates target, bool stepDown = true)
     {
-        return CanMoveInSpace(uid) || CanWalkTo(uid, target);
+        return CanMoveInSpace(uid) || CanWalkTo(uid, target, stepDown);
     }
 
-    /// <summary>Whether the target is on the mob's grid or one joined to it through docks.</summary>
-    public bool CanWalkTo(EntityUid uid, MapCoordinates target)
+    /// <summary>
+    /// Whether the target is on the mob's grid or one joined to it through docks, or on the ground beside the ship the mob has
+    /// got onto. Only one that lives on that ground, or nowhere, steps down: any other would find no way back up.
+    /// </summary>
+    public bool CanWalkTo(EntityUid uid, MapCoordinates target, bool stepDown = true)
     {
         if (Transform(uid).GridUid is not { } ownGrid || !_map.TryFindGridAt(target, out var targetGrid, out _))
             return false;
 
-        return targetGrid == ownGrid || _navigation.TryNextGrid(ownGrid, targetGrid, out _);
+        return targetGrid == ownGrid || _navigation.TryNextGrid(ownGrid, targetGrid, out _)
+            || stepDown && (CompOrNull<MobLeashComponent>(uid)?.HomeGrid ?? targetGrid) == targetGrid && _navigation.CanStepDown(uid, ownGrid, targetGrid);
     }
 
     /// <summary>Sets the leash home to where the mob stands, if it has none yet.</summary>

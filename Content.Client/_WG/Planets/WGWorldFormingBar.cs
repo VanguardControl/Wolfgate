@@ -111,18 +111,19 @@ public sealed class WGWorldFormingBar : PanelContainer
         _system = null;
     }
 
-    /// <summary>Shows the whole state: the world forming now, the overall percentage, and any hold on the round.</summary>
+    /// <summary>Shows the whole state: the charted world forming now, the overall percentage, and any hold on the round.</summary>
     public void Show(WGWorldFormingEvent state)
     {
-        if (state.Worlds.Count == 0)
+        var worlds = state.Worlds.FindAll(world => !world.Uncharted);
+        if (worlds.Count == 0)
         {
             Visible = false;
             return;
         }
 
         // The first world not waiting is the one forming; the rest wait their turn.
-        var current = state.Worlds[0];
-        foreach (var world in state.Worlds)
+        var current = worlds[0];
+        foreach (var world in worlds)
         {
             if (world.Stage == WGWorldFormingStage.Waiting)
                 continue;
@@ -135,8 +136,8 @@ public sealed class WGWorldFormingBar : PanelContainer
         SetProgress(state.Overall);
 
         var notes = new List<string>();
-        if (state.Worlds.Count > 1)
-            notes.Add(Loc.GetString("wg-world-forming-count", ("count", state.Worlds.Count)));
+        if (worlds.Count > 1)
+            notes.Add(Loc.GetString("wg-world-forming-count", ("count", worlds.Count)));
         if (state.RoundHeld)
             notes.Add(Loc.GetString("wg-world-forming-held"));
         _note.Text = string.Join(" ", notes);

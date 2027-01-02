@@ -1,8 +1,10 @@
 using System.Numerics;
 using Content.Server.NPC.Components;
 using Content.Server.NPC.Pathfinding;
+using Content.Shared.Buckle.Components;
 using Content.Shared.Doors.Components;
 using Content.Shared.Maps;
+using Content.Shared.Mobs.Components;
 using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Movement.Pulling.Systems;
 using Content.Shared.NPC;
@@ -108,7 +110,7 @@ public sealed partial class NPCSteeringSystem
 
     /// <summary>
     /// Moves a crate one tile off the path, to the side rather than ahead and never back onto the shover, onto open
-    /// deck with no door. False when there is nowhere to put it.
+    /// deck with no door and nobody on it, and onto a seat only when nothing else is free. False when there is nowhere to put it.
     /// </summary>
     private bool TryShove(EntityUid uid, NPCSteeringComponent steering, EntityUid crate)
     {
@@ -143,9 +145,10 @@ public sealed partial class NPCSteeringSystem
             if (along < -0.1f)
                 continue;
 
-            var score = MathF.Abs(along) + (offset.X != 0 && offset.Y != 0 ? 0.1f : 0f);
+            var score = MathF.Abs(along) + (offset.X != 0 && offset.Y != 0 ? 0.1f : 0f) + (HasAnchored<StrapComponent>(grid, gridComp, to) ? 2f : 0f);
             if (score >= bestScore || !_mapSystem.TryGetTileRef(grid, gridComp, to, out var turf) || turf.Tile.IsEmpty
-                || _mobTurf.IsTileBlocked(grid, to, CollisionGroup.MobMask, gridComp) || HasDoor(grid, gridComp, to))
+                || _mobTurf.IsTileBlocked(grid, to, CollisionGroup.MobMask, gridComp) || HasAnchored<DoorComponent>(grid, gridComp, to)
+                || IsStoodOn(uid, grid, to))
                 continue;
 
             best = to;
@@ -163,15 +166,30 @@ public sealed partial class NPCSteeringSystem
         return true;
     }
 
-    private bool HasDoor(EntityUid grid, MapGridComponent gridComp, Vector2i tile)
+    private bool HasAnchored<T>(EntityUid grid, MapGridComponent gridComp, Vector2i tile) where T : IComponent
     {
         var anchored = _mapSystem.GetAnchoredEntities(grid, gridComp, tile);
         while (anchored.MoveNext(out var ent))
         {
-            if (HasComp<DoorComponent>(ent))
+            if (HasComp<T>(ent))
                 return true;
         }
 
         return false;
+    }
+
+    /// <summary>Whether a crate put on a tile would land on somebody, which knocks them off the seat they are in.</summary>
+    private bool IsStoodOn(EntityUid shover, EntityUid grid, Vector2i tile)
+    {
+        var ents = _entSetPool.Get();
+        _lookup.GetLocalEntitiesIntersecting(grid, Box2.FromDimensions(tile, Vector2.One).Enlarged(-0.1f), ents, flags: LookupFlags.Dynamic);
+        var taken = false;
+        foreach (var ent in ents)
+        {
+            taken |= ent != shover && HasComp<MobStateComponent>(ent);
+        }
+
+        _entSetPool.Return(ents);
+        return taken;
     }
 }

@@ -26,6 +26,8 @@ public sealed partial class WGPlanetWeatherPrototype : IPrototype
     /// <summary>Real seconds per local day, shared by the watch, daylight, shadows and ambience.</summary>
     [DataField] public float DaySeconds = 3600f;
     [DataField] public float InitialHour = 8f;
+    /// <summary>Its light doesn't follow the hour: every level keeps the light its map was made with.</summary>
+    [DataField] public bool SteadyLight;
 
     /// <summary>Seasons in order, looping; one is perpetual, none means the world has no seasons.</summary>
     [DataField] public List<WGPlanetSeason> Seasons = new();

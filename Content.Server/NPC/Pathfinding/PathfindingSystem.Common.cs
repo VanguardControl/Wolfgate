@@ -50,6 +50,9 @@ public sealed partial class PathfindingSystem
     {
         var modifier = 1f;
 
+        if (WgShipBars(request, start, end, ref modifier)) // WOLFGATE(NpcNav): a ship standing on the ground is no way through
+            return 0f; // WOLFGATE(NpcNav)
+
         // TODO
         if ((end.Data.Flags & PathfindingBreadcrumbFlag.Space) != 0x0)
         {

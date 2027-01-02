@@ -40,6 +40,10 @@ namespace Content.Client.Administration.Systems
         private void ShutdownOverlay()
         {
             _adminManager.AdminStatusUpdated -= OnAdminStatusUpdated;
+            // WOLFGATE START: its settings listeners kept the old systems in memory after a reconnect
+            _overlayManager.RemoveOverlay(_adminNameOverlay);
+            _adminNameOverlay.Dispose();
+            // WOLFGATE END
         }
 
         private void OnAdminStatusUpdated()

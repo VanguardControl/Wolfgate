@@ -1,0 +1,587 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Taken from Meridian-Rift (https://github.com/Aphelion-Moon/Meridian-Rift), icons/obj/smooth_structures/shuttle_window.dmi; recoloured for Wolfgate.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "dusk0-0"
+    },
+    {
+      "name": "dusk0-1"
+    },
+    {
+      "name": "dusk0-2"
+    },
+    {
+      "name": "dusk0-3"
+    },
+    {
+      "name": "dusk0-4"
+    },
+    {
+      "name": "dusk0-5"
+    },
+    {
+      "name": "dusk0-6"
+    },
+    {
+      "name": "dusk0-7"
+    },
+    {
+      "name": "dusk0-8"
+    },
+    {
+      "name": "dusk0-9"
+    },
+    {
+      "name": "dusk0-10"
+    },
+    {
+      "name": "dusk0-11"
+    },
+    {
+      "name": "dusk0-12"
+    },
+    {
+      "name": "dusk0-13"
+    },
+    {
+      "name": "dusk0-14"
+    },
+    {
+      "name": "dusk0-15"
+    },
+    {
+      "name": "dusk1-0"
+    },
+    {
+      "name": "dusk1-1"
+    },
+    {
+      "name": "dusk1-2"
+    },
+    {
+      "name": "dusk1-3"
+    },
+    {
+      "name": "dusk1-4"
+    },
+    {
+      "name": "dusk1-5"
+    },
+    {
+      "name": "dusk1-6"
+    },
+    {
+      "name": "dusk1-7"
+    },
+    {
+      "name": "dusk1-8"
+    },
+    {
+      "name": "dusk1-9"
+    },
+    {
+      "name": "dusk1-10"
+    },
+    {
+      "name": "dusk1-11"
+    },
+    {
+      "name": "dusk1-12"
+    },
+    {
+      "name": "dusk1-13"
+    },
+    {
+      "name": "dusk1-14"
+    },
+    {
+      "name": "dusk1-15"
+    },
+    {
+      "name": "dusk2-0"
+    },
+    {
+      "name": "dusk2-1"
+    },
+    {
+      "name": "dusk2-2"
+    },
+    {
+      "name": "dusk2-3"
+    },
+    {
+      "name": "dusk2-4"
+    },
+    {
+      "name": "dusk2-5"
+    },
+    {
+      "name": "dusk2-6"
+    },
+    {
+      "name": "dusk2-7"
+    },
+    {
+      "name": "dusk2-8"
+    },
+    {
+      "name": "dusk2-9"
+    },
+    {
+      "name": "dusk2-10"
+    },
+    {
+      "name": "dusk2-11"
+    },
+    {
+      "name": "dusk2-12"
+    },
+    {
+      "name": "dusk2-13"
+    },
+    {
+      "name": "dusk2-14"
+    },
+    {
+      "name": "dusk2-15"
+    },
+    {
+      "name": "dusk3-0"
+    },
+    {
+      "name": "dusk3-1"
+    },
+    {
+      "name": "dusk3-2"
+    },
+    {
+      "name": "dusk3-3"
+    },
+    {
+      "name": "dusk3-4"
+    },
+    {
+      "name": "dusk3-5"
+    },
+    {
+      "name": "dusk3-6"
+    },
+    {
+      "name": "dusk3-7"
+    },
+    {
+      "name": "dusk3-8"
+    },
+    {
+      "name": "dusk3-9"
+    },
+    {
+      "name": "dusk3-10"
+    },
+    {
+      "name": "dusk3-11"
+    },
+    {
+      "name": "dusk3-12"
+    },
+    {
+      "name": "dusk3-13"
+    },
+    {
+      "name": "dusk3-14"
+    },
+    {
+      "name": "dusk3-15"
+    },
+    {
+      "name": "warm0-0"
+    },
+    {
+      "name": "warm0-1"
+    },
+    {
+      "name": "warm0-2"
+    },
+    {
+      "name": "warm0-3"
+    },
+    {
+      "name": "warm0-4"
+    },
+    {
+      "name": "warm0-5"
+    },
+    {
+      "name": "warm0-6"
+    },
+    {
+      "name": "warm0-7"
+    },
+    {
+      "name": "warm0-8"
+    },
+    {
+      "name": "warm0-9"
+    },
+    {
+      "name": "warm0-10"
+    },
+    {
+      "name": "warm0-11"
+    },
+    {
+      "name": "warm0-12"
+    },
+    {
+      "name": "warm0-13"
+    },
+    {
+      "name": "warm0-14"
+    },
+    {
+      "name": "warm0-15"
+    },
+    {
+      "name": "warm1-0"
+    },
+    {
+      "name": "warm1-1"
+    },
+    {
+      "name": "warm1-2"
+    },
+    {
+      "name": "warm1-3"
+    },
+    {
+      "name": "warm1-4"
+    },
+    {
+      "name": "warm1-5"
+    },
+    {
+      "name": "warm1-6"
+    },
+    {
+      "name": "warm1-7"
+    },
+    {
+      "name": "warm1-8"
+    },
+    {
+      "name": "warm1-9"
+    },
+    {
+      "name": "warm1-10"
+    },
+    {
+      "name": "warm1-11"
+    },
+    {
+      "name": "warm1-12"
+    },
+    {
+      "name": "warm1-13"
+    },
+    {
+      "name": "warm1-14"
+    },
+    {
+      "name": "warm1-15"
+    },
+    {
+      "name": "warm2-0"
+    },
+    {
+      "name": "warm2-1"
+    },
+    {
+      "name": "warm2-2"
+    },
+    {
+      "name": "warm2-3"
+    },
+    {
+      "name": "warm2-4"
+    },
+    {
+      "name": "warm2-5"
+    },
+    {
+      "name": "warm2-6"
+    },
+    {
+      "name": "warm2-7"
+    },
+    {
+      "name": "warm2-8"
+    },
+    {
+      "name": "warm2-9"
+    },
+    {
+      "name": "warm2-10"
+    },
+    {
+      "name": "warm2-11"
+    },
+    {
+      "name": "warm2-12"
+    },
+    {
+      "name": "warm2-13"
+    },
+    {
+      "name": "warm2-14"
+    },
+    {
+      "name": "warm2-15"
+    },
+    {
+      "name": "warm3-0"
+    },
+    {
+      "name": "warm3-1"
+    },
+    {
+      "name": "warm3-2"
+    },
+    {
+      "name": "warm3-3"
+    },
+    {
+      "name": "warm3-4"
+    },
+    {
+      "name": "warm3-5"
+    },
+    {
+      "name": "warm3-6"
+    },
+    {
+      "name": "warm3-7"
+    },
+    {
+      "name": "warm3-8"
+    },
+    {
+      "name": "warm3-9"
+    },
+    {
+      "name": "warm3-10"
+    },
+    {
+      "name": "warm3-11"
+    },
+    {
+      "name": "warm3-12"
+    },
+    {
+      "name": "warm3-13"
+    },
+    {
+      "name": "warm3-14"
+    },
+    {
+      "name": "warm3-15"
+    },
+    {
+      "name": "broken0-0"
+    },
+    {
+      "name": "broken0-1"
+    },
+    {
+      "name": "broken0-2"
+    },
+    {
+      "name": "broken0-3"
+    },
+    {
+      "name": "broken0-4"
+    },
+    {
+      "name": "broken0-5"
+    },
+    {
+      "name": "broken0-6"
+    },
+    {
+      "name": "broken0-7"
+    },
+    {
+      "name": "broken0-8"
+    },
+    {
+      "name": "broken0-9"
+    },
+    {
+      "name": "broken0-10"
+    },
+    {
+      "name": "broken0-11"
+    },
+    {
+      "name": "broken0-12"
+    },
+    {
+      "name": "broken0-13"
+    },
+    {
+      "name": "broken0-14"
+    },
+    {
+      "name": "broken0-15"
+    },
+    {
+      "name": "broken1-0"
+    },
+    {
+      "name": "broken1-1"
+    },
+    {
+      "name": "broken1-2"
+    },
+    {
+      "name": "broken1-3"
+    },
+    {
+      "name": "broken1-4"
+    },
+    {
+      "name": "broken1-5"
+    },
+    {
+      "name": "broken1-6"
+    },
+    {
+      "name": "broken1-7"
+    },
+    {
+      "name": "broken1-8"
+    },
+    {
+      "name": "broken1-9"
+    },
+    {
+      "name": "broken1-10"
+    },
+    {
+      "name": "broken1-11"
+    },
+    {
+      "name": "broken1-12"
+    },
+    {
+      "name": "broken1-13"
+    },
+    {
+      "name": "broken1-14"
+    },
+    {
+      "name": "broken1-15"
+    },
+    {
+      "name": "ship0-0"
+    },
+    {
+      "name": "ship0-1"
+    },
+    {
+      "name": "ship0-2"
+    },
+    {
+      "name": "ship0-3"
+    },
+    {
+      "name": "ship0-4"
+    },
+    {
+      "name": "ship0-5"
+    },
+    {
+      "name": "ship0-6"
+    },
+    {
+      "name": "ship0-7"
+    },
+    {
+      "name": "ship0-8"
+    },
+    {
+      "name": "ship0-9"
+    },
+    {
+      "name": "ship0-10"
+    },
+    {
+      "name": "ship0-11"
+    },
+    {
+      "name": "ship0-12"
+    },
+    {
+      "name": "ship0-13"
+    },
+    {
+      "name": "ship0-14"
+    },
+    {
+      "name": "ship0-15"
+    },
+    {
+      "name": "ship1-0"
+    },
+    {
+      "name": "ship1-1"
+    },
+    {
+      "name": "ship1-2"
+    },
+    {
+      "name": "ship1-3"
+    },
+    {
+      "name": "ship1-4"
+    },
+    {
+      "name": "ship1-5"
+    },
+    {
+      "name": "ship1-6"
+    },
+    {
+      "name": "ship1-7"
+    },
+    {
+      "name": "ship1-8"
+    },
+    {
+      "name": "ship1-9"
+    },
+    {
+      "name": "ship1-10"
+    },
+    {
+      "name": "ship1-11"
+    },
+    {
+      "name": "ship1-12"
+    },
+    {
+      "name": "ship1-13"
+    },
+    {
+      "name": "ship1-14"
+    },
+    {
+      "name": "ship1-15"
+    }
+  ]
+}

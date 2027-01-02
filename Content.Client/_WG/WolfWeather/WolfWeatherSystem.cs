@@ -92,6 +92,9 @@ public sealed partial class WolfWeatherSystem : SharedWolfWeatherSystem
                     color *= Color.InterpolateBetween(Color.White, proto.AmbientTint, GetStrength(entry, proto, now));
             }
 
+            if (state.Share > 0f)
+                color = Color.InterpolateBetween(color, state.Toward, state.Share);
+
             var flash = FlashLevel(state, real);
             if (flash > 0f)
                 color = Color.InterpolateBetween(color, state.FlashColor, flash);
@@ -166,6 +169,43 @@ public sealed partial class WolfWeatherSystem : SharedWolfWeatherSystem
         }
     }
 
+    /// <summary>Sets the wind a client works out for itself on a map, such as the Shard's breath. It stays until it is set again.</summary>
+    public void SetBlow(EntityUid map, Vector2 blow)
+    {
+        if (_states.TryGetValue(map, out var state))
+            state.Blow = blow;
+    }
+
+    /// <summary>Brings the colour of what falls on a map some way toward another, for this client alone. It stays until it is set again.</summary>
+    public void SetHue(EntityUid map, Color toward, float share)
+    {
+        if (_states.TryGetValue(map, out var state))
+            (state.Hue, state.HueShare) = (toward, share);
+    }
+
+    /// <summary>Brings a map's light some way toward another, for this client alone. It stays until it is set again.</summary>
+    public void SetTint(EntityUid map, Color toward, float share)
+    {
+        if (_lights.TryGetValue(map, out var state))
+            (state.Toward, state.Share) = (toward, share);
+    }
+
+    /// <summary>Takes what is in the air over a map along, so that somebody who is put down elsewhere sees none of it move.</summary>
+    public void Carry(EntityUid map, Vector2 by)
+    {
+        if (!_states.TryGetValue(map, out var state))
+            return;
+
+        foreach (var offsets in state.Offsets.Values)
+        {
+            for (var i = 0; i < offsets.X.Length; i++)
+            {
+                offsets.X[i] += by.X;
+                offsets.Y[i] += by.Y;
+            }
+        }
+    }
+
     /// <summary>Scrolls each weather's layers with the wind, and drops offsets of weathers that are gone.</summary>
     private void Advance(WolfWeatherMapState state, WolfWeatherMapComponent comp, float frameTime)
     {
@@ -192,7 +232,7 @@ public sealed partial class WolfWeatherSystem : SharedWolfWeatherSystem
 
             for (var i = 0; i < layers.Count; i++)
             {
-                var velocity = GetVelocity(layers[i], state.Wind, Down);
+                var velocity = GetVelocity(layers[i], state.Total, Down);
                 offsets.X[i] += velocity.X * frameTime;
                 offsets.Y[i] += velocity.Y * frameTime;
             }
@@ -231,6 +271,11 @@ public sealed class WolfWeatherLight
 {
     public Color? Written;
     public Color Base;
+
+    /// <summary>A light a client sees the map by for reasons of its own, and how much of it.</summary>
+    public Color Toward;
+    public float Share;
+
     public TimeSpan FlashStart;
     public Color FlashColor;
     public float FlashStrength;
@@ -240,6 +285,18 @@ public sealed class WolfWeatherLight
 public sealed class WolfWeatherMapState
 {
     public Vector2 Wind;
+
+    /// <summary>A colour a client sees what falls in for reasons of its own, and how much of it.</summary>
+    public Color Hue;
+    public float HueShare;
+
+    /// <summary>Wind a client works out for itself, on top of the map's own.</summary>
+    public Vector2 Blow;
+
+    public Vector2 Total => Wind + Blow;
+
+    /// <summary>What falls in one colour, in the colour it is seen in.</summary>
+    public Color Hued(Color own) => HueShare > 0f ? Color.InterpolateBetween(own, Hue.WithAlpha(own.A), HueShare) : own;
 
     /// <summary>Layer offsets per weather on the map, keyed by weather and start time.</summary>
     public readonly Dictionary<(ProtoId<WolfWeatherPrototype>, TimeSpan), WolfWeatherLayerOffsets> Offsets = new();

@@ -44,6 +44,10 @@ public sealed partial class WGForageNodeComponent : Component
     public bool Picked;
 }
 
+/// <summary>On a world's map: no forage grows there.</summary>
+[RegisterComponent]
+public sealed partial class WGBarrenGroundComponent : Component;
+
 /// <summary>Foraging.</summary>
 public sealed partial class WGForagingSystem : EntitySystem
 {
@@ -115,7 +119,7 @@ public sealed partial class WGForagingSystem : EntitySystem
             if (HasComp<GhostComponent>(actor) || !HasComp<MobStateComponent>(actor))
                 continue;
 
-            if (xform.MapUid is { } map && HasComp<BiomeComponent>(map))
+            if (xform.MapUid is { } map && HasComp<BiomeComponent>(map) && !HasComp<WGBarrenGroundComponent>(map))
             {
                 if (!players.TryGetValue(map, out var list))
                     players[map] = list = new List<EntityCoordinates>();

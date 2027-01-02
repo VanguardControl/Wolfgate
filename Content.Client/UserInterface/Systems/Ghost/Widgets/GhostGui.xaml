@@ -15,6 +15,8 @@
         <Button Name="GhostRolesButton" />
         <Button Name="GhostRespawnButton" Text="{Loc ghost-gui-respawn}" />
         <Button Name="CryosleepReturnButton" Text="{Loc ghost-gui-uncryo}" />
+        <!-- WOLFGATE(Cathedral): coming back on the Shard, shown only when it has room -->
+        <Button Name="CathedralReturnButton" Visible="False" ToolTip="{Loc wg-cathedral-return-tip}" />
     </BoxContainer>
     <!-- WOLFGATE(JoinQueue): closes the box that holds the seat panel and the buttons -->
     </BoxContainer>

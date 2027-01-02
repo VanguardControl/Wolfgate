@@ -1,0 +1,419 @@
+# Doors, gates, rails, bars and the stairs between floors.
+# Names are in Locale/en-US/_WG/Cathedral/doors.ftl.
+
+# The usual door inside the church and the chapels: out of a ship's corridor.
+- type: entity
+  parent: WoodDoor
+  id: WGCathedralHatch
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Doors/ship_door.rsi
+    noRot: true
+    layers:
+    - state: closed
+      map: [ "enum.DoorVisualLayers.Base" ]
+  - type: Door
+    openSound:
+      path: /Audio/Effects/stonedoor_openclose.ogg
+    closeSound:
+      path: /Audio/Effects/stonedoor_openclose.ogg
+  - type: Damageable
+    damageModifierSet: Metallic
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 250
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalBreak
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+  - type: WGHeardBreaking
+
+# In stone: the crypts and the charnel house.
+- type: entity
+  parent: WoodDoor
+  id: WGCathedralDoor
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Doors/stone_door.rsi
+    noRot: true
+    layers:
+    - state: closed
+      map: [ "enum.DoorVisualLayers.Base" ]
+  - type: WGHeardBreaking
+
+# In iron: outer doors, and rooms that are kept quiet.
+- type: entity
+  parent: WGCathedralHatch
+  id: WGCathedralHeavyDoor
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Doors/heavy_door.rsi
+
+# One to the church, on the reliquary.
+- type: entity
+  parent: WGCathedralHatch
+  id: WGCathedralStrongDoor
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Doors/strong_door.rsi
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 600
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalBreak
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+
+# A leaf of bars. The cells' own is WGCathedralBarDoor.
+- type: entity
+  parent: WGCathedralHatch
+  id: WGCathedralBarGate
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Doors/bar_door.rsi
+  - type: Door
+    occludes: false
+  - type: Occluder
+    enabled: false
+
+- type: entity
+  parent: WGCathedralBarGate
+  id: WGCathedralBarDoor
+  components:
+  - type: WGCathedralPost
+    kind: CellDoor
+  - type: WGCellDoor
+  # It can be broken down, but not taken apart by whoever has a wrench.
+  - type: NoDeconstruct
+  - type: RCDDeconstructable
+    deconstructable: false
+
+- type: entity
+  parent: BaseCurtains
+  id: WGCathedralCurtain
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Doors/curtain.rsi
+    noRot: true
+    layers:
+    - state: closed
+      map: [ "enum.DoorVisualLayers.Base" ]
+  - type: Door
+    openingSpriteState: open
+    closingSpriteState: closed
+
+- type: entity
+  parent: WoodDoor
+  id: WGCathedralPortcullis
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Doors/portcullis.rsi
+    noRot: true
+    layers:
+    - state: closed
+      map: ["enum.DoorVisualLayers.Base"]
+  - type: WGHeardBreaking
+
+- type: entity
+  parent: WGCathedralPortcullis
+  id: WGCathedralTollDoor
+  components:
+  - type: FTLSmashImmune
+  - type: WGOneWayDoor
+    inside: 0,1
+    toll: true
+  - type: NoDeconstruct
+  - type: RCDDeconstructable
+    deconstructable: false
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 99999
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+  # Who it opens for is the server's to say.
+  - type: WGCellDoor
+    shut: true
+
+# The two halves of a double door, drawn for a door in a wall that runs north.
+- type: entity
+  parent: WoodDoor
+  id: WGCathedralGreatDoorNorth
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Doors/great_door_north.rsi
+    layers:
+    - state: closed
+      map: ["enum.DoorVisualLayers.Base"]
+  - type: WGOneWayDoor
+  - type: NoDeconstruct
+  - type: RCDDeconstructable
+    deconstructable: false
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 99999
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+  - type: WGCellDoor
+    shut: true
+
+- type: entity
+  parent: WGCathedralGreatDoorNorth
+  id: WGCathedralGreatDoorSouth
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Doors/great_door_south.rsi
+    layers:
+    - state: closed
+      map: ["enum.DoorVisualLayers.Base"]
+
+# The two leaves of a great door in a south wall.
+- type: entity
+  parent: WGCathedralGreatDoorSouth
+  id: WGCathedralGreatDoorWest
+  components:
+  - type: Sprite
+    rotation: -90
+  - type: FTLSmashImmune
+  - type: WGOneWayDoor
+    inside: 0,1
+
+- type: entity
+  parent: WGCathedralGreatDoorNorth
+  id: WGCathedralGreatDoorEast
+  components:
+  - type: Sprite
+    rotation: -90
+  - type: FTLSmashImmune
+  - type: WGOneWayDoor
+    inside: 0,1
+
+# Cottages: the hatch she was boarded by.
+- type: entity
+  parent: WGCathedralHatch
+  id: WGCathedralHullDoor
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Doors/hatch.rsi
+
+# At the top of the steeple, where the Choir's ships tie up.
+- type: entity
+  parent: AirlockShuttle
+  id: WGCathedralMooring
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Doors/hatch.rsi
+
+# One that was shut from the inside, with a bed behind it for whoever falls asleep out of doors.
+- type: entity
+  parent: WGCathedralHullDoor
+  id: WGCathedralHullDoorSleeper
+  components:
+  - type: WGSleepersDoor
+  # Who it opens for is the server's to say.
+  - type: WGCellDoor
+    shut: true
+
+# The doors of the One Room, by the number of the village each leads to.
+- type: entity
+  parent: WGCathedralHullDoor
+  id: WGCathedralRoomDoor1
+  components:
+  - type: WGRoomDoor
+    village: 1
+
+- type: entity
+  parent: WGCathedralHullDoor
+  id: WGCathedralRoomDoor2
+  components:
+  - type: WGRoomDoor
+    village: 2
+
+- type: entity
+  parent: WGCathedralHullDoor
+  id: WGCathedralRoomDoor3
+  components:
+  - type: WGRoomDoor
+    village: 3
+
+# One that was shut from the inside. Somebody is asleep.
+- type: entity
+  parent: BaseStructure
+  id: WGCathedralHullDoorShut
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Doors/hatch.rsi
+    state: closed
+    color: "#d8d4e0"
+    noRot: true
+  - type: Occluder
+  - type: Airtight
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.5,-0.5,0.5,0.5"
+        density: 1000
+        mask:
+        - FullTileMask
+        layer:
+        - WallLayer
+  - type: Damageable
+    damageContainer: StructuralInorganic
+    damageModifierSet: Metallic
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 400
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalBreak
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+  - type: WGHeardBreaking
+
+# In the floor, over a store or a stair.
+- type: entity
+  parent: WGCathedralBrushBase
+  id: WGCathedralFloorHatch
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Doors/floor_hatch.rsi
+    state: shut
+    drawdepth: FloorObjects
+
+- type: entity
+  parent: WGCathedralFloorHatch
+  id: WGCathedralFloorHatchOpen
+  components:
+  - type: Sprite
+    state: open
+
+# The way out: it stands in the torn chapel's far wall, and there is nothing behind it.
+- type: entity
+  parent: WGCathedralYardGate
+  id: WGCathedralTornDoorway
+  components:
+  - type: WGTornDoorway
+
+# Rails, along the side of the tile they are turned to. Two on one tile make a corner.
+- type: entity
+  parent: Railing
+  id: WGCathedralRail
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Rails/rail.rsi
+    state: side
+    noRot: true
+    offset: 0,0.25
+  - type: Icon
+    sprite: _WG/Cathedral/Rails/rail.rsi
+    state: side
+  - type: WGHeardBreaking
+
+# The post where two rails of neighbouring tiles meet round the outside of a corner.
+- type: entity
+  parent: RailingCornerSmall
+  id: WGCathedralRailPost
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Rails/rail.rsi
+    state: corner
+    noRot: true
+    offset: 0,0.25
+  - type: Icon
+    sprite: _WG/Cathedral/Rails/rail.rsi
+    state: corner
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "0.425,-0.49,0.49,-0.425"
+        density: 1000
+        mask:
+        - MidImpassable
+        layer:
+        - TableLayer
+  - type: WGHeardBreaking
+
+- type: entity
+  parent: WGCathedralIronBase
+  id: WGCathedralBars
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Trades/bars.rsi
+    state: bars
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.5,-0.5,0.5,0.5"
+        density: 1000
+        mask:
+        - FullTileMask
+        layer:
+        - GlassLayer
+
+# Steps up to a floor that is a little higher, turned the way they go down.
+- type: entity
+  parent: WGCathedralBrushBase
+  id: WGCathedralSteps
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Rails/stairs.rsi
+    state: single
+    drawdepth: FloorTiles
+
+- type: entity
+  parent: WGCathedralSteps
+  id: WGCathedralStepsLeft
+  components:
+  - type: Sprite
+    state: left
+
+- type: entity
+  parent: WGCathedralSteps
+  id: WGCathedralStepsMiddle
+  components:
+  - type: Sprite
+    state: middle
+
+- type: entity
+  parent: WGCathedralSteps
+  id: WGCathedralStepsRight
+  components:
+  - type: Sprite
+    state: right
+
+# Between floors.
+- type: entity
+  parent: CEZLevelLadderBase
+  id: WGCathedralStairs
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Rails/flight.rsi
+    state: flight
+  - type: Icon
+    sprite: _WG/Cathedral/Rails/flight.rsi
+    state: flight
+  - type: FTLSmashImmune
+  - type: WGCathedralPost
+    kind: Stair

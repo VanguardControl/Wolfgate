@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "license": "CC-BY-3.0",
+  "copyright": "By ketufaispikinut (https://github.com/ketufaispikinut), cut from SnowballParallaxStars.png of Space Station 14.",
+  "size": {
+    "x": 96,
+    "y": 64
+  },
+  "states": [
+    {
+      "name": "stars"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+# The sky behind the Shard's pocket: one dark veil, shown once, with the thin amber stars of Fracta's.
+
+- type: parallax
+  id: WGPocketSkyCathedral
+  layers:
+    - texture:
+        !type:ImageParallaxTextureSource
+        path: "/Textures/Parallaxes/layer1.png"
+      slowness: 0.998046875
+      scale: "1, 1"
+    - texture:
+        !type:ImageParallaxTextureSource
+        path: "/Textures/_WG/Cathedral/Parallaxes/shard.png"
+      slowness: 0.9996
+      scale: "2, 2"
+      tiled: false
+    - texture:
+        !type:ImageParallaxTextureSource
+        path: "/Textures/_WG/Rests/Parallaxes/fracta_stars.png"
+      slowness: 0.9955
+      scale: "1, 1"
+  layersLQ:
+    - texture:
+        !type:GeneratedParallaxTextureSource
+        id: ""
+        configPath: "/Prototypes/Parallaxes/parallax_config.toml"
+        slowness: 0.875
+  layersLQUseHQ: false

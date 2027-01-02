@@ -135,6 +135,7 @@ public sealed class NumobGeneralTest
             NumobTestKit.Floor(pair, map, 8, 1);
             var mob = entMan.SpawnAttachedTo(Mob, NumobTestKit.Tile(map, 0, 0));
             var other = entMan.SpawnAttachedTo(Mob, NumobTestKit.Tile(map, 0, 0));
+            entMan.SpawnAttachedTo("WGAbductCellChair", NumobTestKit.Tile(map, 1, 0)); // A prisoner's chair is nobody's seat.
             var near = entMan.SpawnAttachedTo("Chair", NumobTestKit.Tile(map, 2, 0));
             var far = entMan.SpawnAttachedTo("Chair", NumobTestKit.Tile(map, 6, 0));
             var xforms = entMan.System<SharedTransformSystem>();
@@ -149,6 +150,38 @@ public sealed class NumobGeneralTest
             Assert.That(seat, Is.EqualTo(far), "a seat another mob claimed was picked");
 
             Assert.That(places.TryFindPlace(mob, "WGPlaceSeat", 3f, out _), Is.False, "a seat out of range was picked");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A mob at leisure sits down in a chair, never in a prisoner's.</summary>
+    [Test]
+    public async Task IdlersLeavePrisonersChairsTest()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+
+        await server.WaitAssertion(() =>
+        {
+            var entMan = server.EntMan;
+            var spots = entMan.System<MobSpotSystem>();
+            var xforms = entMan.System<SharedTransformSystem>();
+            NumobTestKit.Floor(pair, map, 6, 1);
+            var mob = NumobTestKit.Mob(entMan, NumobTestKit.Merc, NumobTestKit.Tile(map, 0, 0));
+            var haunt = (mob, entMan.GetComponent<MobHauntComponent>(mob));
+            var own = xforms.GetMapCoordinates(mob);
+            entMan.SpawnAttachedTo("WGAbductCellChair", NumobTestKit.Tile(map, 2, 0));
+            var chair = entMan.SpawnAttachedTo("Chair", NumobTestKit.Tile(map, 4, 0));
+            xforms.AnchorEntity(chair);
+
+            // One is picked at random each time.
+            for (var i = 0; i < 20; i++)
+            {
+                Assert.That(spots.TryPick(haunt, map.Grid.Owner, own, false, out var spot, out _), Is.True, "they never sit down");
+                Assert.That(spot, Is.EqualTo(chair), "they sit in a prisoner's chair");
+            }
         });
 
         await pair.CleanReturnAsync();

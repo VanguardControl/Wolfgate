@@ -1,4 +1,5 @@
 using Content.Shared._WG.Strangers;
+using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.Strangers;
@@ -14,6 +15,9 @@ public enum WGStrangerBehaviour : byte
 
     /// <summary>Holed up somewhere, such as a vehicle he's taken: goes for anyone he sees.</summary>
     Squat,
+
+    /// <summary>Stays where he is, and talks to whoever talks to him.</summary>
+    Sit,
 }
 
 /// <summary>A wandering oddball: someone who walks up to players and talks at them, or just follows them about.</summary>
@@ -64,6 +68,10 @@ public sealed partial class WGStrangerComponent : Component
     [ViewVariables]
     public bool Hailed;
 
+    /// <summary>The player whose screen his hail or his talk is on, whatever body they're in by now.</summary>
+    [ViewVariables]
+    public ICommonSession? Listener;
+
     /// <summary>People he's done with, and until when he leaves them be.</summary>
     [ViewVariables]
     public Dictionary<EntityUid, TimeSpan> Done = new();
@@ -113,6 +121,10 @@ public sealed partial class WGStrangerComponent : Component
     [ViewVariables]
     public Dictionary<EntityUid, TimeSpan> Greeted = new();
 }
+
+/// <summary>Raised on a stranger as he comes to a node of his talk with somebody. What he says there can still be changed.</summary>
+[ByRefEvent]
+public record struct WGStrangerNodeEvent(EntityUid User, string Node, string Line);
 
 /// <summary>
 /// Where strangers live, such as a crazy camp or a house. Those who live here wander about it and go out to meet whoever

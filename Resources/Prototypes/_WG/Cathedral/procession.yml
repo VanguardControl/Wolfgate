@@ -1,0 +1,44 @@
+# The Sultan's icon, for a crew that walks in with her hymn (WGCathedralProcessionSystem). One lies in the Reliquary and
+# one is lent aboard Helios. It sings only while its lamp burns, and takes both hands.
+- type: entity
+  parent: BaseItem
+  id: WGSultanIcon
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Objects/sultan_icon.rsi
+    layers:
+    - state: icon
+    - state: icon-lit
+      map: [ "lamp" ]
+      shader: unshaded
+      visible: false
+  - type: Item
+    size: Ginormous
+    sprite: _WG/Cathedral/Objects/sultan_icon_held.rsi
+  - type: MultiHandedItem
+  - type: HeldSpeedModifier
+    walkModifier: 0.7
+    # Nobody runs with it: this comes to the same as the walk.
+    sprintModifier: 0.39
+    mirrorClothingModifier: false
+  - type: Damageable
+    damageContainer: Inorganic
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.WGSultanIconVisuals.Lit:
+        lamp:
+          True: { visible: true }
+          False: { visible: false }
+  - type: PointLight
+    enabled: false
+    radius: 9
+    energy: 2.2
+    softness: 1
+    color: "#ffce7a"
+  - type: WGHymnSource
+    source: Sultan
+    range: 18
+    gap: 3,8
+    silent: true
+  - type: WGSultanIcon

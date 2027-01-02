@@ -65,6 +65,12 @@ public sealed partial class WGCrewPlannerSystem : EntitySystem
     /// <summary>How far in tiles from a gunnery console its gunner may be posted when the tiles beside it are taken.</summary>
     private const int StandRadius = 3;
 
+    /// <summary>How far a spare tile is from anybody's post, and whether it keeps clear of doors and routes. The best comes first.</summary>
+    private static readonly (int Room, bool Clear)[] SpareTiles =
+    {
+        (3, true), (2, true), (3, false), (1, true), (2, false), (1, false),
+    };
+
     private static readonly HashSet<Vector2i> NoTiles = new();
 
     /// <summary>Patrol posts on deck for a grid, replanned at most every five minutes since the tile scan is costly.</summary>
@@ -397,32 +403,10 @@ public sealed partial class WGCrewPlannerSystem : EntitySystem
     public List<EntityCoordinates> CargoTiles(EntityUid grid, int count)
     {
         var tiles = new List<EntityCoordinates>();
-        if (count <= 0 || !TryComp<MapGridComponent>(grid, out var gridComp))
+        if (count <= 0 || !TryComp<MapGridComponent>(grid, out var gridComp)
+            || !TryGetHold(grid, gridComp, out var order, out var walkable, out var doors))
             return tiles;
 
-        var free = FreeTiles(grid, gridComp);
-        var hold = free.Where(tile => HasSafeAir(grid, tile)).ToHashSet();
-        // A hull with no air anywhere, such as an automated one, stows its cargo on its open deck.
-        if (hold.Count == 0)
-            hold = new HashSet<Vector2i>(free);
-        if (hold.Count == 0)
-            return tiles;
-
-        // Doors count as deck: a crate must not cut the way to one.
-        var walkable = new HashSet<Vector2i>(free);
-        var doors = new HashSet<Vector2i>();
-        var query = EntityQueryEnumerator<DoorComponent, TransformComponent>();
-        while (query.MoveNext(out _, out var door, out var xform))
-        {
-            // A door nobody can bump, click or pry open, such as a shut blast door, is no way through.
-            if (xform.GridUid == grid && xform.Anchored && (door.BumpOpen || door.ClickOpen || door.CanPry
-                    || door.State == DoorState.Open))
-                doors.Add(_map.TileIndicesFor(grid, gridComp, xform.Coordinates));
-        }
-
-        walkable.UnionWith(doors);
-        var centre = hold.OrderByDescending(tile => Openness(tile, hold)).ThenBy(tile => tile.X).ThenBy(tile => tile.Y).First();
-        var order = hold.OrderBy(tile => Chebyshev(tile, centre)).ThenBy(tile => tile.X).ThenBy(tile => tile.Y).ToList();
         foreach (var open in new[] { true, false })
         {
             foreach (var tile in order)
@@ -440,6 +424,73 @@ public sealed partial class WGCrewPlannerSystem : EntitySystem
         }
 
         return tiles;
+    }
+
+    /// <summary>
+    /// A tile for something that can be walked over but is better out of the way, and which way it looks with its back to a
+    /// wall. It can be walked to from the posts given and is the best the deck has by <see cref="SpareTiles"/>. Null when
+    /// the posts take up all of it.
+    /// </summary>
+    public (EntityCoordinates At, Angle Facing)? SpareTile(EntityUid grid, IReadOnlyCollection<EntityCoordinates> posts)
+    {
+        if (!TryComp<MapGridComponent>(grid, out var gridComp)
+            || !TryGetHold(grid, gridComp, out var order, out var walkable, out var doors))
+            return null;
+
+        var taken = posts.Select(post => _map.TileIndicesFor(grid, gridComp, post)).ToList();
+        if (taken.Count > 0)
+        {
+            var reached = Joined(walkable, doors, taken);
+            order.RemoveAll(tile => !reached.Contains(tile));
+        }
+
+        var known = new Dictionary<Vector2i, bool>();
+        foreach (var (room, mustBeClear) in SpareTiles)
+        {
+            foreach (var tile in order)
+            {
+                if (taken.Exists(post => Chebyshev(tile, post) < room) || mustBeClear && !Clear(tile))
+                    continue;
+
+                var facing = Neighbours.FirstOrDefault(side => walkable.Contains(tile + side) && !walkable.Contains(tile - side), Neighbours[0]);
+                return (_map.GridTileToLocal(grid, gridComp, tile), ((Vector2) facing).ToWorldAngle());
+            }
+        }
+
+        return null;
+
+        bool Clear(Vector2i tile)
+        {
+            if (!known.TryGetValue(tile, out var clear))
+            {
+                known[tile] = clear = !NearDoor(tile, doors)
+                    && (ClearAround(tile, walkable) || Harmless(grid, gridComp, tile, walkable));
+            }
+
+            return clear;
+        }
+    }
+
+    /// <summary>The deck of the hold, from its most open part outwards, with every tile that can be walked, doors among them.</summary>
+    private bool TryGetHold(EntityUid grid, MapGridComponent gridComp, out List<Vector2i> order, out HashSet<Vector2i> walkable,
+        out HashSet<Vector2i> doors)
+    {
+        // Doors count as deck: a crate must not cut the way to one.
+        walkable = FreeTiles(grid, gridComp);
+        var hold = walkable.Where(tile => HasSafeAir(grid, tile)).ToHashSet();
+        // A hull with no air anywhere, such as an automated one, stows its cargo on its open deck.
+        if (hold.Count == 0)
+            hold = new HashSet<Vector2i>(walkable);
+
+        doors = DoorTiles(grid, gridComp);
+        walkable.UnionWith(doors);
+        order = new List<Vector2i>();
+        if (hold.Count == 0)
+            return false;
+
+        var centre = hold.OrderByDescending(tile => Openness(tile, hold)).ThenBy(tile => tile.X).ThenBy(tile => tile.Y).First();
+        order.AddRange(hold.OrderBy(tile => Chebyshev(tile, centre)).ThenBy(tile => tile.X).ThenBy(tile => tile.Y));
+        return true;
     }
 
     /// <summary>The anchored doors' tiles on the grid.</summary>

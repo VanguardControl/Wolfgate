@@ -68,9 +68,13 @@ public sealed partial class WGWeatherForecastConsoleSystem : EntitySystem
     public WGWeatherForecastState BuildState(Entity<WGWeatherForecastConsoleComponent> ent)
     {
         var state = new WGWeatherForecastState();
+        EntityUid? here = Transform(ent).MapUid is { } map && _weather.TryGetWorld(map, out var on) ? on : null;
         var worlds = EntityQueryEnumerator<WGPlanetNetworkComponent, WGPlanetWeatherComponent>();
         while (worlds.MoveNext(out var uid, out _, out var weather))
         {
+            if (uid != here && HasComp<WGUnchartedWorldComponent>(uid))
+                continue;
+
             state.Worlds.Add(new WGForecastWorld { World = GetNetEntity(uid), Name = weather.PlanetName });
         }
 
@@ -78,15 +82,12 @@ public sealed partial class WGWeatherForecastConsoleSystem : EntitySystem
         if (state.Worlds.Count == 0)
             return state;
 
-        EntityUid? selected = null;
-        if (ent.Comp.Selected is { } picked && TryGetEntity(picked, out var pickedUid) && HasComp<WGPlanetWeatherComponent>(pickedUid))
-            selected = pickedUid;
-        else if (Transform(ent).MapUid is { } map && _weather.TryGetWorld(map, out var here))
-            selected = here;
-        selected ??= GetEntity(state.Worlds[0].World);
+        var selected = ent.Comp.Selected is { } picked && state.Worlds.Exists(world => world.World == picked)
+            ? GetEntity(picked)
+            : here ?? GetEntity(state.Worlds[0].World);
 
-        state.Selected = GetNetEntity(selected.Value);
-        Forecast(selected.Value, state);
+        state.Selected = GetNetEntity(selected);
+        Forecast(selected, state);
         return state;
     }
 

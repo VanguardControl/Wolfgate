@@ -140,6 +140,7 @@ outside and the gas station has none; their traders only breathe, which takes mo
 - [`Content.Server/_WG/PlanetPois/WGPlanetPoiSystem.Operations.cs`](WGPlanetPoiSystem.Operations.cs)
 - [`Content.Server/_WG/PlanetPois/WGPlanetPoiSystem.Roamers.cs`](WGPlanetPoiSystem.Roamers.cs)
 - [`Content.Server/_WG/PlanetPois/WGPlanetPoiSystem.Rotation.cs`](WGPlanetPoiSystem.Rotation.cs)
+- [`Content.Server/_WG/PlanetPois/WGPlanetPoiSystem.Stamp.cs`](WGPlanetPoiSystem.Stamp.cs)
 - [`Content.Server/_WG/PlanetPois/WGPlanetPoiSystem.Trails.cs`](WGPlanetPoiSystem.Trails.cs)
 - [`Content.Server/_WG/PlanetPois/WGPlanetPoiSystem.Tunnels.cs`](WGPlanetPoiSystem.Tunnels.cs)
 - [`Content.Server/_WG/PlanetPois/WGPlanetPoiSystem.Vehicles.cs`](WGPlanetPoiSystem.Vehicles.cs)

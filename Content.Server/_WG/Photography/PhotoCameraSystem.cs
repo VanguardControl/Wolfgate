@@ -309,15 +309,13 @@ public sealed partial class PhotoCameraSystem : SharedPhotoCameraSystem
             return;
         }
 
-        Print(cameraEnt, pending.User, pending.Session, entry);
+        Print(cameraEnt, pending, entry);
     }
 
     /// <summary>Uses a shot of film and puts the photo in the photographer's hands.</summary>
-    private void Print(Entity<PhotoCameraComponent> ent,
-        EntityUid user,
-        ICommonSession session,
-        PhotoGalleryEntry entry)
+    private void Print(Entity<PhotoCameraComponent> ent, Pending pending, PhotoGalleryEntry entry)
     {
+        var user = pending.User;
         if (ent.Comp.FilmLeft <= 0)
         {
             Popup.PopupEntity(Loc.GetString("wg-photo-camera-no-film"), user, user);
@@ -331,8 +329,11 @@ public sealed partial class PhotoCameraSystem : SharedPhotoCameraSystem
         _hands.PickupOrDrop(user, photo);
         Popup.PopupEntity(Loc.GetString("wg-photo-camera-film-left", ("count", ent.Comp.FilmLeft)), user, user);
 
+        var ev = new WGPhotoTakenEvent(ent, user, new MapCoordinates(pending.Centre, pending.Map), pending.Tiles, photo);
+        RaiseLocalEvent(ref ev);
+
         if (ent.Comp.Customise)
-            _photo.OpenCustomise(photo, session);
+            _photo.OpenCustomise(photo, pending.Session);
     }
 
     /// <summary>Decodes an upload, checks its size and re-encodes it as a plain PNG.</summary>

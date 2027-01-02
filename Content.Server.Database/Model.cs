@@ -82,6 +82,8 @@ namespace Content.Server.Database
         // WOLFGATE END
         public DbSet<WolfgateBalanceFight> WolfgateBalanceFight { get; set; } = null!; // WOLFGATE(BalanceStats): what each weapon did in each round
         public DbSet<WolfgateBankLedger> WolfgateBankLedger { get; set; } = null!; // WOLFGATE(BankLedger): each character's bank history
+        public DbSet<WolfgateCathedralName> WolfgateCathedralName { get; set; } = null!; // WOLFGATE(Cathedral): the Wall of Names
+        public DbSet<WolfgateCathedralMark> WolfgateCathedralMark { get; set; } = null!; // WOLFGATE(Cathedral): what the Shard remembers of a round
         // WOLFGATE(SideServer) START: two game servers on one database
         public DbSet<WolfgateSideServer> WolfgateSideServer { get; set; } = null!;
         public DbSet<WolfgateAccountLease> WolfgateAccountLease { get; set; } = null!;
@@ -2999,6 +3001,53 @@ namespace Content.Server.Database
         public int Chapters { get; set; }
 
         public DateTime Updated { get; set; }
+    }
+    // WOLFGATE END
+
+    // WOLFGATE(Cathedral) START: the Wall of Names, every player character who has died, one row per round
+    [Index(nameof(RoundId), nameof(CharacterName), IsUnique = true)]
+    public class WolfgateCathedralName
+    {
+        [Key]
+        public int Id { get; set; }
+
+        [Required, MaxLength(64)]
+        public string CharacterName { get; set; } = "";
+
+        public int RoundId { get; set; }
+
+        [Required, MaxLength(64)]
+        public string Cause { get; set; } = "";
+
+        /// <summary>How many times they died that round.</summary>
+        public int Deaths { get; set; }
+
+        public DateTime Died { get; set; }
+
+        /// <summary>A WGFate: 0 fell, 1 rose Remade, 2 joined the Choir.</summary>
+        public int Fate { get; set; }
+
+        /// <summary>When somebody brought them home from the Shard. They aren't on the Wall after that.</summary>
+        public DateTime? CameHome { get; set; }
+    }
+    // WOLFGATE END
+
+    // WOLFGATE(Cathedral) START: one thing the Shard remembers of a round, such as a chapel that was broken
+    [Index(nameof(RoundId))]
+    public class WolfgateCathedralMark
+    {
+        [Key]
+        public int Id { get; set; }
+
+        public int RoundId { get; set; }
+
+        public DateTime Saved { get; set; }
+
+        [Required, MaxLength(32)]
+        public string Kind { get; set; } = "";
+
+        [Required, MaxLength(128)]
+        public string Value { get; set; } = "";
     }
     // WOLFGATE END
 

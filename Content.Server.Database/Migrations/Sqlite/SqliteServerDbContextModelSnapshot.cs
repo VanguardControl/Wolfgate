@@ -2217,6 +2217,91 @@ namespace Content.Server.Database.Migrations.Sqlite
                     b.ToTable("wolfgate_body_rig_sharing_ban", (string)null);
                 });
 
+            modelBuilder.Entity("Content.Server.Database.WolfgateCathedralMark", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("wolfgate_cathedral_mark_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("kind");
+
+                    b.Property<int>("RoundId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("round_id");
+
+                    b.Property<DateTime>("Saved")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("saved");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("value");
+
+                    b.HasKey("Id")
+                        .HasName("PK_wolfgate_cathedral_mark");
+
+                    b.HasIndex("RoundId")
+                        .HasDatabaseName("IX_wolfgate_cathedral_mark_round_id");
+
+                    b.ToTable("wolfgate_cathedral_mark", (string)null);
+                });
+
+            modelBuilder.Entity("Content.Server.Database.WolfgateCathedralName", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("wolfgate_cathedral_name_id");
+
+                    b.Property<DateTime?>("CameHome")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("came_home");
+
+                    b.Property<string>("Cause")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("cause");
+
+                    b.Property<string>("CharacterName")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT")
+                        .HasColumnName("character_name");
+
+                    b.Property<int>("Deaths")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("deaths");
+
+                    b.Property<DateTime>("Died")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("died");
+
+                    b.Property<int>("Fate")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("fate");
+
+                    b.Property<int>("RoundId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("round_id");
+
+                    b.HasKey("Id")
+                        .HasName("PK_wolfgate_cathedral_name");
+
+                    b.HasIndex("RoundId", "CharacterName")
+                        .IsUnique()
+                        .HasDatabaseName("IX_wolfgate_cathedral_name_round_id_character_name");
+
+                    b.ToTable("wolfgate_cathedral_name", (string)null);
+                });
+
             modelBuilder.Entity("Content.Server.Database.WolfgateCensus", b =>
                 {
                     b.Property<int>("Id")

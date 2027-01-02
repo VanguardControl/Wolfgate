@@ -1,0 +1,87 @@
+# The ships that are put together in the Slipway, once they fly again (WGSlipwaySystem). Each has the hull and the name of
+# one that was lost this round. They dock with a crew who are out alone, take one of them, and whoever they take wakes in
+# the Cells. They ask for nothing.
+- type: wgEncounter
+  id: WGEncounterCathedralRaider
+  name: wg-cathedral-raider-encounter
+  start: Manual
+  category: Threat
+  icon: Skull
+  cost: 0
+  duration: 3600
+  ships:
+  - key: raider
+    disablers: [ WGIonDisruptor, WGHackHarpoonGunRaider ]
+    navigation: WGCrewNavigationHunter
+    vessels: [ Metis, Mudskipper ]
+    side: choir
+    faction: WGChoir
+    distress: false
+    profile: WGCrewProfileChoirTaker
+    captain: false
+    deckhands: 3
+    guards: 2
+    skill: Regular
+    evades: false
+    wander: 6
+    wanderRadius: 4000
+    wanderPause: 20
+    abduct:
+      keeps: true
+      chair: WGAbductCellChair
+      spares: WGChoir
+      reach: 7000
+      maxCrew: 3
+      grabbers: 2
+      holdTime: 150
+      markMin: 60
+      markMax: 180
+      lines: wg-cathedral-raider
+
+# They come to take people and not to kill them.
+- type: startingGear
+  id: WGCrewChoirTaker
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitColorBlack
+    outerClothing: ClothingOuterRobesCult
+    head: ClothingHeadHatHoodCulthood
+    shoes: ClothingShoesColorBlack
+    gloves: ClothingHandsGlovesColorBlack
+    belt: WGCrewAbductorBaton
+    pocket1: Handcuffs
+    pocket2: Handcuffs
+    ears: WGCrewHeadset
+    id: PassengerIDCard
+
+- type: wgCrewProfile
+  id: WGCrewProfileChoirTaker
+  components:
+  - type: WGCrewNonLethal
+  - type: WGCrewSuitUp
+  - type: PressureImmunity
+  - type: BreathingImmunity
+  bodies:
+  - WGMobCrewBodyHuman
+  - WGMobCrewBodyHuman
+  - WGMobCrewBodyReptilian
+  - WGMobCrewBodyDwarf
+  - WGMobCrewBodyVulpkanin
+  - WGMobCrewBodyTajaran
+  - WGMobCrewBodyMoth
+  skills: [ Green, Regular ]
+  titles:
+    WGCrewCaptain: wg-remade-choir-title-leader
+    WGCrewPilot: wg-remade-choir-title-leader
+    WGCrewRadioOperator: wg-remade-choir-title
+    WGCrewGunner: wg-remade-choir-title
+    WGCrewDeckhand: wg-remade-choir-title
+    WGCrewEngineer: wg-remade-choir-title
+    WGCrewMarine: wg-remade-choir-title
+  loadouts:
+    WGCrewDeckhand: [ WGCrewChoirTaker ]
+    WGCrewEngineer: [ WGCrewChoirTaker ]
+    WGCrewMarine: [ WGCrewChoirTaker ]
+    WGCrewGunner: [ WGCrewChoirTaker ]
+    WGCrewRadioOperator: [ WGCrewChoirTaker ]
+    WGCrewPilot: [ WGCrewChoirTaker ]
+    WGCrewCaptain: [ WGCrewChoirTaker ]

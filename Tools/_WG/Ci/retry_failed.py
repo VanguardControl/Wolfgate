@@ -6,7 +6,8 @@ and prints the filter for a second run of only the failed tests. `report` reads 
 alone failed by chance, or depends on what ran before it, and is written to flaky.json; a test that fails again is
 a real failure. Only a second run in which every retried test passed makes the shard pass.
 
-    python3 Tools/_WG/Ci/retry_failed.py plan <results dir>      print the NUnit where-clause, or exit 1 with the reason
+    python3 Tools/_WG/Ci/retry_failed.py plan <results dir>      print the NUnit where-clause, or an error for each
+                                                                 failed test and exit 1 with the reason
     python3 Tools/_WG/Ci/retry_failed.py report <results dir>    exit 0 only when every retried test passed alone
 
 Nothing is retried when the run left no result, failed without a failed test, failed more than five tests, or
@@ -25,14 +26,21 @@ from pathlib import Path
 
 # More failed tests than this is a break, not chance.
 MAX_RETRIED = 5
+# GitHub shows no more errors than this from one step.
+MAX_NAMED = 10
 MESSAGE_LINES = 3
 # A name that can go into the filter's regex as it is, once its dots are bracketed.
 SAFE_NAME = re.compile(r"[\w.]+\Z")
 TEST_PROJECTS = ("Content.IntegrationTests/", "Content.Tests/")
 
 
-def stop(reason: str) -> int:
+def stop(reason: str, failed: list[ET.Element] | None = None) -> int:
+    """Says why nothing is run again, and names the failed tests where the pull request's page shows them."""
     print(f"Not run again: {reason}", file=sys.stderr)
+    for case in (failed or [])[:MAX_NAMED]:
+        place = re.search(r"[\w.]+\.cs:line \d+", case.findtext("failure/stack-trace") or "")
+        text = "\n".join([case.get("fullname", ""), *message_of(case), *([place[0]] if place else [])])
+        print("::error title=Failed::" + text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A"))
     return 1
 
 
@@ -88,19 +96,20 @@ def plan(results: Path, listed: str | None) -> int:
     for case in failed:
         methods.setdefault((case.get("classname", ""), case.get("methodname", "")), []).append(case)
     if len(methods) > MAX_RETRIED:
-        return stop(f"{len(methods)} tests failed, more than the {MAX_RETRIED} that chance explains")
+        return stop(f"{len(methods)} tests failed, more than the {MAX_RETRIED} that chance explains", failed)
     for cls, method in methods:
         if not (SAFE_NAME.match(cls) and SAFE_NAME.match(method)):
-            return stop(f"{cls}.{method} has a name the filter can't hold")
+            return stop(f"{cls}.{method} has a name the filter can't hold", failed)
 
     files = changed_files(listed)
     if files is None:
-        return stop("the pull request's file list could not be read")
+        return stop("the pull request's file list could not be read", failed)
     # A partial class keeps its fixture's name up to the first dot: WGEncounterTest.Range.cs is WGEncounterTest.
     own = {Path(f).name.split(".")[0] for f in files if f.startswith(TEST_PROJECTS) and f.endswith(".cs")}
     for cls, method in methods:
         if cls.rsplit(".", 1)[-1] in own:
-            return stop(f"{cls}.{method} is in a test file this pull request changes, so its failure is the pull request's")
+            return stop(f"{cls}.{method} is in a test file this pull request changes, so its failure is the pull request's",
+                        failed)
 
     retry.mkdir(parents=True, exist_ok=True)
     saved = [{"class": cls, "method": method,

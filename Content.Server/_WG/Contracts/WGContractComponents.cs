@@ -1,3 +1,5 @@
+using Content.Shared._WG.Cathedral.Land;
+
 namespace Content.Server._WG.Contracts;
 
 /// <summary>A contract board; cargo for its contracts is left beside it.</summary>
@@ -188,4 +190,28 @@ public sealed partial class WGContractLoanComponent : Component
     /// </summary>
     [ViewVariables]
     public HashSet<EntityUid> Parts = new();
+}
+
+/// <summary>Somebody on the Monolithian Shard whom a contract wants brought off it. They answer to its crew.</summary>
+[RegisterComponent, Access(typeof(WGContractSystem))]
+public sealed partial class WGContractCaptiveComponent : Component
+{
+    [ViewVariables]
+    public int Contract;
+}
+
+/// <summary>A photograph that shows the altar of one of the Shard's chapels.</summary>
+[RegisterComponent, Access(typeof(WGContractSystem))]
+public sealed partial class WGChapelLikenessComponent : Component
+{
+    [ViewVariables]
+    public WGCathedralChapelKind Chapel;
+
+    /// <summary>The rising it was taken on, or before.</summary>
+    [ViewVariables]
+    public int Rising;
+
+    /// <summary>It is as it is sung, for whoever took it saw it that way.</summary>
+    [ViewVariables]
+    public bool Sung;
 }

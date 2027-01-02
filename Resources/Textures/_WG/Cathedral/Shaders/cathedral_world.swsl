@@ -1,0 +1,579 @@
+light_mode unshaded;
+
+// The Monolithian Shard from orbit: two halves of a world held a little apart by a light, a steeple on its pole, and a
+// ring of fine lines round it. No marching: one straight ray a pixel, against two half-spheres, their inside faces and
+// the break between them. All lengths are in planet radii. WGCathedralOrbitSystem gives it all that starts with wg.
+// Design: Docs/_WG/Cathedral/Orbit.md.
+
+// Where it is drawn, as for any planet
+uniform highp vec2 viewportMin;
+uniform highp vec2 viewportSize;
+uniform highp vec2 parallaxCenter;
+uniform highp vec2 planetPos;
+uniform highp float planetRadius;
+uniform highp float parallaxFactor;
+uniform highp float planetaryRadiusFactor;
+
+// The size of a pixel; the time in seconds, and into the breath; how far the ground has turned
+uniform highp float wgPixel;
+uniform highp float wgTime;
+uniform highp float wgBreath;
+uniform highp float wgTurn;
+
+// How far the world stands open, 0 to 1; where that puts the upper half, the lower and the middle of the break; and
+// whether it holds its breath instead, 0 to 1
+uniform highp float wgOpen;
+uniform highp float wgUp;
+uniform highp float wgDown;
+uniform highp float wgMiddle;
+uniform highp float wgStill;
+
+// The sun's colour, and the way to it from the viewer, from the world and from its turning ground
+uniform highp vec3 wgSun;
+uniform highp vec3 wgSunView;
+uniform highp vec3 wgSunBody;
+uniform highp vec3 wgSunGround;
+
+// The colour of its own light, of its villages and of the outermost ring; how many of the villages are lit
+uniform highp vec3 wgHot;
+uniform highp vec3 wgAmber;
+uniform highp vec3 wgFlame;
+uniform highp float wgVillages;
+
+// The six chapels: 0 broken, 1 standing, 2 turned. How brightly the outermost ring glows
+uniform highp vec3 wgChapelsA;
+uniform highp vec3 wgChapelsB;
+uniform highp float wgPews;
+
+// How much of the steeple is still lit; and, as it comes or goes, how much there is of the steeple, the shaft, the
+// world and the ring
+uniform highp float wgLeft;
+uniform highp float wgTip;
+uniform highp float wgDrop;
+uniform highp float wgLaid;
+uniform highp float wgRing;
+
+const highp float PI = 3.14159265;
+const highp float TILT = 0.40; // how far above its equator it is seen from
+const highp float P = 72.0;    // one breath
+const highp float RI = 0.865;  // the inside of the crust
+const highp float SH = 1.32;   // the steeple's height
+const highp float RR = 1.66;   // the outermost ring
+const highp float ROLL = 0.13; // how far its axis leans
+const highp vec3 LAMP = vec3(1.0, 0.17, 0.09);
+const highp vec3 GOLD = vec3(1.0, 0.66, 0.24);
+const highp vec3 AIR = vec3(0.60, 0.53, 0.66);
+const highp mat3 M = mat3(0.0, 0.8, 0.6, -0.8, 0.36, -0.48, -0.6, -0.48, 0.64);
+
+highp float h31(highp vec3 p) {
+    p = fract(p * 0.1031);
+    p += dot(p, p.yzx + 33.33);
+    return fract((p.x + p.y) * p.z);
+}
+
+highp float h1(highp float x) {
+    return fract(sin(x * 127.1) * 43758.5453);
+}
+
+highp float h2(highp vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+}
+
+highp float vn(highp vec3 p) {
+    p += 100.0;
+    highp vec3 i = floor(p), f = fract(p);
+    f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    return mix(mix(mix(h31(i), h31(i + vec3(1, 0, 0)), f.x), mix(h31(i + vec3(0, 1, 0)), h31(i + vec3(1, 1, 0)),
+        f.x), f.y), mix(mix(h31(i + vec3(0, 0, 1)), h31(i + vec3(1, 0, 1)), f.x), mix(h31(i + vec3(0, 1, 1)), h31(i
+        + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+
+highp float fbm3(highp vec3 p) {
+    highp float a = 0.5, s = 0.0;
+    for (highp int i = 0; i < 3; i++) {
+        s += a * vn(p);
+        p = M * p * 2.03;
+        a *= 0.5;
+    }
+    return s / 0.875;
+}
+
+highp float fbm6(highp vec3 p) {
+    highp float a = 0.5, s = 0.0;
+    for (highp int i = 0; i < 6; i++) {
+        s += a * vn(p);
+        p = M * p * 2.03;
+        a *= 0.52;
+    }
+    return s / 0.985;
+}
+
+highp float line(highp float d, highp float w) {
+    return exp(-d * d / (w * w));
+}
+
+highp float ss(highp float a, highp float b, highp float x) {
+    return smoothstep(a, b, x);
+}
+
+highp float fill(highp float d) {
+    return clamp(0.5 - d / wgPixel, 0.0, 1.0);
+}
+
+highp float ch(highp float i) {
+    i = mod(i + 0.5, 6.0);
+    if (i < 1.0) return wgChapelsA.x;
+    if (i < 2.0) return wgChapelsA.y;
+    if (i < 3.0) return wgChapelsA.z;
+    if (i < 4.0) return wgChapelsB.x;
+    if (i < 5.0) return wgChapelsB.y;
+    return wgChapelsB.z;
+}
+
+highp vec3 stateCol(highp float st) {
+    return mix(LAMP, GOLD, ss(1.2, 1.8, st));
+}
+
+highp vec3 toBody(highp vec3 n) {
+    return vec3(n.x, n.y * cos(TILT) + n.z * sin(TILT), -n.y * sin(TILT) + n.z * cos(TILT));
+}
+
+highp vec3 toView(highp vec3 t) {
+    return vec3(t.x, t.y * cos(TILT) - t.z * sin(TILT), t.y * sin(TILT) + t.z * cos(TILT));
+}
+
+highp vec3 ry(highp vec3 v, highp float a) {
+    highp float c = cos(a), s = sin(a);
+    return vec3(c * v.x - s * v.z, v.y, s * v.x + c * v.z);
+}
+
+highp float orbit(highp float j) {
+    return wgTime * 0.0400 * pow(1.175 + 0.080 * j, -1.5); // the inner lines go round faster, as orbits do
+}
+
+highp float rag(highp vec2 d) {
+    highp vec3 q = vec3(d * 1.0, 0.0);
+    return (vn(q * 2.6) - 0.5) * 0.085 + (vn(q * 9.0 + 7.0) - 0.5) * 0.034 + (vn(q * 31.0 + 3.0) - 0.5) * 0.014;
+}
+
+highp vec3 chapel(highp float k) {
+    highp float a = k * PI / 3.0;
+    return vec3(cos(0.60) * sin(a), sin(0.60), cos(0.60) * cos(a));
+}
+
+highp float steepleW(highp float u) {
+    return 0.047 * pow(max(1.0 - u, 0.0), 1.12) + 0.075 * exp(-u * 27.0);
+}
+
+// Height of the ground. The land climbs in steps to the steeple's foot, and splits where it nears the break.
+highp float ground(highp vec3 n) {
+    highp float m = fbm6(n * 2.3 + 4.0);
+    highp float r = 1.0 - abs(2.0 * fbm6(n * 5.1 + vec3(9.0, 2.0, 5.0)) - 1.0);
+    r = pow(r, 5.0);
+    highp float h = m * 0.95 + r * 0.42 * ss(0.42, 0.62, m);
+    highp float a = acos(clamp(n.y, -1.0, 1.0));
+    highp float mass = exp(-a * 4.2) * 0.9;
+    highp float st = mass * 9.0 + m * 1.5;
+    h += (floor(st) + ss(0.62, 0.95, fract(st))) / 9.0 * 0.55 * ss(0.75, 0.30, a);
+    highp float e = abs(n.y);
+    highp float cr = abs(vn(n * 13.0 + 2.0) - 0.5) + abs(vn(n * 27.0) - 0.5) * 0.35;
+    h -= ss(0.075, 0.0, cr) * ss(0.30, 0.03, e) * 0.42;
+    return h;
+}
+
+highp float clouds(highp vec3 n) {
+    highp float a = acos(clamp(n.y, -1.0, 1.0));
+    highp vec3 q = ry(n, 2.6 * exp(-a * 2.1) + wgTime * 0.0016);
+    highp vec3 w = vec3(fbm3(q * 2.2), fbm3(q * 2.2 + 7.0), fbm3(q * 2.2 + 13.0)) - 0.5;
+    highp float d = fbm6(q * vec3(2.5, 5.2, 2.5) + w * 1.55);
+    return d + 0.10 * exp(-a * 3.4) - 0.10 * ss(0.22, 0.04, abs(n.y));
+}
+
+// How thick the ring lies this far out: many fine lines, and two gaps
+highp float bands(highp float rho) {
+    highp float x = (rho - 1.175) / 0.080;
+    highp float f = ss(0.28, 0.70, vn(vec3(rho * 58.0, 3.0, 1.0))) * 0.60
+        + ss(0.25, 0.75, vn(vec3(rho * 118.0, 9.0, 1.0))) * 0.40;
+    highp float gaps = (1.0 - 0.88 * line(x - 1.50, 0.11)) * (1.0 - 0.70 * line(x - 3.42, 0.07));
+    return ss(-0.62, -0.46, x) * ss(4.62, 4.50, x) * (0.14 + 1.02 * f) * gaps * mix(0.72, 1.0, ss(-0.5, 2.4, x));
+}
+
+highp float laidTo(highp vec3 q) {
+    highp vec3 n = ry(normalize(q), wgTurn);
+    highp vec2 d = normalize(n.xz + 0.0001);
+    highp float a = vn(vec3(d * 3.1, 2.0)), b = vn(vec3(d * 8.5, 5.0)), c = vn(vec3(d * 21.0, 8.0));
+    highp float run = ss(0.30, 0.78, a) * 0.42 + ss(0.44, 0.80, b) * (0.30 + 0.35 * a) + ss(0.55, 0.84, c) * 0.16;
+    highp float mid = ss(0.0, 0.25, wgLaid) * ss(1.0, 0.72, wgLaid);
+    return 1.02 - 2.10 * wgLaid - run * mid * 0.62 + (vn(n * 7.0) - 0.5) * 0.05;
+}
+
+highp float sunRing(highp vec3 q) {
+    highp float t = (wgMiddle - q.y) / wgSunBody.y;
+    if (t < 0.0) return 1.0;
+    return 1.0 - 0.62 * 0.75 * bands(length((q + t * wgSunBody).xz));
+}
+
+// The steeple's shadow. It blurs and fades on its way out, or it passes for a road
+highp float sunSteeple(highp vec3 q) {
+    highp vec2 l = wgSunBody.xz;
+    highp float t = -dot(q.xz, l) / dot(l, l);
+    if (t < 0.0) return 1.0;
+    highp float u = (q.y + t * wgSunBody.y - 1.0) / SH;
+    if (u < 0.0 || u > 1.0) return 1.0;
+    highp float w = steepleW(u), far = ss(0.05, 0.60, t * length(l));
+    return 1.0 - mix(0.82, 0.0, far) * ss(w * 1.25 + 0.006 + 0.10 * t, w * 0.55 * (1.0 - far), length(q.xz + t * l));
+}
+
+// Q: a point of a unit shell, not turned; nv: the same in the view
+highp vec3 land(highp vec3 q, highp vec3 nv, bool upper) {
+    highp vec3 n = ry(q, wgTurn);
+    highp vec3 t1 = normalize(cross(vec3(0.03, 1.0, 0.02), n)), t2 = cross(n, t1);
+    highp float e = 0.0035;
+    highp float h = ground(n), hx = ground(normalize(n + t1 * e)), hy = ground(normalize(n + t2 * e));
+    highp vec3 N = normalize(n - (t1 * (hx - h) + t2 * (hy - h)) * 0.052 / e);
+    highp float nd = dot(n, wgSunGround), day = ss(-0.10, 0.22, nd);
+    highp float slope = 1.0 - dot(N, n);
+    highp float m2 = fbm3(n * 7.0 + 3.0);
+    highp vec3 ash = vec3(0.235, 0.205, 0.235), bone = vec3(0.72, 0.675, 0.60), wine = vec3(0.33, 0.165, 0.195),
+        rock = vec3(0.17, 0.14, 0.165);
+    highp vec3 k = mix(ash * 0.62, ash, ss(0.34, 0.50, h));
+    k = mix(k, wine, ss(0.44, 0.62, m2) * ss(0.62, 0.44, h) * 0.75);
+    k = mix(k, bone, ss(0.52, 0.80, h));
+    k = mix(k, bone * 1.18, ss(0.86, 1.15, h));
+    k = mix(k, rock, ss(0.02, 0.16, slope) * 0.65);
+    highp float lights = 0.0, cr = 9.0;
+    highp vec3 glow = vec3(0.0);
+    if (upper) { // the lamp of each chapel
+        highp float ri = floor(atan(n.x, n.z) / (PI / 3.0) + 0.5), st = ch(ri);
+        cr = length(n - chapel(ri));
+        glow = min(st, 1.0) * stateCol(st)
+            * (ss(0.012, 0.007, cr) * 2.4 + exp(-cr * 42.0) * 0.80 + exp(-cr * 13.0) * 0.10);
+        k *= mix(1.0, 0.35, (1.0 - ss(0.0, 0.4, st)) * ss(0.15, 0.04, cr));
+    }
+    // villages, seen best in the dark and thickest round the chapels
+    highp vec3 v = n * 62.0;
+    highp vec3 vi = floor(v);
+    highp float near = max(ss(0.50, 0.66, vn(n * 6.0 + 50.0)), ss(0.34, 0.06, cr));
+    for (highp int a = 0; a < 2; a++) {
+        highp vec3 o = vi + float(a) * vec3(0.5);
+        highp float id = h31(o + 9.0);
+        if (id > 0.90 - 0.12 * near) {
+            highp vec3 c = (o + 0.3 + 0.4 * vec3(h31(o), h31(o + 3.0), h31(o + 5.0))) / 62.0;
+            lights += ss(0.0042, 0.0012, length(normalize(c) - n)) * (0.5 + 0.5 * near);
+        }
+    }
+    highp float cs = clouds(normalize(n + wgSunGround * 0.030));
+    highp float shade = 1.0 - 0.62 * ss(0.50, 0.68, cs) * day;
+    highp float sun = max(dot(N, wgSunGround), 0.0) * day * shade * sunSteeple(q);
+    if (!upper) sun *= sunRing(q);
+    highp vec3 amb = vec3(0.030, 0.017, 0.027) + vec3(0.012, 0.012, 0.022) * nv.z;
+    highp vec3 c = k * (wgSun * sun * 1.28 + amb + AIR * 0.045 * day);
+    c += wgAmber * wgVillages * lights * mix(1.0, 0.10, day) * 0.95 + glow * mix(1.0, 0.55, day);
+    highp float edge = abs(q.y);
+    c += k * wgHot * exp(-edge * 11.0) * 1.15 * wgOpen * (upper ? 0.55 : 1.0); // light out of the break
+    c += wgHot * exp(-edge * 30.0) * 0.14 * wgOpen;
+    // weather over it
+    highp float d = clouds(n) - 0.075 * (fbm3(n * 31.0) - 0.35);
+    highp float ca = ss(0.515, 0.68, d);
+    highp float lit = clamp(0.62 + (d - cs) * 5.5, 0.12, 1.25);
+    highp vec3 cc = mix(vec3(0.052, 0.034, 0.048), vec3(0.80, 0.755, 0.78) * lit * wgSun, day * sunSteeple(q))
+        + wgHot * exp(-edge * 9.0) * 0.22 * wgOpen;
+    cc = mix(cc, cc * vec3(1.25, 0.62, 0.55), ss(0.30, 0.0, nd) * day * 0.8);
+    c = mix(c, cc, ca * 0.84);
+    highp float fr = pow(1.0 - nv.z, 2.6);
+    c = mix(c, AIR * (0.95 * day + 0.02) * mix(vec3(1.25, 0.62, 0.52), vec3(1.0), ss(-0.02, 0.34, nd)), clamp(fr
+        * 0.80, 0.0, 1.0) * day);
+    c += AIR * 0.055 * day;
+    return c * (0.45 + 0.55 * sqrt(max(nv.z, 0.0)));
+}
+
+// The hollow: bare rock, lit from its middle
+highp vec3 hollow(highp vec3 q) {
+    highp vec3 n = ry(normalize(q), wgTurn);
+    highp float d = length(q.xz);
+    highp vec3 k = vec3(0.24, 0.19, 0.215) * (0.55 + 0.9 * vn(n * 4.0));
+    return k * wgHot * (0.03 + 0.15 * (0.35 + 0.65 * wgOpen) / (0.12 + d * d)) * (1.0 + 0.5 * wgOpen);
+}
+
+highp vec3 cut(highp vec3 q, highp float rho) {
+    highp vec3 n = ry(q, wgTurn);
+    highp float s = (rho - RI) / (1.0 - RI);
+    highp float w = vn(vec3(n.xz * 9.0, 1.0)) * 0.09 + vn(vec3(n.xz * 40.0, 4.0)) * 0.035;
+    highp float b = s + w - 0.06;
+    highp float str = ss(-0.35, 0.35, sin(b * 34.0 + 2.0 * sin(b * 11.0)));
+    highp float blocks = vn(vec3(n.xz * 90.0, 2.0));
+    highp vec3 k = mix(vec3(0.20, 0.13, 0.145), vec3(0.42, 0.36, 0.345), str * 0.6 + 0.4 * blocks) * (0.55 + 0.6
+        * blocks);
+    k = mix(k, vec3(0.70, 0.65, 0.58), ss(0.86, 0.93, b));
+    highp float day = ss(-0.05, 0.35, dot(normalize(vec3(q.x, 0.35, q.z)), wgSunBody));
+    highp vec3 c = k * (wgSun * day * (0.30 + 0.55 * wgOpen) + vec3(0.05, 0.03, 0.04));
+    c += k * wgHot * (0.35 + 1.6 * wgOpen) * exp(-s * 2.6);
+    c += wgHot * exp(-s * 13.0) * (0.16 + 0.40 * wgOpen);
+    return c;
+}
+
+void needle(inout highp vec4 c, highp vec2 p, highp vec2 b, highp float h, highp float w, highp float dim,
+    highp float fog) {
+    highp vec2 m = p - b;
+    highp float u = m.y / h;
+    if (u < -0.05 || u > 1.0) return;
+    highp float ww = w * pow(1.0 - max(u, 0.0), 1.25) + w * 0.55 * exp(-max(u, 0.0) * 13.0);
+    highp float d = abs(m.x) - ww;
+    highp float sx = clamp(m.x / ww, -1.0, 1.0);
+    highp float f = ss(-0.10, 0.75, sx * wgSunView.x + sqrt(1.0 - sx * sx) * wgSunView.z);
+    highp vec3 k = mix(vec3(0.105, 0.075, 0.095), vec3(0.74, 0.69, 0.63), f * dim) * (0.84 + 0.16 * step(0.4,
+        fract(m.y * 90.0)));
+    k = mix(k, AIR * 0.42 * dim + 0.012, fog * (1.0 - u) * (1.0 - u));
+    c = mix(c, vec4(k, 1.0), fill(d));
+}
+
+// 0 past the horizon, 1 this side of it behind the steeple, 2 before the steeple
+void spires(inout highp vec4 c, highp vec2 p, highp float pass) {
+    if (p.y < 0.45 || p.y > 1.65 || abs(p.x) > 0.66) return;
+    for (highp int i = 0; i < 60; i++) {
+        highp float I = float(i);
+        highp float r = h1(I + 3.0), a = 0.085 + 0.52 * pow(I / 60.0, 1.25), l = I * 2.39996 + wgTurn;
+        highp vec3 n = vec3(sin(a) * sin(l), cos(a), sin(a) * cos(l));
+        highp vec3 v = toView(n);
+        highp float ps = v.z < 0.0 ? 0.0 : (cos(l) < 0.0 ? 1.0 : 2.0);
+        if (ps != pass) continue;
+        highp float big = mod(I, 9.0) < 0.5 && I > 8.0 ? 1.7 : 1.0;
+        highp float gr = wgLaid > 0.999 ? 1.0 : ss(0.0, 0.30, n.y - laidTo(n));
+        if (gr <= 0.0) continue;
+        highp float h = (0.034 + 0.125 * exp(-a * 3.6)) * (0.55 + 0.8 * r) * big * gr;
+        needle(c, p, toView(n + vec3(0.0, wgUp, 0.0)).xy, h, 0.0030 + 0.028 * h, ss(-0.25, 0.30, dot(n, wgSunBody)
+            + 0.10), 0.55);
+    }
+}
+
+void steeple(inout highp vec4 c, highp vec2 p) {
+    highp float yb = p.y / cos(TILT), u = (yb - 1.0 - wgUp + 0.012) / SH;
+    if (u < 0.0 || u > 1.0 || u < 1.0 - wgTip) return;
+    highp float w = steepleW(u);
+    highp float st = floor(u * 9.0), fu = fract(u * 9.0);
+    highp float col = step(0.955, fu) * step(u, 0.93);
+    w *= 1.0 + 0.20 * col;
+    highp float d = abs(p.x) - w;
+    highp float f = fill(d);
+    if (f <= 0.0) return;
+    highp float th = asin(clamp(p.x / w, -1.0, 1.0)) - wgTurn;
+    highp float k = floor(th / (PI / 4.0) + 0.5), fa = th - k * PI / 4.0;
+    k = mod(k + 16.0, 8.0);
+    highp vec3 N = normalize(vec3(sin(k * PI / 4.0 + wgTurn), 0.10, cos(k * PI / 4.0 + wgTurn)));
+    highp float sun = max(dot(N, wgSunBody), 0.0);
+    highp float y = u * SH;
+    highp float crs = 0.86 + 0.14 * ss(0.15, 0.35, abs(fract(y * 150.0) - 0.5) * 2.0);
+    highp float rib = ss(0.30, 0.36, abs(fa));
+    highp vec3 s = vec3(0.72, 0.67, 0.61) * (wgSun * sun * 1.25 + vec3(0.050, 0.032, 0.045)) * crs * (1.0 + 0.35
+        * rib) * (0.82 + 0.30 * vn(vec3(k * 3.0, y * 38.0, 1.0)));
+    if (col > 0.5) s *= 1.35;
+    highp float wr = y * 40.0, wi = floor(wr), wy = fract(wr) - 0.5;
+    highp float lw = 0.050 * (1.0 - ss(0.12, 0.40, wy));
+    highp float win = ss(lw + 0.025, lw, abs(abs(fa) - 0.125)) * ss(-0.40, -0.34, wy) * step(wy, 0.40) * step(0.16,
+        h2(vec2(k, wi))) * step(u, 0.93) * step(col, 0.5);
+    highp float on = ss(wgLeft + 0.004, wgLeft - 0.004, u + 0.010 * h2(vec2(k + 9.0, wi))) * (0.86 + 0.14 * wgOpen)
+        + 0.55 * line(u - wgLeft, 0.012);
+    s = mix(s, vec3(0.03, 0.015, 0.02), win * 0.8);
+    s += mix(wgHot, wgAmber, 0.35) * win * on * 1.05;
+    s = mix(s, AIR * 0.72 * ss(-0.2, 0.5, wgSunBody.y), exp(-u * 17.0) * 0.55);
+    if (wgTip < 0.999) s += wgHot * exp(-(u - 1.0 + wgTip) * 22.0) * 1.3;
+    c = mix(c, vec4(s, 1.0), f);
+}
+
+// the world's shadow across the ring, soft at its edge
+highp float lit(highp vec3 q) {
+    highp float t = dot(q, wgSunBody);
+    return t > 0.0 ? 1.0 : ss(0.90, 1.06, length(q - wgSunBody * t));
+}
+
+// The ring. It takes the light of the break as the world opens, and the bell runs out through it
+void dust(inout highp vec4 c, highp vec3 q, highp float rho, highp float bell) {
+    if (rho < 1.08 || rho > 1.62) return;
+    highp float a0 = atan(q.x, q.z) - orbit(clamp(floor((rho - 1.175) / 0.080 + 0.5), 0.0, 4.0));
+    highp float wake = 0.70 + 0.60 * vn(vec3(cos(a0) * 9.0, sin(a0) * 9.0, rho * 64.0));
+    highp float d = bands(rho) * wake * (0.56 + 0.16 * wgOpen) * ss(rho - 0.12, rho + 0.02, 1.0 + 0.80 * wgRing);
+    highp vec3 k = mix(vec3(0.60, 0.55, 0.53), vec3(0.42, 0.27, 0.31), ss(0.35, 0.75, vn(vec3(rho * 21.0, 5.0, 2.0))));
+    k *= wgSun * lit(q) * 1.05 + vec3(0.050, 0.032, 0.044)
+        + wgHot * ((0.05 + 0.85 * wgOpen) * exp(-(rho - 0.92) * 4.2) + 0.9 * bell);
+    c = mix(c, vec4(k, 1.0), clamp(d, 0.0, 0.80));
+}
+
+// The outermost line. It glows all the way round, the more the fuller the pews are
+void rail(inout highp vec4 c, highp vec3 q, highp float d, highp float bell) {
+    if (abs(d) > 0.14) return;
+    highp float hair = fill(abs(d) - 0.0012), on = wgPews * ss(0.80, 1.0, wgRing);
+    c.rgb += vec3(0.55, 0.50, 0.48) * hair * 0.30 * (0.15 + 0.85 * lit(q)) * ss(0.55, 0.9, wgRing);
+    c.rgb += wgFlame * on * (hair * vec3(1.35, 1.45, 1.75) + line(d, 0.007) * 0.34 + line(d, 0.034) * 0.085)
+        * (0.62 + 0.30 * wgOpen + 1.3 * bell);
+}
+
+void fragment() {
+    highp vec2 world = viewportMin + UV * viewportSize;
+    highp vec2 drawn = planetPos + (parallaxCenter - planetPos) * (1.0 - parallaxFactor);
+    highp vec2 p = (world - drawn) / (planetRadius * planetaryRadiusFactor);
+    if (dot(p, p) > 6.25) discard;
+    p = mat2(cos(ROLL), sin(ROLL), -sin(ROLL), cos(ROLL)) * p;
+    highp vec4 c = vec4(0.0);
+    highp vec3 ro = toBody(vec3(p, 4.0)), rd = toBody(vec3(0.0, 0.0, -1.0));
+    highp float best = 1000.0;
+    highp int kind = 0;
+    highp vec3 hq = vec3(0.0);
+    bool upper = false;
+    for (highp int i = 0; i < 2; i++) {
+        highp float cy = i == 0 ? wgUp : wgDown;
+        highp vec3 lo = ro - vec3(0.0, cy, 0.0);
+        highp float b = dot(lo, rd), q0 = dot(lo, lo);
+        highp float D = b * b - (q0 - 1.0), outer = D;
+        if (D > 0.0) {
+            highp float t = -b - sqrt(D);
+            highp vec3 q = lo + t * rd;
+            highp float E = rag(normalize(ry(q, wgTurn).xz));
+            bool keep = (i == 0 ? q.y > E : q.y < E) && (wgLaid > 0.999 || q.y > laidTo(q));
+            if (keep && t < best) {
+                best = t;
+                kind = 1;
+                hq = q;
+                upper = i == 0;
+            }
+        }
+        D = b * b - (q0 - RI * RI);
+        if (D > 0.0) {
+            highp float t = -b + sqrt(D);
+            highp vec3 q = lo + t * rd;
+            highp float E = rag(normalize(ry(q, wgTurn).xz));
+            bool keep = (i == 0 ? q.y > E : q.y < E) && (wgLaid > 0.999 || q.y > laidTo(q));
+            if (keep && t < best) {
+                best = t;
+                kind = 2;
+                hq = q;
+                upper = i == 0;
+            }
+        }
+        if (i == 1 && (wgLaid > 0.999 || wgLaid > 0.36)) {
+            highp float E = 0.0;
+            highp vec3 q;
+            highp float t = 0.0;
+            for (highp int n = 0; n < 4; n++) {
+                t = (E - lo.y) / rd.y;
+                q = lo + t * rd;
+                E = rag(normalize(ry(q, wgTurn).xz));
+            }
+            highp float rho = length(q.xz);
+            if (rho > RI && rho * rho + E * E < 1.0 && t < best && (wgLaid > 0.999 || E > laidTo(q))) {
+                best = t;
+                kind = 3;
+                hq = q;
+            }
+            // At the sides that can step over the ragged edge. A ray that comes out below the edge has met it on the way
+            if (kind == 0 && outer > 0.0) {
+                highp float from = -b - sqrt(outer), to = -b + sqrt(outer);
+                q = lo + to * rd;
+                if (q.y < rag(normalize(ry(q, wgTurn).xz))) {
+                    for (highp int n = 0; n < 6; n++) {
+                        t = 0.5 * (from + to);
+                        q = lo + t * rd;
+                        if (q.y < rag(normalize(ry(q, wgTurn).xz))) to = t;
+                        else from = t;
+                    }
+                    if (wgLaid > 0.999 || q.y > laidTo(q)) {
+                        best = t;
+                        kind = 3;
+                        hq = q;
+                    }
+                }
+            }
+        }
+    }
+    highp float tr = (wgMiddle - ro.y) / rd.y;
+    spires(c, p, 0.0);
+    // air past the edge
+    {
+        highp vec2 m = p - vec2(0.0, clamp(p.y, wgDown * cos(TILT), wgUp * cos(TILT)));
+        highp float r = length(m) - 1.0;
+        {
+            highp vec2 e = m / (r + 1.0);
+            highp float nd = dot(vec3(e, 0.0), wgSunView), day = ss(-0.25, 0.45, nd)
+                * (wgLaid > 0.999 ? 1.0 : ss(-0.05, 0.25, e.y - (1.02 - 2.10 * wgLaid)));
+            if (kind != 0 || r > -0.004) c.rgb += AIR * mix(vec3(1.3, 0.5, 0.4), vec3(1.0), ss(-0.1, 0.35, nd))
+                * (exp(-max(r, 0.0) * 52.0) * 0.60 + exp(-max(r, 0.0) * 13.0) * 0.075) * day;
+            c.rgb += mix(wgHot, wgAmber, 0.6) * exp(-max(r, 0.0) * 6.0)
+                * line(p.y - wgMiddle * cos(TILT), 0.09 + 0.35 * max(r, 0.0)) * wgOpen * 0.20;
+        }
+    }
+    if (kind == 1) {
+        highp vec3 nv = toView(hq);
+        highp vec3 s = land(hq, nv, upper);
+        if (wgLaid < 0.999) {
+            highp float g = hq.y - laidTo(hq);
+            highp float m = exp(-g * 5.5), nz = fbm3(ry(hq, wgTurn) * 16.0);
+            highp vec3 wx = mix(vec3(0.72, 0.66, 0.58), vec3(0.95, 0.86, 0.72), nz) * (wgSun * max(dot(hq,
+                wgSunBody), 0.0) * 0.75 + wgHot * (0.10 + 0.55 * exp(-g * 16.0)));
+            s = mix(s, wx, m * 0.92);
+            s += wgHot * (exp(-g * 70.0) * 1.05 + exp(-g * 9.0) * 0.11) + wgHot * wgAmber * exp(-g * 3.2) * ss(0.50,
+                0.72, vn(ry(hq, wgTurn) * 19.0)) * 0.22;
+        }
+        c = vec4(s, 1.0);
+    }
+    else if (kind == 2) {
+        highp vec3 s = hollow(hq);
+        if (wgLaid < 0.999) {
+            highp float g = hq.y - laidTo(hq);
+            s = s * 0.8 + wgHot * exp(-g * 30.0) * 0.45;
+        }
+        c = vec4(s, 1.0);
+    }
+    else if (kind == 3) c = vec4(cut(hq, length(hq.xz)), 1.0);
+    if (kind == 0 && wgLaid < 0.999 && wgDrop > 0.0) {
+        highp float ax = abs(p.x), y0 = (1.0 + wgUp) * cos(TILT), y1 = y0 - 1.95 * wgDrop;
+        c.rgb += wgHot * (line(ax, 0.0055) * 1.1 + 0.0042 / (0.018 + ax) * ss(0.5, 0.1, ax)) * ss(y1, y1 + 0.22,
+            p.y) * ss(y0 + 0.02, y0 - 0.02, p.y);
+    }
+    if (kind >= 2) { // the light in it, and the haze it stands in
+        highp float ax = abs(p.x);
+        highp float mist = fbm3(vec3(p.x * 3.0 + wgTime * 0.004, p.y * 9.0, wgTime * 0.02))
+            * exp(-abs(p.y + 0.42) * 5.0);
+        highp float glare = (0.12 + 0.88 * wgOpen) * (exp(-ax * ax * 16.0) * 0.46 + exp(-ax * 2.0) * 0.16);
+        c.rgb += mix(wgHot, wgAmber, ss(0.0, 0.8, ax) * 0.6) * (glare + mist * (0.05 + 0.22 * wgOpen) * exp(-ax * 1.5))
+            * (kind == 3 ? 0.30 : 1.0);
+    }
+    if (wgLaid > 0.999 && abs(p.x) < 0.985 && best < 100.0) { // grit that falls from the upper rim
+        highp float lo = asin(p.x);
+        highp vec3 e = vec3(p.x, rag(normalize(ry(vec3(p.x, 0.0, cos(lo)), wgTurn).xz)) + wgUp, cos(lo));
+        highp float d = toView(e).y - p.y;
+        if (d > -0.004 && d < 0.16) {
+            highp float a = lo - wgTurn;
+            highp vec3 g = vec3(cos(a) * 170.0, sin(a) * 170.0, d * 190.0 - mod(wgTime * 3.0, 512.0));
+            highp float v = ss(0.74, 0.96, vn(g)) * ss(0.35, 0.80, vn(vec3(cos(a) * 7.0, sin(a) * 7.0, 4.0)));
+            c.rgb += mix(vec3(0.62, 0.56, 0.50), wgHot, 0.5) * v * exp(-max(d, 0.0) * 14.0) * wgOpen * 0.55 * cos(lo);
+        }
+    }
+    // the ring, before or behind
+    if (tr < best) {
+        highp vec3 q = ro + tr * rd;
+        highp float rho = length(q.xz), wt = mod(wgBreath - 68.0, P), wr = 0.95 + wt * 0.15;
+        highp float ring = ss(9.0, 5.0, wt) * (1.0 - wgStill);
+        dust(c, q, rho, line(rho - wr, 0.045) * ring);
+        rail(c, q, rho - RR, line(wr - RR, 0.06) * ring);
+    }
+    spires(c, p, 1.0);
+    steeple(c, p);
+    spires(c, p, 2.0);
+    if (wgTip < 0.999) {
+        highp float yy = (1.0 + wgUp - 0.012 + SH * (1.0 - wgTip)) * cos(TILT);
+        highp vec2 m = p - vec2(0.0, yy);
+        highp float d = length(m * vec2(1.0, 1.6));
+        c.rgb += wgHot * (0.0011 / (d * d + 0.0007)) * ss(0.35, 0.0, d) * ss(0.0, 0.03, wgTip);
+    }
+    highp vec3 o = max(c.rgb, 0.0) * 1.22;
+    o = o * (1.0 + o * 0.12) / (1.0 + o * 0.42);
+    o = pow(o, vec3(1.0 / 1.68));
+    o = mix(o, o * o * (3.0 - 2.0 * o), 0.28);
+    // A grain too small to see keeps the faint end of its glow from showing in steps.
+    o += (h2(p * 611.0) - 0.5) / 255.0 * step(0.002, max(o.r, max(o.g, o.b))) * (1.0 - c.a);
+    // Light over the sky: as opaque as it is bright, wherever nothing solid stands behind it.
+    highp float a = clamp(max(c.a, max(o.r, max(o.g, o.b))), 0.0, 1.0);
+    // These are colours as they are seen. What is drawn is light, and the screen brightens it again.
+    COLOR = a < 0.003 ? vec4(0.0) : vec4(zFromSrgb(vec4(max(o, 0.0), 1.0)).rgb / a, a);
+}

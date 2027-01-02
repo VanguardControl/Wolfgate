@@ -80,7 +80,7 @@ public sealed partial class WGBoomboxSystem : EntitySystem
         var query = EntityQueryEnumerator<WGBoomboxComponent>();
         while (query.MoveNext(out var uid, out var box))
         {
-            if (box.Playing != null || box.Links.Count > 0)
+            if (!box.Held && (box.Playing != null || box.Links.Count > 0))
                 _boxes.Add(uid);
         }
 
@@ -236,6 +236,7 @@ public sealed partial class WGBoomboxSystem : EntitySystem
             return false;
 
         ent.Comp.Playing = link;
+        ent.Comp.Held = false;
         Sync(ent);
         return true;
     }
@@ -344,13 +345,36 @@ public sealed partial class WGBoomboxSystem : EntitySystem
     {
         ent.Comp.Links.Clear();
         ent.Comp.Playing = null;
+        ent.Comp.Held = false;
         _internetSound.StopForSource(ent);
         Sync(ent);
+    }
+
+    /// <summary>Whether a track plays out of it, or is being fetched.</summary>
+    public bool IsPlaying(EntityUid uid) => _internetSound.IsPlayingFrom(uid);
+
+    /// <summary>Breaks off the playing track and puts it back in front of the queue, which waits until it is let go or a link is started.</summary>
+    public void Hold(Entity<WGBoomboxComponent> ent)
+    {
+        if (ent.Comp.Playing is { } playing)
+            ent.Comp.Links.Insert(0, playing);
+
+        ent.Comp.Playing = null;
+        ent.Comp.Held = true;
+        _internetSound.StopForSource(ent);
+        Sync(ent);
+    }
+
+    /// <summary>Has a held queue go on.</summary>
+    public void LetGo(Entity<WGBoomboxComponent> ent)
+    {
+        ent.Comp.Held = false;
     }
 
     private void OnClear(Entity<WGBoomboxComponent> ent, ref WGBoomboxClearMessage args)
     {
         ent.Comp.Links.Clear();
+        ent.Comp.Held = false;
         Sync(ent);
     }
 

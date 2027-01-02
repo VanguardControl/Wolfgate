@@ -27,6 +27,9 @@ public sealed partial class BiomeSystem
 
     private readonly HashSet<Vector2i> _wgStashKeep = new();
     private readonly HashSet<Vector2i> _wgOccupied = new();
+
+    /// <summary>What was put away with the chunk being stashed, by the tile it grew on.</summary>
+    private readonly Dictionary<Vector2i, string> _wgPutAway = new();
     private readonly HashSet<EntityUid> _wgOccupants = new();
     private EntityUid _wgStashKeepMap;
     private GameTick _wgStashKeepTick;
@@ -74,7 +77,10 @@ public sealed partial class BiomeSystem
         return WgStashChunk(ground.Comp1, ground.Owner, ground.Comp2, chunkOrigin, checkTiles: false);
     }
 
-    /// <summary>Pins every tile of a chunk that is no longer the one the biome grows there.</summary>
+    /// <summary>
+    /// Pins every tile of a chunk that is no longer the one the biome grows there, except where the biome would grow
+    /// what was just put away: a tile laid for it to grow on, such as a planned wood's.
+    /// </summary>
     private void WgPinChangedTiles(BiomeComponent biome, EntityUid map, MapGridComponent grid, Vector2i chunk, HashSet<Vector2i> modified)
     {
         for (var x = chunk.X; x < chunk.X + ChunkSize; x++)
@@ -84,9 +90,12 @@ public sealed partial class BiomeSystem
             if (modified.Contains(tile))
                 continue;
 
-            if (!TryGetBiomeTile(tile, biome.Layers, biome.Seed, null, out var grown)
-                || !_mapSystem.TryGetTileRef(map, grid, tile, out var current)
-                || !WgNaturalTile(biome, tile, grown.Value, current.Tile))
+            if (TryGetBiomeTile(tile, biome.Layers, biome.Seed, null, out var grown)
+                && _mapSystem.TryGetTileRef(map, grid, tile, out var current)
+                && WgNaturalTile(biome, tile, grown.Value, current.Tile))
+                continue;
+
+            if (!_wgPutAway.TryGetValue(tile, out var was) || !TryGetEntity(tile, biome, (map, grid), out var again) || again != was)
                 modified.Add(tile);
         }
     }
@@ -131,6 +140,16 @@ public sealed partial class BiomeSystem
 
         biome.ModifiedTiles.TryGetValue(chunk, out var modified);
         modified ??= new HashSet<Vector2i>();
+
+        _wgPutAway.Clear();
+        if (checkTiles && biome.LoadedEntities.TryGetValue(chunk, out var loaded))
+        {
+            foreach (var (uid, tile) in loaded)
+            {
+                if (!Deleted(uid) && MetaData(uid).EntityPrototype is { } proto)
+                    _wgPutAway[tile] = proto.ID;
+            }
+        }
 
         try
         {
@@ -285,9 +304,14 @@ public sealed partial class BiomeSystem
     /// <summary>Fills <see cref="_wgOccupied"/> with the chunk's tiles under something solid that moves.</summary>
     private void WgOccupiedTiles(EntityUid map, MapGridComponent grid, Vector2i chunk)
     {
+        WgOccupiedTiles(map, grid, new Box2(chunk, chunk + new Vector2i(ChunkSize, ChunkSize)));
+    }
+
+    /// <summary>Fills <see cref="_wgOccupied"/> with the tiles in a box under something solid that moves.</summary>
+    private void WgOccupiedTiles(EntityUid map, MapGridComponent grid, Box2 box)
+    {
         _wgOccupied.Clear();
         _wgOccupants.Clear();
-        var box = new Box2(chunk, chunk + new Vector2i(ChunkSize, ChunkSize));
         _wgLookup.GetLocalEntitiesIntersecting(map, box, _wgOccupants, LookupFlags.Dynamic);
 
         foreach (var uid in _wgOccupants)

@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Taken from Meridian-Rift (https://github.com/Aphelion-Moon/Meridian-Rift), icons/obj/storage/basket.dmi; recoloured for Wolfgate. The hand drawn after Mobs/Species/Human/parts.rsi, the paper face made from _WG/MeridianClothing/Masks/paper.rsi (Meridian Rift, https://github.com/Aphelion-Moon/Meridian-Rift), the bowl and its flame from Objects/Consumable/Food/bowl.rsi and Objects/Misc/candles.rsi; see the meta.json of each. Changed for Wolfgate (Resources/Textures/_WG/Cathedral/Clothing/feast.rsi); recoloured for Wolfgate.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "basket",
+      "directions": 4
+    },
+    {
+      "name": "mask",
+      "directions": 4
+    }
+  ]
+}

@@ -77,7 +77,7 @@ namespace Content.Client.Popups
 
             // WD EDIT START
             _shouldLogInChat = _configManager.GetCVar(CCVars.LogInChat);
-            _configManager.OnValueChanged(CCVars.LogInChat, log => { _shouldLogInChat = log; });
+            Subs.CVar(_configManager, CCVars.LogInChat, log => { _shouldLogInChat = log; }); // WOLFGATE: ends with the connection, so a reconnect does not keep the old systems in memory
             // WD EDIT END
         }
 

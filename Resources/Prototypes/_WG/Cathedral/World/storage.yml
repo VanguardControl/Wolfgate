@@ -1,0 +1,214 @@
+# What things are kept in.
+# Names are in Locale/en-US/_WG/Cathedral/storage.ftl.
+
+# Shelves, against a wall.
+- type: entity
+  parent: WGCathedralIronBase
+  id: WGCathedralShelves
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Storage/shelf.rsi
+    layers:
+    - state: steel
+      map: [ "shelf" ]
+  - type: RandomSprite
+    available:
+    - shelf:
+        steel: ""
+        rack: ""
+  - type: PlaceableSurface
+
+- type: entity
+  parent: WGCathedralWoodBase
+  id: WGCathedralShelvesWood
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Storage/shelf.rsi
+    layers:
+    - state: wood
+      map: [ "shelf" ]
+  - type: RandomSprite
+    available:
+    - shelf:
+        wood: ""
+        wood_long: ""
+  - type: PlaceableSurface
+
+- type: entity
+  parent: WGCathedralWoodBase
+  id: WGCathedralBookcase
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Storage/bookcase.rsi
+    layers:
+    - state: full
+      map: [ "books" ]
+  - type: RandomSprite
+    available:
+    - books:
+        full: ""
+        half: ""
+
+- type: entity
+  parent: WGCathedralWoodBase
+  id: WGCathedralBookcaseBare
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Storage/bookcase.rsi
+    state: bare
+
+- type: entity
+  parent: WGCathedralIronBase
+  id: WGCathedralCabinet
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Storage/cabinet.rsi
+    layers:
+    - state: files
+      map: [ "cabinet" ]
+  - type: RandomSprite
+    available:
+    - cabinet:
+        files: ""
+        cards: ""
+
+# One for everyone who has come. They fill a wall, side by side.
+- type: entity
+  parent: BaseStructure
+  id: WGCathedralPigeonholes
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Storage/pigeonholes.rsi
+    state: holes
+    noRot: true
+  - type: PlaceableSurface
+  - type: InteractionOutline
+  - type: WGPigeonholes
+
+# Robes.
+- type: entity
+  parent: WGCathedralIronBase
+  id: WGCathedralRobeRack
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Storage/robe_rack.rsi
+    layers:
+    - state: full
+      map: [ "robes" ]
+  - type: RandomSprite
+    available:
+    - robes:
+        full: ""
+        half: ""
+  - type: WGRobeRack
+    holds:
+    - WGCathedralRobe
+    - WGCathedralHood
+
+- type: entity
+  parent: WGCathedralIronBase
+  id: WGCathedralRobeRackBare
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Storage/robe_rack.rsi
+    state: bare
+
+# What can be opened.
+- type: entity
+  parent: CrateGenericSteel
+  id: WGCathedralShipCrate
+
+- type: entity
+  parent: WGCathedralStoreBase
+  id: WGCathedralChest
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Storage/chest.rsi
+
+- type: entity
+  parent: WGCathedralStoreBase
+  id: WGCathedralWardrobe
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Storage/wardrobe.rsi
+
+- type: entity
+  parent: WGCathedralStoreBase
+  id: WGCathedralSuitLocker
+  components:
+  - type: Sprite
+    sprite: Structures/Storage/closet.rsi
+    layers:
+    - state: generic
+    - state: generic_door
+      map: [ "enum.StorageVisualLayers.Door" ]
+  - type: EntityStorageVisuals
+    stateDoorOpen: generic_open
+    stateDoorClosed: generic_door
+
+# One with its door gone.
+- type: entity
+  parent: WGCathedralIronBase
+  id: WGCathedralSuitUnit
+  components:
+  - type: Sprite
+    sprite: Structures/Storage/suit_storage.rsi
+    state: base
+
+- type: entity
+  parent: WGCathedralWoodBase
+  id: WGCathedralCask
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Storage/cask.rsi
+    state: cask
+
+- type: entity
+  parent: WGCathedralCask
+  id: WGCathedralCaskOpen
+  components:
+  - type: Sprite
+    state: cask_open
+
+- type: entity
+  parent: WGCathedralIronBase
+  id: WGCathedralDrum
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Storage/drum.rsi
+    state: drum
+
+- type: entity
+  parent: WGCathedralWoodBase
+  id: WGCathedralSack
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Storage/sack.rsi
+    state: sack
+
+- type: entity
+  parent: WGCathedralWoodBase
+  id: WGCathedralCandleCrate
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Storage/candle_crate.rsi
+    state: crate
+
+- type: entity
+  parent: WGCathedralWoodBase
+  id: WGCathedralGlobe
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Furniture/globe.rsi
+    state: globe
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.3
+        density: 100
+        mask:
+        - MachineMask
+        layer:
+        - TableLayer

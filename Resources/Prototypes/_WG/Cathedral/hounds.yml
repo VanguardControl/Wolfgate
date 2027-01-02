@@ -1,0 +1,191 @@
+# The Kennel's hounds (WGCathedralHoundSystem). What the Coda made of people's pets: as it is sung they still are.
+- type: entity
+  parent: SimpleSpaceMobBase
+  id: WGMobCathedralHound
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    drawdepth: Mobs
+    sprite: _WG/Hunting/wolf.rsi
+    layers:
+    - map: [ "enum.DamageStateVisualLayers.Base" ]
+      state: alive
+      color: "#8d8798"
+  - type: DamageStateVisuals
+    states:
+      Alive:
+        Base: alive
+      Critical:
+        Base: dead
+      Dead:
+        Base: dead
+  - type: WGTwofold
+    sung:
+    - sprite: Mobs/Pets/corgi.rsi
+      state: corgi
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.35
+        density: 80
+        mask:
+        - MobMask
+        layer:
+        - MobLayer
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      70: Dead
+  - type: MovementAlwaysTouching
+  # Nobody walking gets away from one, and somebody running only just.
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 3.4
+    baseSprintSpeed: 4.7
+  - type: MeleeWeapon
+    soundHit:
+      path: /Audio/Effects/bite.ogg
+    angle: 0
+    animation: WeaponArcBite
+    damage:
+      types:
+        Slash: 9
+  - type: CombatMode
+  - type: Temperature
+    heatDamageThreshold: 500
+    coldDamageThreshold: 0
+  - type: BreathingImmunity
+  - type: PressureImmunity
+  - type: MobPrice
+    price: 50
+  - type: NpcFactionMember
+    factions:
+    - WGChoir
+  - type: HTN
+    rootTask:
+      task: WGNumobCompound
+  - type: Numob
+  - type: WGWatcher
+    beadle: true
+  - type: WGHound
+
+# Whoever's bed is empty is on the roads. As it is sung they are lying on it, and look past you at the door.
+- type: entity
+  id: WGCathedralHoundAwaited
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: WGFoldExempt
+  - type: Sprite
+    noRot: true
+    drawdepth: Mobs
+    layers:
+    - sprite: Mobs/Pets/corgi.rsi
+      state: corgi_rest
+      color: "#ffffff00"
+  - type: WGTwofold
+    beside: true
+    sung:
+    - sprite: Mobs/Pets/corgi.rsi
+      state: corgi_rest
+    - sprite: Mobs/Pets/corgi.rsi
+      state: old_ian
+    - sprite: Mobs/Pets/corgi.rsi
+      state: puppy
+    - sprite: Mobs/Pets/corgi.rsi
+      state: lisa
+    - sprite: Mobs/Pets/walter.rsi
+      state: walter
+    - sprite: Nyanotrasen/Mobs/Pets/pitbull.rsi
+      state: pibble
+
+- type: entity
+  parent: WGMobCathedralHound
+  id: WGMobCathedralHound2
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WGTwofold
+    sung:
+    - sprite: Mobs/Pets/corgi.rsi
+      state: lisa
+
+- type: entity
+  parent: WGMobCathedralHound
+  id: WGMobCathedralHound3
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WGTwofold
+    sung:
+    - sprite: Nyanotrasen/Mobs/Pets/pitbull.rsi
+      state: pibble
+
+- type: entity
+  parent: WGMobCathedralHound
+  id: WGMobCathedralHound4
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WGTwofold
+    sung:
+    - sprite: Mobs/Pets/walter.rsi
+      state: walter
+
+# Nobody else has ever seen it, and it isn't in the song.
+- type: entity
+  id: WGCathedralCat
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    noRot: true
+    drawdepth: OverMobs
+    sprite: Mobs/Pets/cat.rsi
+    state: cat2_sit
+  - type: Clickable
+  - type: InteractionOutline
+  - type: WGTwofold
+  - type: WGKennelCat
+
+- type: mobFamily
+  id: WGCathedralHounds
+  desc: The Kennel's hounds. They walk the Shard's roads in fours without a sound, follow blood, and stop for their names.
+  priority: 150
+  parents:
+  - WGMobCathedralHound
+  always: true
+  expectedJobs: [ FallIn ]
+  alliedWith:
+  - WGCathedralPilgrims
+  traits:
+  - WGHoundBody
+  - WGHoundPack
+
+# No voice, no leash and no fear. They go by smell, so nobody is hidden from them by a cloak.
+- type: mobTrait
+  id: WGHoundBody
+  layer: Body
+  components:
+  - type: MobSenses
+    sparesSurrendered: false
+    alertMode: Witness
+    alertRange: 8
+    hearingRange: 12
+    alertMemory: 15
+    visionAngle: 240
+    stealthThreshold: 0
+    calmPlanInterval: 1
+  - type: MobRules
+  includes:
+  - AvoidsHazards
+
+- type: mobTrait
+  id: WGHoundPack
+  layer: Doctrine
+  includes:
+  - CirclesInMelee
+  components:
+  - type: MobPack
+    minAllies: 2
+    shadowRange: 6
+    # Whoever walks on is never ringed by all of them, and they don't wait for it.
+    shadowTime: 3
+    tell: 0.6

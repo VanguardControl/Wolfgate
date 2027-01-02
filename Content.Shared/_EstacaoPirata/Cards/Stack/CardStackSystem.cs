@@ -106,6 +106,10 @@ public sealed partial class CardStackSystem : EntitySystem
             return false;
 
         _random.Shuffle(comp.Cards);
+        // WOLFGATE(Cathedral) START: on the Shard a pack is always in order
+        var wgShuffled = new Content.Shared._WG.Cathedral.Laws.WGCardsShuffledEvent(uid, comp.Cards);
+        RaiseLocalEvent(ref wgShuffled);
+        // WOLFGATE END
 
         Dirty(uid, comp);
         RaiseLocalEvent(uid, new CardStackReorderedEvent(GetNetEntity(uid)));

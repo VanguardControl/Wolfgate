@@ -25,6 +25,7 @@ using Content.Shared.NPC.Components;
 using Content.Shared.NPC.Systems;
 using Content.Shared.Stacks;
 using Content.Shared.Verbs;
+using Robust.Shared.Enums;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Player;
@@ -87,6 +88,7 @@ public sealed partial class WGStrangerSystem : EntitySystem
         SubscribeLocalEvent<WGStrangerComponent, MapInitEvent>(OnMapInit);
         SubscribeLocalEvent<WGStrangerComponent, BeforeDamageChangedEvent>(OnDamaged);
         SubscribeLocalEvent<WGStrangerComponent, MobStateChangedEvent>(OnMobState);
+        SubscribeLocalEvent<WGStrangerComponent, ComponentShutdown>((Entity<WGStrangerComponent> ent, ref ComponentShutdown _) => Hush(ent));
     }
 
     private void OnMapInit(Entity<WGStrangerComponent> ent, ref MapInitEvent args)
@@ -114,9 +116,11 @@ public sealed partial class WGStrangerSystem : EntitySystem
         TurnOn(ent, attacker, rally: true);
     }
 
-    /// <summary>Dead, he lets go of whatever he was holding, a squatter's vehicle key included.</summary>
+    /// <summary>Down, he has no more to say. Dead, he lets go of whatever he was holding, a squatter's vehicle key included.</summary>
     private void OnMobState(Entity<WGStrangerComponent> ent, ref MobStateChangedEvent args)
     {
+        if (args.NewMobState != MobState.Alive && ent.Comp.Listener != null && ent.Comp.Target is { } user)
+            Finish(ent, user);
         if (args.NewMobState != MobState.Dead)
             return;
         foreach (var held in _hands.EnumerateHeld(ent.Owner).ToList())
@@ -180,7 +184,7 @@ public sealed partial class WGStrangerSystem : EntitySystem
             }
             else if (stranger.Behaviour == WGStrangerBehaviour.Stalk)
                 Stalk((uid, stranger), xform, now, HomeOf(stranger));
-            else
+            else if (stranger.Behaviour != WGStrangerBehaviour.Sit || stranger.Node != null)
                 Approach((uid, stranger), xform, now, HomeOf(stranger));
         }
     }
@@ -199,6 +203,7 @@ public sealed partial class WGStrangerSystem : EntitySystem
         if (stranger.Target is { } target && !Usable(ent, target, now, home))
         {
             LetGo(ent, target, now, home);
+            Hush(ent);
             stranger.Target = null;
             stranger.Hailed = false;
             _steering.Unregister(ent);
@@ -316,6 +321,7 @@ public sealed partial class WGStrangerSystem : EntitySystem
 
         ent.Comp.Hailed = true;
         ent.Comp.HailedAt = now;
+        ent.Comp.Listener = actor.PlayerSession;
         var line = dialogue.Hail is { } hail ? Loc.GetString(hail) : Loc.GetString(dialogue.Nodes[dialogue.Start].Line);
         _chat.TrySendInGameICMessage(ent, line, InGameICChatType.Speak, false);
         RaiseNetworkEvent(new WGStrangerHailEvent { Stranger = GetNetEntity(ent), Name = Name(ent), Line = line }, actor.PlayerSession);
@@ -362,6 +368,7 @@ public sealed partial class WGStrangerSystem : EntitySystem
         }
 
         _steering.Unregister(ent);
+        Hush(ent);
         ent.Comp.Target = user;
         ent.Comp.Hailed = false;
         GoTo(ent, user, dialogue, dialogue.Start);
@@ -425,12 +432,15 @@ public sealed partial class WGStrangerSystem : EntitySystem
             return;
         }
 
-        var line = Loc.GetString(node.Line);
+        var told = new WGStrangerNodeEvent(user, nodeId, Loc.GetString(node.Line));
+        RaiseLocalEvent(ent, ref told);
+        var line = told.Line;
         _chat.TrySendInGameICMessage(ent, line, InGameICChatType.Speak, false);
         var ended = node.Options.Count == 0;
         ent.Comp.Node = ended ? null : nodeId;
         if (TryComp(user, out ActorComponent? actor))
         {
+            ent.Comp.Listener = actor.PlayerSession;
             RaiseNetworkEvent(new WGStrangerDialogueEvent
             {
                 Stranger = GetNetEntity(ent),
@@ -461,12 +471,16 @@ public sealed partial class WGStrangerSystem : EntitySystem
     private void EndConversation(Entity<WGStrangerComponent> ent, bool leave)
     {
         if (ent.Comp.Target is { } user)
-        {
-            if (TryComp(user, out ActorComponent? actor))
-                RaiseNetworkEvent(new WGStrangerDialogueEvent { Stranger = GetNetEntity(ent), Ended = true }, actor.PlayerSession);
             Finish(ent, user);
-        }
         ent.Comp.Node = null;
+    }
+
+    /// <summary>Takes a hail that waits on an answer off the player's screen, or the answers to his last line.</summary>
+    private void Hush(Entity<WGStrangerComponent> ent)
+    {
+        if (ent.Comp.Listener is { Status: not SessionStatus.Disconnected } listener)
+            RaiseNetworkEvent(new WGStrangerDialogueEvent { Stranger = GetNetEntity(ent), Ended = true }, listener);
+        ent.Comp.Listener = null;
     }
 
     /// <summary>He's done with this player for a while and goes back to wandering, or home.</summary>
@@ -475,6 +489,7 @@ public sealed partial class WGStrangerSystem : EntitySystem
         ent.Comp.Done[user] = _timing.CurTime + Cooldown;
         ent.Comp.NextWander = _timing.CurTime;
         StopWandering(ent.Comp);
+        Hush(ent);
         ent.Comp.Target = null;
         ent.Comp.Node = null;
         ent.Comp.Hailed = false;

@@ -1,0 +1,244 @@
+# Seats, tables and beds. The pews are in nave.yml.
+# Names are in Locale/en-US/_WG/Cathedral/furniture.ftl.
+
+# Seats. Deck benches come in lengths: a left end, any number of middles and a right end.
+- type: entity
+  parent: BenchPewMiddle
+  id: WGCathedralBench
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Furniture/bench.rsi
+    state: bench
+  - type: WGHeardBreaking
+
+- type: entity
+  parent: BenchPewMiddle
+  id: WGCathedralBenchWood
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Furniture/bench_wood.rsi
+    state: middle
+  - type: WGHeardBreaking
+
+- type: entity
+  parent: WGCathedralBenchWood
+  id: WGCathedralBenchWoodLeft
+  components:
+  - type: Sprite
+    state: left
+
+- type: entity
+  parent: WGCathedralBenchWood
+  id: WGCathedralBenchWoodRight
+  components:
+  - type: Sprite
+    state: right
+
+# A plank on two feet, without a back.
+- type: entity
+  parent: BenchPewMiddle
+  id: WGCathedralForm
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Furniture/form.rsi
+    state: form
+  - type: WGHeardBreaking
+
+# Somebody sits on it asleep.
+- type: entity
+  parent: WGCathedralForm
+  id: WGCathedralVestryForm
+  components:
+  - type: WGDozerSeat
+
+- type: entity
+  parent: ChairWood
+  id: WGCathedralChair
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Furniture/chair.rsi
+    state: chair
+  - type: WGHeardBreaking
+
+- type: entity
+  parent: WGCathedralChair
+  id: WGCathedralChairNobody
+
+- type: entity
+  parent: WGCathedralChair
+  id: WGCathedralStool
+  components:
+  - type: Sprite
+    state: stool
+
+# Seats out of cabins and cockpits, bolted down wherever somebody sits for long.
+- type: entity
+  parent: ChairBase
+  id: WGCathedralCabinSeat
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Furniture/cabin_seat.rsi
+    state: pale
+  - type: WGHeardBreaking
+
+- type: entity
+  parent: WGCathedralCabinSeat
+  id: WGCathedralCabinSeatDark
+  components:
+  - type: Sprite
+    state: dark
+
+- type: entity
+  parent: WGCathedralCabinSeat
+  id: WGCathedralSeatFallen
+  components:
+  - type: Sprite
+    state: pilot
+
+# Tables.
+- type: entity
+  parent: TableWood
+  id: WGCathedralTable
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Furniture/table.rsi
+  - type: Icon
+    sprite: _WG/Cathedral/Furniture/table.rsi
+  - type: IconSmooth
+    key: WGCathedralTable
+  - type: WGHeardBreaking
+
+- type: entity
+  parent: TableStone
+  id: WGCathedralTableStone
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Furniture/table_stone.rsi
+  - type: Icon
+    sprite: _WG/Cathedral/Furniture/table_stone.rsi
+  - type: IconSmooth
+    key: WGCathedralTableStone
+  - type: WGHeardBreaking
+
+# A steel desk, two tiles long: its own, and the one to the east of it.
+- type: entity
+  parent: WGCathedralIronBase
+  id: WGCathedralDesk
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Furniture/desk.rsi
+    state: desk
+    noRot: false
+    offset: 0.5,0
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.45,-0.4,1.45,0.45"
+        density: 100
+        mask:
+        - TableMask
+        layer:
+        - TableLayer
+  - type: PlaceableSurface
+
+- type: entity
+  parent: WGCathedralStoreBase
+  id: WGCathedralDrawers
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Furniture/drawers.rsi
+
+# Beds. These are never turned.
+- type: entity
+  parent: Bed
+  id: WGCathedralCot
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Furniture/bed.rsi
+    state: cot
+
+- type: entity
+  parent: WGCathedralCot
+  id: WGCathedralCotWool
+  components:
+  - type: Sprite
+    state: wool
+
+- type: entity
+  parent: WGCathedralCot
+  id: WGCathedralBunk
+  components:
+  - type: Sprite
+    state: bunk
+
+- type: entity
+  parent: WGCathedralCot
+  id: WGCathedralBedroll
+  components:
+  - type: Sprite
+    state: bedroll
+    drawdepth: FloorObjects
+
+# A bunk of the steeple's, that was made fast to a floor which is a wall now.
+- type: entity
+  parent: WGCathedralIronBase
+  id: WGCathedralBunkOnEnd
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Furniture/bunk_end.rsi
+    state: east
+
+- type: entity
+  parent: BedsheetBase
+  id: WGCathedralBlanket
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Furniture/blanket.rsi
+    state: cloth
+  - type: Clothing
+    sprite: Clothing/Neck/Bedsheets/grey.rsi
+
+- type: entity
+  parent: BedsheetBase
+  id: WGCathedralBlanketWool
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Furniture/blanket.rsi
+    state: wool
+  - type: Clothing
+    sprite: Clothing/Neck/Bedsheets/white.rsi
+
+# Over somebody who fell asleep, so it is drawn over them.
+- type: entity
+  parent: WGCathedralBlanketWool
+  id: WGCathedralBlanketLaid
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: Objects/Misc/bedsheets.rsi
+    state: sheetbrown
+    drawdepth: OverMobs
+
+- type: entity
+  parent: BedsheetBase
+  id: WGCathedralBlanketBrown
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Furniture/blanket.rsi
+    state: brown
+  - type: Clothing
+    sprite: Clothing/Neck/Bedsheets/brown.rsi
+
+# On the floor under a bed or a table, two tiles by two.
+- type: entity
+  parent: WGCathedralBrushBase
+  id: WGCathedralRug
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Furniture/rug.rsi
+    state: rug
+    noRot: false
+    offset: 0.5,0.5
+    drawdepth: FloorTiles

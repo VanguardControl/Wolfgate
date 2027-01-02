@@ -145,6 +145,8 @@ public sealed partial class RadioSystem : EntitySystem
         if (!_messages.Add(message))
             return;
 
+        var wgSaid = message; // WOLFGATE(Cathedral): the words as they were said, since a radio on the Shard changes them below
+
         var evt = new TransformSpeakerNameEvent(messageSource, MetaData(messageSource).EntityName);
         evt.FromRadio = true; // Mono/Crescent - Chatranks
         RaiseLocalEvent(messageSource, evt);
@@ -152,7 +154,7 @@ public sealed partial class RadioSystem : EntitySystem
         var wgSpeaker = messageSource; // WOLFGATE(ChatFormatting): who the typed colours are held under, before a radio renames the source
         // Frontier: add name transform event
         var transformEv = new RadioTransformMessageEvent(channel, radioSource, evt.VoiceName, message, messageSource);
-        RaiseLocalEvent(radioSource, ref transformEv);
+        RaiseLocalEvent(radioSource, ref transformEv, true); // WOLFGATE(Cathedral): broadcast as well, for the Shard's organ
         message = transformEv.Message;
         messageSource = transformEv.MessageSource;
         // End Frontier
@@ -303,7 +305,7 @@ public sealed partial class RadioSystem : EntitySystem
             _adminLogger.Add(LogType.Chat, LogImpact.Low, $"Radio message from {ToPrettyString(messageSource):user} on {channel.LocalizedName}: {message}");
 
         _replay.RecordServerMessage(msg); // Einstein Engines - Language
-        _messages.Remove(message);
+        _messages.Remove(wgSaid); // WOLFGATE(Cathedral): what was added, or nobody could say it again
     }
 
     // Einstein Engines - Language begin

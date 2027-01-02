@@ -24,7 +24,8 @@ Other code calls `ShipAlertSystem.SetDistress`.
 
 HORN on the panel sounds the ship's horn (`ShipAlertSystem.Horn.cs`), the existing air horn pitched down. It plays from the
 hull itself, so it needs no speakers, at full volume aboard and fading out over `HornRange` (200 tiles) past the hull. Only
-players inside that range are sent the sound, and each ship waits `HornCooldown` (20 seconds) between blasts.
+players inside that range are sent the sound, and each ship waits `HornCooldown` (20 seconds) between blasts. Each blast
+raises `WGShipHornEvent`, for anything else that ought to hear it (`Cathedral`).
 
 Active admins skip the PA's cooldowns: announcements, starting a track, skipping one, the distress call and the horn.
 

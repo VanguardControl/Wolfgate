@@ -2,7 +2,10 @@
 using System.Collections.Generic;
 using System.Numerics;
 using Content.IntegrationTests.Pair;
+using Content.Server._Mono.Drone.Components;
 using Content.Server._NF.Shuttles.Components;
+using Content.Server._WG.Encounters.Components;
+using Content.Server._WG.NpcCrew.Components;
 using Content.Server._WG.Planets;
 using Content.Server._WG.ShipPa;
 using Content.Server.Shuttles.Components;
@@ -434,6 +437,56 @@ public sealed class OrbitDecayTest
                 Assert.That(entMan.HasComponent<WGOrbitDecayComponent>(piece), Is.False, "An asteroid's piece is decaying.");
                 Assert.That(entMan.HasComponent<WGOrbitDecayComponent>(claimed), Is.True,
                     "A deeded asteroid is somebody's ship and should decay like one.");
+            }
+        });
+
+        await Teardown(pair, layers);
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A drone, an encounter's ship and the pieces they break into hold orbit; one a player has taken is a ship and decays.</summary>
+    [Test]
+    public async Task ShipsThatAreNobodysNeverDecay()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+
+        await EnableFeature(pair);
+        var layers = await BuildStandalone(pair);
+        var orbit = layers[^1];
+        var orbitMap = await MapIdOf(pair, orbit);
+
+        var drone = await BuildDebris(pair, orbitMap, 3, new Vector2(30f, 0f));
+        var piece = await BuildDebris(pair, orbitMap, 3, new Vector2(60f, 0f));
+        var beaten = await BuildDebris(pair, orbitMap, 3, new Vector2(90f, 0f));
+        var claimed = await BuildDebris(pair, orbitMap, 3, new Vector2(0f, 30f));
+        var seized = await BuildDebris(pair, orbitMap, 3, new Vector2(0f, 60f));
+
+        await server.WaitPost(() =>
+        {
+            entMan.AddComponent<HostileDroneGridComponent>(drone);
+            var split = new PostGridSplitEvent(drone, piece);
+            entMan.EventBus.RaiseEvent(EventSource.Local, ref split);
+            entMan.AddComponent<WGEncounterGridComponent>(beaten);
+            entMan.AddComponent<HostileDroneGridComponent>(claimed);
+            entMan.AddComponent<ShuttleDeedComponent>(claimed);
+            entMan.AddComponent<WGEncounterGridComponent>(seized);
+            entMan.AddComponent<WGCrewSeizedHullComponent>(seized);
+        });
+
+        await server.WaitRunTicks(pair.SecondsToTicks(StampWait));
+
+        await server.WaitAssertion(() =>
+        {
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(entMan.HasComponent<WGOrbitDecayComponent>(drone), Is.False, "A drone is decaying.");
+                Assert.That(entMan.HasComponent<WGOrbitDecayComponent>(piece), Is.False, "A drone's piece is decaying.");
+                Assert.That(entMan.HasComponent<WGLooseDebrisComponent>(piece), Is.False, "A drone's piece counts as a rock.");
+                Assert.That(entMan.HasComponent<WGOrbitDecayComponent>(beaten), Is.False, "An encounter's ship is decaying.");
+                Assert.That(entMan.HasComponent<WGOrbitDecayComponent>(claimed), Is.True, "A deeded drone is somebody's ship and should decay like one.");
+                Assert.That(entMan.HasComponent<WGOrbitDecayComponent>(seized), Is.True, "A seized ship should decay like any other.");
             }
         });
 

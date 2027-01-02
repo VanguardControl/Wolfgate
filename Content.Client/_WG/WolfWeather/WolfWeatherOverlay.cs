@@ -173,7 +173,7 @@ public sealed partial class WolfWeatherOverlay : Overlay
                     continue;
 
                 var shader = GetShader((entry.Weather, entry.Start, i), layer, entry.Seed + i * 31);
-                SetMovingParameters(shader, args.WorldAABB, layer, state.Wind, _wolfWeather.Down, offsets.X[i], offsets.Y[i], strength, time);
+                SetMovingParameters(shader, args.WorldAABB, layer, state.Hued(layer.Color), state.Total, _wolfWeather.Down, offsets.X[i], offsets.Y[i], strength, time);
                 shader.SetParameter("mask", mask.Blurred!.Texture);
                 shader.SetParameter("maskOffset", args.WorldAABB.BottomLeft - mask.Rect.BottomLeft);
                 shader.SetParameter("maskSize", mask.Rect.Size);
@@ -225,7 +225,7 @@ public sealed partial class WolfWeatherOverlay : Overlay
         }
     }
 
-    private static void SetMovingParameters(ShaderInstance shader, Box2 bounds, WolfWeatherLayer layer, Vector2 wind, Vector2 down, double offsetX, double offsetY, float strength, float time)
+    private static void SetMovingParameters(ShaderInstance shader, Box2 bounds, WolfWeatherLayer layer, Color color, Vector2 wind, Vector2 down, double offsetX, double offsetY, float strength, float time)
     {
         var velocity = WolfWeatherSystem.GetVelocity(layer, wind, down);
         var axisA = layer.Kind == WolfWeatherLayerKind.Fog ? new Vector2(0f, 1f) : down;
@@ -250,7 +250,7 @@ public sealed partial class WolfWeatherOverlay : Overlay
         shader.SetParameter("cell0", new Vector2((float) u0, (float) v0));
         shader.SetParameter("density", density);
         shader.SetParameter("time", time);
-        shader.SetParameter("tint", layer.Color.WithAlpha(layer.Color.A * strength));
+        shader.SetParameter("tint", color.WithAlpha(color.A * strength));
         shader.SetParameter("dir", new Vector2(Vector2.Dot(heading, axisC), Vector2.Dot(heading, axisA)));
     }
 

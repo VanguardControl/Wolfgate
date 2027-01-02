@@ -1,0 +1,72 @@
+# Papers that are found on the Shard, in the way of the lost worlds' records. Their words are in papers.ftl.
+
+- type: entity
+  parent: WGLostWorldsScrap
+  id: WGCathedralPaperLetter
+  components:
+  - type: Paper
+    content: wg-cathedral-paper-letter
+
+- type: entity
+  parent: WGLostWorldsScrap
+  id: WGCathedralPaperMason
+  components:
+  - type: Paper
+    content: wg-cathedral-paper-mason
+
+- type: entity
+  parent: WGLostWorldsScrap
+  id: WGCathedralPaperFare
+  components:
+  - type: Paper
+    content: wg-cathedral-paper-fare
+
+- type: entity
+  parent: WGLostWorldsScrap
+  id: WGCathedralPaperWasher
+  components:
+  - type: Paper
+    content: wg-cathedral-paper-washer
+
+- type: entity
+  parent: WGLostWorldsScrap
+  id: WGCathedralPaperStone
+  components:
+  - type: Paper
+    content: wg-cathedral-paper-stone
+
+- type: entity
+  parent: WGLostWorldsScrap
+  id: WGCathedralPaperLamp
+  components:
+  - type: Paper
+    content: wg-cathedral-paper-lamp
+
+- type: entity
+  parent: WGLostWorldsScrap
+  id: WGCathedralPaperFlight
+  components:
+  - type: Paper
+    content: wg-cathedral-paper-flight
+
+- type: entity
+  parent: WGLostWorldsScrap
+  id: WGCathedralPaperHome
+  components:
+  - type: Paper
+    content: wg-cathedral-paper-home
+
+# What comes in the ordinary mail for one of those who got away. The address on it is the reader's own, the name inside isn't.
+- type: entity
+  categories: [ HideSpawnMenu ]
+  parent: BaseMail
+  id: WGMailCathedralLetter
+  components:
+  - type: Mail
+    contents:
+    - id: Paper
+    - id: WGCathedralLetterCup
+
+- type: entity
+  parent: WGCathedralCup
+  id: WGCathedralLetterCup

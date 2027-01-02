@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Taken from Meridian-Rift (https://github.com/Aphelion-Moon/Meridian-Rift), modular_nova/modules/holidays/sky_lanterns/icons/sky_lanterns.dmi",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "lit",
+      "delays": [
+        [
+          0.4,
+          0.2,
+          0.2,
+          0.2,
+          0.4,
+          0.4,
+          0.4,
+          0.2,
+          0.2,
+          0.4,
+          0.6,
+          0.2,
+          0.4,
+          0.2,
+          0.6
+        ]
+      ]
+    }
+  ]
+}

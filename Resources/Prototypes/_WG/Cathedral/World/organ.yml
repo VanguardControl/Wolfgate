@@ -1,0 +1,389 @@
+# The organ, and what the chapels hang on.
+# Names are in Locale/en-US/_WG/Cathedral/organ.ftl.
+
+# The singing pipes carry the hymn. Break every one, and the Throat, and the congregation stands.
+- type: entity
+  parent: BaseStructure
+  id: WGCathedralSingingPipe
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Parts/pipe.rsi
+    state: plain
+    noRot: true
+    offset: 0,0.5
+  - type: WGCathedralPipe
+  - type: AmbientSound
+    volume: -6
+    range: 9
+    sound:
+      path: /Audio/_WG/Cathedral/hymn.ogg
+  - type: Damageable
+    damageContainer: StructuralInorganic
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 150
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalBreak
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+  - type: WGHeardBreaking
+
+# Three tiles wide: its own, and one to either side.
+- type: entity
+  parent: WGCathedralSingingPipe
+  id: WGCathedralThroat
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Parts/throat.rsi
+    state: part
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-1.45,-0.45,1.45,0.45"
+        density: 1000
+        mask:
+        - MachineMask
+        layer:
+        - MidImpassable
+        - LowImpassable
+  - type: WGCathedralPipe
+    throat: true
+  - type: AmbientSound
+    volume: 0
+    range: 14
+    sound:
+      path: /Audio/_WG/Cathedral/hymn.ogg
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 600
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalBreak
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+
+# Pipes that sing nothing: they stand beside the ones that do.
+- type: entity
+  parent: WGCathedralIronBase
+  id: WGCathedralPipeSilent
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Parts/pipe.rsi
+    state: plain
+    offset: 0,0.5
+
+# A rank of small ones, tall at one end. It hangs on a wall to the north.
+- type: entity
+  parent: WGCathedralDrape
+  id: WGCathedralPipeRank
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Organ/rank.rsi
+    state: rank
+
+- type: entity
+  parent: WGCathedralPipeRank
+  id: WGCathedralPipeRankFlip
+  components:
+  - type: Sprite
+    state: rank_flip
+
+# The pipes that bring the air, along the floor.
+- type: entity
+  parent: WGCathedralBrushBase
+  id: WGCathedralWindPipe
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Organ/pipe.rsi
+    state: line
+
+- type: entity
+  parent: WGCathedralWindPipe
+  id: WGCathedralWindPipeEnd
+  components:
+  - type: Sprite
+    state: end
+
+- type: entity
+  parent: WGCathedralWindPipe
+  id: WGCathedralWindPipeCorner
+  components:
+  - type: Sprite
+    state: corner
+
+- type: entity
+  parent: WGCathedralWindPipe
+  id: WGCathedralWindPipeJoint
+  components:
+  - type: Sprite
+    state: joint
+
+# A small engine's bell, let into the case with its mouth out.
+- type: entity
+  parent: WGCathedralIronBase
+  id: WGCathedralNozzle
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Organ/nozzle.rsi
+    state: nozzle
+
+- type: entity
+  parent: WGCathedralIronBase
+  id: WGCathedralWindChest
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Organ/bellows.rsi
+    state: chest
+
+- type: entity
+  parent: WGCathedralIronBase
+  id: WGCathedralOrganConsole
+  components:
+  - type: Sprite
+    sprite: Objects/Fun/Instruments/structureinstruments.rsi
+    state: minimoog
+
+# What the chapels hang on. Each is cut through first, and goes at the end of a breath if somebody looks at it
+# (WGCathedralChapelSystem). None of them has a Destructible: damage only gets through them.
+- type: entity
+  abstract: true
+  parent: BaseStructure
+  id: WGCathedralPartBase
+  components:
+  - type: Sprite
+    noRot: true
+    layers:
+    - state: part
+      map: [ "part" ]
+  - type: InteractionOutline
+  - type: Damageable
+    damageContainer: StructuralInorganic
+    damageModifierSet: Metallic
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.WGPartVisuals.State:
+        part:
+          Whole: { state: part }
+          Through: { state: through }
+          Gone: { state: gone }
+  # Each map says which part it is a piece of.
+  - type: WGCathedralPost
+    kind: Part
+
+# What there is to see of a part that has gone.
+- type: entity
+  abstract: true
+  parent: WGCathedralBrushBase
+  id: WGCathedralPartLeftBase
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Parts/pipe.rsi
+    state: gone
+
+- type: entity
+  parent: WGCathedralPartBase
+  id: WGCathedralPartChain
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Parts/chain.rsi
+    offset: 0,0.5
+    drawdepth: Overdoors
+  - type: WGChapelPart
+    strength: 60
+    tools:
+      Cutting: 8
+      Sawing: 8
+    leaves: WGCathedralPartChainLeft
+    goes:
+      path: /Audio/_WG/Cathedral/Shard/part_chain.ogg
+
+- type: entity
+  parent: WGCathedralPartLeftBase
+  id: WGCathedralPartChainLeft
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Parts/chain.rsi
+    offset: 0,0.5
+    drawdepth: Overdoors
+
+- type: entity
+  parent: WGCathedralPartBase
+  id: WGCathedralPartGate
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Parts/gate.rsi
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.5,-0.5,0.5,0.5"
+        density: 1000
+        mask:
+        - FullTileMask
+        layer:
+        - GlassLayer
+  - type: WGChapelPart
+    strength: 150
+    leaves: WGCathedralPartGateLeft
+    goes:
+      path: /Audio/_WG/Cathedral/Shard/part_gate.ogg
+  - type: WGHoundGate
+
+- type: entity
+  parent: WGCathedralPartLeftBase
+  id: WGCathedralPartGateLeft
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Parts/gate.rsi
+
+# It lies level in a wall to the north or south, and upright in one to the east or west.
+- type: entity
+  parent: WGCathedralPartGate
+  id: WGCathedralPartBolt
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Parts/bolt.rsi
+  - type: WGChapelPart
+    strength: 250
+    tools:
+      Prying: 10
+    leaves: WGCathedralPartBoltLeft
+    goes:
+      path: /Audio/_WG/Cathedral/Shard/part_bolt.ogg
+
+- type: entity
+  parent: WGCathedralPartLeftBase
+  id: WGCathedralPartBoltLeft
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Parts/bolt.rsi
+
+- type: entity
+  parent: WGCathedralPartBase
+  id: WGCathedralPartCradle
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Parts/cradle.rsi
+  - type: WGChapelPart
+    strength: 400
+    leaves: WGCathedralPartCradleLeft
+    goes:
+      path: /Audio/_WG/Cathedral/Shard/part_cradle.ogg
+
+- type: entity
+  parent: WGCathedralPartLeftBase
+  id: WGCathedralPartCradleLeft
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Parts/cradle.rsi
+
+- type: entity
+  parent: WGCathedralPartBase
+  id: WGCathedralPartPipe
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Parts/pipe.rsi
+    offset: 0,0.5
+  - type: WGChapelPart
+    strength: 150
+    leaves: WGCathedralPartPipeLeft
+    goes:
+      path: /Audio/_WG/Cathedral/Shard/part_pipe.ogg
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.5,-0.5,0.5,0.5"
+        density: 1000
+        mask:
+        - FullTileMask
+        layer:
+        - WallLayer
+  - type: Occluder
+
+- type: entity
+  parent: WGCathedralPartLeftBase
+  id: WGCathedralPartPipeLeft
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Parts/pipe.rsi
+    offset: 0,0.5
+
+# The middle one, three tiles wide: its own, and one to either side. The others are only pipes.
+- type: entity
+  parent: WGCathedralPartPipe
+  id: WGCathedralPartThroat
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Parts/throat.rsi
+  - type: WGChapelPart
+    leaves: WGCathedralPartThroatLeft
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-1.5,-0.5,1.5,0.5"
+        density: 1000
+        mask:
+        - FullTileMask
+        layer:
+        - WallLayer
+  - type: Occluder
+    polygon:
+    - "-1.5,0.5"
+    - "1.5,0.5"
+    - "1.5,-0.5"
+    - "-1.5,-0.5"
+
+- type: entity
+  parent: WGCathedralPartPipeLeft
+  id: WGCathedralPartThroatLeft
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Parts/throat.rsi
+
+# Iron doesn't get through these; they burn.
+- type: entity
+  parent: WGCathedralPartBase
+  id: WGCathedralPartBier
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Dead/bier.rsi
+    layers:
+    - state: bier
+      map: [ "part" ]
+  - type: GenericVisualizer
+    visuals:
+      enum.WGPartVisuals.State:
+        part:
+          Whole: { color: "#ffffff" }
+          Through: { color: "#6a5a54" }
+          Gone: { visible: false }
+  - type: PlaceableSurface
+  - type: Flammable
+    fireSpread: false
+    alwaysCombustible: true
+    damage:
+      types:
+        Heat: 1
+  - type: FireVisuals
+    sprite: Effects/fire.rsi
+    normalState: 1
+  - type: WGChapelPart
+    burns: 10
+    goes:
+      path: /Audio/_WG/Cathedral/Shard/part_bier.ogg

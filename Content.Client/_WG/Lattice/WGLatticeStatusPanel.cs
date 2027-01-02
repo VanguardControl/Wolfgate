@@ -274,7 +274,7 @@ public sealed partial class WGLatticeStatusPanel : Control
         }
     }
 
-    /// <summary>The band at the viewer's place, garbled like the band itself if it garbles.</summary>
+    /// <summary>The band at the viewer's place, garbled like the band itself if it garbles for them.</summary>
     private string BandName(WGLatticeFieldComponent field, Vector2 here, float time)
     {
         if (!_proto.TryIndex(field.Profile, out var profile) || profile.Bands.Count == 0)
@@ -290,7 +290,7 @@ public sealed partial class WGLatticeStatusPanel : Control
         var index = Math.Min(WGLatticeMath.Band(strength, field.Thresholds), profile.Bands.Count - 1);
         var band = profile.Bands[index];
         var name = Loc.GetString(band.Name);
-        return band.Garbled ? WGLatticeMath.Garble(name, 0.6f, (int) (time * 4f)) : name;
+        return band.Garbled && !_entities.System<WGLatticeViewSystem>().SeesThrough() ? WGLatticeMath.Garble(name, 0.6f, (int) (time * 4f)) : name;
     }
 
     /// <summary>Tacet: nothing left to show but the dark.</summary>

@@ -231,6 +231,7 @@
   - ReinforcedWindowDiagonalOutpost
   - PlastitaniumWindowOutpost
   - PlastitaniumWindowDiagonalOutpost
+  - WGCathedralWhole
   damageOnHit: 10000
   minDestroyWeightClass: Medium
 

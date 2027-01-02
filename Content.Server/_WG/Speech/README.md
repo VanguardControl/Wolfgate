@@ -19,6 +19,9 @@ have no air. Whispers strip markup permissively, so a stray `[` no longer throws
 Someone who can only whisper for a reason of their own answers `WGQuietVoiceEvent`, as a Vox with its throat shut does
 (`ChatSystem.QuietVoice.cs`). Their speech goes out as a whisper, and quoted words in an emote carry no further than one.
 
+`WGSaidAloudEvent` is raised for words said aloud that aren't speech: a line a Harpy says back, a gauge an IPC reads
+out. No radio or recorder picks them up. The people of the Cathedral's world hear them (`Cathedral`).
+
 The `StiltedSpeech` (every word capitalised) and `NoContractions` (contractions spelled out) speech traits, with their
 systems in `_Impstation`, are ported from [Impstation](https://github.com/impstation/imp-station-14) at commit
 `7341ee8b2bca17248b28b133dcbf4e6ef6dcba4c`, AGPL-3.0, by widgetbeck, TGRCdev, jtfg-dev, sev7ves, pocl.v (Pinkbat5) and DinnerCalzone.
@@ -36,6 +39,7 @@ systems in `_Impstation`, are ported from [Impstation](https://github.com/impsta
 - [`Content.Server/_WG/Speech/EntitySystems/NeoFrenchAccentSystem.cs`](EntitySystems/NeoFrenchAccentSystem.cs)
 - [`Content.Server/_WG/Speech/EntitySystems/NonHumanoidGaspSystem.cs`](EntitySystems/NonHumanoidGaspSystem.cs)
 - [`Content.Server/_WG/Speech/WGQuietVoiceEvent.cs`](WGQuietVoiceEvent.cs)
+- [`Content.Server/_WG/Speech/WGSaidAloudEvent.cs`](WGSaidAloudEvent.cs)
 
 ### Integration tests
 

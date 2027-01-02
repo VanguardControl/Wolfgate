@@ -21,6 +21,14 @@ public sealed partial class TracerSystem : EntitySystem
         SubscribeLocalEvent<TracerComponent, ComponentStartup>(OnTracerStart);
     }
 
+    // WOLFGATE START: an overlay left up after a disconnect kept the old systems in memory
+    public override void Shutdown()
+    {
+        base.Shutdown();
+        _overlay.RemoveOverlay<TracerOverlay>();
+    }
+    // WOLFGATE END
+
     private void OnTracerStart(Entity<TracerComponent> ent, ref ComponentStartup args)
     {
         var xform = Transform(ent);

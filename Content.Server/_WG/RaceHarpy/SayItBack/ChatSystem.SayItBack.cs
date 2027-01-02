@@ -1,3 +1,4 @@
+using Content.Server._WG.Speech;
 using Content.Shared._EinsteinEngines.Language;
 using Content.Shared.Chat;
 using Content.Shared.Database;
@@ -50,6 +51,8 @@ public sealed partial class ChatSystem
         _replay.RecordServerMessage(new ChatMessage(ChatChannel.Local, words, clear, GetNetEntity(source), null));
         _adminLogger.Add(LogType.Chat, LogImpact.Low,
             $"{ToPrettyString(source):user} as {heard.VoiceName} said back what {first} said: {words}");
+        var aloud = new WGSaidAloudEvent(source);
+        RaiseLocalEvent(ref aloud);
 
         string Wrap(string text, bool obfuscated)
         {

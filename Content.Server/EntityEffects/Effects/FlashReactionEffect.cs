@@ -59,6 +59,10 @@ public sealed partial class FlashReactionEffect : EntityEffect
         if (args is EntityEffectReagentArgs reagentArgs)
             range = MathF.Min((float)(reagentArgs.Quantity * RangePerUnit), MaxRange);
 
+        // WOLFGATE: a few hundredths of a unit round down to no range at all, which a debug build stops at
+        if (range <= 0f)
+            return;
+
         args.EntityManager.System<FlashSystem>().FlashArea(
             args.TargetEntity,
             null,

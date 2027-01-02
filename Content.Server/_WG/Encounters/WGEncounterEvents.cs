@@ -1,12 +1,21 @@
+using Content.Shared._NF.Shipyard.Prototypes;
 using Content.Shared._WG.Encounters;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
+using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.Encounters;
 
 /// <summary>Raised on the encounter entity, and broadcast, once its ships are crewed and have their orders.</summary>
 [ByRefEvent]
 public readonly record struct WGEncounterStartedEvent(EntityUid Encounter);
+
+/// <summary>A hull for one ship of an encounter in place of its prototype's, and what she is called.</summary>
+public sealed record WGEncounterHull(ProtoId<VesselPrototype> Vessel, string Name);
+
+/// <summary>Raised broadcast as an abductor that asks no ransom is done holding somebody, for whoever sent it. Not handled, they are sent home.</summary>
+[ByRefEvent]
+public record struct WGAbductCarriedOffEvent(EntityUid Encounter, EntityUid Ship, EntityUid Prisoner, bool Handled = false);
 
 /// <summary>Raised on the encounter entity, and broadcast, when it resolves. Its ships may still exist.</summary>
 [ByRefEvent]

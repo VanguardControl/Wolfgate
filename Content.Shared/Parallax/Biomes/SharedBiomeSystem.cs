@@ -113,6 +113,7 @@ public abstract partial class SharedBiomeSystem : EntitySystem
     /// </summary>
     public bool TryGetTile(Vector2i indices, List<IBiomeLayer> layers, int seed, Entity<MapGridComponent>? grid, [NotNullWhen(true)] out Tile? tile)
     {
+        WgTurn(ref indices, ref grid, layers); // WOLFGATE(Planets): ground can be the same several times over
         for (var i = layers.Count - 1; i >= 0; i--)
         {
             var layer = layers[i];
@@ -225,6 +226,7 @@ public abstract partial class SharedBiomeSystem : EntitySystem
         [NotNullWhen(true)] out string? entity)
     {
         var tileId = TileDefManager[tileRef.TypeId].ID;
+        WgTurn(ref indices, ref grid, layers); // WOLFGATE(Planets): so can what grows on it
 
         for (var i = layers.Count - 1; i >= 0; i--)
         {
@@ -300,6 +302,7 @@ public abstract partial class SharedBiomeSystem : EntitySystem
         }
 
         var tileId = TileDefManager[tileRef.Value.TypeId].ID;
+        var by = WgTurn(ref indices, ref grid, layers); // WOLFGATE(Planets): and the marks on it, which are moved to where they are wanted
 
         for (var i = layers.Count - 1; i >= 0; i--)
         {
@@ -333,6 +336,7 @@ public abstract partial class SharedBiomeSystem : EntitySystem
             {
                 if (TryGetDecals(indices, ProtoManager.Index<BiomeTemplatePrototype>(meta.Template).Layers, seed, grid, out decals))
                 {
+                    WgMove(decals, by); // WOLFGATE(Planets)
                     return true;
                 }
 
@@ -367,6 +371,7 @@ public abstract partial class SharedBiomeSystem : EntitySystem
             if (decals.Count == 0)
                 continue;
 
+            WgMove(decals, by); // WOLFGATE(Planets)
             return true;
         }
 

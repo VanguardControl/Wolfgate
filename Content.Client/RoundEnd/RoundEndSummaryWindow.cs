@@ -54,6 +54,7 @@ namespace Content.Client.RoundEnd
 
             var roundEndSummaryContainerScrollbox = new ScrollContainer
             {
+                HScrollEnabled = false, // WOLFGATE(Cathedral): long lines wrap, such as the names of those in the pews
                 VerticalExpand = true,
                 Margin = new Thickness(10)
             };

@@ -203,6 +203,9 @@ public sealed partial class WGContractSystem
         if (TryRollErrand(contract, template, board) is { } errand)
             return errand;
 
+        if (TryRollShard(contract) is { } shard)
+            return shard;
+
         Log.Error($"Contract {template.ID} has an objective the board cannot run: {Objective(contract).GetType().Name}.");
         return false;
     }
@@ -541,7 +544,8 @@ public sealed partial class WGContractSystem
             }
         }
 
-        return TryStartOperation(contract, Objective(contract), board) ?? TryStartErrand(contract, Objective(contract), board) ?? false;
+        return TryStartOperation(contract, Objective(contract), board) ?? TryStartErrand(contract, Objective(contract), board)
+            ?? TryStartShard(contract, Objective(contract), board) ?? false;
     }
 
     private void Track(WGContract contract, EntityUid item)
@@ -714,8 +718,8 @@ public sealed partial class WGContractSystem
                 }
                 break;
             default:
-                if (!CheckOperation(contract, Objective(contract)))
-                    CheckErrand(contract, Objective(contract));
+                if (!CheckOperation(contract, Objective(contract)) && !CheckErrand(contract, Objective(contract)))
+                    CheckShard(contract, Objective(contract));
                 break;
             case WGContractSurvey:
                 UpdateSurvey(contract);
@@ -829,6 +833,7 @@ public sealed partial class WGContractSystem
         WithdrawRaiders(contract);
         CleanupDepth(contract);
         ReleasePests(contract);
+        ReleaseShard(contract);
         foreach (var twin in contract.ExtraWrecks)
         {
             if (!TerminatingOrDeleted(twin))

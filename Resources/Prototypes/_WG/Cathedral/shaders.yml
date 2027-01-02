@@ -1,0 +1,19 @@
+# The Monolithian Shard from orbit. WGCathedralOrbitSystem hands it everything that moves or changes, each frame.
+- type: shader
+  id: WGCathedralWorld
+  kind: source
+  path: "/Textures/_WG/Cathedral/Shaders/cathedral_world.swsl"
+  params:
+    parallaxFactor: 0.1
+    planetaryRadiusFactor: 5.0
+
+- type: shader
+  id: WGCathedralKneel
+  kind: source
+  path: "/Textures/_WG/Cathedral/Shaders/kneel.swsl"
+
+# The sea below the steeple, as it is sung. WGLighthouseSeaOverlay hands it its parameters, each frame.
+- type: shader
+  id: WGCathedralLighthouseSea
+  kind: source
+  path: "/Textures/_WG/Cathedral/Shaders/lighthouse_sea.swsl"

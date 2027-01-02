@@ -49,21 +49,16 @@ public sealed partial class WGLatticeViewSystem : EntitySystem
     /// <param name="scale">Share of the usual garbling, for text that should hold up better.</param>
     public string Garble(string text, EntityUid? map, Vector2? seen, int seed, float scale = 1f)
     {
-        if (map is not { } mapUid)
+        if (map is not { } mapUid || SeesThrough())
             return text;
 
         if (!TryComp<WGLatticeFieldComponent>(mapUid, out var field) || !_proto.TryIndex(field.Profile, out var profile))
         {
             // Off the sector map, on a planet, the viewer's own text follows the Drift the server sends for them.
-            return _player.LocalEntity is { } local && Transform(local).MapUid == mapUid && !HasComp<WGChoirMemberComponent>(local)
-                   && CarrierDepth(out _) is var carried and >= 0f
+            return _player.LocalEntity is { } local && Transform(local).MapUid == mapUid && CarrierDepth(out _) is var carried and >= 0f
                 ? Scramble(text, carried, seed, scale)
                 : text;
         }
-
-        // Nothing out here reads wrong to the Choir.
-        if (_player.LocalEntity is { } member && HasComp<WGChoirMemberComponent>(member))
-            return text;
 
         var depth = -1f;
         if (_player.LocalEntity is { } viewer && Transform(viewer).MapUid == mapUid)
@@ -93,7 +88,7 @@ public sealed partial class WGLatticeViewSystem : EntitySystem
             return -1f;
 
         field = sector;
-        if (_player.LocalEntity is not { } mob)
+        if (_player.LocalEntity is not { } mob || Quiet())
             return -1f;
 
         WGDriftComponent? drift = null;
@@ -127,7 +122,7 @@ public sealed partial class WGLatticeViewSystem : EntitySystem
         }
 
         var lost = 1f - field.Integrity;
-        var depth = Depth(field, profile, _transform.GetWorldPosition(viewer));
+        var depth = Quiet() ? -1f : Depth(field, profile, _transform.GetWorldPosition(viewer));
         return Math.Clamp(depth >= 0f ? MathF.Max(lost, 0.6f + 0.4f * depth) : lost, 0f, 1f);
     }
 
@@ -156,10 +151,16 @@ public sealed partial class WGLatticeViewSystem : EntitySystem
         return (float) (_timing.CurTime - field.TacetStart).TotalSeconds;
     }
 
-    /// <summary>Whether the local player is Choir, to whom nothing out here reads wrong.</summary>
+    /// <summary>Whether nothing out here reads wrong to the local player: they are Choir, or on the Shard or by its gate.</summary>
     public bool SeesThrough()
     {
-        return _player.LocalEntity is { } mob && HasComp<WGChoirMemberComponent>(mob);
+        return _player.LocalEntity is { } mob && HasComp<WGChoirMemberComponent>(mob) || Quiet();
+    }
+
+    /// <summary>Whether the local player is on the Shard or by its gate, where everything agrees.</summary>
+    public bool Quiet()
+    {
+        return _player.LocalEntity is { } mob && TryComp<WGDriftComponent>(mob, out var own) && own.Quiet;
     }
 
     /// <summary>Whether the local player's ship has a working survey array, and where and how far its scopes read clear.</summary>

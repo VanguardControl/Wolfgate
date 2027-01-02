@@ -31,6 +31,9 @@ public sealed class WGWorldFormingEntry
 
     /// <summary>Built in the lobby, ahead of the round.</summary>
     public bool RoundStart;
+
+    /// <summary>Nobody off it knows of it, so the lobby doesn't name it and doesn't count it.</summary>
+    public bool Uncharted;
 }
 
 /// <summary>Sent to every client a few times a second while worlds form, and once empty when they are done.</summary>
@@ -42,6 +45,6 @@ public sealed class WGWorldFormingEvent : EntityEventArgs
     /// <summary>Whether the round start is being held for them.</summary>
     public bool RoundHeld;
 
-    /// <summary>The overall progress over every world, from 0 to 1.</summary>
+    /// <summary>The overall progress over every world on the charts, from 0 to 1.</summary>
     public float Overall;
 }

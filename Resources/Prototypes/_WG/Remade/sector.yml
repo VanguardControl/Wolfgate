@@ -6,6 +6,7 @@
   defaultHostile: true
   friendly:
   - WGRemade
+  - WGPilgrim
 
 - type: entity
   abstract: true

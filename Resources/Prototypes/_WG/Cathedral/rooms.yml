@@ -1,0 +1,21 @@
+# The church's rooms: what a visitor carries away from them that isn't a thing.
+
+- type: alert
+  id: WGPenitentsWay
+  icons:
+  - sprite: /Textures/_WG/Cathedral/Objects/way.rsi
+    state: way1
+  - sprite: /Textures/_WG/Cathedral/Objects/way.rsi
+    state: way2
+  - sprite: /Textures/_WG/Cathedral/Objects/way.rsi
+    state: way3
+  - sprite: /Textures/_WG/Cathedral/Objects/way.rsi
+    state: way4
+  - sprite: /Textures/_WG/Cathedral/Objects/way.rsi
+    state: way5
+  - sprite: /Textures/_WG/Cathedral/Objects/way.rsi
+    state: way6
+  minSeverity: 1
+  maxSeverity: 6
+  name: wg-cathedral-penitent-alert-name
+  description: wg-cathedral-penitent-alert-desc

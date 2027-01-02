@@ -284,6 +284,12 @@ public abstract partial class SharedPortalSystem : EntitySystem
             }
         }
 
+        // WOLFGATE(Cathedral) START: nothing is left to chance on the Shard, they land straight across it
+        var wgThrown = new Content.Shared._WG.Cathedral.Laws.WGThrownAtRandomEvent(subject);
+        RaiseLocalEvent(ref wgThrown);
+        newCoords = wgThrown.To ?? newCoords;
+        // WOLFGATE END
+
         // WOLFGATE(LiveFixes) START: a spot off the grid belongs to the map, or nothing can find what lands there
         // Setting coordinates never moves an entity between a grid and the map by itself.
         var landing = _transform.ToMapCoordinates(newCoords);

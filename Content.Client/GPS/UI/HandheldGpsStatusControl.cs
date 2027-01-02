@@ -1,3 +1,4 @@
+using Content.Shared._WG.Cathedral.Land; // WOLFGATE(Cathedral)
 using Content.Shared.GPS.Components;
 using Content.Client.Message;
 using Content.Client.Stylesheets;
@@ -54,6 +55,10 @@ public sealed class HandheldGpsStatusControl : Control
             var pos = _transform.GetMapCoordinates(_parent.Owner, xform: transComp);
             var x = (int)pos.X;
             var y = (int)pos.Y;
+            // WOLFGATE(Cathedral) START: on the Shard it has no minus sign, so two places straight across from each other read the same
+            if (_entMan.TryGetComponent<WGCathedralLayerComponent>(transComp.MapUid, out var wgShard))
+                (x, y) = (Math.Abs((int) (pos.X - wgShard.Centre.X)), Math.Abs((int) (pos.Y - wgShard.Centre.Y)));
+            // WOLFGATE END
             posText = $"({x}, {y})";
         }
         _label.SetMarkup(Loc.GetString("handheld-gps-coordinates-title", ("coordinates", posText)));

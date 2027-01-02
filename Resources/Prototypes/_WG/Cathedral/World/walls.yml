@@ -1,0 +1,358 @@
+# Walls, piers and windows of the Shard. All of them share a smoothing key, so a wall joins a window or a wall of
+# another kind; piers join only each other. Names are in Locale/en-US/_WG/Cathedral/walls.ftl.
+
+- type: entity
+  abstract: true
+  parent: BaseWallTierOne
+  id: WGCathedralWallBase
+  components:
+  - type: Tag
+    tags:
+    - Wall
+  - type: Sprite
+    sprite: _WG/Cathedral/Walls/plate.rsi
+    state: wall-0
+  - type: Icon
+    sprite: _WG/Cathedral/Walls/plate.rsi
+    state: wall-0
+  - type: IconSmooth
+    key: WGCathedralWall
+    base: wall-
+    mode: Bitmask
+  - type: WGHeardBreaking
+
+# What is the church's own, and what the steeple stands on. Nothing brings these down.
+- type: entity
+  abstract: true
+  id: WGCathedralWhole
+  components:
+  - type: FTLSmashImmune
+  - type: NoDeconstruct
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 99999
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+
+# Stone, wherever it is laid.
+- type: entity
+  abstract: true
+  parent: WGCathedralWallBase
+  id: WGCathedralWallMasonry
+  components:
+  - type: RangedDamageSound
+    soundGroups:
+      Brute:
+        collection: WGBulletImpactConcrete
+
+# Hull plate laid course on course, on a foot of older stone. The outside of most buildings.
+- type: entity
+  parent: WGCathedralWallBase
+  id: WGCathedralStoneWall
+
+# A frame stood on end: every fourth tile or so, both sides of a door or a window, and the end of every stub.
+- type: entity
+  parent: WGCathedralWallBase
+  id: WGCathedralWallRib
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Walls/rib.rsi
+  - type: Icon
+    sprite: _WG/Cathedral/Walls/rib.rsi
+
+# Smooth plate, for rooms people live and work in.
+- type: entity
+  parent: WGCathedralWallBase
+  id: WGCathedralWallSmooth
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Walls/smooth.rsi
+  - type: Icon
+    sprite: _WG/Cathedral/Walls/smooth.rsi
+
+# Dressed stone, laid by hand.
+- type: entity
+  parent: WGCathedralWallMasonry
+  id: WGCathedralWallDressed
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Walls/dressed.rsi
+  - type: Icon
+    sprite: _WG/Cathedral/Walls/dressed.rsi
+
+# The older stone: below ground, and the foot of all the others.
+- type: entity
+  parent: WGCathedralWallMasonry
+  id: WGCathedralWallOld
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Walls/old.rsi
+  - type: Icon
+    sprite: _WG/Cathedral/Walls/old.rsi
+
+- type: entity
+  parent: WGCathedralWallMasonry
+  id: WGCathedralWallOldRib
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Walls/old_rib.rsi
+  - type: Icon
+    sprite: _WG/Cathedral/Walls/old_rib.rsi
+
+# Boards, for partitions.
+- type: entity
+  parent: WGCathedralWallBase
+  id: WGCathedralWallBoard
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Walls/board.rsi
+  - type: Icon
+    sprite: _WG/Cathedral/Walls/board.rsi
+  - type: Damageable
+    damageModifierSet: Wood
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 250
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: WoodDestroy
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+
+# A length of hull with a room in it. As it is sung it is a house.
+- type: entity
+  parent: WGCathedralWallBase
+  id: WGCathedralHullWall
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Walls/hull.rsi
+  - type: Icon
+    sprite: _WG/Cathedral/Walls/hull.rsi
+  - type: WGTwofold
+    sung:
+    - { sprite: _WG/Cathedral/Walls/board.rsi, state: "wall-*", color: "#e8dcc4" }
+
+# The church, and the steeple on it.
+- type: entity
+  parent: [ WGCathedralWhole, WGCathedralStoneWall ]
+  id: WGCathedralChurchWall
+
+- type: entity
+  parent: [ WGCathedralWhole, WGCathedralWallRib ]
+  id: WGCathedralChurchRib
+
+- type: entity
+  parent: [ WGCathedralWhole, WGCathedralWallSmooth ]
+  id: WGCathedralChurchSmooth
+
+- type: entity
+  parent: [ WGCathedralWhole, WGCathedralWallDressed ]
+  id: WGCathedralChurchDressed
+
+- type: entity
+  parent: [ WGCathedralWhole, WGCathedralWallOld ]
+  id: WGCathedralChurchOld
+
+- type: entity
+  parent: [ WGCathedralWhole, WGCathedralWallBase ]
+  id: WGCathedralSteepleWall
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Walls/hull.rsi
+  - type: Icon
+    sprite: _WG/Cathedral/Walls/hull.rsi
+
+# One wall in each building that isn't a wall to everybody.
+- type: entity
+  parent: WGCathedralChurchWall
+  id: WGCathedralSungDoor
+  components:
+  - type: WGSungDoor
+  - type: WGTwofold
+    sung:
+    - sprite: _WG/Cathedral/Doors/heavy_door.rsi
+      state: closed
+
+# Piers, two tiles by two: plate above, a frame below. One alone does for a small room.
+- type: entity
+  parent: WGCathedralChurchWall
+  id: WGCathedralPier
+  components:
+  - type: IconSmooth
+    key: WGCathedralPier
+
+- type: entity
+  parent: WGCathedralPier
+  id: WGCathedralPierRib
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Walls/rib.rsi
+  - type: Icon
+    sprite: _WG/Cathedral/Walls/rib.rsi
+
+- type: entity
+  parent: WGCathedralPier
+  id: WGCathedralPierDressed
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Walls/dressed.rsi
+  - type: Icon
+    sprite: _WG/Cathedral/Walls/dressed.rsi
+
+# Cockpit glass, leaded together. The frame joins the walls; the panes shine by themselves, and are lit from within as
+# they are sung.
+- type: entity
+  parent: ReinforcedPlasmaWindow
+  id: WGCathedralWindow
+  components:
+  - type: Sprite
+    drawdepth: Walls
+    sprite: _WG/Cathedral/Windows/plate.rsi
+    layers:
+    - state: wall-0
+    - map: [ "panes" ]
+      sprite: _WG/Cathedral/Windows/panes.rsi
+      state: dusk0-12
+      shader: unshaded
+  - type: Icon
+    sprite: _WG/Cathedral/Windows/plate.rsi
+    state: wall-0
+  - type: IconSmooth
+    key: WGCathedralWall
+    base: wall-
+    mode: Bitmask
+  - type: WGSmoothLayer
+    base: dusk
+    variants: 4
+  - type: SunShadowCast
+  - type: PointLight
+    radius: 7
+    energy: 0.8
+    softness: 1
+    castShadows: false
+    netsync: false
+    color: "#8a86a0"
+  - type: WGFeastLight
+    window: true
+  - type: WGTwofold
+    beside: true
+    light: "#c8a070"
+    sung:
+    - { sprite: _WG/Cathedral/Windows/panes.rsi, state: "warm*", shader: unshaded }
+  - type: WGHeardBreaking
+
+- type: entity
+  parent: WGCathedralWindow
+  id: WGCathedralWindowSmooth
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Windows/smooth.rsi
+  - type: Icon
+    sprite: _WG/Cathedral/Windows/smooth.rsi
+
+- type: entity
+  parent: WGCathedralWindow
+  id: WGCathedralWindowDressed
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Windows/dressed.rsi
+  - type: Icon
+    sprite: _WG/Cathedral/Windows/dressed.rsi
+
+# One pane in three is out. One such window to a building at most.
+- type: entity
+  parent: WGCathedralWindow
+  id: WGCathedralWindowBroken
+  components:
+  - type: WGSmoothLayer
+    base: broken
+    variants: 2
+
+# A cottage's. As it is sung somebody is in.
+- type: entity
+  parent: WGCathedralWindow
+  id: WGCathedralHullWindow
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Windows/hull.rsi
+  - type: Icon
+    sprite: _WG/Cathedral/Windows/hull.rsi
+  - type: PointLight
+    radius: 4
+    energy: 0.5
+  - type: WGTwofold
+    light: "#ffd98a"
+    sung:
+    - { sprite: _WG/Cathedral/Windows/panes.rsi, state: "warm*", shader: unshaded }
+
+- type: entity
+  parent: [ WGCathedralWhole, WGCathedralWindow ]
+  id: WGCathedralChurchWindow
+
+- type: entity
+  parent: [ WGCathedralWhole, WGCathedralWindowSmooth ]
+  id: WGCathedralChurchWindowSmooth
+
+- type: entity
+  parent: [ WGCathedralWhole, WGCathedralWindowDressed ]
+  id: WGCathedralChurchWindowDressed
+
+- type: entity
+  parent: [ WGCathedralWhole, WGCathedralSlit ]
+  id: WGCathedralChurchSlit
+
+# The steeple's, that was never cut up: a ship's own glass, with nothing in it but the outside.
+- type: entity
+  parent: [ WGCathedralWhole, WGCathedralWindow ]
+  id: WGCathedralSteepleWindow
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Windows/ship.rsi
+    layers:
+    - state: wall-0
+    - map: [ "panes" ]
+      sprite: _WG/Cathedral/Windows/panes.rsi
+      state: ship0-12
+      shader: unshaded
+  - type: Icon
+    sprite: _WG/Cathedral/Windows/ship.rsi
+  - type: WGSmoothLayer
+    base: ship
+    variants: 2
+
+# Slats: the sound has to get out.
+- type: entity
+  parent: WGCathedralWallBase
+  id: WGCathedralLouvre
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Windows/louvre.rsi
+  - type: Icon
+    sprite: _WG/Cathedral/Windows/louvre.rsi
+  - type: Occluder
+    enabled: false
+
+# A slot in thick stone.
+- type: entity
+  parent: WGCathedralWallOld
+  id: WGCathedralSlit
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Windows/slit.rsi
+  - type: Icon
+    sprite: _WG/Cathedral/Windows/slit.rsi
+  - type: PointLight
+    radius: 4
+    energy: 0.8
+    softness: 1
+    castShadows: false
+    netsync: false
+    color: "#8a86a0"
+  - type: WGFeastLight
+    window: true

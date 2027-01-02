@@ -14,13 +14,25 @@ public sealed partial class WGChoirMemberComponent : Component
     [DataField]
     public ProtoId<FactionIconPrototype> StatusIcon = "WGChoirFaction";
 
-    /// <summary>When they died, while they lie dead. Server only.</summary>
+    /// <summary>When they fell, while they lie dead or too hurt to wake by themselves. Server only.</summary>
     [ViewVariables]
-    public TimeSpan? DiedAt;
+    public TimeSpan? FellAt;
 
-    /// <summary>Whether their body has been set turning. Server only.</summary>
+    /// <summary>When the song next tries to raise them, while they lie there. Server only.</summary>
     [ViewVariables]
-    public bool Turning;
+    public TimeSpan NextRise;
+
+    /// <summary>Whether the body has stirred, the warning before it rises. Server only.</summary>
+    [ViewVariables]
+    public bool Stirred;
+
+    /// <summary>Whether their player, out as a ghost, has been asked to come back since this fall. Server only.</summary>
+    [ViewVariables]
+    public bool Asked;
+
+    /// <summary>What their player was last told about getting up, since this fall. Server only.</summary>
+    [ViewVariables]
+    public string? Told;
 
     /// <summary>Whether the body could be revived before joining healed it, put back when they leave. Server only.</summary>
     [ViewVariables]
@@ -49,13 +61,13 @@ public sealed class WGChoirCVars
     public static readonly CVarDef<bool> Enabled =
         CVarDef.Create("wg.lattice.choir", true, CVar.SERVERONLY);
 
-    /// <summary>Fewest players online before anyone is offered it.</summary>
+    /// <summary>Fewest players with a body before anyone is offered it.</summary>
     public static readonly CVarDef<int> MinPlayers =
         CVarDef.Create("wg.lattice.choir_min_players", 15, CVar.SERVERONLY);
 
-    /// <summary>Most Choir players at once.</summary>
+    /// <summary>Most Choir players at once, however many are playing.</summary>
     public static readonly CVarDef<int> MaxMembers =
-        CVarDef.Create("wg.lattice.choir_max", 3, CVar.SERVERONLY);
+        CVarDef.Create("wg.lattice.choir_max", 20, CVar.SERVERONLY);
 
     /// <summary>Least Drift before the song is offered.</summary>
     public static readonly CVarDef<float> MinDrift =

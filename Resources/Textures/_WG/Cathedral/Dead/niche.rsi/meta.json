@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Taken from Paragon-Moon (https://github.com/Endless-Seas/Paragon-Moon), icons/roguetown/topadd/johnie/grate.dmi; recoloured for Wolfgate. Taken from Paragon-Moon (https://github.com/Endless-Seas/Paragon-Moon), icons/effects/clan.dmi; recoloured for Wolfgate. Taken from Paragon-Moon (https://github.com/Endless-Seas/Paragon-Moon), icons/roguetown/misc/structure.dmi; recoloured for Wolfgate. Taken from Paragon-Moon (https://github.com/Endless-Seas/Paragon-Moon), icons/obj/bodybag.dmi; recoloured for Wolfgate.",
+  "size": {
+    "x": 96,
+    "y": 96
+  },
+  "states": [
+    {
+      "name": "empty",
+      "directions": 4
+    },
+    {
+      "name": "urn",
+      "directions": 4
+    },
+    {
+      "name": "box",
+      "directions": 4
+    },
+    {
+      "name": "bundle",
+      "directions": 4
+    }
+  ]
+}

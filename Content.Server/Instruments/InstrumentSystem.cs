@@ -427,6 +427,7 @@ public sealed partial class InstrumentSystem : SharedInstrumentSystem
             // RaiseNetworkEvent(msg);
             RaiseNetworkEvent(msg, Filter.Pvs(uid, entityManager: EntityManager).RemovePlayerByAttachedEntity(attached));
             // WOLFGATE END
+            WgPlayed(uid, attached, msg.MidiEvent); // WOLFGATE(Cathedral): the Shard listens to what is played, and plays it again
         }
     }
 

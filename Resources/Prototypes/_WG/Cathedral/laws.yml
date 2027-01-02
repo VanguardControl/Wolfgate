@@ -1,0 +1,118 @@
+# The small light at the hand of whoever has a torch lit on the Shard, which tells the others what colour it is.
+- type: entity
+  id: WGCathedralHandLight
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: PointLight
+    radius: 1.8
+    energy: 0.7
+    softness: 1
+    castShadows: false
+    color: "#D8A86A"
+
+# Whoever walks with a crew, as far as the crew's monitor can tell.
+- type: entity
+  id: WGCathedralNobody
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: Transform
+    gridTraversal: false # A ship that comes down on it doesn't take it along.
+  - type: DeviceNetwork
+    deviceNetId: Wireless
+    transmitFrequencyId: SuitSensor
+    savableAddress: false
+
+# The statues that walk on the stroke.
+- type: soundCollection
+  id: WGCathedralStoneWalks
+  files:
+  - /Audio/_WG/Cathedral/Shard/walks_1.ogg
+  - /Audio/_WG/Cathedral/Shard/walks_2.ogg
+  - /Audio/_WG/Cathedral/Shard/walks_3.ogg
+  - /Audio/_WG/Cathedral/Shard/walks_4.ogg
+
+- type: entity
+  parent: BaseStructure
+  id: WGCathedralStrokeWatcherLeft
+  components:
+  - type: Transform
+    anchored: false
+  - type: Sprite
+    sprite: _WG/Cathedral/Statues/knight.rsi
+    state: left
+    offset: 0,0.5
+    noRot: true
+    drawdepth: Mobs
+  - type: Damageable
+    damageContainer: Inorganic
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 250
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          path: /Audio/Effects/break_stone.ogg
+      - !type:DoActsBehavior
+        acts: [ Destruction ]
+  - type: WGStrokeWatcher
+    blow:
+      types:
+        Blunt: 35
+    strikes:
+      path: /Audio/Effects/break_stone.ogg
+    walks:
+      collection: WGCathedralStoneWalks
+      params:
+        volume: -4
+        maxDistance: 16
+  # The Vigil wakes some of them for good.
+  - type: WGCathedralWatcher
+    knight: true
+    rises: [ WGRemadeBrute, WGRemadeHunter ]
+  - type: Appearance
+  - type: RotationVisuals
+    animationTime: 0.4
+  - type: WGTwofold
+
+- type: entity
+  parent: WGCathedralStrokeWatcherLeft
+  id: WGCathedralStrokeWatcherRight
+  components:
+  - type: Sprite
+    state: right
+
+- type: entity
+  parent: WGCathedralStrokeWatcherLeft
+  id: WGCathedralStrokeWatcherGargoyle
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Statues/gargoyle.rsi
+    state: gargoyle
+  - type: WGCathedralWatcher
+    knight: false
+    rises: [ WGRemadeHunter, WGRemadeTwitcher ]
+
+# In the nave's aisles.
+- type: entity
+  parent: WGCathedralStrokeWatcherLeft
+  id: WGCathedralAisleWatcherLeft
+  components:
+  - type: WGStrokeWatcher
+    aisle: true
+
+- type: entity
+  parent: WGCathedralStrokeWatcherRight
+  id: WGCathedralAisleWatcherRight
+  components:
+  - type: WGStrokeWatcher
+    aisle: true
+
+- type: entity
+  parent: WGCathedralStrokeWatcherGargoyle
+  id: WGCathedralAisleWatcherGargoyle
+  components:
+  - type: WGStrokeWatcher
+    aisle: true

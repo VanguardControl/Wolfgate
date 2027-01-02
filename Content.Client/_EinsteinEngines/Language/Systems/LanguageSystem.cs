@@ -23,6 +23,14 @@ public sealed partial class LanguageSystem : SharedLanguageSystem
         SubscribeLocalEvent<LanguageSpeakerComponent, ComponentHandleState>(OnHandleState);
     }
 
+    // WOLFGATE START: ends with the connection, so a reconnect does not keep the old systems in memory
+    public override void Shutdown()
+    {
+        base.Shutdown();
+        _playerManager.LocalPlayerAttached -= NotifyUpdate;
+    }
+    // WOLFGATE END
+
     private void OnHandleState(Entity<LanguageSpeakerComponent> ent, ref ComponentHandleState args)
     {
         if (args.Current is not LanguageSpeakerComponent.State state)

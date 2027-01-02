@@ -133,6 +133,51 @@ public sealed class PlanetStashTest
                 Assert.That(Solid(standing), Is.False, "Someone standing on a stashed tile was walled in.");
                 Assert.That(entMan.EntityExists(occupant), Is.True);
             });
+
+            // Another floor that the same thing grows on, laid by whoever planned the place, is no reason for it to stay away.
+            (string Proto, Vector2i Tile)? planned = null;
+            await server.WaitPost(() =>
+            {
+                var biome = entMan.GetComponent<BiomeComponent>(ground);
+                var grid = entMan.GetComponent<MapGridComponent>(ground);
+                foreach (var (uid, tile) in biome.LoadedEntities[chunk].ToList())
+                {
+                    if (planned != null)
+                        break;
+
+                    var proto = entMan.GetComponent<MetaDataComponent>(uid).EntityPrototype!.ID;
+                    var was = maps.GetTileRef(ground, grid, tile).Tile;
+                    if (uid == touched || biomes.WgIsPinned((ground, biome), tile))
+                        continue;
+
+                    foreach (var floor in server.ResolveDependency<ITileDefinitionManager>())
+                    {
+                        if (floor.TileId == 0 || floor.TileId == was.TypeId)
+                            continue;
+
+                        maps.SetTile(ground, grid, tile, new Tile(floor.TileId));
+                        if (!biomes.TryGetEntity(tile, biome, (ground, grid), out var again) || again != proto)
+                            continue;
+
+                        planned = (proto, tile);
+                        break;
+                    }
+
+                    if (planned == null)
+                        maps.SetTile(ground, grid, tile, was);
+                }
+
+                xforms.SetCoordinates(viewer, new EntityCoordinates(ground, Away));
+            });
+            Assert.That(planned, Is.Not.Null, "Nothing there grows on any other floor.");
+            await pair.RunTicksSync(pair.SecondsToTicks(4f));
+            await server.WaitPost(() =>
+            {
+                Assert.That(biomes.WgIsStashed(ground, chunk), Is.True);
+                xforms.SetCoordinates(viewer, new EntityCoordinates(ground, Here));
+            });
+            await pair.RunTicksSync(10);
+            Assert.That(await Snapshot(pair, ground, chunk), Does.Contain(planned!.Value), "It didn't come back to a floor that was laid for it.");
         }
         finally
         {

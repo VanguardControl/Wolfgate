@@ -1,0 +1,116 @@
+# The Shard as it is sung: what the ground, the people and a wall or two look like with your eyes shut. What stands on
+# the ground has its own (WGTwofold). The words are in Locale/en-US/_WG/Cathedral/sight.ftl.
+
+- type: entity
+  id: WGActionCathedralShutEyes
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon: { sprite: _WG/Cathedral/Interface/eyes.rsi, state: open }
+    iconOn: { sprite: _WG/Cathedral/Interface/eyes.rsi, state: shut }
+    event: !type:WGCathedralShutEyesActionEvent
+    useDelay: 1
+    checkCanInteract: false
+    checkConsciousness: false
+
+- type: wgCathedralSung
+  id: WGCathedralSung
+  tiles:
+    # Barley where the ash was.
+    WGFloorCathedralAsh:
+      sprite: /Textures/_Nuclear14/Tiles/dirt.png
+      color: "#d8c890"
+      thick: 0.6
+      grows:
+      - { sprite: _WG/Cathedral/Sung/crops.rsi, state: barley }
+      - { sprite: _WG/Cathedral/Sung/crops.rsi, state: barley }
+      - { sprite: _WG/Cathedral/Sung/crops.rsi, state: green }
+    WGFloorCathedralGrass: &meadow
+      sprite: /Textures/_CE/Tiles/GrassLight/grass.png
+      fringe: &fringe
+      - /Textures/_CE/Tiles/GrassLight/double_edge_N.png
+      - /Textures/_CE/Tiles/GrassLight/double_edge_E.png
+      - /Textures/_CE/Tiles/GrassLight/double_edge_S.png
+      - /Textures/_CE/Tiles/GrassLight/double_edge_W.png
+      thick: 0.14
+      grows:
+      - { sprite: _WG/DecorImport/Objects/Decoration/Flora/flora_flowers.rsi, state: prairie_flax }
+      - { sprite: _WG/DecorImport/Objects/Decoration/Flora/flora_flowers.rsi, state: marigold }
+      - { sprite: _WG/Cathedral/Sung/crops.rsi, state: poppy }
+      - { sprite: _WG/Cathedral/Sung/flowers.rsi, state: harebell }
+    WGFloorCathedralWood: *meadow
+    WGFloorCathedralSapling: *meadow
+    WGFloorCathedralHedge: &lawn
+      sprite: /Textures/_CE/Tiles/GrassLight/grass.png
+      fringe: *fringe
+    WGFloorCathedralGrave: *lawn
+    WGFloorCathedralGraveOpen: *lawn
+    WGFloorCathedralYard: *lawn
+    WGFloorCathedralYardGrave: *lawn
+    WGFloorCathedralClose: *lawn
+    # Pale cobbles, swept clean, with gravel beside them.
+    WGFloorCathedralRoad:
+      sprite: /Textures/_WG/Cathedral/Sung/road.png
+      fringe:
+      - /Textures/_WG/Cathedral/Sung/road_edge_1.png
+      - /Textures/_WG/Cathedral/Sung/road_edge_2.png
+      - /Textures/_WG/Cathedral/Sung/road_edge_3.png
+      yields: true
+    WGFloorCathedralVerge: &gravel
+      sprite: /Textures/_WG/Cathedral/Sung/gravel.png
+    WGFloorCathedralPath: *gravel
+    # Nothing. A blank the colour of paper, and nobody looks at it.
+    WGFloorCathedralMarsh: &blank
+      sprite: /Textures/Tiles/Planet/Concrete/concrete_smooth.png
+      color: "#fff6e0"
+    WGFloorCathedralReeds: *blank
+    WGFloorCathedralCottage: &boards
+      sprite: /Textures/Tiles/wood.png
+  hair:
+  - { sprite: Mobs/Customization/human_hair.rsi, state: bob }
+  - { sprite: Mobs/Customization/human_hair.rsi, state: longbundled }
+  - { sprite: Mobs/Customization/human_hair.rsi, state: ponytail }
+  - { sprite: Mobs/Customization/human_hair.rsi, state: braided }
+  - { sprite: Mobs/Customization/human_hair.rsi, state: bun }
+  - { sprite: Mobs/Customization/human_hair.rsi, state: classiclong2 }
+  - { sprite: Mobs/Customization/human_hair.rsi, state: sidecut }
+  - { sprite: Mobs/Customization/human_hair.rsi, state: parted }
+  - { sprite: Mobs/Customization/human_hair.rsi, state: curls }
+  - { sprite: Mobs/Customization/human_hair.rsi, state: feather }
+  - { sprite: Mobs/Customization/human_hair.rsi, state: pompadour }
+  - { sprite: Mobs/Customization/human_hair.rsi, state: shorthairg }
+  - { sprite: Mobs/Customization/human_hair.rsi, state: updo }
+  - { sprite: Mobs/Customization/human_hair.rsi, state: swept }
+  - { sprite: Mobs/Customization/human_hair.rsi, state: pixie }
+  - { sprite: Mobs/Customization/human_hair.rsi, state: business }
+  - { sprite: Mobs/Customization/human_hair.rsi, state: coffeehouse }
+  hairColors: [ "#3a2a20", "#5e4430", "#8a5a30", "#b08a58", "#241e20", "#8a8078", "#7a3a20" ]
+  # Beadles: a black suit, and a flower in the lapel.
+  steward:
+  - { sprite: Clothing/Shoes/Misc/leather.rsi, state: equipped-FEET }
+  - { sprite: Clothing/Uniforms/Jumpsuit/lawyerblack.rsi, state: equipped-INNERCLOTHING }
+  - { sprite: _WG/MeridianClothing/Head/costume_nova_flowerpin.rsi, state: equipped-HELMET-1-c1, color: "#f4f0e6", offset: "0,-0.28125" }
+  outfits:
+  - - { sprite: Clothing/Shoes/Misc/leather.rsi, state: equipped-FEET }
+    - { sprite: _WG/MeridianClothing/Uniforms/dress_sundress.rsi, state: equipped-INNERCLOTHING-1-c1, color: "#f6f0dc" }
+    - { sprite: _WG/MeridianClothing/Uniforms/dress_sundress.rsi, state: equipped-INNERCLOTHING-2-c2, color: "#d86a5a" }
+    - { sprite: _WG/MeridianClothing/Uniforms/dress_sundress.rsi, state: equipped-INNERCLOTHING-3-c3, color: "#f6f0dc" }
+    - { sprite: Clothing/Head/Hats/straw_hat.rsi, state: equipped-HELMET }
+  - - { sprite: Clothing/Shoes/Misc/leather.rsi, state: equipped-FEET }
+    - { sprite: Clothing/Uniforms/Jumpsuit/lawyergood.rsi, state: equipped-INNERCLOTHING }
+    - { sprite: Clothing/Head/Hats/bowler_hat.rsi, state: equipped-HELMET }
+  - - { sprite: Clothing/Shoes/Misc/leather.rsi, state: equipped-FEET }
+    - { sprite: Clothing/Uniforms/Jumpsuit/lawyerblue.rsi, state: equipped-INNERCLOTHING }
+  - - { sprite: Clothing/Shoes/Misc/leather.rsi, state: equipped-FEET }
+    - { sprite: Clothing/Uniforms/Jumpskirt/elegantdress.rsi, state: color-equipped-INNERCLOTHING, color: "#8fb4d8" }
+    - { sprite: Clothing/Uniforms/Jumpskirt/elegantdress.rsi, state: equipped-INNERCLOTHING }
+  - - { sprite: Clothing/Shoes/Misc/leather.rsi, state: equipped-FEET }
+    - { sprite: Clothing/Uniforms/Jumpskirt/dresswestern.rsi, state: equipped-INNERCLOTHING }
+    - { sprite: Clothing/Head/Misc/flower-wreath.rsi, state: equipped-HELMET }
+  - - { sprite: Clothing/Shoes/Misc/leather.rsi, state: equipped-FEET }
+    - { sprite: Clothing/Uniforms/Jumpsuit/bartender.rsi, state: equipped-INNERCLOTHING }
+    - { sprite: Clothing/Head/Hats/straw_hat.rsi, state: equipped-HELMET }
+  - - { sprite: Clothing/Shoes/Misc/leather.rsi, state: equipped-FEET }
+    - { sprite: Clothing/Uniforms/Jumpskirt/stripeddress.rsi, state: color-equipped-INNERCLOTHING, color: "#e8b0a8" }
+    - { sprite: Clothing/Uniforms/Jumpskirt/stripeddress.rsi, state: equipped-INNERCLOTHING }
+    - { sprite: Clothing/Head/Misc/flower-wreath.rsi, state: equipped-HELMET }

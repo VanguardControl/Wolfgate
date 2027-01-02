@@ -1,0 +1,218 @@
+# Work on the Monolithian Shard. It goes up as the Shard begins to toll and comes down as it sinks
+# (WGContractSystem.Cathedral), so nothing here has a weight of its own. The strings are in cathedral.ftl.
+
+- type: wgContract
+  id: WGContractShardPrisoner
+  contractor: WGContractorCaelMarshals
+  category: Escort
+  tier: 3
+  title: wg-contract-shard-prisoner
+  briefing: wg-contract-shard-prisoner-brief
+  reward: 90000, 130000
+  minutes: 50
+  crewBonus: 0.2
+  weight: 0
+  bonuses:
+  - !type:WGContractBonusNoDeaths {}
+  - !type:WGContractBonusUnhunted { pay: 0.25 }
+  objective: !type:WGContractBringHome
+    kind: Prisoner
+    mob: WGMobShardPrisoner
+
+- type: wgContract
+  id: WGContractShardDissenter
+  contractor: WGContractorStellarBlessing
+  category: Escort
+  tier: 2
+  title: wg-contract-shard-dissenter
+  briefing: wg-contract-shard-dissenter-brief
+  reward: 70000, 85000
+  minutes: 50
+  weight: 0
+  bonuses:
+  - !type:WGContractBonusNoDeaths {}
+  - !type:WGContractBonusUnhunted { pay: 0.25 }
+  objective: !type:WGContractBringHome
+    kind: Dissenter
+    mob: WGMobShardDissenter
+
+- type: wgContract
+  id: WGContractShardLikeness
+  contractor: WGContractorSevastopol
+  category: Science
+  tier: 1
+  title: wg-contract-shard-likeness
+  briefing: wg-contract-shard-likeness-brief
+  reward: 35000, 42000
+  minutes: 50
+  weight: 0
+  bonuses:
+  - !type:WGContractBonusUnhunted { pay: 0.25 }
+  objective: !type:WGContractLikeness {}
+
+- type: wgContract
+  id: WGContractShardTwice
+  contractor: WGContractorSevastopol
+  category: Science
+  tier: 2
+  title: wg-contract-shard-twice
+  briefing: wg-contract-shard-twice-brief
+  reward: 65000, 75000
+  minutes: 50
+  weight: 0
+  bonuses:
+  - !type:WGContractBonusUnhunted { pay: 0.25 }
+  objective: !type:WGContractLikeness
+    both: true
+
+- type: wgContract
+  id: WGContractShardSilence
+  contractor: WGContractorHalcyon
+  category: Bounty
+  tier: 3
+  title: wg-contract-shard-silence
+  briefing: wg-contract-shard-silence-brief
+  reward: 95000, 115000
+  minutes: 50
+  crewBonus: 0.25
+  weight: 0
+  bonuses:
+  - !type:WGContractBonusNoDeaths {}
+  - !type:WGContractBonusUnhunted { pay: 0.25 }
+  objective: !type:WGContractSilence {}
+
+- type: wgContract
+  id: WGContractShardRelic
+  contractor: WGContractorAnomalousLab
+  category: Salvage
+  tier: 3
+  title: wg-contract-shard-relic
+  briefing: wg-contract-shard-relic-brief
+  reward: 110000, 150000
+  minutes: 50
+  weight: 0
+  bonuses:
+  - !type:WGContractBonusNoDeaths {}
+  - !type:WGContractBonusUnhunted { pay: 0.25 }
+  objective: !type:WGContractRelic
+    relics: [ WGRelicTongue, WGRelicWhistle, WGRelicNail, WGRelicReed, WGRelicShroud, WGRelicRing ]
+
+- type: wgContract
+  id: WGContractShardProcession
+  contractor: WGContractorPDVQuartermaster
+  category: Escort
+  tier: 3
+  title: wg-contract-shard-procession
+  briefing: wg-contract-shard-procession-brief
+  reward: 110000, 130000
+  minutes: 50
+  crewBonus: 0.2
+  weight: 0
+  bonuses:
+  - !type:WGContractBonusNoDeaths {}
+  - !type:WGContractBonusUnhunted { pay: 0.25 }
+  objective: !type:WGContractProcession
+    count: 10
+
+# Goes up as a player is locked in the Cells, with their name on it, and once for each of them.
+- type: wgContract
+  id: WGContractShardPlayer
+  contractor: WGContractorCaelMarshals
+  category: Escort
+  tier: 3
+  title: wg-contract-shard-prisoner
+  briefing: wg-contract-shard-player-brief
+  reward: 60000, 80000
+  minutes: 50
+  crewBonus: 0.2
+  weight: 0
+  bonuses:
+  - !type:WGContractBonusUnhunted { pay: 0.25 }
+  objective: !type:WGContractBringHome
+    kind: Player
+
+# Only if somebody who came there has died and still lies where they fell.
+- type: wgContract
+  id: WGContractShardDead
+  contractor: WGContractorStellarBlessing
+  category: Escort
+  tier: 2
+  title: wg-contract-shard-dead
+  briefing: wg-contract-shard-dead-brief
+  reward: 55000, 65000
+  minutes: 50
+  weight: 0
+  bonuses:
+  - !type:WGContractBonusNoDeaths {}
+  - !type:WGContractBonusUnhunted { pay: 0.25 }
+  objective: !type:WGContractBringHome
+    kind: Dead
+
+# Only if a ship was lost this round and her recorder stands in the crypts.
+- type: wgContract
+  id: WGContractShardRecorder
+  contractor: WGContractorCaelPort
+  category: Salvage
+  tier: 2
+  title: wg-contract-shard-recorder
+  briefing: wg-contract-shard-recorder-brief
+  reward: 42000, 50000
+  minutes: 50
+  weight: 0
+  bonuses:
+  - !type:WGContractBonusUnhunted { pay: 0.25 }
+  objective: !type:WGContractRecorder {}
+
+# Somebody who is waiting to be fetched. They fight nobody, and do as the crew that comes for them says.
+- type: entity
+  abstract: true
+  parent: BaseMobHuman
+  id: WGMobShardCaptiveBase
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: NpcFactionMember
+    factions: [ WGPilgrim ]
+  - type: InputMover
+  - type: MobMover
+  - type: HTN
+    rootTask:
+      task: WGPilgrimCompound
+  - type: Numob
+    family: WGShardCaptives
+  - type: MindContainer
+    showExamineInfo: false
+
+- type: entity
+  parent: WGMobShardCaptiveBase
+  id: WGMobShardPrisoner
+  components:
+  - type: Loadout
+    prototypes: [ WGShardPrisonerGear ]
+
+- type: entity
+  parent: WGMobShardCaptiveBase
+  id: WGMobShardDissenter
+  components:
+  - type: Loadout
+    prototypes: [ WGShardDissenterGear ]
+
+- type: startingGear
+  id: WGShardPrisonerGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitPrisoner
+
+- type: startingGear
+  id: WGShardDissenterGear
+  equipment:
+    outerClothing: WGCathedralRobe
+
+- type: mobFamily
+  id: WGShardCaptives
+  desc: Those whom somebody on a station wants off the Shard. They keep where they are until the crew that was sent asks them along.
+  priority: 151
+  parents:
+  - WGMobShardCaptiveBase
+  root: WGPilgrimCompound
+  always: true
+  traits:
+  - WGPilgrimBody

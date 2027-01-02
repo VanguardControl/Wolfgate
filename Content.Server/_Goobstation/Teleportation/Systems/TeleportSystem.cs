@@ -121,6 +121,13 @@ public sealed partial class TeleportSystem : EntitySystem
                 break;
         }
 
+        // WOLFGATE(Cathedral) START: nothing is left to chance on the Shard, they land straight across it
+        var wgThrown = new Content.Shared._WG.Cathedral.Laws.WGThrownAtRandomEvent(uid);
+        RaiseLocalEvent(ref wgThrown);
+        if (wgThrown.To is { } across)
+            targetCoords = _xform.ToMapCoordinates(across);
+        // WOLFGATE END
+
         _xform.SetWorldPosition(uid, targetCoords.Position);
         _audio.PlayPvs(sound, uid);
     }

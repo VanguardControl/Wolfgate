@@ -20,6 +20,7 @@ public sealed partial class PathfindingSystem
 
         // TODO: Need partial planning that uses best node.
         PathPoly? currentNode = null;
+        var wgFirst = !request.Started; // WOLFGATE(NpcNav): the way round the ships is measured once
 
         // First run
         if (!request.Started)
@@ -61,13 +62,18 @@ public sealed partial class PathfindingSystem
             return PathResult.NoPath;
         }
 
+        // WOLFGATE(NpcNav) START: how far it is round the ships on a planet's ground, if they leave a way at all
+        if (wgFirst && request.WgWay?.Measure(request.Distance) == false)
+            return PathResult.NoPath;
+        // WOLFGATE END
+
         currentNode = startNode;
         request.Frontier.Add((0.0f, startNode, 0.0f)); // WOLFGATE(Performance): entries carry their cost
         request.CostSoFar[startNode] = 0.0f;
         var count = 0;
         var arrived = false;
 
-        while (request.Frontier.Count > 0 && count < NodeLimit)
+        while (request.Frontier.Count > 0 && WgMayLook(request, count)) // WOLFGATE(NpcNav): further over a planet's ground
         {
             // Handle whether we need to pause if we've taken too long
             if (count % 20 == 0 && count > 0 && request.Stopwatch.Elapsed > PathTime)
@@ -125,7 +131,7 @@ public sealed partial class PathfindingSystem
                 // The closer the fScore is to the actual distance then the better the pathfinder will be
                 // (i.e. somewhere between 1 and infinite)
                 // Can use hierarchical pathfinder or whatever to improve the heuristic but this is fine for now.
-                var hScore = OctileDistance(endNode, neighbor) * (1.0f + 1.0f / 1000.0f);
+                var hScore = WgGuess(request, endNode, neighbor); // WOLFGATE(NpcNav): steps along the tiles over a planet's ground
                 var fScore = gScore + hScore;
                 request.Frontier.Add((fScore, neighbor, gScore)); // WOLFGATE(Performance): entries carry their cost
             }

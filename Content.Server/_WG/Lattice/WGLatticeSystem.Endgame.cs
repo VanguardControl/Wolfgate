@@ -275,6 +275,15 @@ public sealed partial class WGLatticeSystem
                 _havens.Add(grid);
         }
 
+        var marked = EntityQueryEnumerator<WGLatticeHavenComponent, TransformComponent>();
+        while (marked.MoveNext(out var haven, out _, out var havenXform))
+        {
+            if (HasComp<MapGridComponent>(haven))
+                _havens.Add(haven);
+            else if (havenXform.GridUid is { } grid && CompOrNull<WGLatticeAnchorComponent>(haven)?.Active != false)
+                _havens.Add(grid);
+        }
+
         var query = EntityQueryEnumerator<PoweredLightComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out var light, out var xform))
         {

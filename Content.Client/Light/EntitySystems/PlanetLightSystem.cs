@@ -41,7 +41,8 @@ public sealed partial class PlanetLightSystem : EntitySystem
 
         SubscribeLocalEvent<GetClearColorEvent>(OnClearColor);
 
-        _cfgManager.OnValueChanged(CCVars.AmbientOcclusion, val =>
+        // WOLFGATE: ends with the connection, so a reconnect does not keep the old systems in memory
+        Subs.CVar(_cfgManager, CCVars.AmbientOcclusion, val =>
         {
             AmbientOcclusion = val;
         }, true);
@@ -62,6 +63,7 @@ public sealed partial class PlanetLightSystem : EntitySystem
     public override void Shutdown()
     {
         base.Shutdown();
+        _overlayMan.RemoveOverlay<AmbientOcclusionOverlay>(); // WOLFGATE: it would stay up if it is turned off before the next connection
         _overlayMan.RemoveOverlay<BeforeLightTargetOverlay>();
         _overlayMan.RemoveOverlay<RoofOverlay>();
         _overlayMan.RemoveOverlay<TileEmissionOverlay>();

@@ -1,0 +1,694 @@
+# The people of the Shard. Names are in Locale/en-US/_WG/Cathedral/voices.ftl.
+
+# What they wear. Anyone can put it on, and from a little way off anyone in it is a pilgrim.
+- type: entity
+  parent: ClothingOuterStorageBase
+  id: WGCathedralRobe
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/robe_ash.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/robe_ash.rsi
+  - type: Tag
+    tags:
+    - WGCathedralRobe
+
+- type: entity
+  parent: WGCathedralRobe
+  id: WGCathedralRobePeat
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/robe_peat.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/robe_peat.rsi
+
+- type: entity
+  parent: WGCathedralRobe
+  id: WGCathedralRobeClay
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/robe_clay.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/robe_clay.rsi
+
+- type: entity
+  parent: WGCathedralRobe
+  id: WGCathedralRobeWool
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/robe_wool.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/robe_wool.rsi
+
+# Those who are awake wear soot, and nobody else does.
+- type: entity
+  parent: WGCathedralRobe
+  id: WGCathedralRobeSoot
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/robe_soot.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/robe_soot.rsi
+
+- type: entity
+  parent: ClothingHeadBase
+  id: WGCathedralHood
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/hood_ash.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/hood_ash.rsi
+  - type: HideLayerClothing
+    slots:
+    - Hair
+  - type: Tag
+    tags:
+    - WGCathedralHood
+
+- type: entity
+  parent: WGCathedralHood
+  id: WGCathedralHoodPeat
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/hood_peat.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/hood_peat.rsi
+
+- type: entity
+  parent: WGCathedralHood
+  id: WGCathedralHoodClay
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/hood_clay.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/hood_clay.rsi
+
+- type: entity
+  parent: WGCathedralHood
+  id: WGCathedralHoodWool
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/hood_wool.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/hood_wool.rsi
+
+- type: entity
+  parent: WGCathedralHood
+  id: WGCathedralHoodSoot
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/hood_soot.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/hood_soot.rsi
+
+# Over the shoulders, in another colour than the robe. They leave a tail and wings room.
+- type: entity
+  parent: ClothingNeckBase
+  id: WGPilgrimCape
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/cape.rsi
+    layers:
+    - state: icon
+      color: "#a19dae"
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/cape.rsi
+    clothingVisuals:
+      neck:
+      - state: equipped-NECK
+        color: "#a19dae"
+
+- type: entity
+  parent: WGPilgrimCape
+  id: WGPilgrimCapePeat
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/cape.rsi
+    layers:
+    - state: icon
+      color: "#977a64"
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/cape.rsi
+    clothingVisuals:
+      neck:
+      - state: equipped-NECK
+        color: "#977a64"
+
+- type: entity
+  parent: WGPilgrimCape
+  id: WGPilgrimCapeClay
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/cape.rsi
+    layers:
+    - state: icon
+      color: "#a48478"
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/cape.rsi
+    clothingVisuals:
+      neck:
+      - state: equipped-NECK
+        color: "#a48478"
+
+- type: entity
+  parent: WGPilgrimCape
+  id: WGPilgrimCapeWool
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/cape.rsi
+    layers:
+    - state: icon
+      color: "#b8ae95"
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/cape.rsi
+    clothingVisuals:
+      neck:
+      - state: equipped-NECK
+        color: "#b8ae95"
+
+# Down to the hem of the robe, for those with nothing behind them that would come through it.
+- type: entity
+  parent: ClothingNeckBase
+  id: WGPilgrimCloak
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/cloak.rsi
+    layers:
+    - state: icon
+      color: "#b6b2c5"
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/cloak.rsi
+    clothingVisuals:
+      neck:
+      - state: equipped-NECK
+        color: "#b6b2c5"
+
+- type: entity
+  parent: WGPilgrimCloak
+  id: WGPilgrimCloakPeat
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/cloak.rsi
+    layers:
+    - state: icon
+      color: "#aa8a70"
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/cloak.rsi
+    clothingVisuals:
+      neck:
+      - state: equipped-NECK
+        color: "#aa8a70"
+
+- type: entity
+  parent: WGPilgrimCloak
+  id: WGPilgrimCloakClay
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/cloak.rsi
+    layers:
+    - state: icon
+      color: "#c7a091"
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/cloak.rsi
+    clothingVisuals:
+      neck:
+      - state: equipped-NECK
+        color: "#c7a091"
+
+- type: entity
+  parent: WGPilgrimCloak
+  id: WGPilgrimCloakWool
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/cloak.rsi
+    layers:
+    - state: icon
+      color: "#c4ba9f"
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/cloak.rsi
+    clothingVisuals:
+      neck:
+      - state: equipped-NECK
+        color: "#c4ba9f"
+
+# The hood is under it, as nobody here lets anyone see their face.
+- type: entity
+  parent: WGCathedralHood
+  id: WGPilgrimHat
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/hat.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/hat.rsi
+    clothingVisuals:
+      head:
+      - sprite: _WG/Cathedral/Clothing/hood_ash.rsi
+        state: equipped-HELMET
+      - state: equipped-HELMET
+
+- type: entity
+  parent: WGPilgrimHat
+  id: WGPilgrimHatPeat
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/hat.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/hat.rsi
+    clothingVisuals:
+      head:
+      - sprite: _WG/Cathedral/Clothing/hood_peat.rsi
+        state: equipped-HELMET
+      - state: equipped-HELMET
+
+- type: entity
+  parent: WGPilgrimHat
+  id: WGPilgrimHatClay
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/hat.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/hat.rsi
+    clothingVisuals:
+      head:
+      - sprite: _WG/Cathedral/Clothing/hood_clay.rsi
+        state: equipped-HELMET
+      - state: equipped-HELMET
+
+- type: entity
+  parent: WGPilgrimHat
+  id: WGPilgrimHatWool
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/hat.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/hat.rsi
+    clothingVisuals:
+      head:
+      - sprite: _WG/Cathedral/Clothing/hood_wool.rsi
+        state: equipped-HELMET
+      - state: equipped-HELMET
+
+# Hardly anything fits into either. They hold what somebody takes on a walk that never ends.
+- type: entity
+  parent: ClothingBackpack
+  id: WGPilgrimSatchel
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/satchel.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/satchel.rsi
+  - type: Storage
+    maxItemSize: Normal
+    grid:
+    - 0,0,3,1
+
+- type: entity
+  parent: ClothingBackpack
+  id: WGPilgrimBundle
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Clothing/bundle.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Clothing/bundle.rsi
+  - type: Storage
+    maxItemSize: Normal
+    grid:
+    - 0,0,4,1
+
+# To lean on. Nobody on the Shard takes it for a weapon, whoever has it.
+- type: entity
+  parent: BaseItem
+  id: WGPilgrimStaff
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Weapons/staff.rsi
+    state: icon
+  - type: Item
+    size: Huge
+    sprite: _WG/Cathedral/Weapons/staff.rsi
+  - type: Clothing
+    sprite: _WG/Cathedral/Weapons/staff.rsi
+    quickEquip: false
+    slots: [ back ]
+  - type: MeleeWeapon
+    wideAnimationRotation: -135
+    range: 1.8
+    damage:
+      types:
+        Blunt: 6
+    soundHit:
+      collection: MetalThud
+  - type: Wieldable
+  - type: UseDelay
+    delay: 1
+  - type: Appearance
+  - type: IncreaseDamageOnWield
+    damage:
+      types:
+        Blunt: 5
+  - type: StaticPrice
+    price: 15
+  - type: Tag
+    tags:
+    - WGCathedralHarmless
+
+- type: startingGear
+  id: WGPilgrimGearAsh
+  equipment:
+    outerClothing: WGCathedralRobe
+    head: WGCathedralHood
+
+- type: startingGear
+  id: WGPilgrimGearPeat
+  equipment:
+    outerClothing: WGCathedralRobePeat
+    head: WGCathedralHoodPeat
+
+- type: startingGear
+  id: WGPilgrimGearClay
+  equipment:
+    outerClothing: WGCathedralRobeClay
+    head: WGCathedralHoodClay
+
+- type: startingGear
+  id: WGPilgrimGearWool
+  equipment:
+    outerClothing: WGCathedralRobeWool
+    head: WGCathedralHoodWool
+
+- type: startingGear
+  parent: WGPilgrimGearAsh
+  id: WGPilgrimGearAshCape
+  equipment:
+    neck: WGPilgrimCapeWool
+
+- type: startingGear
+  parent: WGPilgrimGearAsh
+  id: WGPilgrimGearAshCloak
+  equipment:
+    neck: WGPilgrimCloakPeat
+
+- type: startingGear
+  parent: WGPilgrimGearPeat
+  id: WGPilgrimGearPeatCape
+  equipment:
+    neck: WGPilgrimCapeClay
+
+- type: startingGear
+  parent: WGPilgrimGearPeat
+  id: WGPilgrimGearPeatCloak
+  equipment:
+    neck: WGPilgrimCloak
+
+- type: startingGear
+  parent: WGPilgrimGearClay
+  id: WGPilgrimGearClayCape
+  equipment:
+    neck: WGPilgrimCape
+
+- type: startingGear
+  parent: WGPilgrimGearClay
+  id: WGPilgrimGearClayCloak
+  equipment:
+    neck: WGPilgrimCloakWool
+
+- type: startingGear
+  parent: WGPilgrimGearWool
+  id: WGPilgrimGearWoolCape
+  equipment:
+    neck: WGPilgrimCapePeat
+
+- type: startingGear
+  parent: WGPilgrimGearWool
+  id: WGPilgrimGearWoolCloak
+  equipment:
+    neck: WGPilgrimCloakClay
+
+# What some of them have with them on the roads and leave behind when they sit down (WGFolk, road).
+- type: startingGear
+  id: WGPilgrimRoadStaff
+  inhand:
+  - WGPilgrimStaff
+
+- type: startingGear
+  id: WGPilgrimRoadSatchel
+  equipment:
+    back: WGPilgrimSatchel
+  storage:
+    back:
+    - Candle
+
+- type: startingGear
+  id: WGPilgrimRoadBundle
+  equipment:
+    back: WGPilgrimBundle
+  storage:
+    back:
+    - FoodBreadPlainSlice
+
+- type: startingGear
+  parent: [ WGPilgrimRoadBundle, WGPilgrimRoadStaff ]
+  id: WGPilgrimRoadBundleStaff
+
+- type: startingGear
+  id: WGPilgrimRoadHatAsh
+  equipment:
+    head: WGPilgrimHat
+
+- type: startingGear
+  id: WGPilgrimRoadHatPeat
+  equipment:
+    head: WGPilgrimHatPeat
+
+- type: startingGear
+  id: WGPilgrimRoadHatClay
+  equipment:
+    head: WGPilgrimHatClay
+
+- type: startingGear
+  id: WGPilgrimRoadHatWool
+  equipment:
+    head: WGPilgrimHatWool
+
+- type: startingGear
+  parent: [ WGPilgrimRoadHatAsh, WGPilgrimRoadStaff ]
+  id: WGPilgrimRoadHatAshStaff
+
+- type: startingGear
+  parent: [ WGPilgrimRoadHatPeat, WGPilgrimRoadSatchel ]
+  id: WGPilgrimRoadHatPeatSatchel
+
+- type: startingGear
+  parent: [ WGPilgrimRoadHatClay, WGPilgrimRoadStaff ]
+  id: WGPilgrimRoadHatClayStaff
+
+- type: startingGear
+  parent: [ WGPilgrimRoadHatWool, WGPilgrimRoadBundle ]
+  id: WGPilgrimRoadHatWoolBundle
+
+# What somebody who came back as one of the Choir has besides the robe. No shoes: nobody here wears any.
+- type: startingGear
+  id: WGReturnedGearChoir
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitColorBlack
+    belt: ClothingBeltCultWebbing
+    pocket1: WeaponPistolMk58
+    pocket2: Magazine45_ACPPistolFMJ
+  storage:
+    belt:
+    - Magazine45_ACPPistolFMJ
+    - Magazine45_ACPPistolFMJ
+    - Magazine45_ACPPistolFMJ
+
+# Friends of the Choir and of the Remade. They fight nobody.
+- type: npcFaction
+  id: WGPilgrim
+  friendly:
+  - WGChoir
+  - WGRemade
+
+# A human body with only the organs it takes to die by. There are up to 170 of these people, and each organ is an entity.
+# With no lungs in it, whoever has it must be immune to having no air.
+- type: body
+  id: WGPilgrim
+  name: "human"
+  root: torso
+  slots:
+    head:
+      part: HeadHuman
+      connections:
+      - torso
+      organs:
+        brain: OrganHumanBrain
+    torso:
+      part: TorsoHuman
+      connections:
+      - right arm
+      - left arm
+      - right leg
+      - left leg
+      - head
+      organs:
+        heart: OrganHumanHeart
+    right arm:
+      part: RightArmHuman
+      connections:
+      - right hand
+    left arm:
+      part: LeftArmHuman
+      connections:
+      - left hand
+    right hand:
+      part: RightHandHuman
+    left hand:
+      part: LeftHandHuman
+    right leg:
+      part: RightLegHuman
+      connections:
+      - right foot
+    left leg:
+      part: LeftLegHuman
+      connections:
+      - left foot
+    right foot:
+      part: RightFootHuman
+    left foot:
+      part: LeftFootHuman
+
+- type: entity
+  parent: BaseMobHuman
+  id: WGMobPilgrim
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Body
+    prototype: WGPilgrim
+  - type: BreathingImmunity
+  - type: NpcFactionMember
+    factions: [ WGPilgrim ]
+  - type: InputMover
+  - type: MobMover
+  # No footfall of their own: they walk in step, and each client plays the one sound of it.
+  - type: FootstepModifier
+  - type: HTN
+    rootTask:
+      task: WGPilgrimCompound
+  - type: Numob
+    family: WGCathedralPilgrims
+  # Nobody is in there, and nothing says so.
+  - type: MindContainer
+    showExamineInfo: false
+  - type: WGPilgrim
+  - type: WGWatcher
+    takes:
+      components: [ Food, Drink, Cash ]
+      tags: [ Candle, Flower ]
+  # The candle in the bowl that each carries on one evening. Clients light it.
+  - type: PointLight
+    enabled: false
+    netsync: false
+    radius: 2.5
+    energy: 1.6
+    softness: 1
+    castShadows: false
+    color: "#f0b060"
+
+# Their own minds are asleep while they keep to the timetable (WGTimetableSystem). This is what they do awake.
+- type: mobFamily
+  id: WGCathedralPilgrims
+  desc: The Shard's faithful. They walk its roads, fight nobody, and go back to their place when they are left alone.
+  priority: 150
+  parents:
+  - WGMobPilgrim
+  root: WGPilgrimCompound
+  always: true
+  expectedJobs: [ FallIn, Tell, Keep, Light, Snuff ]
+  traits:
+  - WGPilgrimBody
+  - WGShelter
+
+- type: mobTrait
+  id: WGPilgrimBody
+  layer: Body
+  components:
+  - type: MobSenses
+  - type: MobHazard
+  - type: MobRules
+    engagement: Never
+
+- type: htnCompound
+  id: WGPilgrimCompound
+  branches:
+  - tasks:
+    - !type:HTNCompoundTask
+      task: WGNumobOpeningCompound
+  - tasks:
+    - !type:HTNCompoundTask
+      task: WGNumobDutyCompound
+  - tasks:
+    - !type:HTNCompoundTask
+      task: WGNumobJobCompound
+  - preconditions:
+    - !type:MobHasComponentPrecondition
+      components:
+      - type: WGTimetableWalker
+      invert: true
+    tasks:
+    - !type:HTNCompoundTask
+      task: WGNumobQuietCompound
+  # Who has a line to go back to stands where they are until then, and looks.
+  - tasks:
+    - !type:HTNPrimitiveTask
+      operator: !type:MobWaitOperator
+        min: 1
+        max: 2
+
+# Somebody who has died and came back as one of them (WGCathedralReturnedSystem). To look at there is no difference.
+- type: entity
+  parent: BaseMobHuman
+  id: WGMobReturned
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: NpcFactionMember
+    factions: [ WGPilgrim ]
+  - type: FootstepModifier
+  - type: MindContainer
+    showExamineInfo: false
+  - type: WGPilgrim
+  # The candle in the bowl that each carries on one evening. Clients light it.
+  - type: PointLight
+    enabled: false
+    netsync: false
+    radius: 2.5
+    energy: 1.6
+    softness: 1
+    castShadows: false
+    color: "#f0b060"
+
+- type: entity
+  id: WGActionKeepTime
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon: { sprite: _WG/Cathedral/Structures/bell.rsi, state: bell }
+    event: !type:WGKeepTimeActionEvent
+    useDelay: 1
+    checkCanInteract: false
+    checkConsciousness: false
+
+- type: entity
+  id: WGActionFallIn
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon: /Textures/_WG/FontAwesome/Solid/people-group.svg.192dpi.png
+    event: !type:WGFallInActionEvent
+    useDelay: 1
+
+- type: entity
+  id: WGActionTakePost
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon: /Textures/_WG/FontAwesome/Solid/thumbtack.svg.192dpi.png
+    event: !type:WGTakePostActionEvent
+    useDelay: 1

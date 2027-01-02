@@ -18,6 +18,12 @@ public sealed partial class XenoDodgeSystem : SharedXenoDodgeSystem
         _overlay.AddOverlay(new XenoDodgeOverlay(EntityManager, _timing, _random));
     }
 
+    public override void Shutdown()
+    {
+        base.Shutdown();
+        _overlay.RemoveOverlay<XenoDodgeOverlay>();
+    }
+
     protected override void OnActiveDodgeRemove(Entity<XenoActiveDodgeComponent> xeno, ref ComponentRemove args)
     {
         base.OnActiveDodgeRemove(xeno, ref args);

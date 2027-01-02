@@ -134,6 +134,9 @@ namespace Content.Client.Verbs
                 }
             }
 
+            // WOLFGATE(Cathedral): whoever is drawn as they are sung is listed, and not the picture of them
+            EntityManager.System<Content.Client._WG.Cathedral.People.WGStandInSystem>().List(entities);
+
             // Do we have to do FoV checks?
             if ((visibility & MenuVisibility.NoFov) == 0)
             {

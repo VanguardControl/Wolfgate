@@ -1,5 +1,3 @@
-using Content.Shared.Cuffs;
-using Content.Shared.Cuffs.Components;
 using Content.Shared.EntityEffects;
 using Content.Shared.Rejuvenate;
 using Robust.Shared.Prototypes;
@@ -17,24 +15,6 @@ public sealed partial class WGLifeSurge : EntityEffect
 
     public override void Effect(EntityEffectBaseArgs args)
     {
-        var entMan = args.EntityManager;
-        var target = args.TargetEntity;
-
-        // A rejuvenate empties the cuff container onto the floor.
-        List<EntityUid>? cuffs = null;
-        if (entMan.TryGetComponent(target, out CuffableComponent? cuffable) && cuffable.Container.ContainedEntities.Count > 0)
-            cuffs = new List<EntityUid>(cuffable.Container.ContainedEntities);
-
-        entMan.EventBus.RaiseLocalEvent(target, new RejuvenateEvent());
-
-        if (cuffs == null)
-            return;
-
-        var cuffSystem = entMan.System<SharedCuffableSystem>();
-        foreach (var cuff in cuffs)
-        {
-            if (!entMan.Deleted(cuff))
-                cuffSystem.TryAddNewCuffs(target, target, cuff);
-        }
+        args.EntityManager.EventBus.RaiseLocalEvent(args.TargetEntity, new RejuvenateEvent { WGFreeCuffs = false });
     }
 }

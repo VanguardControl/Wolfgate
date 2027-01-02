@@ -219,14 +219,7 @@ public sealed partial class MobSpotSystem : EntitySystem
     /// <summary>The spots of one kind on the grid. An entry can be deleted or moved since.</summary>
     private List<EntityUid> GetSpots(EntityUid grid, MobSpotUse use)
     {
-        if (use.Key == null)
-        {
-            var components = use.Whitelist.Components == null
-                ? string.Empty
-                : string.Join(',', use.Whitelist.Components);
-            var tags = use.Whitelist.Tags == null ? string.Empty : string.Join(',', use.Whitelist.Tags);
-            use.Key = $"{use.Pose}:{components}:{tags}";
-        }
+        use.Key ??= $"{use.Pose}:{Names(use.Whitelist)}:{Names(use.Blacklist)}";
 
         if (_spots.TryGetValue((grid, use.Key), out var spots))
             return spots;
@@ -238,7 +231,7 @@ public sealed partial class MobSpotSystem : EntitySystem
         var children = Transform(grid).ChildEnumerator;
         while (children.MoveNext(out var uid))
         {
-            if (!_whitelist.IsWhitelistPass(use.Whitelist, uid))
+            if (!_whitelist.IsWhitelistPass(use.Whitelist, uid) || _whitelist.IsWhitelistPass(use.Blacklist, uid))
                 continue;
 
             if (use.Pose != MobSpotPose.Stand
@@ -251,6 +244,11 @@ public sealed partial class MobSpotSystem : EntitySystem
 
         _spots[(grid, use.Key)] = spots;
         return spots;
+
+        static string Names(EntityWhitelist? list)
+        {
+            return $"{string.Join(',', list?.Components ?? [])}:{string.Join(',', list?.Tags ?? [])}";
+        }
     }
 
     /// <summary>Forgets grids that no longer exist.</summary>

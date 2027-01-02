@@ -4,11 +4,8 @@ using Content.Server._WG.NpcCrew.Components;
 using Content.Server._WG.NpcCrew.Systems;
 using Content.Server._WG.Numob;
 using Content.Server.NPC.HTN;
-using Content.Shared.Maps;
 using Content.Shared.Mobs.Systems;
-using Content.Shared.Physics;
 using Robust.Shared.Map;
-using Robust.Shared.Map.Components;
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
 
@@ -29,9 +26,7 @@ public sealed partial class WGSquadSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private MobStateSystem _mobs = default!;
-    [Dependency] private SharedMapSystem _maps = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
-    [Dependency] private TurfSystem _turf = default!;
     [Dependency] private WGCrewSystem _crew = default!;
     [Dependency] private MobSensesSystem _senses = default!;
     [Dependency] private WGCrewWeaponSystem _weapons = default!;
@@ -75,7 +70,7 @@ public sealed partial class WGSquadSystem : EntitySystem
             // What one man sees the squad knows, and nobody else.
             crew.Group = $"squad-{squad.Owner.Id}";
             // He goes where the squad sends him and holds there; the squad, not each man, decides to go after anyone.
-            crew.Pursues = false;
+            crew.Pursues = squad.Comp.Pursues;
             _crew.Apply((uid, crew));
         }
 
@@ -86,11 +81,26 @@ public sealed partial class WGSquadSystem : EntitySystem
         }
     }
 
-    /// <summary>Gives a squad its order. Posts are where it stands while holding; the objective is where it goes.</summary>
+    /// <summary>Has a squad's men go after an enemy who is out of sight, or stay where the squad has them.</summary>
+    public void SetPursues(Entity<WGSquadComponent> squad, bool pursues)
+    {
+        if (squad.Comp.Pursues == pursues)
+            return;
+
+        squad.Comp.Pursues = pursues;
+        foreach (var uid in squad.Comp.Members)
+        {
+            if (TryComp<WGCrewComponent>(uid, out var crew))
+                crew.Pursues = pursues;
+        }
+    }
+
+    /// <summary>Orders a squad to hold posts or go to an objective. With <paramref name="together"/> it arrives only when every member has.</summary>
     public void Command(Entity<WGSquadComponent> squad, WGSquadOrder order, EntityCoordinates? objective = null,
-        List<EntityCoordinates>? posts = null, EntityCoordinates? rally = null)
+        List<EntityCoordinates>? posts = null, EntityCoordinates? rally = null, bool together = false)
     {
         squad.Comp.Order = order;
+        squad.Comp.Together = together;
         squad.Comp.Objective = objective;
         squad.Comp.Arrived = false;
         if (posts != null)
@@ -167,36 +177,6 @@ public sealed partial class WGSquadSystem : EntitySystem
         return men.Count == 0 ? sum : sum / men.Count;
     }
 
-    /// <summary>
-    /// A tile a man can stand on at or near a point of a map: its own, else the nearest clear one within two tiles.
-    /// </summary>
-    private EntityCoordinates Footing(EntityUid map, Vector2 world)
-    {
-        var at = new EntityCoordinates(map, Vector2.Transform(world, _transform.GetInvWorldMatrix(map)));
-        if (!TryComp<MapGridComponent>(map, out var grid))
-            return at;
-
-        var origin = _maps.CoordinatesToTile(map, grid, at);
-        for (var ring = 0; ring <= 2; ring++)
-        {
-            for (var dx = -ring; dx <= ring; dx++)
-            for (var dy = -ring; dy <= ring; dy++)
-            {
-                if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != ring)
-                    continue;
-
-                var tile = origin + new Vector2i(dx, dy);
-                if (!_maps.TryGetTileRef(map, grid, tile, out var turf) || turf.Tile.IsEmpty
-                    || _turf.IsTileBlocked(map, tile, CollisionGroup.Impassable | CollisionGroup.MidImpassable, grid))
-                    continue;
-
-                return _maps.GridTileToLocal(map, grid, tile);
-            }
-        }
-
-        return at;
-    }
-
     /// <summary>Sends a man somewhere at once, ahead of his fight, for at most so long.</summary>
     private void Send(EntityUid uid, EntityCoordinates to, float seconds, float range = 1.2f)
     {
@@ -219,6 +199,18 @@ public sealed partial class WGSquadSystem : EntitySystem
             return;
 
         member.MoveOrder = null;
+        Rethink(uid);
+    }
+
+    /// <summary>Puts a man somewhere else, and has him look for his way from there.</summary>
+    public void Bring(EntityUid uid, EntityCoordinates to)
+    {
+        _transform.SetCoordinates(uid, to);
+        Rethink(uid);
+    }
+
+    private void Rethink(EntityUid uid)
+    {
         if (!TryComp<HTNComponent>(uid, out var htn))
             return;
 

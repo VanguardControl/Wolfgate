@@ -25,6 +25,8 @@
   children:
   # Rests, rifts and the worlds behind them (Rests module).
   - WGRestsGuide
+  # The world that rises out of the Coda (Cathedral module).
+  - WGCathedralGuide
 
 # A Lore button on examine for the Lattice's things.
 - type: wgLoreLink

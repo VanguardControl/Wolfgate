@@ -15,6 +15,8 @@ length and size limits), and every track lands in the admin logs. Admins see boo
 window and can stop them with everything else.
 
 Entry points: `WGBoomboxSystem` (queue, playlist reading, keys, examine, sprite) and the client `WGBoomboxWindow`.
+`WGBoomboxSystem.Hold` breaks a track off and puts it back in front of a queue that then waits, and `LetGo` has it go on
+(the Cathedral does this until its bell). A link that is started by hand lets go as well.
 The playback itself is generic in the Audio module: `InternetSoundSourceComponent`,
 `InternetSoundSystem.PlayFromSource` and `ExpandPlaylist` on the server, and the client `InternetSoundSourceSystem`,
 which plays the track from the item at its place on the timeline.

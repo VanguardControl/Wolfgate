@@ -501,7 +501,8 @@ public sealed partial class WGCrewSystem : EntitySystem
             EntityManager.System<WGCrewEvaSystem>().GiveVoidKit(uid);
         Apply((uid, crew));
         _crewAccess.RegisterSpawnShip(uid);
-        if (Transform(uid).GridUid is { } ship && !HasComp<Content.Shared._Mono.ShipRepair.Components.ShipRepairDataComponent>(ship))
+        // A planet's ground is no ship to mend.
+        if (Transform(uid).GridUid is { } ship && !HasComp<Robust.Shared.Map.Components.MapComponent>(ship) && !HasComp<Content.Shared._Mono.ShipRepair.Components.ShipRepairDataComponent>(ship))
             EntityManager.System<Content.Server._Mono.ShipRepair.ShipRepairSystem>().GenerateRepairData(ship);
         return uid;
     }

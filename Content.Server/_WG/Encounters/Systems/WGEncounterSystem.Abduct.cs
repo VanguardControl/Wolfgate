@@ -146,7 +146,7 @@ public sealed partial class WGEncounterSystem
     /// </summary>
     private void AbductRings(WGEncounterShipState ship, WGAbductState abduct)
     {
-        var talking = abduct.Phase is WGAbductPhase.Ransom or WGAbductPhase.Handover && abduct.Prisoner != null
+        var talking = !abduct.Config.Keeps && abduct.Phase is WGAbductPhase.Ransom or WGAbductPhase.Handover && abduct.Prisoner != null
                       && (abduct.Console is not { } line || _hailing.GetState(line) == null);
         _rings.Clear();
         var ringing = EntityQueryEnumerator<HailConsoleComponent, TransformComponent>();
@@ -325,7 +325,7 @@ public sealed partial class WGEncounterSystem
             return;
 
         // A simulated hull is spawned on its way to the mark, and its cell looked for then.
-        if (!ship.Virtual && _cells.FindCell(ship.Grid) == null)
+        if (!ship.Virtual && AbductCell(ship.Grid, abduct) == null)
         {
             Log.Error($"Abductor {ToPrettyString(ship.Grid)} has no cell and can take nobody.");
             abduct.NextMark = TimeSpan.MaxValue;
@@ -411,8 +411,10 @@ public sealed partial class WGEncounterSystem
 
             skip.Add(candidate);
             // Everyone aboard counts towards the limit, but there has to be someone it can cuff.
-            var aboard = AbductPlayers(candidate).Count;
-            if (aboard >= fewest || AbductCaptives(candidate).Count == 0)
+            var players = AbductPlayers(candidate);
+            var aboard = players.Count;
+            if (aboard >= fewest || AbductCaptives(candidate).Count == 0
+                || abduct.Config.Spares is { } own && players.Exists(mob => _factions.IsMember(mob, own)))
                 continue;
 
             fewest = aboard;
@@ -420,6 +422,15 @@ public sealed partial class WGEncounterSystem
         }
 
         return best;
+    }
+
+    /// <summary>The chair for a prisoner aboard a ship, put there first if she has none and is meant to.</summary>
+    private EntityUid? AbductCell(EntityUid grid, WGAbductState abduct)
+    {
+        if (_cells.FindCell(grid) is { } cell)
+            return cell;
+
+        return abduct.Config.Chair is { } chair ? _cells.SetDown(chair, grid) : null;
     }
 
     /// <summary>The players on a grid whom its hands could cuff, which leaves out AIs in their cores and cyborgs.</summary>
@@ -514,7 +525,7 @@ public sealed partial class WGEncounterSystem
     /// <summary>Alongside: nobody goes looking for a fight, the guards hold the port and the hands go for someone.</summary>
     private void AbductBoard(Entity<WGEncounterComponent> encounter, string key, WGEncounterShipState ship, WGAbductState abduct, EntityUid mark)
     {
-        abduct.Cell = _cells.FindCell(ship.Grid);
+        abduct.Cell = AbductCell(ship.Grid, abduct);
         if (abduct.Cell == null)
         {
             Log.Error($"Abductor {ToPrettyString(ship.Grid)} has no cell and can take nobody.");
@@ -694,7 +705,8 @@ public sealed partial class WGEncounterSystem
         AbductStandDown(ship);
         AbductMarkHostage(ship, abduct);
         var ransom = abduct.Config.Ransom;
-        _cells.Hold((abduct.Cell!.Value, Comp<WGAbductCellComponent>(abduct.Cell.Value)), prisoner, ransom);
+        if (!abduct.Config.Keeps)
+            _cells.Hold((abduct.Cell!.Value, Comp<WGAbductCellComponent>(abduct.Cell.Value)), prisoner, ransom);
         SetAbductPhase(abduct, WGAbductPhase.Ransom);
         if (abduct.RansomEnds != null)
             return;
@@ -706,14 +718,18 @@ public sealed partial class WGEncounterSystem
         abduct.NextHail = _timing.CurTime;
         RecallBoardingParty(ship);
 
-        if (!_bounties.AddToBounty(encounter, ransom))
-            Log.Warning($"Encounter {ToPrettyString(encounter)} has no warrant to add a ransom of {ransom} to.");
+        if (!abduct.Config.Keeps)
+        {
+            if (!_bounties.AddToBounty(encounter, ransom))
+                Log.Warning($"Encounter {ToPrettyString(encounter)} has no warrant to add a ransom of {ransom} to.");
 
-        // A hidden abductor comes out on the sector map: the point of the warrant is that it can be found.
-        Reveal(encounter.AsNullable(), true);
-        _chat.DispatchGlobalAnnouncement(
-            Loc.GetString($"{abduct.Config.Lines}-taken", ("name", Name(prisoner)), ("ship", ship.Name), ("ransom", ransom)),
-            Loc.GetString($"{abduct.Config.Lines}-sender"), colorOverride: Color.Orange);
+            // A hidden abductor comes out on the sector map: the point of the warrant is that it can be found.
+            Reveal(encounter.AsNullable(), true);
+            _chat.DispatchGlobalAnnouncement(
+                Loc.GetString($"{abduct.Config.Lines}-taken", ("name", Name(prisoner)), ("ship", ship.Name), ("ransom", ransom)),
+                Loc.GetString($"{abduct.Config.Lines}-sender"), colorOverride: Color.Orange);
+        }
+
         _popup.PopupEntity(Loc.GetString($"{abduct.Config.Lines}-prisoner-told", ("ransom", ransom)), prisoner, prisoner, PopupType.LargeCaution);
         _adminLog.Add(LogType.Action, LogImpact.Medium,
             $"{ToPrettyString(prisoner):player} was abducted by encounter ship {ToPrettyString(ship.Grid):entity}");
@@ -755,7 +771,8 @@ public sealed partial class WGEncounterSystem
 
         if (_timing.CurTime >= abduct.RansomEnds)
         {
-            AbductRelease(ship, abduct, false);
+            if (!AbductCarryOff(encounter, ship, abduct, prisoner))
+                AbductRelease(ship, abduct, false);
             AbductEnd(encounter, key, ship, abduct);
             return;
         }
@@ -770,7 +787,26 @@ public sealed partial class WGEncounterSystem
         }
 
         _cells.Seal(cell);
-        AbductHailHome(ship, abduct);
+        if (!abduct.Config.Keeps)
+            AbductHailHome(ship, abduct);
+    }
+
+    /// <summary>Hands somebody over to whoever sent the ship for them. False if nobody takes them.</summary>
+    private bool AbductCarryOff(Entity<WGEncounterComponent> encounter, WGEncounterShipState ship, WGAbductState abduct, EntityUid prisoner)
+    {
+        if (!abduct.Config.Keeps)
+            return false;
+
+        _cells.Unbind(prisoner);
+        var ev = new WGAbductCarriedOffEvent(encounter, ship.Grid, prisoner);
+        RaiseLocalEvent(ref ev);
+        if (!ev.Handled)
+            return false;
+
+        if (abduct.Cell is { } cell)
+            _cells.Open(cell);
+        abduct.Prisoner = null;
+        return true;
     }
 
     /// <summary>Rings the prisoner's ship now and then, for whoever is aboard it to answer.</summary>

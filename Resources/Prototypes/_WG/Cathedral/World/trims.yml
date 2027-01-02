@@ -1,0 +1,575 @@
+# The borders of the Shard's floors: a riveted edge, a stone kerb, a worn painted line, a broken edge and the hem of a runner.
+
+- type: decal
+  id: WGCathedralTrim
+  abstract: true
+  tags: ["station", "markings"]
+  defaultCustomColor: false
+  defaultSnap: true
+
+- type: decal
+  id: WGCathedralTrimRivetLineS
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: rivet_line_s
+
+- type: decal
+  id: WGCathedralTrimRivetLineN
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: rivet_line_n
+
+- type: decal
+  id: WGCathedralTrimRivetLineE
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: rivet_line_e
+
+- type: decal
+  id: WGCathedralTrimRivetLineW
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: rivet_line_w
+
+- type: decal
+  id: WGCathedralTrimRivetCornerSe
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: rivet_corner_se
+
+- type: decal
+  id: WGCathedralTrimRivetCornerSw
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: rivet_corner_sw
+
+- type: decal
+  id: WGCathedralTrimRivetCornerNe
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: rivet_corner_ne
+
+- type: decal
+  id: WGCathedralTrimRivetCornerNw
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: rivet_corner_nw
+
+- type: decal
+  id: WGCathedralTrimRivetInnerSe
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: rivet_inner_se
+
+- type: decal
+  id: WGCathedralTrimRivetInnerSw
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: rivet_inner_sw
+
+- type: decal
+  id: WGCathedralTrimRivetInnerNe
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: rivet_inner_ne
+
+- type: decal
+  id: WGCathedralTrimRivetInnerNw
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: rivet_inner_nw
+
+- type: decal
+  id: WGCathedralTrimRivetEndN
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: rivet_end_n
+
+- type: decal
+  id: WGCathedralTrimRivetEndS
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: rivet_end_s
+
+- type: decal
+  id: WGCathedralTrimRivetEndE
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: rivet_end_e
+
+- type: decal
+  id: WGCathedralTrimRivetEndW
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: rivet_end_w
+
+- type: decal
+  id: WGCathedralTrimRivetBox
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: rivet_box
+
+- type: decal
+  id: WGCathedralTrimStoneLineS
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: stone_line_s
+
+- type: decal
+  id: WGCathedralTrimStoneLineN
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: stone_line_n
+
+- type: decal
+  id: WGCathedralTrimStoneLineE
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: stone_line_e
+
+- type: decal
+  id: WGCathedralTrimStoneLineW
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: stone_line_w
+
+- type: decal
+  id: WGCathedralTrimStoneCornerSw
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: stone_corner_sw
+
+- type: decal
+  id: WGCathedralTrimStoneCornerNe
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: stone_corner_ne
+
+- type: decal
+  id: WGCathedralTrimStoneCornerSe
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: stone_corner_se
+
+- type: decal
+  id: WGCathedralTrimStoneCornerNw
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: stone_corner_nw
+
+- type: decal
+  id: WGCathedralTrimStoneInnerSe
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: stone_inner_se
+
+- type: decal
+  id: WGCathedralTrimStoneInnerSw
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: stone_inner_sw
+
+- type: decal
+  id: WGCathedralTrimStoneInnerNe
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: stone_inner_ne
+
+- type: decal
+  id: WGCathedralTrimStoneInnerNw
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: stone_inner_nw
+
+- type: decal
+  id: WGCathedralTrimStoneEndN
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: stone_end_n
+
+- type: decal
+  id: WGCathedralTrimStoneEndS
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: stone_end_s
+
+- type: decal
+  id: WGCathedralTrimStoneEndE
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: stone_end_e
+
+- type: decal
+  id: WGCathedralTrimStoneEndW
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: stone_end_w
+
+- type: decal
+  id: WGCathedralTrimStoneBox
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: stone_box
+
+- type: decal
+  id: WGCathedralTrimLineLineS
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: line_line_s
+
+- type: decal
+  id: WGCathedralTrimLineLineN
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: line_line_n
+
+- type: decal
+  id: WGCathedralTrimLineLineE
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: line_line_e
+
+- type: decal
+  id: WGCathedralTrimLineLineW
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: line_line_w
+
+- type: decal
+  id: WGCathedralTrimLineCornerSe
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: line_corner_se
+
+- type: decal
+  id: WGCathedralTrimLineCornerSw
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: line_corner_sw
+
+- type: decal
+  id: WGCathedralTrimLineCornerNe
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: line_corner_ne
+
+- type: decal
+  id: WGCathedralTrimLineCornerNw
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: line_corner_nw
+
+- type: decal
+  id: WGCathedralTrimLineInnerSe
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: line_inner_se
+
+- type: decal
+  id: WGCathedralTrimLineInnerSw
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: line_inner_sw
+
+- type: decal
+  id: WGCathedralTrimLineInnerNe
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: line_inner_ne
+
+- type: decal
+  id: WGCathedralTrimLineInnerNw
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: line_inner_nw
+
+- type: decal
+  id: WGCathedralTrimLineEndS
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: line_end_s
+
+- type: decal
+  id: WGCathedralTrimLineEndN
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: line_end_n
+
+- type: decal
+  id: WGCathedralTrimLineEndE
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: line_end_e
+
+- type: decal
+  id: WGCathedralTrimLineEndW
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: line_end_w
+
+- type: decal
+  id: WGCathedralTrimLineBox
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: line_box
+
+- type: decal
+  id: WGCathedralTrimBrokenLineS
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: broken_line_s
+
+- type: decal
+  id: WGCathedralTrimBrokenLineN
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: broken_line_n
+
+- type: decal
+  id: WGCathedralTrimBrokenLineE
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: broken_line_e
+
+- type: decal
+  id: WGCathedralTrimBrokenLineW
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: broken_line_w
+
+- type: decal
+  id: WGCathedralTrimBrokenCornerSe
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: broken_corner_se
+
+- type: decal
+  id: WGCathedralTrimBrokenCornerSw
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: broken_corner_sw
+
+- type: decal
+  id: WGCathedralTrimBrokenCornerNe
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: broken_corner_ne
+
+- type: decal
+  id: WGCathedralTrimBrokenCornerNw
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: broken_corner_nw
+
+- type: decal
+  id: WGCathedralTrimBrokenEndN
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: broken_end_n
+
+- type: decal
+  id: WGCathedralTrimBrokenEndS
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: broken_end_s
+
+- type: decal
+  id: WGCathedralTrimBrokenEndE
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: broken_end_e
+
+- type: decal
+  id: WGCathedralTrimBrokenEndW
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: broken_end_w
+
+- type: decal
+  id: WGCathedralTrimBrokenBox
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: broken_box
+
+- type: decal
+  id: WGCathedralTrimRunnerLineW
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: runner_line_w
+
+- type: decal
+  id: WGCathedralTrimRunnerLineE
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: runner_line_e
+
+- type: decal
+  id: WGCathedralTrimRunnerLineS
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: runner_line_s
+
+- type: decal
+  id: WGCathedralTrimRunnerLineN
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: runner_line_n
+
+- type: decal
+  id: WGCathedralTrimRunnerCornerSe
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: runner_corner_se
+
+- type: decal
+  id: WGCathedralTrimRunnerCornerSw
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: runner_corner_sw
+
+- type: decal
+  id: WGCathedralTrimRunnerCornerNe
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: runner_corner_ne
+
+- type: decal
+  id: WGCathedralTrimRunnerCornerNw
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: runner_corner_nw
+
+- type: decal
+  id: WGCathedralTrimRunnerInnerSe
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: runner_inner_se
+
+- type: decal
+  id: WGCathedralTrimRunnerInnerSw
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: runner_inner_sw
+
+- type: decal
+  id: WGCathedralTrimRunnerInnerNe
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: runner_inner_ne
+
+- type: decal
+  id: WGCathedralTrimRunnerInnerNw
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: runner_inner_nw
+
+- type: decal
+  id: WGCathedralTrimRunnerEndN
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: runner_end_n
+
+- type: decal
+  id: WGCathedralTrimRunnerEndS
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: runner_end_s
+
+- type: decal
+  id: WGCathedralTrimRunnerEndE
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: runner_end_e
+
+- type: decal
+  id: WGCathedralTrimRunnerEndW
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: runner_end_w
+
+- type: decal
+  id: WGCathedralTrimRunnerBox
+  parent: WGCathedralTrim
+  sprite:
+    sprite: _WG/Cathedral/Decor/trims.rsi
+    state: runner_box

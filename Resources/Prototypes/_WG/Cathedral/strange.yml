@@ -1,0 +1,330 @@
+# One for each person who has set foot on the world, and a few for people who haven't.
+- type: entity
+  abstract: true
+  id: WGCathedralLivingCandleBase
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Lighting/living_candle.rsi
+    noRot: true
+    layers:
+    - state: wax1
+      map: [ "enum.WGLivingCandleLayers.Wax" ]
+    - state: fup
+      map: [ "enum.WGLivingCandleLayers.Flame" ]
+      shader: unshaded
+      visible: false
+  - type: PointLight
+    enabled: false
+    radius: 2.4
+    energy: 0.9
+    softness: 1
+    castShadows: false
+    color: "#ffb060"
+  - type: WGLivingCandle
+
+- type: entity
+  parent: WGCathedralLivingCandleBase
+  id: WGCathedralLivingCandle
+  components:
+  - type: Clickable
+  - type: InteractionOutline
+  - type: Sprite
+    drawdepth: FloorObjects
+  # As it is sung, somebody stands by it and minds the flame.
+  - type: WGFolk
+    as: Minds
+
+- type: entity
+  parent: [ BaseItem, WGCathedralLivingCandleBase ]
+  id: WGCathedralCandleTaken
+  components:
+  - type: Item
+    size: Tiny
+    sprite: Objects/Misc/candles.rsi
+
+# On the table of the hut in the marsh.
+- type: entity
+  parent: WGCathedralItemBase
+  id: WGCathedralHutRadio
+  components:
+  - type: Sprite
+    sprite: Objects/Devices/communication.rsi
+    state: old-radio
+  - type: Item
+    sprite: Objects/Devices/communication.rsi
+    heldPrefix: old-radio
+  - type: Speech
+  - type: ItemToggle
+    activated: true
+    soundActivate:
+      path: /Audio/Machines/button.ogg
+    soundDeactivate:
+      path: /Audio/Machines/button.ogg
+  - type: ItemToggleActiveSound
+    activeSound:
+      path: /Audio/_WG/ShipPa/speaker_static.ogg
+      params:
+        volume: -14
+        maxDistance: 7
+  - type: PointLight
+    radius: 3.5
+    energy: 3
+    softness: 1
+    castShadows: false
+    color: "#9fd8a0"
+  - type: ItemTogglePointLight
+  - type: WGHutRadio
+
+# Out of the marsh.
+- type: entity
+  parent: BaseItem
+  id: WGCathedralLeech
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Small/leech.rsi
+    state: leech
+    scale: 0.35, 0.35
+    noRot: true
+    drawdepth: OverMobs
+  - type: Item
+    size: Tiny
+  - type: EmbeddableProjectile
+    embedOnThrow: false
+    removalTime: 1.5
+  - type: WGTwofold
+  - type: WGLeech
+
+# In the pilot's chair of the ship in the Mirror Dock.
+- type: startingGear
+  id: WGCathedralMirrorGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitColorGrey
+    shoes: ClothingShoesColorBlack
+    outerClothing: ClothingOuterHardsuitEVA
+    head: ClothingHeadHelmetEVA
+
+- type: entity
+  parent: SalvageHumanCorpse
+  id: WGCathedralMirrorPilot
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Loadout
+    prototypes: [ WGCathedralMirrorGear ]
+
+# Aboard that ship as it is sung: somebody who landed in her own hull of that kind. Each client draws them.
+- type: entity
+  id: WGCathedralSungDouble
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: Tag
+    tags:
+    - HideContextMenu
+  - type: Sprite
+    visible: false
+    noRot: true
+    drawdepth: Mobs
+    layers:
+    - sprite: Mobs/Pets/corgi.rsi
+      state: corgi_rest
+      color: "#ffffff00"
+  - type: WGSungDouble
+
+# Her lamps, which are on as it is sung. There is nothing on the wall otherwise.
+- type: entity
+  id: WGCathedralSungShipLamp
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: Tag
+    tags:
+    - HideContextMenu
+  - type: Sprite
+    sprite: Structures/Wallmounts/Lighting/light_tube.rsi
+    offset: 0, 1
+    drawdepth: WallMountedItems
+    layers:
+    - state: base
+      color: "#ffffff00"
+  - type: PointLight
+    netsync: false
+    color: "#000000"
+    energy: 0.8
+    radius: 7
+    softness: 1
+    offset: "0, 0.495"
+  - type: WGTwofold
+    sung:
+    - sprite: Structures/Wallmounts/Lighting/light_tube.rsi
+      state: base
+    - sprite: Structures/Wallmounts/Lighting/light_tube.rsi
+      state: glow
+      shader: unshaded
+    light: "#FFE4CE"
+
+# In the north wall of the churchyard, one for each ship that has stood on the Shard.
+- type: entity
+  parent: WGCathedralNamePlate
+  id: WGCathedralShipStone
+  categories: [ HideSpawnMenu ]
+
+# By a road, for one that was left there.
+- type: entity
+  parent: WGCathedralBrushBase
+  id: WGCathedralShipKerb
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Clickable
+  - type: Sprite
+    sprite: _WG/Cathedral/Decor/name_plaque.rsi
+    state: mark
+    offset: 0,-1
+    noRot: true
+    drawdepth: SmallObjects
+  - type: WGShipKerb
+
+# What those who measure a ship put on her plates. It comes off by hand.
+- type: entity
+  abstract: true
+  id: WGCathedralChalkBase
+  categories: [ HideSpawnMenu ]
+  placement:
+    mode: PlaceFree
+  components:
+  - type: Clickable
+  - type: InteractionOutline
+  - type: Physics
+    bodyType: Static
+    canCollide: false
+  - type: Sprite
+    sprite: Effects/crayondecals.rsi
+    drawdepth: WallMountedItems
+    color: "#d8d2c4d0"
+  - type: WGChalkNumber
+
+- type: entity
+  parent: WGCathedralChalkBase
+  id: WGCathedralChalk1
+  components:
+  - type: Sprite
+    state: "1"
+
+- type: entity
+  parent: WGCathedralChalkBase
+  id: WGCathedralChalk2
+  components:
+  - type: Sprite
+    state: "2"
+
+- type: entity
+  parent: WGCathedralChalkBase
+  id: WGCathedralChalk3
+  components:
+  - type: Sprite
+    state: "3"
+
+- type: entity
+  parent: WGCathedralChalkBase
+  id: WGCathedralChalk4
+  components:
+  - type: Sprite
+    state: "4"
+
+- type: entity
+  parent: WGCathedralChalkBase
+  id: WGCathedralChalk5
+  components:
+  - type: Sprite
+    state: "5"
+
+- type: entity
+  parent: WGCathedralChalkBase
+  id: WGCathedralChalk6
+  components:
+  - type: Sprite
+    state: "6"
+
+- type: entity
+  parent: WGCathedralChalkBase
+  id: WGCathedralChalk7
+  components:
+  - type: Sprite
+    state: "7"
+
+- type: entity
+  parent: WGCathedralChalkBase
+  id: WGCathedralChalk8
+  components:
+  - type: Sprite
+    state: "8"
+
+- type: entity
+  parent: WGCathedralChalkBase
+  id: WGCathedralChalk9
+  components:
+  - type: Sprite
+    state: "9"
+
+# Plays again what somebody played across the world. There is nothing to see of it.
+- type: entity
+  id: WGCathedralEchoInstrument
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: Transform
+    gridTraversal: false # A ship that comes down on it doesn't take it along.
+  - type: Instrument
+
+# Sits where a lane crosses a road and sells the way to things (WGCartographerSystem).
+- type: entity
+  parent: WGMobPilgrim
+  id: WGMobCartographer
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WGStranger
+    dialogue: WGCartographerDialogue
+    behaviour: Sit
+  - type: WGCartographer
+
+- type: entity
+  parent: WGCathedralScroll
+  id: WGCathedralChartSold
+  categories: [ HideSpawnMenu ]
+
+- type: wgStrangerDialogue
+  id: WGCartographerDialogue
+  start: sits
+  nodes:
+    sits:
+      line: wg-cathedral-cartographer-sits
+      options: &ways
+      - text: wg-cathedral-cartographer-ask-price
+        next: price
+      - text: wg-cathedral-cartographer-ask-rest
+        next: rest
+      - text: wg-cathedral-cartographer-ask-rise
+        next: rise
+      - text: wg-cathedral-cartographer-ask-relic
+        next: relic
+      - text: wg-cathedral-cartographer-ask-out
+        next: out
+      - text: wg-cathedral-cartographer-ask-nowhere
+        next: nowhere
+    price:
+      line: wg-cathedral-cartographer-price
+      options: *ways
+    # What is said to these depends on what there is to sell, and to whom: WGCartographerSystem.
+    rest:
+      line: wg-cathedral-cartographer-rest-none
+      options: *ways
+    rise:
+      line: wg-cathedral-cartographer-rise-none
+      options: *ways
+    relic:
+      line: wg-cathedral-cartographer-relic-none
+      options: *ways
+    out:
+      line: wg-cathedral-cartographer-out-none
+      options: *ways
+    nowhere:
+      line: wg-cathedral-cartographer-nowhere

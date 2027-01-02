@@ -1,0 +1,165 @@
+# The Shard's ground.
+- files: [ "ash.png" ]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from Meridian-Rift (https://github.com/Aphelion-Moon/Meridian-Rift), icons/turf/floors/ash.dmi; recoloured for Wolfgate. Taken from Paragon-Moon (https://github.com/Endless-Seas/Paragon-Moon), icons/turf/roguefloor.dmi; recoloured for Wolfgate."
+  source: "https://github.com/Endless-Seas/Paragon-Moon"
+
+- files: [ "candles.png" ]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from Paragon-Moon (https://github.com/Endless-Seas/Paragon-Moon), icons/turf/roguefloor.dmi; recoloured for Wolfgate."
+  source: "https://github.com/Endless-Seas/Paragon-Moon"
+
+- files: [ "close.png", "close_edge.png" ]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from Meridian-Rift (https://github.com/Aphelion-Moon/Meridian-Rift), icons/turf/floors/ash.dmi; recoloured for Wolfgate after the stone of _Mono/Structures/Walls/monolithic.rsi."
+  source: "https://github.com/Aphelion-Moon/Meridian-Rift"
+
+- files: [ "grass.png" ]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from Paragon-Moon (https://github.com/Endless-Seas/Paragon-Moon), icons/turf/roguefloor.dmi; recoloured for Wolfgate."
+  source: "https://github.com/Endless-Seas/Paragon-Moon"
+
+- files: [ "grass_edge.png" ]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from Paragon-Moon (https://github.com/Endless-Seas/Paragon-Moon), icons/turf/roguefloor.dmi; recoloured for Wolfgate."
+  source: "https://github.com/Endless-Seas/Paragon-Moon"
+
+- files: [ "grave.png" ]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from Paragon-Moon (https://github.com/Endless-Seas/Paragon-Moon), icons/turf/roguefloor.dmi; recoloured for Wolfgate. Taken from Meridian-Rift (https://github.com/Aphelion-Moon/Meridian-Rift), icons/turf/floors/ash.dmi; recoloured for Wolfgate."
+  source: "https://github.com/Endless-Seas/Paragon-Moon"
+
+- files: [ "grave_open.png" ]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from Paragon-Moon (https://github.com/Endless-Seas/Paragon-Moon), icons/turf/roguefloor.dmi; recoloured for Wolfgate. Taken from Meridian-Rift (https://github.com/Aphelion-Moon/Meridian-Rift), icons/turf/floors/ash.dmi; recoloured for Wolfgate."
+  source: "https://github.com/Endless-Seas/Paragon-Moon"
+
+- files: [ "mirror.png" ]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from Tiles/Planet/Concrete/oldconcrete_smooth.png, from vgstation13, modified by EmoGarbage404 (github); recoloured for Wolfgate."
+  source: "https://github.com/vgstation-coders/vgstation13/commit/02b9f6894af4419c9f7e699a22c402b086d8067e"
+
+- files: [ "path.png" ]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from Meridian-Rift (https://github.com/Aphelion-Moon/Meridian-Rift), icons/turf/floors/rocky_ash.dmi; recoloured for Wolfgate."
+  source: "https://github.com/Aphelion-Moon/Meridian-Rift"
+
+- files: [ "path_edge.png" ]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from Meridian-Rift (https://github.com/Aphelion-Moon/Meridian-Rift), icons/turf/floors/rocky_ash.dmi; recoloured for Wolfgate."
+  source: "https://github.com/Aphelion-Moon/Meridian-Rift"
+
+- files: [ "road.png" ]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from Paragon-Moon (https://github.com/Endless-Seas/Paragon-Moon), icons/turf/roguefloor.dmi; recoloured for Wolfgate."
+  source: "https://github.com/Endless-Seas/Paragon-Moon"
+
+- files: [ "road_edge.png" ]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from Paragon-Moon (https://github.com/Endless-Seas/Paragon-Moon), icons/turf/roguefloor.dmi; recoloured for Wolfgate."
+  source: "https://github.com/Endless-Seas/Paragon-Moon"
+
+- files: [ "yard.png" ]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from Paragon-Moon (https://github.com/Endless-Seas/Paragon-Moon), icons/turf/roguefloor.dmi; recoloured for Wolfgate."
+  source: "https://github.com/Endless-Seas/Paragon-Moon"
+
+- files: [ "yard_edge.png" ]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from Paragon-Moon (https://github.com/Endless-Seas/Paragon-Moon), icons/turf/roguefloor.dmi; recoloured for Wolfgate."
+  source: "https://github.com/Endless-Seas/Paragon-Moon"
+
+- files: [ "yard_grave.png" ]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from Paragon-Moon (https://github.com/Endless-Seas/Paragon-Moon), icons/turf/roguefloor.dmi; recoloured for Wolfgate."
+  source: "https://github.com/Endless-Seas/Paragon-Moon"
+
+- files: [ "deck.png" ]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from DS13-2.0 (https://github.com/DS-13-Dev-Team/DS13-2.0) at commit 4c8813536f72a1e2efafb661b62821bb62a5a514, deadspace/icons/turf/floors.dmi; recoloured for Wolfgate."
+  source: "https://github.com/DS-13-Dev-Team/DS13-2.0"
+
+- files: [ "plate.png" ]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from DS13-2.0 (https://github.com/DS-13-Dev-Team/DS13-2.0) at commit 4c8813536f72a1e2efafb661b62821bb62a5a514, deadspace/icons/turf/floors.dmi; recoloured for Wolfgate."
+  source: "https://github.com/DS-13-Dev-Team/DS13-2.0"
+
+- files: [ "plate_pale.png" ]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from DS13-2.0 (https://github.com/DS-13-Dev-Team/DS13-2.0) at commit 4c8813536f72a1e2efafb661b62821bb62a5a514, deadspace/icons/turf/floors.dmi; recoloured for Wolfgate."
+  source: "https://github.com/DS-13-Dev-Team/DS13-2.0"
+
+- files: [ "plate_dark.png" ]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from DS13-2.0 (https://github.com/DS-13-Dev-Team/DS13-2.0) at commit 4c8813536f72a1e2efafb661b62821bb62a5a514, deadspace/icons/turf/floors.dmi; recoloured for Wolfgate."
+  source: "https://github.com/DS-13-Dev-Team/DS13-2.0"
+
+- files: [ "planks.png" ]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from DS13-2.0 (https://github.com/DS-13-Dev-Team/DS13-2.0) at commit 4c8813536f72a1e2efafb661b62821bb62a5a514, deadspace/icons/turf/floors.dmi; recoloured for Wolfgate."
+  source: "https://github.com/DS-13-Dev-Team/DS13-2.0"
+
+- files: [ "ribbed.png" ]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from DS13-2.0 (https://github.com/DS-13-Dev-Team/DS13-2.0) at commit 4c8813536f72a1e2efafb661b62821bb62a5a514, deadspace/icons/turf/floors.dmi; recoloured for Wolfgate."
+  source: "https://github.com/DS-13-Dev-Team/DS13-2.0"
+
+- files: [ "grille.png" ]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from DS13-2.0 (https://github.com/DS-13-Dev-Team/DS13-2.0) at commit 4c8813536f72a1e2efafb661b62821bb62a5a514, deadspace/icons/turf/floors.dmi; recoloured for Wolfgate."
+  source: "https://github.com/DS-13-Dev-Team/DS13-2.0"
+
+- files: [ "grating.png" ]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from DS13-2.0 (https://github.com/DS-13-Dev-Team/DS13-2.0) at commit 4c8813536f72a1e2efafb661b62821bb62a5a514, deadspace/icons/turf/floors.dmi; recoloured for Wolfgate."
+  source: "https://github.com/DS-13-Dev-Team/DS13-2.0"
+
+- files: [ "stone.png" ]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from Paragon-Moon (https://github.com/Endless-Seas/Paragon-Moon), icons/turf/roguefloor.dmi; recoloured for Wolfgate."
+  source: "https://github.com/Endless-Seas/Paragon-Moon"
+
+- files: [ "rough.png" ]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from Paragon-Moon (https://github.com/Endless-Seas/Paragon-Moon), icons/turf/roguefloor.dmi; recoloured for Wolfgate."
+  source: "https://github.com/Endless-Seas/Paragon-Moon"
+
+- files: [ "hex.png" ]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from Paragon-Moon (https://github.com/Endless-Seas/Paragon-Moon), icons/turf/roguefloor.dmi; recoloured for Wolfgate."
+  source: "https://github.com/Endless-Seas/Paragon-Moon"
+
+- files: [ "diamond.png" ]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from Paragon-Moon (https://github.com/Endless-Seas/Paragon-Moon), icons/turf/roguefloor.dmi; recoloured for Wolfgate."
+  source: "https://github.com/Endless-Seas/Paragon-Moon"
+
+- files: [ "boards.png" ]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from Paragon-Moon (https://github.com/Endless-Seas/Paragon-Moon), icons/turf/roguefloor.dmi; recoloured for Wolfgate."
+  source: "https://github.com/Endless-Seas/Paragon-Moon"
+
+- files: [ "boards_along.png" ]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from Paragon-Moon (https://github.com/Endless-Seas/Paragon-Moon), icons/turf/roguefloor.dmi; recoloured for Wolfgate."
+  source: "https://github.com/Endless-Seas/Paragon-Moon"
+
+- files: [ "small_tile.png" ]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from Paragon-Moon (https://github.com/Endless-Seas/Paragon-Moon), icons/turf/roguefloor.dmi; recoloured for Wolfgate."
+  source: "https://github.com/Endless-Seas/Paragon-Moon"
+
+- files: [ "brick.png" ]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from Meridian-Rift (https://github.com/Aphelion-Moon/Meridian-Rift), icons/obj/stairs.dmi; recoloured for Wolfgate."
+  source: "https://github.com/Aphelion-Moon/Meridian-Rift"
+
+- files: [ "step.png" ]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from Meridian-Rift (https://github.com/Aphelion-Moon/Meridian-Rift), icons/obj/stairs.dmi; recoloured for Wolfgate."
+  source: "https://github.com/Aphelion-Moon/Meridian-Rift"
+
+- files: [ "runner.png" ]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from Paragon-Moon (https://github.com/Endless-Seas/Paragon-Moon), icons/turf/roguefloor.dmi; recoloured for Wolfgate."
+  source: "https://github.com/Endless-Seas/Paragon-Moon"

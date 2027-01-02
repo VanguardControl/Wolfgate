@@ -1,0 +1,127 @@
+# The seven feasts. A rising keeps one of them, and it says in one line what is different on the Shard this time
+# (WGCathedralFeastSystem). What isn't set here stays as it is on any evening.
+
+- type: wgCathedralFeast
+  id: WGFeastSilence
+  name: wg-cathedral-feast-silence
+  announce: wg-cathedral-feast-silence-announce
+  arrive: wg-cathedral-feast-silence-arrive
+  colour: "#b9c4d6"
+  worn: Hand
+  mute: true
+  word: 40
+  wordReach: 25
+  challenge: None
+
+- type: wgCathedralFeast
+  id: WGFeastLampsOut
+  name: wg-cathedral-feast-lamps
+  announce: wg-cathedral-feast-lamps-announce
+  arrive: wg-cathedral-feast-lamps-arrive
+  colour: "#000000"
+  first: false
+  dark: true
+  sky: "#2a2434"
+  sight: 0.6
+  lightSeen: 20
+
+- type: wgCathedralFeast
+  id: WGFeastMasks
+  name: wg-cathedral-feast-masks
+  announce: wg-cathedral-feast-masks-announce
+  arrive: wg-cathedral-feast-masks-arrive
+  colour: "#e8e0cc"
+  worn: Mask
+  wornSung:
+  - sprite: _WG/Cathedral/Clothing/feast_sung.rsi
+    state: mask
+  maskIsRobe: true
+  challenge: None
+
+- type: wgCathedralFeast
+  id: WGFeastOpenGraves
+  name: wg-cathedral-feast-graves
+  announce: wg-cathedral-feast-graves-announce
+  arrive: wg-cathedral-feast-graves-arrive
+  colour: "#7fae8c"
+  stonesUp: true
+  deadWalk: true
+  patrols: 0.5
+
+- type: wgCathedralFeast
+  id: WGFeastAshes
+  name: wg-cathedral-feast-ashes
+  announce: wg-cathedral-feast-ashes-announce
+  arrive: wg-cathedral-feast-ashes-arrive
+  colour: "#a89c94"
+  ashStays: true
+  weather: AshfallHeavy
+  ashSung: "#f6cdd6"
+  sight: 0.7
+
+- type: wgCathedralFeast
+  id: WGFeastAlms
+  name: wg-cathedral-feast-alms
+  announce: wg-cathedral-feast-alms-announce
+  arrive: wg-cathedral-feast-alms-arrive
+  colour: "#e0a24c"
+  worn: Bowl
+  wornSung:
+  - sprite: _WG/Cathedral/Clothing/feast_sung.rsi
+    state: basket
+  table: WGCathedralAlmsTable
+  fades: 2
+  answers: 2
+  tollFree: true
+  gifts: [ FoodBreadPlainSlice, FoodBreadBun, DrinkMug, FoodTinBeans, FoodApple, Candle ]
+
+- type: wgCathedralFeast
+  id: WGFeastNames
+  name: wg-cathedral-feast-names
+  announce: wg-cathedral-feast-names-announce
+  arrive: wg-cathedral-feast-names-arrive
+  colour: "#d88a3a"
+  first: false
+  challenge: Own
+  namesLit: true
+  allFaces: true
+
+# What the gifts lie on, to shut eyes. There is nothing under them.
+- type: entity
+  id: WGCathedralAlmsTable
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: Transform
+    anchored: true
+  - type: Sprite
+    noRot: true
+    layers:
+    - sprite: Structures/Furniture/Tables/Fancy/white.rsi
+      state: full
+      color: "#ffffff00"
+  - type: WGTwofold
+    sung:
+    - sprite: Structures/Furniture/Tables/Fancy/white.rsi
+      state: full
+      offset: -0.45,0
+    - sprite: Structures/Furniture/Tables/Fancy/white.rsi
+      state: full
+      offset: 0.45,0
+    - sprite: _WG/Cathedral/Clothing/feast_sung.rsi
+      state: basket
+      offset: 0.15,0.35
+
+# A hand to the mouth, until it is needed for something else.
+- type: emote
+  id: WGHush
+  name: wg-cathedral-emote-hush
+  category: Hands
+  icon: Interface/Emotes/salute.png
+  whitelist:
+    components:
+    - Hands
+  blacklist:
+    components:
+    - BorgChassis
+  chatMessages: [ wg-cathedral-emote-hushes ]

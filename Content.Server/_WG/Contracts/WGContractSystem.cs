@@ -118,12 +118,15 @@ public sealed partial class WGContractSystem : EntitySystem
         InitializeShops();
         InitializeSectorStories();
         InitializeErrands();
+        InitializeShard();
         SubscribeLocalEvent<MobStateChangedEvent>(OnCrewDied);
     }
 
     private void OnRoundRestart(RoundRestartCleanupEvent ev)
     {
         _contacts.Clear();
+        _sought.Clear();
+        (_shardWork, _shardAt) = (0, null);
         _lastDropGrid = null;
         foreach (var wire in _wires.Values)
         {
@@ -170,6 +173,7 @@ public sealed partial class WGContractSystem : EntitySystem
         _offerQueue.Clear();
         _chapterQueue.Clear();
         _departures.Clear();
+        _home.Clear();
         ClearStories();
         _nextId = 1;
     }
@@ -782,6 +786,7 @@ public sealed partial class WGContractSystem : EntitySystem
         }
 
         UpdateDepartures(now);
+        UpdateShard(now);
     }
 
     private void RefreshOffers(TimeSpan now)

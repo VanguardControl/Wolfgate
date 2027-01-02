@@ -1,3 +1,5 @@
+using Content.Client._WG.Cathedral.Feasts;
+using Content.Shared._WG.Cathedral.Feasts;
 using Content.Shared._WG.Lattice;
 using Content.Shared.StatusIcon.Components;
 using Robust.Shared.Prototypes;
@@ -8,6 +10,7 @@ namespace Content.Client._WG.Lattice;
 public sealed partial class WGChoirIconSystem : EntitySystem
 {
     [Dependency] private IPrototypeManager _proto = default!;
+    [Dependency] private WGCathedralFeastSystem _feasts = default!;
 
     public override void Initialize()
     {
@@ -17,7 +20,8 @@ public sealed partial class WGChoirIconSystem : EntitySystem
 
     private void OnGetIcons(Entity<WGChoirMemberComponent> ent, ref GetStatusIconsEvent args)
     {
-        if (_proto.TryIndex(ent.Comp.StatusIcon, out var icon))
+        // On the Shard's Feast of Masks nobody shows who they are, and members don't either.
+        if (_feasts.On?.Worn != WGFeastWorn.Mask && _proto.TryIndex(ent.Comp.StatusIcon, out var icon))
             args.StatusIcons.Add(icon);
     }
 }

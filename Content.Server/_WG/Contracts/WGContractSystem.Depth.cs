@@ -164,6 +164,12 @@ public sealed partial class WGContractSystem
             contract.CargoDamaged = true;
             _dirty = true;
         }
+
+        if (contract.Shard is { Hunted: false } shard && proto.Bonuses.Any(b => b is WGContractBonusUnhunted) && CrewMembers(contract).Any(Hunted))
+        {
+            shard.Hunted = true;
+            _dirty = true;
+        }
     }
 
     /// <summary>The bodies of the holder's crew in the round, the dead among them.</summary>
@@ -187,6 +193,7 @@ public sealed partial class WGContractSystem
             WGContractBonusFast fast => _timing.CurTime - contract.Accepted > contract.Duration * fast.Share,
             WGContractBonusNoDeaths => contract.CrewDied,
             WGContractBonusIntact => contract.CargoDamaged,
+            WGContractBonusUnhunted => contract.Shard is { Hunted: true },
             _ => true,
         };
     }
@@ -221,6 +228,7 @@ public sealed partial class WGContractSystem
                 ("minutes", (int) Math.Ceiling(contract.Duration.TotalMinutes * fast.Share)), ("percent", percent)),
             WGContractBonusNoDeaths => Loc.GetString("wg-contract-bonus-no-deaths", ("percent", percent)),
             WGContractBonusIntact => Loc.GetString("wg-contract-bonus-intact", ("percent", percent)),
+            WGContractBonusUnhunted => Loc.GetString("wg-contract-bonus-unhunted", ("percent", percent)),
             _ => string.Empty,
         };
     }

@@ -27,8 +27,8 @@ public static class WGLatticeRings
         return true;
     }
 
-    /// <summary>Fills the ring lists for a map's Lattice; false if it has none.</summary>
-    public static bool TryBuild(IPrototypeManager proto, WGLatticeFieldComponent field, List<float> radii, List<string> labels, List<Color> colors)
+    /// <summary>Fills the ring lists for a map's Lattice; false if it has none. A plain one has no name garbled.</summary>
+    public static bool TryBuild(IPrototypeManager proto, WGLatticeFieldComponent field, List<float> radii, List<string> labels, List<Color> colors, bool plain)
     {
         radii.Clear();
         labels.Clear();
@@ -43,7 +43,7 @@ public static class WGLatticeRings
             var band = profile.Bands[i];
             var name = Loc.GetString(band.Name);
             radii.Add(useField ? field.Edges[i] : band.Edge);
-            labels.Add(band.Garbled ? WGLatticeMath.Garble(name, LabelGarble, i) : name);
+            labels.Add(band.Garbled && !plain ? WGLatticeMath.Garble(name, LabelGarble, i) : name);
             colors.Add(band.Color);
         }
 

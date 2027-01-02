@@ -1,0 +1,88 @@
+# Places in the Shard's map files that something is looked for at. They go once the world is made.
+- type: entity
+  abstract: true
+  parent: MarkerBase
+  id: WGCathedralPostBase
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    layers:
+    - state: pink
+
+- type: entity
+  parent: WGCathedralPostBase
+  id: WGCathedralPostPrecentor
+  suffix: Precentor
+  components:
+  - type: WGCathedralPost
+    kind: Precentor
+    marker: true
+
+- type: entity
+  parent: WGCathedralPostBase
+  id: WGCathedralPostKeeper
+  suffix: Keeper
+  components:
+  - type: WGCathedralPost
+    kind: Keeper
+    marker: true
+
+# Numbered in the order the keeper goes round them.
+- type: entity
+  parent: WGCathedralPostBase
+  id: WGCathedralPostStation
+  suffix: Station
+  components:
+  - type: WGCathedralPost
+    kind: Station
+    marker: true
+
+# In the Wrong Station: 1 the captain, 2 the clerk, 3 the shopkeeper, 4 the barkeeper, 5 the reception, 6 and more those who wait.
+- type: entity
+  parent: WGCathedralPostBase
+  id: WGCathedralPostPlayer
+  suffix: Player
+  components:
+  - type: WGCathedralPost
+    kind: Player
+    marker: true
+
+- type: entity
+  parent: WGCathedralPostBase
+  id: WGCathedralPostGoods
+  suffix: Goods
+  components:
+  - type: WGCathedralPost
+    kind: Goods
+    marker: true
+
+# On the wall that a portrait hangs on.
+- type: entity
+  parent: WGCathedralPostBase
+  id: WGCathedralPostPortrait
+  suffix: Portrait
+  components:
+  - type: WGCathedralPost
+    kind: Portrait
+    marker: true
+
+- type: entity
+  parent: WGCathedralPostBase
+  id: WGCathedralPostCaptive
+  suffix: Captive
+  components:
+  - type: WGCathedralPost
+    kind: Captive
+    marker: true
+
+# On the floor by the shaft, to the west of the middle of it.
+- type: entity
+  parent: WGCathedralPostBase
+  id: WGCathedralPostBell
+  suffix: Bell
+  components:
+  - type: WGCathedralPost
+    kind: Hung
+    marker: true
+    hangs: WGCathedralGreatBell
+    over: 2, 0

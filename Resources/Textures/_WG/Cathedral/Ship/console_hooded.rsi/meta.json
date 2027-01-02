@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Taken from SS13 Shiptest (Resources/Textures/_Mono/Structures/ShuttleComponents/drive_heavy_console.rsi); recoloured for Wolfgate.",
+  "size": {
+    "x": 64,
+    "y": 64
+  },
+  "states": [
+    {
+      "name": "console",
+      "directions": 4
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Taken from Paragon-Moon (https://github.com/Endless-Seas/Paragon-Moon), icons/roguetown/misc/foliage.dmi; recoloured for Wolfgate",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "thorn1"
+    },
+    {
+      "name": "thorn2"
+    },
+    {
+      "name": "weeds1"
+    },
+    {
+      "name": "weeds2"
+    },
+    {
+      "name": "weeds3"
+    },
+    {
+      "name": "weeds4"
+    },
+    {
+      "name": "weeds5"
+    },
+    {
+      "name": "weeds6"
+    },
+    {
+      "name": "weeds7"
+    },
+    {
+      "name": "weeds8"
+    },
+    {
+      "name": "reeds1"
+    },
+    {
+      "name": "reeds2"
+    },
+    {
+      "name": "reeds3"
+    },
+    {
+      "name": "reeds4"
+    },
+    {
+      "name": "stone1"
+    },
+    {
+      "name": "stone2"
+    },
+    {
+      "name": "stone3"
+    },
+    {
+      "name": "stone4"
+    }
+  ]
+}

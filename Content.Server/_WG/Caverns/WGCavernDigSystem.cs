@@ -129,7 +129,11 @@ public sealed partial class WGCavernDigSystem : EntitySystem
             || tileRef.Tile.IsEmpty)
             return false;
 
+        // Ground that never opens by itself isn't dug open either.
         spec = cavern.Mouths;
+        if (spec.GroundTiles.Count == 0)
+            return false;
+
         var tile = (ContentTileDefinition) _tileDefs[tileRef.Tile.TypeId];
 
         if (tile.DeconstructTools.Contains(DiggingQuality)

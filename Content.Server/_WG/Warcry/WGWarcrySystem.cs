@@ -140,8 +140,12 @@ public sealed partial class WGWarcrySystem : EntitySystem
     /// <summary>Raises the cry from a body and rallies its side in earshot. Returns how many answered.</summary>
     public int Cry(EntityUid crier, WGWarcryPrototype cry)
     {
-        if (Voice(crier, cry) is { } voice)
-            _audio.PlayPvs(voice.Sound, crier, voice.Params);
+        var voice = Voice(crier, cry);
+        if (voice != null)
+            _audio.PlayPvs(voice.Value.Sound, crier, voice.Value.Params);
+
+        var cried = new WGWarcryRaisedEvent(crier, voice?.Sound);
+        RaiseLocalEvent(ref cried);
 
         if (cry.Shouts.Count > 0)
         {
@@ -248,3 +252,7 @@ public sealed partial class WGWarcrySystem : EntitySystem
         return humanoid.Sex == Sex.Female || humanoid.Sex == Sex.Unsexed && humanoid.Gender == Gender.Female;
     }
 }
+
+/// <summary>Raised broadcast as somebody raises their warcry, before its line is said.</summary>
+[ByRefEvent]
+public readonly record struct WGWarcryRaisedEvent(EntityUid Crier, SoundSpecifier? Sound);

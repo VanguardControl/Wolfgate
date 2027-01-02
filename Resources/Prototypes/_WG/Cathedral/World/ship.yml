@@ -1,0 +1,774 @@
+# The ship on the slipway, and what is still where it was in the steeple.
+# Names are in Locale/en-US/_WG/Cathedral/ship.ftl.
+
+- type: entity
+  parent: BaseStructure
+  id: WGCathedralShipNozzle
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Ship/nozzle.rsi
+    state: large
+    noRot: false
+    offset: 0.5,0.5
+    drawdepth: Walls
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.5,-0.5,1.5,1.5"
+        density: 1000
+        mask:
+        - FullTileMask
+        layer:
+        - WallLayer
+
+- type: entity
+  parent: WGCathedralIronBase
+  id: WGCathedralShipConsole
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Ship/console.rsi
+    state: console
+
+- type: entity
+  parent: WGCathedralShipConsole
+  id: WGCathedralShipConsoleHooded
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Ship/console_hooded.rsi
+
+# Along the side of the tile it is turned to.
+- type: entity
+  parent: WGCathedralBrushBase
+  id: WGCathedralConduit
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Ship/conduit.rsi
+    state: line
+
+- type: entity
+  parent: WGCathedralConduit
+  id: WGCathedralConduitEnd
+  components:
+  - type: Sprite
+    state: end
+
+# Her hull, a tile at a time. She lies with her bow to the west and is named by the column from the bow and the row from
+# the foot: columns 0 to 2 are the bow, 3 to 9 the middle, which is open from above, and 12 to 19 the stern. She turns
+# with the ground as one picture, so she stays whole from every side.
+- type: entity
+  parent: BaseStructure
+  id: WGCathedralShipLength
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Ship/hull.rsi
+    state: p5_1
+    noRot: false
+    drawdepth: Walls
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.5,-0.5,0.5,0.5"
+        density: 1000
+        mask:
+        - FullTileMask
+        layer:
+        - WallLayer
+  - type: Damageable
+    damageContainer: StructuralInorganic
+    damageModifierSet: Metallic
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 400
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalBreak
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+  - type: WGHeardBreaking
+
+- type: entity
+  abstract: true
+  parent: WGCathedralShipLength
+  id: WGCathedralShipBow
+  components:
+  - type: WGSlipHull
+    length: 0
+
+- type: entity
+  abstract: true
+  parent: WGCathedralShipLength
+  id: WGCathedralShipMiddle
+  components:
+  - type: WGSlipHull
+    length: 1
+
+- type: entity
+  abstract: true
+  parent: WGCathedralShipLength
+  id: WGCathedralShipStern
+  components:
+  - type: WGSlipHull
+    length: 2
+
+- type: entity
+  parent: WGCathedralShipBow
+  id: WGCathedralShip00x04
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p0_4
+
+- type: entity
+  parent: WGCathedralShipBow
+  id: WGCathedralShip00x05
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p0_5
+
+- type: entity
+  parent: WGCathedralShipBow
+  id: WGCathedralShip00x06
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p0_6
+
+- type: entity
+  parent: WGCathedralShipBow
+  id: WGCathedralShip01x03
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p1_3
+
+- type: entity
+  parent: WGCathedralShipBow
+  id: WGCathedralShip01x04
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p1_4
+
+- type: entity
+  parent: WGCathedralShipBow
+  id: WGCathedralShip01x05
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p1_5
+
+- type: entity
+  parent: WGCathedralShipBow
+  id: WGCathedralShip01x06
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p1_6
+
+- type: entity
+  parent: WGCathedralShipBow
+  id: WGCathedralShip01x07
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p1_7
+
+- type: entity
+  parent: WGCathedralShipBow
+  id: WGCathedralShip02x02
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p2_2
+
+- type: entity
+  parent: WGCathedralShipBow
+  id: WGCathedralShip02x03
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p2_3
+
+- type: entity
+  parent: WGCathedralShipBow
+  id: WGCathedralShip02x04
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p2_4
+
+- type: entity
+  parent: WGCathedralShipBow
+  id: WGCathedralShip02x05
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p2_5
+
+- type: entity
+  parent: WGCathedralShipBow
+  id: WGCathedralShip02x06
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p2_6
+
+- type: entity
+  parent: WGCathedralShipBow
+  id: WGCathedralShip02x07
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p2_7
+
+- type: entity
+  parent: WGCathedralShipBow
+  id: WGCathedralShip02x08
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p2_8
+
+- type: entity
+  parent: WGCathedralShipMiddle
+  id: WGCathedralShip03x01
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p3_1
+
+- type: entity
+  parent: WGCathedralShipMiddle
+  id: WGCathedralShip03x02
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p3_2
+
+- type: entity
+  parent: WGCathedralShipMiddle
+  id: WGCathedralShip03x08
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p3_8
+
+- type: entity
+  parent: WGCathedralShipMiddle
+  id: WGCathedralShip03x09
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p3_9
+
+- type: entity
+  parent: WGCathedralShipMiddle
+  id: WGCathedralShip04x01
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p4_1
+
+- type: entity
+  parent: WGCathedralShipMiddle
+  id: WGCathedralShip04x09
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p4_9
+
+- type: entity
+  parent: WGCathedralShipMiddle
+  id: WGCathedralShip05x01
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p5_1
+
+- type: entity
+  parent: WGCathedralShipMiddle
+  id: WGCathedralShip05x09
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p5_9
+
+- type: entity
+  parent: WGCathedralShipMiddle
+  id: WGCathedralShip06x01
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p6_1
+
+- type: entity
+  parent: WGCathedralShipMiddle
+  id: WGCathedralShip06x02
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p6_2
+
+- type: entity
+  parent: WGCathedralShipMiddle
+  id: WGCathedralShip06x08
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p6_8
+
+- type: entity
+  parent: WGCathedralShipMiddle
+  id: WGCathedralShip06x09
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p6_9
+
+- type: entity
+  parent: WGCathedralShipMiddle
+  id: WGCathedralShip07x02
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p7_2
+
+- type: entity
+  parent: WGCathedralShipMiddle
+  id: WGCathedralShip07x08
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p7_8
+
+- type: entity
+  parent: WGCathedralShipMiddle
+  id: WGCathedralShip08x02
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p8_2
+
+- type: entity
+  parent: WGCathedralShipMiddle
+  id: WGCathedralShip08x03
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p8_3
+
+- type: entity
+  parent: WGCathedralShipMiddle
+  id: WGCathedralShip08x04
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p8_4
+
+- type: entity
+  parent: WGCathedralShipMiddle
+  id: WGCathedralShip08x06
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p8_6
+
+- type: entity
+  parent: WGCathedralShipMiddle
+  id: WGCathedralShip08x07
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p8_7
+
+- type: entity
+  parent: WGCathedralShipMiddle
+  id: WGCathedralShip08x08
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p8_8
+
+- type: entity
+  parent: WGCathedralShipMiddle
+  id: WGCathedralShip09x03
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p9_3
+
+- type: entity
+  parent: WGCathedralShipMiddle
+  id: WGCathedralShip09x07
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p9_7
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip12x03
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p12_3
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip12x07
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p12_7
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip13x03
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p13_3
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip13x04
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p13_4
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip13x06
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p13_6
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip13x07
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p13_7
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip14x04
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p14_4
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip14x05
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p14_5
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip14x06
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p14_6
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip15x04
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p15_4
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip15x05
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p15_5
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip15x06
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p15_6
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip16x03
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p16_3
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip16x04
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p16_4
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip16x05
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p16_5
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip16x06
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p16_6
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip16x07
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p16_7
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip17x01
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p17_1
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip17x02
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p17_2
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip17x03
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p17_3
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip17x04
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p17_4
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip17x05
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p17_5
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip17x06
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p17_6
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip17x07
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p17_7
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip17x08
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p17_8
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip17x09
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p17_9
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip18x00
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p18_0
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip18x01
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p18_1
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip18x02
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p18_2
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip18x03
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p18_3
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip18x04
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p18_4
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip18x05
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p18_5
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip18x06
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p18_6
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip18x07
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p18_7
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip18x08
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p18_8
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip18x09
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p18_9
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip18x10
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p18_10
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip19x00
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p19_0
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip19x01
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p19_1
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip19x02
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p19_2
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip19x03
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p19_3
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip19x07
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p19_7
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip19x08
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p19_8
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip19x09
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p19_9
+
+- type: entity
+  parent: WGCathedralShipStern
+  id: WGCathedralShip19x10
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    state: p19_10

@@ -5,6 +5,7 @@ using Content.Server._WG.Remade.Counterplay;
 using Content.Server._WG.Remade.Director;
 using Content.Server._WG.Remade.Monolith;
 using Content.Server.Body.Systems;
+using Content.Shared._WG.Lattice;
 using Content.Shared._WG.Remade;
 using Content.Shared._WG.Remade.Limbs;
 using Content.Shared.Atmos.Rotting;
@@ -71,7 +72,8 @@ public sealed partial class WGRemadeConversionSystem : EntitySystem
     }
 
     /// <summary>
-    /// Whether this body can still turn: a dead, whole-headed humanoid or animal not already turning.
+    /// Whether this body can still turn: a dead, whole-headed humanoid or animal not already turning, and not the
+    /// Choir's, whose dead the song raises itself.
     /// <paramref name="once"/> skips the death check, for a body that would turn once it dies;
     /// <paramref name="ignoreNecrotoxin"/> asks about the body itself, whatever it was dosed with.
     /// </summary>
@@ -81,6 +83,7 @@ public sealed partial class WGRemadeConversionSystem : EntitySystem
             || !IsTurnable(uid)
             || !once && !_mobState.IsDead(uid)
             || HasComp<WGRemadeConvertingComponent>(uid)
+            || HasComp<WGChoirMemberComponent>(uid)
             || !ignoreNecrotoxin && HasComp<WGNecrotoxinProtectedComponent>(uid))
         {
             return false;

@@ -1,6 +1,7 @@
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Explosion.Components;
 using Content.Shared.Interaction;
+using Content.Shared.Mobs.Components;
 using Content.Shared.Physics;
 using Content.Shared.Projectiles;
 using Content.Shared.Weapons.Ranged.Components;
@@ -20,6 +21,7 @@ public sealed partial class MobCombatSystem : EntitySystem
     [Dependency] private ItemSlotsSystem _itemSlots = default!;
     [Dependency] private MobInventorySystem _inventory = default!;
     [Dependency] private MobSensesSystem _senses = default!;
+    [Dependency] private NumobSystem _ai = default!;
     [Dependency] private SharedGunSystem _gun = default!;
     [Dependency] private SharedInteractionSystem _interaction = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
@@ -68,7 +70,11 @@ public sealed partial class MobCombatSystem : EntitySystem
             return clear;
 
         var distance = (_transform.GetWorldPosition(target) - _transform.GetWorldPosition(uid)).Length();
-        clear = _interaction.InRangeUnobstructed(uid, target, distance + 0.1f, MobCoverSystem.BulletMask);
+        // An ally isn't in the way of one whose rounds pass through them all.
+        SharedInteractionSystem.Ignored? passes = TryComp<MobAimComponent>(uid, out var aim) && aim.ShootsPastAllies
+            ? other => HasComp<MobStateComponent>(other) && _ai.IsAlly(uid, other)
+            : null;
+        clear = _interaction.InRangeUnobstructed(uid, target, distance + 0.1f, MobCoverSystem.BulletMask, passes);
         _clearShots[(uid, target)] = clear;
         return clear;
     }

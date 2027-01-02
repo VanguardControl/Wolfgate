@@ -1,0 +1,12 @@
+<controls:FancyWindow xmlns="https://spacestation14.io"
+                      xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls"
+                      Title="{Loc 'wg-cathedral-return-title'}"
+                      MinWidth="460" MaxWidth="460">
+    <BoxContainer Orientation="Vertical" Margin="12" SeparationOverride="8">
+        <RichTextLabel Name="About" />
+        <Button Name="PilgrimButton" />
+        <RichTextLabel Name="PilgrimText" />
+        <Button Name="ChoirButton" />
+        <RichTextLabel Name="ChoirText" />
+    </BoxContainer>
+</controls:FancyWindow>

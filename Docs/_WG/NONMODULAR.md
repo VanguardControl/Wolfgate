@@ -10,7 +10,11 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`.config/dotnet-tools.json`](../../.config/dotnet-tools.json): dotnet-ef local tool manifest (pinned 10.0.12) for generating EF migrations.
 - [`Content.Client/_Crescent/ShipShields/ShipShieldOverlay.cs`](../../Content.Client/_Crescent/ShipShields/ShipShieldOverlay.cs): restore the licence header removed by Kill Spdx
 - [`Content.Client/_Crescent/ShipShields/ShipShieldOverlaySystem.cs`](../../Content.Client/_Crescent/ShipShields/ShipShieldOverlaySystem.cs): restore the licence header removed by Kill Spdx
+- [`Content.Client/_Crescent/SpaceBiomes/SpaceBiomeTextDisplaySystem.cs`](../../Content.Client/_Crescent/SpaceBiomes/SpaceBiomeTextDisplaySystem.cs): the overlay of the first connection stayed up, so no place was named after a reconnect
+- [`Content.Client/_EinsteinEngines/Language/Systems/LanguageSystem.cs`](../../Content.Client/_EinsteinEngines/Language/Systems/LanguageSystem.cs): ends with the connection, so a reconnect does not keep the old systems in memory
+- [`Content.Client/_Emberfall/Weapons/Ranged/Overlays/Systems/TracerSystem.cs`](../../Content.Client/_Emberfall/Weapons/Ranged/Overlays/Systems/TracerSystem.cs): an overlay left up after a disconnect kept the old systems in memory
 - [`Content.Client/_FarHorizons/StarSystem/StarSystemMapSystem.cs`](../../Content.Client/_FarHorizons/StarSystem/StarSystemMapSystem.cs): drop overlays on shutdown so a reconnect doesn't keep stale ones querying dead systems
+- [`Content.Client/_Mono/Audio/AudioEchoSystem.cs`](../../Content.Client/_Mono/Audio/AudioEchoSystem.cs): ends with the connection, so a reconnect does not keep the old systems in memory
 - [`Content.Client/_Mono/Audio/AudioEffectSystem.cs`](../../Content.Client/_Mono/Audio/AudioEffectSystem.cs)
   - per-instance cache; a static one leaked entity ids between pooled test clients and tripped SetAuxiliary's assert
   - also rebuild a blank auxiliary that a client state reset deleted
@@ -25,6 +29,14 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - the assembler's recipes
   - the medical assembler is a lathe now, so show its lathe recipe
 - [`Content.Client/_RMC14/Weapons/Ranged/Prediction/GunPredictionSystem.cs`](../../Content.Client/_RMC14/Weapons/Ranged/Prediction/GunPredictionSystem.cs): restore the licence header removed by Kill Spdx
+- [`Content.Client/_Shitcode/UserActions/Tabs/StatusTabControl.cs`](../../Content.Client/_Shitcode/UserActions/Tabs/StatusTabControl.cs): looked up each time: the tab outlives a connection, and after a reconnect it still told the time of the old round
+- [`Content.Client/_Shitmed/UserInterface/Systems/PartStatus/PartStatusUIController.cs`](../../Content.Client/_Shitmed/UserInterface/Systems/PartStatus/PartStatusUIController.cs): looked up each time, since a kept one belongs to a closed connection after a reconnect
+- [`Content.Client/Administration/AdminNameOverlay.cs`](../../Content.Client/Administration/AdminNameOverlay.cs)
+  - the listeners below, which kept the old systems in memory after a reconnect
+  - gathered so that they end with the overlay
+  - ends the listeners
+- [`Content.Client/Administration/Systems/AdminSystem.Overlay.cs`](../../Content.Client/Administration/Systems/AdminSystem.Overlay.cs): its settings listeners kept the old systems in memory after a reconnect
+- [`Content.Client/Administration/UI/Tabs/PlayerTab/PlayerTab.xaml.cs`](../../Content.Client/Administration/UI/Tabs/PlayerTab/PlayerTab.xaml.cs): these kept the old tab and its systems in memory after a reconnect
 - [`Content.Client/Atmos/Monitor/UI/Widgets/SensorInfo.xaml.cs`](../../Content.Client/Atmos/Monitor/UI/Widgets/SensorInfo.xaml.cs)
   - a device whose threshold list lacks this gas crashed the window
   - use the checked threshold
@@ -68,6 +80,9 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - engine 291 ignores the sprite-wide RaiseShaderEvent; it is per post-shader now
 - [`Content.Client/Holopad/HolopadWindow.xaml.cs`](../../Content.Client/Holopad/HolopadWindow.xaml.cs): names and job titles are typed by players, and a stray bracket in one threw
 - [`Content.Client/Inventory/StrippableBoundUserInterface.cs`](../../Content.Client/Inventory/StrippableBoundUserInterface.cs): strip rows past the sixth that the window grows to fit
+- [`Content.Client/Light/EntitySystems/PlanetLightSystem.cs`](../../Content.Client/Light/EntitySystems/PlanetLightSystem.cs)
+  - ends with the connection, so a reconnect does not keep the old systems in memory
+  - it would stay up if it is turned off before the next connection
 - [`Content.Client/Light/EntitySystems/SunShadowSystem.cs`](../../Content.Client/Light/EntitySystems/SunShadowSystem.cs): at round start the time can be negative or sit exactly on the first entry, which fell through to the throw; wrap it into the last span instead.
 - [`Content.Client/Light/RgbLightControllerSystem.cs`](../../Content.Client/Light/RgbLightControllerSystem.cs): wizden#34876, unshaded layers on displaced wearers
 - [`Content.Client/Lobby/LobbyUIController.cs`](../../Content.Client/Lobby/LobbyUIController.cs): unknown species falls back to the default
@@ -78,12 +93,14 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Content.Client/Lobby/UI/Roles/TraitPreferenceSelector.xaml.cs`](../../Content.Client/Lobby/UI/Roles/TraitPreferenceSelector.xaml.cs): restore the licence header removed by Kill Spdx
 - [`Content.Client/MachineLinking/UI/SignalTimerBoundUserInterface.cs`](../../Content.Client/MachineLinking/UI/SignalTimerBoundUserInterface.cs): restore the licence header removed by Kill Spdx
 - [`Content.Client/MachineLinking/UI/SignalTimerWindow.xaml.cs`](../../Content.Client/MachineLinking/UI/SignalTimerWindow.xaml.cs): restore the licence header removed by Kill Spdx
+- [`Content.Client/MapText/MapTextSystem.cs`](../../Content.Client/MapText/MapTextSystem.cs): an overlay left up after a disconnect kept the old systems in memory
 - [`Content.Client/NightVision/NightVisionSystem.cs`](../../Content.Client/NightVision/NightVisionSystem.cs): relayed gear sits on the item, so refresh the local wearer instead
 - [`Content.Client/Parallax/ParallaxSystem.cs`](../../Content.Client/Parallax/ParallaxSystem.cs): a map without a Parallax component falls back to this name, so load it or space is black
 - [`Content.Client/Pinpointer/UI/NavMapControl.cs`](../../Content.Client/Pinpointer/UI/NavMapControl.cs)
   - a deleted grid or console is skipped below without an error every frame
   - a deleted grid is skipped below without an error every frame
 - [`Content.Client/Polymorph/Systems/ChameleonProjectorSystem.cs`](../../Content.Client/Polymorph/Systems/ChameleonProjectorSystem.cs): the source's hover outline comes along as a post-shader, which the disguise would keep
+- [`Content.Client/Popups/PopupSystem.cs`](../../Content.Client/Popups/PopupSystem.cs): ends with the connection, so a reconnect does not keep the old systems in memory
 - [`Content.Client/Projectiles/ProjectileSystem.cs`](../../Content.Client/Projectiles/ProjectileSystem.cs): restore the licence header removed by Kill Spdx
 - [`Content.Client/Shuttles/Systems/ShuttleSystem.Console.cs`](../../Content.Client/Shuttles/Systems/ShuttleSystem.Console.cs): nullspace for one whose map or grid is gone
 - [`Content.Client/Shuttles/UI/BaseShuttleControl.xaml.cs`](../../Content.Client/Shuttles/UI/BaseShuttleControl.xaml.cs)
@@ -104,7 +121,9 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - the most characters a prompt has and still shares a row with its box
   - a long prompt goes above its box, as beside it the label takes most of the row
 - [`Content.Client/UserInterface/Controls/ListContainer.cs`](../../Content.Client/UserInterface/Controls/ListContainer.cs): rejoin the group, engine v291 drops it when a button leaves the tree
-- [`Content.Client/UserInterface/Systems/Actions/ActionUIController.cs`](../../Content.Client/UserInterface/Systems/Actions/ActionUIController.cs): a click that isn't a drag uses the action, as on the hotbar
+- [`Content.Client/UserInterface/Systems/Actions/ActionUIController.cs`](../../Content.Client/UserInterface/Systems/Actions/ActionUIController.cs)
+  - a click that isn't a drag uses the action, as on the hotbar
+  - the bar is kept for the next connection, and its buttons held the systems of this one
 - [`Content.Client/UserInterface/Systems/Admin/AdminUIController.cs`](../../Content.Client/UserInterface/Systems/Admin/AdminUIController.cs): a HUD layout swap rebuilds the button visible
 - [`Content.Client/UserInterface/Systems/Chat/ChatUIController.cs`](../../Content.Client/UserInterface/Systems/Chat/ChatUIController.cs): an unlimited check warns when the eye lags a long teleport
 - [`Content.Client/UserInterface/Systems/Chat/Widgets/ChatBox.xaml.cs`](../../Content.Client/UserInterface/Systems/Chat/Widgets/ChatBox.xaml.cs): Replay seeks and filter changes rebuild the output from scratch.
@@ -126,6 +145,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - dispose skips a pair the test already returned
   - a returned pair can be borrowed by another test before this test's `await using` disposes it
 - [`Content.IntegrationTests/Pair/TestPair.Recycle.cs`](../../Content.IntegrationTests/Pair/TestPair.Recycle.cs)
+  - the client's sprites are let go on return
   - the chat history is cleared on return
   - the lobby screen reset on return
   - the preset reset on recycle
@@ -133,9 +153,12 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - a window left open covers the next test's UI
   - a full history drops its oldest lines in the middle of a later test
   - a lobby left on character setup hides its main view from the next test
+  - the client keeps every sprite it has made, so a host grew with each test
+  - the engine notes every sprite a client makes in a list that it empties only as it starts
   - the pooled client keeps its lobby screen across tests, and character setup hides the lobby's own panels
   - the pooled client keeps its windows across tests, and one left open intercepts the next test's clicks
   - many tests count chat lines from where the history stood, which only holds while none are trimmed
+  - a test that gives the player a body on its own map leaves them without any
   - the ticker keeps its preset across tests, and one left set starts the next test's round with its rules
 - [`Content.IntegrationTests/PoolManager.Cvars.cs`](../../Content.IntegrationTests/PoolManager.Cvars.cs): a round-restart vote throws on a dummy session's join
 - [`Content.IntegrationTests/Tests/_NF/ShipyardTests.cs`](../../Content.IntegrationTests/Tests/_NF/ShipyardTests.cs)
@@ -280,6 +303,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - EMP trigger guard
   - the tick and entities of the EMP trigger guard in HandleEmpTrigger
   - one pulse per entity per tick; a trigger-on-collide round fired once per body it overlapped
+- [`Content.Server/EntityEffects/Effects/FlashReactionEffect.cs`](../../Content.Server/EntityEffects/Effects/FlashReactionEffect.cs): a few hundredths of a unit round down to no range at all, which a debug build stops at
 - [`Content.Server/Explosion/EntitySystems/ExplosionGridTileFlood.cs`](../../Content.Server/Explosion/EntitySystems/ExplosionGridTileFlood.cs)
   - a freed tile is never scheduled earlier than the current iteration.
   - a blocker never clears earlier than the current iteration.
@@ -373,6 +397,8 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - restore the licence header removed by Kill Spdx
   - a free vend skips the cash payment, which logs a zero amount as invalid
 - [`Content.Server/Weapons/Ranged/Systems/GunSystem.cs`](../../Content.Server/Weapons/Ranged/Systems/GunSystem.cs): a bolt-action gun leaves its chamber full, and ammo that shoots itself has to leave it
+- [`Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.cs`](../../Content.Shared/_CE/ZLevels/Core/EntitySystems/CESharedZLevelsSystem.cs): ends with the connection, so a reconnect does not keep the old systems in memory
+- [`Content.Shared/_CE/ZLevels/Damage/CEZLevelDamageSystem.cs`](../../Content.Shared/_CE/ZLevels/Damage/CEZLevelDamageSystem.cs): ends with the connection, so a reconnect does not keep the old systems in memory
 - [`Content.Shared/_Crescent/Hardpoints/SharedHardpointSystem.cs`](../../Content.Shared/_Crescent/Hardpoints/SharedHardpointSystem.cs): a hardpoint deleted first threw on its transform
 - [`Content.Shared/_Crescent/ShipShields/ShipShieldComponent.cs`](../../Content.Shared/_Crescent/ShipShields/ShipShieldComponent.cs): restore the licence header removed by Kill Spdx
 - [`Content.Shared/_Crescent/ShipShields/ShipShieldedComponent.cs`](../../Content.Shared/_Crescent/ShipShields/ShipShieldedComponent.cs): restore the licence header removed by Kill Spdx
@@ -551,6 +577,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - a client-predicted pickup played a looping crush sound that nothing on the client stopped
   - no user to predict for
 - [`Content.Shared/Storage/EntitySystems/MaterialStorageMagnetPickupSystem.cs`](../../Content.Shared/Storage/EntitySystems/MaterialStorageMagnetPickupSystem.cs): restore the licence header removed by Kill Spdx
+- [`Content.Shared/Storage/EntitySystems/SharedStorageSystem.cs`](../../Content.Shared/Storage/EntitySystems/SharedStorageSystem.cs): drops the settings listeners, which kept the old systems in memory after a reconnect
 - [`Content.Shared/Strip/Components/ThievingComponent.cs`](../../Content.Shared/Strip/Components/ThievingComponent.cs): restore the licence header removed by Kill Spdx
 - [`Content.Shared/Strip/SharedStrippableSystem.cs`](../../Content.Shared/Strip/SharedStrippableSystem.cs): restore the licence header removed by Kill Spdx
 - [`Content.Shared/Strip/ThievingSystem.cs`](../../Content.Shared/Strip/ThievingSystem.cs): restore the licence header removed by Kill Spdx

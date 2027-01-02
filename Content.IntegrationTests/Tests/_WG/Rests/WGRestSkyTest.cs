@@ -104,7 +104,8 @@ public sealed class WGRestSkyTest
             var protos = pair.Server.ResolveDependency<IPrototypeManager>();
             var radii = new HashSet<float>();
             var orbits = new List<WGSectorStarOrbit>();
-            foreach (var pocket in protos.EnumeratePrototypes<WGPocketPrototype>())
+            // The Shard's pocket belongs to no Rest (Cathedral), so no star is hung for it.
+            foreach (var pocket in protos.EnumeratePrototypes<WGPocketPrototype>().Where(k => k.Weight > 0f))
             {
                 Assert.That(pocket.Orbit, Is.Not.Null, $"{pocket.ID} has no orbit, so its star is never seen.");
                 var orbit = pocket.Orbit!;
@@ -188,7 +189,7 @@ public sealed class WGRestSkyTest
             var resources = pair.Client.ResolveDependency<IResourceManager>();
             var skies = new HashSet<string>();
             var nebulae = new HashSet<string>();
-            foreach (var pocket in protos.EnumeratePrototypes<WGPocketPrototype>())
+            foreach (var pocket in protos.EnumeratePrototypes<WGPocketPrototype>().Where(k => k.Weight > 0f))
             {
                 Assert.That(skies.Add(pocket.Parallax), Is.True, $"{pocket.ID} shares its sky, {pocket.Parallax}, with another pocket.");
                 Assert.That(protos.TryIndex<ParallaxPrototype>(pocket.Parallax, out var sky), Is.True, $"{pocket.ID} names no backdrop.");

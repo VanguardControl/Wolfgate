@@ -1,0 +1,187 @@
+# The nave of the great church: those in its pews, who stands up from them, and the Precentor, who leads them. How the
+# fight goes is in WGCathedralPrecentorSystem. Names and words are in Locale/en-US/_WG/Cathedral/nave.ftl.
+
+# There is a part where you join in.
+- type: emote
+  id: WGHum
+  name: wg-cathedral-emote-hum
+  category: Vocal
+  icon: Interface/Emotes/whistle.png
+  whitelist:
+    components:
+    - Vocal
+  blacklist:
+    components:
+    - BorgChassis
+  chatMessages: [ wg-cathedral-emote-hums ]
+  chatTriggers:
+    - hum
+    - hums
+    - humming
+    - hums along
+    - sings along
+
+# For whoever is in the nave. It is ready while the tune is theirs.
+- type: entity
+  id: WGActionCathedralHum
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    icon: { sprite: _WG/Cathedral/Interface/hum.rsi, state: hum }
+    event: !type:WGCathedralHumActionEvent
+    useDelay: 1
+    checkCanInteract: false
+    temporary: true
+
+# A seat that somebody has answered for.
+- type: entity
+  parent: WGCodaCandle
+  id: WGCathedralPewCandle
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InteractionOutline
+  - type: Sprite
+    drawdepth: Mobs
+    offset: 0,0.25
+
+- type: entity
+  parent: WGMobChoirBase
+  id: WGMobCongregant
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    drawdepth: Mobs
+    noRot: true
+    # Until a client has made whoever it is (WGFolkSystem).
+    layers:
+    - sprite: Mobs/Species/Human/parts.rsi
+      state: head_m
+      color: "#efe9e4"
+    - sprite: _WG/Cathedral/Clothing/robe_ash.rsi
+      state: equipped-OUTERCLOTHING
+    - sprite: _WG/Cathedral/Clothing/hood_ash.rsi
+      state: thin-equipped-HELMET
+  - type: WGFolk
+  - type: MobThresholds
+    thresholds:
+      0: Alive
+      60: Dead
+  # They come as they do everything, without hurry.
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 2.6
+    baseSprintSpeed: 2.6
+  - type: MeleeWeapon
+    attackRate: 0.8
+    altDisarm: false
+    animation: WeaponArcPunch
+    angle: 0
+    damage:
+      types:
+        Blunt: 11
+    soundHit:
+      collection: Punch
+  - type: WGPilgrim
+    eyesOpen: true
+
+# They fight for whoever leads them, close to and all round.
+- type: mobFamily
+  id: WGCathedralCongregation
+  desc: Those who stand up from the pews of the Shard's church. They ring whoever is there and come in from every side, at a walk.
+  priority: 150
+  parents:
+  - WGMobCongregant
+  convert: true
+  always: true
+  traits:
+  - Animal
+  - MeleeCrowd
+  - FlanksInMelee
+  - SeesInDark
+  - Suicidal
+
+# It has its back to you, wherever you stand.
+- type: entity
+  id: WGMobPrecentor
+  categories: [ HideSpawnMenu ]
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: Clickable
+  - type: InteractionOutline
+  - type: Speech
+  - type: Sprite
+    sprite: _WG/Cathedral/Mobs/precentor.rsi
+    drawdepth: Mobs
+    noRot: true
+    scale: 1.3, 1.3
+    offset: 0,0.6
+    layers:
+    - map: [ "enum.WGPrecentorLayer.Left" ]
+      state: left_up
+    - map: [ "enum.WGPrecentorLayer.Right" ]
+      state: right_up
+    - map: [ "enum.WGPrecentorLayer.Robe" ]
+      state: robe
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.35
+        density: 500
+        mask:
+        - MobMask
+        layer:
+        - MobLayer
+  - type: Damageable
+  - type: PointLight
+    radius: 5
+    energy: 1.2
+    color: "#e8e0f0"
+  - type: WGPrecentor
+
+- type: entity
+  parent: WGCathedralRobe
+  id: WGPrecentorRobe
+  components:
+  - type: Sprite
+    color: "#f4efe8"
+  - type: Clothing
+    clothingVisuals:
+      outerClothing:
+      - state: equipped-OUTERCLOTHING
+        color: "#f4efe8"
+  - type: StaticPrice
+    price: 12000
+
+# Opens any case in the Reliquary.
+- type: entity
+  parent: BaseItem
+  id: WGReliquaryKey
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Objects/case_key.rsi
+    state: key
+  - type: Item
+    size: Tiny
+  - type: StaticPrice
+    price: 200
+  - type: WGReliquaryKey
+
+- type: entity
+  parent: BaseItem
+  id: WGPrecentorBaton
+  components:
+  - type: Sprite
+    sprite: Objects/Weapons/Melee/cane.rsi
+    state: cane-empty
+    scale: 0.8, 0.8
+    color: "#cfc8d4"
+  - type: Item
+    size: Small
+  - type: StaticPrice
+    price: 45000

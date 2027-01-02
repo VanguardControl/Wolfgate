@@ -1,0 +1,509 @@
+# Lamps, candles and stoves, what hangs on the walls, the hanging ships and the bells.
+# Names are in Locale/en-US/_WG/Cathedral/lights.ftl.
+
+# Light.
+- type: entity
+  id: WGCathedralChandelier
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: Clickable
+  - type: Sprite
+    sprite: _WG/Cathedral/Lighting/chandelier.rsi
+    state: lit
+    offset: 0,1
+    noRot: true
+    drawdepth: Overdoors
+  - type: PointLight
+    radius: 10
+    energy: 3
+    softness: 1
+    netsync: false
+    color: "#d8a86a"
+  - type: WGFeastLight
+
+# A ship's bulkhead lamp, on a wall. One kind of lamp to a building.
+- type: entity
+  parent: WGCathedralHungBase
+  id: WGCathedralWallTorch
+  components:
+  - type: InteractionOutline
+  - type: Sprite
+    sprite: Structures/Wallmounts/Lighting/light_small.rsi
+    offset: 0,1
+    layers:
+    - state: base
+    - state: glow
+      map: [ "glow" ]
+      shader: unshaded
+  - type: PointLight
+    radius: 7
+    energy: 2.4
+    softness: 1
+    offset: 0,0.4
+    netsync: false
+    color: "#d8a86a"
+  - type: WGFeastLight
+
+- type: entity
+  parent: WGCathedralHungBase
+  id: WGCathedralWallTorchDead
+  components:
+  - type: Sprite
+    sprite: Structures/Wallmounts/Lighting/light_small.rsi
+    state: broken
+    offset: 0,1
+
+# A long lamp, for rooms people work in and for the steeple.
+- type: entity
+  parent: WGCathedralWallTorch
+  id: WGCathedralStripLamp
+  components:
+  - type: Sprite
+    sprite: Structures/Wallmounts/Lighting/light_tube.rsi
+  - type: PointLight
+    radius: 8
+
+- type: entity
+  parent: WGCathedralWallTorchDead
+  id: WGCathedralStripLampDead
+  components:
+  - type: Sprite
+    sprite: Structures/Wallmounts/Lighting/light_tube.rsi
+
+# Candles, on the floor or on a table.
+- type: entity
+  parent: WGCathedralItemBase
+  id: WGCathedralCandle
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Lighting/candles.rsi
+    layers:
+    - state: half
+      map: [ "candle" ]
+  - type: RandomSprite
+    available:
+    - candle:
+        short: ""
+        half: ""
+        tall: ""
+  - type: PointLight
+    radius: 3
+    energy: 1
+    softness: 1
+    castShadows: false
+    netsync: false
+    color: "#ffb060"
+  - type: WGFeastLight
+
+- type: entity
+  parent: WGCathedralItemBase
+  id: WGCathedralCandleOut
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Lighting/candles.rsi
+    state: tall_out
+
+# Several, stood on the floor itself.
+- type: entity
+  parent: WGCathedralSmallBase
+  id: WGCathedralFloorCandles
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Lighting/candles.rsi
+    state: floor
+    drawdepth: FloorObjects
+  - type: PointLight
+    radius: 4
+    energy: 1.3
+    softness: 1
+    castShadows: false
+    netsync: false
+    color: "#ffb060"
+  - type: WGFeastLight
+
+- type: entity
+  parent: WGCathedralSmallBase
+  id: WGCathedralFloorCandlesOut
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Lighting/candles.rsi
+    state: floor_out
+    drawdepth: FloorObjects
+
+# One in a holder, that somebody carried in.
+- type: entity
+  parent: WGCathedralItemBase
+  id: WGCathedralCandleHolder
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Lighting/candles.rsi
+    state: holder
+  - type: PointLight
+    radius: 4
+    energy: 1.3
+    softness: 1
+    castShadows: false
+    netsync: false
+    color: "#ffb060"
+  - type: WGFeastLight
+
+- type: entity
+  parent: WGCathedralCandleOut
+  id: WGCathedralCandleHolderOut
+  components:
+  - type: Sprite
+    state: holder_out
+
+- type: entity
+  parent: WGCathedralCandleHolder
+  id: WGCathedralCandlestick
+  components:
+  - type: Sprite
+    state: branched
+  - type: PointLight
+    radius: 5
+    energy: 1.6
+
+- type: entity
+  parent: WGCathedralCandleOut
+  id: WGCathedralCandlestickOut
+  components:
+  - type: Sprite
+    state: branched_out
+
+# A tall stand of them. They go in pairs, either side of what matters.
+- type: entity
+  parent: WGCodaCandleStand
+  id: WGCathedralCandleStand
+  components:
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.2
+        density: 60
+        mask:
+        - TableMask
+        layer:
+        - TableLayer
+  - type: PointLight
+    radius: 5
+    energy: 1.6
+    softness: 1
+    castShadows: false
+    netsync: false
+  - type: WGFeastLight
+
+- type: entity
+  parent: WGCathedralIronBase
+  id: WGCathedralStove
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Lighting/stove.rsi
+    state: lit
+  - type: PointLight
+    radius: 5
+    energy: 1.6
+    softness: 1
+    netsync: false
+    color: "#ff9a48"
+  - type: WGFeastLight
+
+- type: entity
+  parent: WGCathedralIronBase
+  id: WGCathedralStoveCold
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Lighting/stove.rsi
+    state: cold
+
+# On the altar of a chapel that was turned last round.
+- type: entity
+  id: WGCathedralReminder
+  components:
+  - type: Clickable
+  - type: Transform
+    anchored: true
+  - type: Sprite
+    drawdepth: Items
+    sprite: _WG/Cathedral/Lighting/living_candle.rsi
+    noRot: true
+    layers:
+    - state: wax2
+    - state: fup
+      shader: unshaded
+      color: "#ffd87a"
+  - type: PointLight
+    radius: 2.4
+    energy: 0.9
+    softness: 1
+    castShadows: false
+    color: "#ffcf6a"
+
+# On the walls. A drape goes on the wall's own tile, the rest on the floor beside it.
+- type: entity
+  id: WGCathedralDrape
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: Clickable
+  - type: Sprite
+    sprite: _WG/Cathedral/Decor/wall_hangings.rsi
+    state: drape
+    drawdepth: WallMountedItems
+    noRot: true
+
+# From the head of a north wall down to the floor before it.
+- type: entity
+  parent: WGCathedralDrape
+  id: WGCathedralLongCloth
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Decor/long_cloth.rsi
+    state: cloth
+    offset: 0,0.5
+
+- type: entity
+  parent: WGCathedralHungBase
+  id: WGCathedralClock
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Decor/clock.rsi
+    state: clock
+
+- type: entity
+  parent: WGCathedralClock
+  id: WGCathedralClockStopped
+  components:
+  - type: Sprite
+    state: stopped
+  # Stopped at the minute the Shard sinks (WGCathedralAgreementSystem).
+  - type: Clock
+
+- type: entity
+  parent: WGCathedralHungBase
+  id: WGCathedralMirror
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Decor/mirror.rsi
+    state: mirror
+
+- type: entity
+  parent: WGCathedralHungBase
+  id: WGCathedralNotice
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Decor/notice.rsi
+    state: notice
+
+# Somebody's clothes, on pegs.
+- type: entity
+  parent: WGCathedralHungBase
+  id: WGCathedralPegs
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Decor/pegs.rsi
+    layers:
+    - state: pegs
+      map: [ "pegs" ]
+  - type: RandomSprite
+    available:
+    - pegs:
+        pegs: ""
+        pegs1: ""
+
+- type: entity
+  parent: WGCathedralHungBase
+  id: WGCathedralPegsBare
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Decor/pegs.rsi
+    state: bare
+
+- type: entity
+  parent: WGCathedralHungBase
+  id: WGCathedralWallCoil
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Decor/coil.rsi
+    state: rope
+
+- type: entity
+  parent: WGCathedralWallCoil
+  id: WGCathedralWallChain
+  components:
+  - type: Sprite
+    state: chain
+
+# To hold on to, where a passage goes down or the floor isn't to be trusted.
+- type: entity
+  parent: WGCathedralHungBase
+  id: WGCathedralWallRope
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Decor/wall_rope.rsi
+    state: rope
+
+# How many of the seats are filled, for everyone who comes in by the porch. It is as wide as two tiles.
+- type: entity
+  parent: CoyoteChalkboard
+  id: WGCathedralSlate
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Decor/slate.rsi
+    state: slate
+    noRot: true
+  - type: WGPewSlate
+
+# Ships: twelve small ones over the benches.
+- type: entity
+  parent: WGCodaChains
+  id: WGCathedralHangingShip
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Decor/hanging_ship.rsi
+    layers:
+    - state: wings
+      map: [ "ship" ]
+  - type: RandomSprite
+    available:
+    - ship:
+        wings: ""
+        hauler: ""
+        skiff: ""
+  - type: Clickable
+  - type: InteractionOutline
+  - type: WGCathedralShipModel
+
+# Bells.
+- type: entity
+  parent: ChurchBell
+  id: WGCathedralGreatBell
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Structures/bell.rsi
+    layers:
+    - state: bell
+  - type: WGCathedralBell
+  - type: WGChapelHung
+    fallen: WGCathedralFallenBell
+    falls:
+      path: /Audio/_WG/Cathedral/Shard/knell.ogg
+
+# The great bell, once it has come down through two floors.
+- type: entity
+  parent: BaseStructure
+  id: WGCathedralFallenBell
+  components:
+  - type: WGFoldExempt
+  - type: Sprite
+    sprite: _WG/Cathedral/Structures/fallen_bell.rsi
+    state: bell
+    noRot: true
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.5,-0.45,0.5,0.45"
+        density: 1000
+        mask:
+        - MachineMask
+        layer:
+        - MidImpassable
+        - LowImpassable
+
+- type: entity
+  parent: WGCathedralIronBase
+  id: WGCathedralWatchBell
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Decor/watch_bell.rsi
+    state: bell
+    offset: 0,0.5
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.2
+        density: 60
+        mask:
+        - TableMask
+        layer:
+        - TableLayer
+
+- type: entity
+  parent: WGCodaChains
+  id: WGCathedralBellRope
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Decor/bell_rope.rsi
+    state: rope
+  - type: WGBellRope
+    goes:
+      path: /Audio/_WG/Cathedral/Shard/part_chain.ogg
+      params:
+        volume: -4
+        pitch: 1.4
+
+- type: entity
+  parent: WGCathedralBellRope
+  id: WGCathedralBellRopeEnd
+  components:
+  - type: Sprite
+    state: end
+  - type: InteractionOutline
+  - type: WGBellRope
+    end: true
+
+# Over the doors of the One Room. As it is sung each has the colour of the village its door leads to.
+- type: entity
+  parent: WGCathedralWallTorch
+  id: WGCathedralRoomLamp1
+  components:
+  - type: WGTwofold
+    sung:
+    - sprite: Structures/Wallmounts/Lighting/light_small.rsi
+      state: base
+    - sprite: Structures/Wallmounts/Lighting/light_small.rsi
+      state: glow
+      shader: unshaded
+      color: "#f0a060"
+    light: "#f0a060"
+
+- type: entity
+  parent: WGCathedralWallTorch
+  id: WGCathedralRoomLamp2
+  components:
+  - type: WGTwofold
+    sung:
+    - sprite: Structures/Wallmounts/Lighting/light_small.rsi
+      state: base
+    - sprite: Structures/Wallmounts/Lighting/light_small.rsi
+      state: glow
+      shader: unshaded
+      color: "#90c4e4"
+    light: "#90c4e4"
+
+- type: entity
+  parent: WGCathedralWallTorch
+  id: WGCathedralRoomLamp3
+  components:
+  - type: WGTwofold
+    sung:
+    - sprite: Structures/Wallmounts/Lighting/light_small.rsi
+      state: base
+    - sprite: Structures/Wallmounts/Lighting/light_small.rsi
+      state: glow
+      shader: unshaded
+      color: "#b8d088"
+    light: "#b8d088"

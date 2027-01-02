@@ -46,10 +46,12 @@ public sealed partial class CEZLevelDamageSystem : EntitySystem
 
         SubscribeLocalEvent<PhysicsComponent, CEZLevelHitEvent>(OnFallDamage);
 
-        _config.OnValueChanged(CCVars.CEBaseFallingDamage, i => BaseFallingDamage = i, true);
-        _config.OnValueChanged(CCVars.CEBaseFallingOtherDamage, i => BaseFallingOtherDamage = i, true);
-        _config.OnValueChanged(CCVars.CEBaseFallingStunTime, i => BaseFallingStunTime = i, true);
-        _config.OnValueChanged(CCVars.CEBaseFallingOtherStunTime, i => BaseFallingOtherStunTime = i, true);
+        // WOLFGATE START: ends with the connection, so a reconnect does not keep the old systems in memory
+        Subs.CVar(_config, CCVars.CEBaseFallingDamage, i => BaseFallingDamage = i, true);
+        Subs.CVar(_config, CCVars.CEBaseFallingOtherDamage, i => BaseFallingOtherDamage = i, true);
+        Subs.CVar(_config, CCVars.CEBaseFallingStunTime, i => BaseFallingStunTime = i, true);
+        Subs.CVar(_config, CCVars.CEBaseFallingOtherStunTime, i => BaseFallingOtherStunTime = i, true);
+        // WOLFGATE END
     }
 
     private void OnFallDamage(Entity<PhysicsComponent> ent, ref CEZLevelHitEvent args)

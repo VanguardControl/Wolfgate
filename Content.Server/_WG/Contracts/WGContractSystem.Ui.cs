@@ -643,7 +643,7 @@ public sealed partial class WGContractSystem
                     ("target", TargetName(contract)), ("destination", StationName(contract.Destination))), false));
                 break;
             default:
-                if (!ViewErrand(contract, Objective(contract), view, active))
+                if (!ViewErrand(contract, Objective(contract), view, active) && !ViewShard(contract, Objective(contract), view, active))
                     ViewOperation(contract, Objective(contract), view, active);
                 break;
         }
@@ -741,6 +741,9 @@ public sealed partial class WGContractSystem
     {
         if (contract.EncounterEntity is { } encounter && !TerminatingOrDeleted(encounter))
             return Name(encounter);
+
+        if (contract.Shard is { } shard)
+            return ShardTarget(shard);
 
         return contract.Encounter is { } id && _proto.TryIndex(id, out var proto)
             ? Loc.GetString(proto.Name, ("designation", Loc.GetString("wg-contract-designation-unknown")))

@@ -448,6 +448,13 @@ public sealed class ContractPrototypeTest
                     case WGContractStages:
                         // Its stages are checked above, with the rest of a contract's depth.
                         break;
+                    case WGContractShard:
+                        Check(contract.Weight <= 0f, id, "work on the Shard has weight 0, so it goes up only as the Shard tolls");
+                        Check(contract.Deposit == 0, id, "work on the Shard is called off when the Shard goes, which no crew pays for");
+                        Check(contract.Objective is not WGContractBringHome bring || (bring.Mob is { } sent ? protos.TryIndex<EntityPrototype>(sent, out _) : bring.Kind is WGContractCaptiveKind.Player or WGContractCaptiveKind.Dead), id, "nobody to bring home");
+                        Check(contract.Objective is not WGContractRelic wanted || wanted.Relics.Count > 0 && wanted.Relics.All(r => protos.TryIndex<EntityPrototype>(r, out _)), id, "no relic to bring");
+                        Check(contract.Objective is not WGContractProcession led || led.Count > 0 && protos.TryIndex<EntityPrototype>(led.Lent, out _), id, "a procession of nobody, or behind nothing");
+                        break;
                     default:
                         Check(false, id, "objective the board cannot run");
                         break;

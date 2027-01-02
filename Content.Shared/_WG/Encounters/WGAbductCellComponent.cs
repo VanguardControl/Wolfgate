@@ -8,6 +8,10 @@ public sealed partial class WGAbductCellComponent : Component
     [DataField]
     public float DoorRange = 2.5f;
 
+    /// <summary>It stands on open deck, with no cell round it to shut or clear. Whoever is off it is loose.</summary>
+    [DataField]
+    public bool OnDeck;
+
     /// <summary>Who is held here, for as long as a ransom can be paid.</summary>
     [ViewVariables]
     public EntityUid? Prisoner;

@@ -71,7 +71,8 @@ public sealed partial class WGCrashScenarioSystem : EntitySystem
         "Spessbite", "Takeaway", "Tiger", "Zhuangzi",
     };
 
-    private static readonly ProtoId<WGPlanetSurfacePrototype> Aerumna = "WGSurfaceAerumna";
+    /// <summary>Worlds no crash start is prepared over: the xenonid homeworld, and the Shard, which takes its own few as they fall.</summary>
+    private static readonly ProtoId<WGPlanetSurfacePrototype>[] Spared = { "WGSurfaceAerumna", "WGSurfaceCathedral" };
 
     private readonly Dictionary<int, Scenario> _scenarios = new();
     private TimeSpan _nextUpdate;
@@ -79,7 +80,7 @@ public sealed partial class WGCrashScenarioSystem : EntitySystem
     private sealed class Scenario(EntityUid station, string planet)
     {
         public readonly EntityUid Station = station;
-        public readonly string Planet = planet;
+        public string Planet = planet;
         public readonly HashSet<EntityUid> Grids = new();
         public bool Used;
         public int CosmeticBursts;
@@ -176,6 +177,8 @@ public sealed partial class WGCrashScenarioSystem : EntitySystem
             crash.LobbyId = lobbyId;
             HoldInOrbit(hull);
             DisableControls(hull);
+            var prepared = new WGCrashPreparedEvent(hull, lobbyId);
+            RaiseLocalEvent(ref prepared);
             return true;
         }
 
@@ -246,11 +249,11 @@ public sealed partial class WGCrashScenarioSystem : EntitySystem
         QueueDel(scenario.Station);
     }
 
-    /// <summary>Crashlanded skips the xenonid homeworld and worlds behind rifts.</summary>
+    /// <summary>Crashlanded skips the xenonid homeworld, the Shard and worlds behind rifts.</summary>
     public bool CanCrashOn(EntityUid planet)
     {
         return !TerminatingOrDeleted(planet)
-               && CompOrNull<WGSectorPlanetComponent>(planet)?.Surface != Aerumna
+               && !(CompOrNull<WGSectorPlanetComponent>(planet)?.Surface is { } surface && Spared.Contains(surface))
                && !(Transform(planet).MapUid is { } system && HasComp<Content.Server._WG.Rests.WGPocketComponent>(system));
     }
 

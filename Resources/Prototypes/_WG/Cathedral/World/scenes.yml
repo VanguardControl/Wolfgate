@@ -1,0 +1,255 @@
+# What stands in the scenes beside the roads (the last part of buildings.yml). Each scene is seen once in a round.
+
+# Somebody's helmet on a stake, with a candle inside it. The visors are toward the church.
+- type: entity
+  parent: WGCathedralWoodBase
+  id: WGCathedralHelmetPost
+  components:
+  - type: Sprite
+    layers:
+    - sprite: _WG/Cathedral/Decor/stake.rsi
+      state: stake
+    - sprite: _WG/Cathedral/Small/helmet.rsi
+      state: eva
+      map: [ "helmet" ]
+      offset: 0,0.4
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.15
+          position: 0,-0.3
+        density: 60
+        mask:
+        - TableMask
+        layer:
+        - TableLayer
+  - type: PointLight
+    radius: 2.5
+    energy: 1
+    softness: 1
+    castShadows: false
+    netsync: false
+    color: "#ffb060"
+    offset: 0,0.4
+  - type: WGFeastLight
+
+- type: entity
+  parent: WGCathedralHelmetPost
+  id: WGCathedralHelmetPostRound
+  components:
+  - type: Sprite
+    layers:
+    - sprite: _WG/Cathedral/Decor/stake.rsi
+      state: stake
+    - sprite: _WG/Cathedral/Small/helmet.rsi
+      state: void
+      map: [ "helmet" ]
+      offset: 0,0.4
+
+- type: entity
+  parent: WGCathedralHelmetPost
+  id: WGCathedralHelmetPostOld
+  components:
+  - type: Sprite
+    layers:
+    - sprite: _WG/Cathedral/Decor/stake.rsi
+      state: stake
+    - sprite: _WG/Cathedral/Small/helmet.rsi
+      state: cosmonaut
+      map: [ "helmet" ]
+      offset: 0,0.4
+
+# A ship's window, set up in a field. Through it, as it is sung, are the stars.
+- type: entity
+  parent: WGCathedralHullWindow
+  id: WGCathedralViewport
+  components:
+  # There are two of a ship's own glass, and the state it has as it is sung goes by the same number.
+  - type: WGSmoothLayer
+    base: dusk
+    variants: 2
+  - type: WGTwofold
+    beside: false
+    light: "#b8c4e8"
+    sung:
+    - { sprite: _WG/Cathedral/Windows/panes.rsi, state: "ship*", shader: unshaded }
+
+# What is behind it: a bank of ash.
+- type: entity
+  parent: WGCathedralBrushBase
+  id: WGCathedralStarfield
+  components:
+  - type: Sprite
+    noRot: false
+    drawdepth: FloorObjects
+    sprite: _WG/Cathedral/Decor/ash_bank.rsi
+    layers:
+    - state: bank
+      scale: 1.5,1.5
+  - type: WGTwofold
+    sung:
+    - sprite: _WG/Cathedral/Decor/stars.rsi
+      state: stars
+      shader: unshaded
+      offset: 0,0.5
+
+# Four left gloves to a rack and ten racks, from the smallest to the largest.
+- type: entity
+  parent: WGCathedralDryRack
+  id: WGCathedralGloveRack1
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Trades/glove_rack.rsi
+    state: "1"
+
+- type: entity
+  parent: WGCathedralGloveRack1
+  id: WGCathedralGloveRack2
+  components:
+  - type: Sprite
+    state: "2"
+
+- type: entity
+  parent: WGCathedralGloveRack1
+  id: WGCathedralGloveRack3
+  components:
+  - type: Sprite
+    state: "3"
+
+- type: entity
+  parent: WGCathedralGloveRack1
+  id: WGCathedralGloveRack4
+  components:
+  - type: Sprite
+    state: "4"
+
+- type: entity
+  parent: WGCathedralGloveRack1
+  id: WGCathedralGloveRack5
+  components:
+  - type: Sprite
+    state: "5"
+
+- type: entity
+  parent: WGCathedralGloveRack1
+  id: WGCathedralGloveRack6
+  components:
+  - type: Sprite
+    state: "6"
+
+- type: entity
+  parent: WGCathedralGloveRack1
+  id: WGCathedralGloveRack7
+  components:
+  - type: Sprite
+    state: "7"
+
+- type: entity
+  parent: WGCathedralGloveRack1
+  id: WGCathedralGloveRack8
+  components:
+  - type: Sprite
+    state: "8"
+
+- type: entity
+  parent: WGCathedralGloveRack1
+  id: WGCathedralGloveRack9
+  components:
+  - type: Sprite
+    state: "9"
+
+- type: entity
+  parent: WGCathedralGloveRack1
+  id: WGCathedralGloveRack10
+  components:
+  - type: Sprite
+    state: "10"
+
+- type: entity
+  parent: WGCathedralWoodBase
+  id: WGCathedralDinghy
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Ship/dinghy.rsi
+    layers:
+    - state: earth
+    - state: dinghy
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.5,-0.45,0.5,0.1"
+        density: 200
+        mask:
+        - TableMask
+        layer:
+        - TableLayer
+  - type: WGTwofold
+    sung:
+    - { sprite: _WG/Cathedral/Sung/flowers.rsi, state: harebell, offset: "-0.2,0.25" }
+    - { sprite: _WG/Cathedral/Sung/flowers.rsi, state: harebell, offset: "0.22,0.3" }
+    - { sprite: _WG/DecorImport/Objects/Decoration/Flora/flora_flowers.rsi, state: marigold, offset: "0,0.12" }
+    - { sprite: _WG/Cathedral/Ship/dinghy.rsi, state: dinghy }
+
+# Thirty names on the one watch (WGCathedralPageSystem).
+- type: entity
+  parent: WGCathedralNotice
+  id: WGCathedralWatchBill
+  components:
+  - type: InteractionOutline
+  - type: Paper
+    contentSize: 12000
+  - type: PaperVisuals
+  - type: ActivatableUI
+    key: enum.PaperUiKey.Key
+    requiresComplex: false
+  - type: UserInterface
+    interfaces:
+      enum.PaperUiKey.Key:
+        type: PaperBoundUserInterface
+  - type: WGCathedralPage
+    kind: Watch
+
+- type: entity
+  parent: WGCathedralItemBase
+  id: WGCathedralLetters
+  components:
+  - type: Sprite
+    sprite: Objects/Misc/bureaucracy.rsi
+    layers:
+    - { state: envelope_closed, color: "#857b66", offset: "0.03,-0.1" }
+    - { state: envelope_closed, color: "#978c76", offset: "-0.02,-0.04" }
+    - { state: envelope_closed, color: "#a5997f", offset: "0.02,0.02" }
+    - { state: envelope_closed, color: "#b0a48b", offset: "0,0.08" }
+  - type: Item
+    size: Small
+
+- type: entity
+  parent: WGCathedralShipCrate
+  id: WGCathedralLetterCrate
+  components:
+  - type: StorageFill
+    contents:
+    - id: WGCathedralLetters
+      amount: 7
+
+# A row of them in the open. The last is shut, and somebody's things are still in it.
+- type: entity
+  parent: WGCathedralSuitLocker
+  id: WGCathedralSuitLockerOpen
+  components:
+  - type: EntityStorage
+    open: true
+
+- type: entity
+  parent: WGCathedralSuitLocker
+  id: WGCathedralSuitLockerKept
+  components:
+  - type: StorageFill
+    contents:
+    - id: WGCathedralRobe
+    - id: WGCathedralShoePair
+    - id: WGCathedralLetters

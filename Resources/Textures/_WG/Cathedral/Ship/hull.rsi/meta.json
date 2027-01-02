@@ -1,0 +1,257 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Taken from Meridian-Rift (https://github.com/Aphelion-Moon/Meridian-Rift), modular_nova/modules/advanced_shuttles/icons/erokez.dmi; recoloured for Wolfgate.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "p0_4"
+    },
+    {
+      "name": "p0_5"
+    },
+    {
+      "name": "p0_6"
+    },
+    {
+      "name": "p1_3"
+    },
+    {
+      "name": "p1_4"
+    },
+    {
+      "name": "p1_5"
+    },
+    {
+      "name": "p1_6"
+    },
+    {
+      "name": "p1_7"
+    },
+    {
+      "name": "p2_2"
+    },
+    {
+      "name": "p2_3"
+    },
+    {
+      "name": "p2_4"
+    },
+    {
+      "name": "p2_5"
+    },
+    {
+      "name": "p2_6"
+    },
+    {
+      "name": "p2_7"
+    },
+    {
+      "name": "p2_8"
+    },
+    {
+      "name": "p3_1"
+    },
+    {
+      "name": "p3_2"
+    },
+    {
+      "name": "p3_8"
+    },
+    {
+      "name": "p3_9"
+    },
+    {
+      "name": "p4_1"
+    },
+    {
+      "name": "p4_9"
+    },
+    {
+      "name": "p5_1"
+    },
+    {
+      "name": "p5_9"
+    },
+    {
+      "name": "p6_1"
+    },
+    {
+      "name": "p6_2"
+    },
+    {
+      "name": "p6_8"
+    },
+    {
+      "name": "p6_9"
+    },
+    {
+      "name": "p7_2"
+    },
+    {
+      "name": "p7_8"
+    },
+    {
+      "name": "p8_2"
+    },
+    {
+      "name": "p8_3"
+    },
+    {
+      "name": "p8_4"
+    },
+    {
+      "name": "p8_6"
+    },
+    {
+      "name": "p8_7"
+    },
+    {
+      "name": "p8_8"
+    },
+    {
+      "name": "p9_3"
+    },
+    {
+      "name": "p9_7"
+    },
+    {
+      "name": "p12_3"
+    },
+    {
+      "name": "p12_7"
+    },
+    {
+      "name": "p13_3"
+    },
+    {
+      "name": "p13_4"
+    },
+    {
+      "name": "p13_6"
+    },
+    {
+      "name": "p13_7"
+    },
+    {
+      "name": "p14_4"
+    },
+    {
+      "name": "p14_5"
+    },
+    {
+      "name": "p14_6"
+    },
+    {
+      "name": "p15_4"
+    },
+    {
+      "name": "p15_5"
+    },
+    {
+      "name": "p15_6"
+    },
+    {
+      "name": "p16_3"
+    },
+    {
+      "name": "p16_4"
+    },
+    {
+      "name": "p16_5"
+    },
+    {
+      "name": "p16_6"
+    },
+    {
+      "name": "p16_7"
+    },
+    {
+      "name": "p17_1"
+    },
+    {
+      "name": "p17_2"
+    },
+    {
+      "name": "p17_3"
+    },
+    {
+      "name": "p17_4"
+    },
+    {
+      "name": "p17_5"
+    },
+    {
+      "name": "p17_6"
+    },
+    {
+      "name": "p17_7"
+    },
+    {
+      "name": "p17_8"
+    },
+    {
+      "name": "p17_9"
+    },
+    {
+      "name": "p18_0"
+    },
+    {
+      "name": "p18_1"
+    },
+    {
+      "name": "p18_2"
+    },
+    {
+      "name": "p18_3"
+    },
+    {
+      "name": "p18_4"
+    },
+    {
+      "name": "p18_5"
+    },
+    {
+      "name": "p18_6"
+    },
+    {
+      "name": "p18_7"
+    },
+    {
+      "name": "p18_8"
+    },
+    {
+      "name": "p18_9"
+    },
+    {
+      "name": "p18_10"
+    },
+    {
+      "name": "p19_0"
+    },
+    {
+      "name": "p19_1"
+    },
+    {
+      "name": "p19_2"
+    },
+    {
+      "name": "p19_3"
+    },
+    {
+      "name": "p19_7"
+    },
+    {
+      "name": "p19_8"
+    },
+    {
+      "name": "p19_9"
+    },
+    {
+      "name": "p19_10"
+    }
+  ]
+}

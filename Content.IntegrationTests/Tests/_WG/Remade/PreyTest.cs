@@ -13,6 +13,7 @@ using Content.Shared.Damage;
 using Content.Shared.FixedPoint;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Movement.Pulling.Components;
+using Content.Shared.NPC.Systems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Timing;
@@ -33,9 +34,9 @@ public sealed class PreyTest
     /// A human put down and kept alive: starved of air past going critical. A blow would land on one body part, which
     /// takes only so much, so whether it downed them would turn on which part it found.
     /// </summary>
-    private static EntityUid Downed(IEntityManager entMan, EntityCoordinates at)
+    private static EntityUid Downed(IEntityManager entMan, EntityCoordinates at, string proto = "MobHuman")
     {
-        var human = entMan.SpawnAttachedTo("MobHuman", at);
+        var human = entMan.SpawnAttachedTo(proto, at);
         var damage = new DamageSpecifier { DamageDict = { ["Asphyxiation"] = FixedPoint2.New(130) } };
         entMan.System<DamageableSystem>().TryChangeDamage(human, damage, ignoreResistances: true);
         Assert.That(entMan.System<NumobSystem>().IsDowned(human), Is.True, "the test's human isn't down.");
@@ -46,6 +47,42 @@ public sealed class PreyTest
     private static bool Tows(IEntityManager entMan, EntityUid mob, EntityUid body)
     {
         return entMan.GetComponent<PullableComponent>(body).Puller == mob;
+    }
+
+    /// <summary>The Shard's pilgrims are its friends, as the Choir is. One who is down isn't dragged off or eaten.</summary>
+    [Test]
+    public async Task PilgrimsAreLeftAlone()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        EntityUid slasher = default, pilgrim = default;
+        WGRemadeTakesPreyComponent comp = default!;
+        await NumobTestKit.StayAwake(pair, async () =>
+        {
+            await server.WaitAssertion(() =>
+            {
+                NumobTestKit.Floor(pair, map, 12, 8);
+                slasher = NumobTestKit.Mob(entMan, Slasher, NumobTestKit.Tile(map, 2, 2), awake: true);
+                pilgrim = Downed(entMan, NumobTestKit.Tile(map, 5, 2), "WGMobPilgrim");
+                comp = entMan.GetComponent<WGRemadeTakesPreyComponent>(slasher);
+                var factions = entMan.System<NpcFactionSystem>();
+                Assert.That(factions.IsEntityFriendly(slasher, pilgrim), Is.True, "It would tear into the pilgrims.");
+                Assert.That(factions.IsEntityFriendly(pilgrim, slasher), Is.True, "The pilgrims take it for an enemy.");
+            });
+
+            await pair.RunSeconds(1.5f);
+            EntityUid human = default;
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(comp.Prey, Is.Null, "It takes one of its own people.");
+                human = Downed(entMan, NumobTestKit.Tile(map, 8, 2));
+            });
+            await pair.RunSeconds(1.5f);
+            await server.WaitAssertion(() => Assert.That(comp.Prey, Is.EqualTo(human), "It takes nobody at all."));
+        });
+        await pair.CleanReturnAsync();
     }
 
     [Test]

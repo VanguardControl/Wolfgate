@@ -35,6 +35,14 @@ public sealed partial class MapTextSystem : SharedMapTextSystem
         DebugTools.Assert(_prototypeManager.HasIndex<FontPrototype>(SharedMapTextComponent.DefaultFont));
     }
 
+    // WOLFGATE START: an overlay left up after a disconnect kept the old systems in memory
+    public override void Shutdown()
+    {
+        base.Shutdown();
+        _overlayManager.RemoveOverlay(_overlay);
+    }
+    // WOLFGATE END
+
     private void OnComponentStartup(Entity<MapTextComponent> ent, ref ComponentStartup args)
     {
         CacheText(ent.Comp);

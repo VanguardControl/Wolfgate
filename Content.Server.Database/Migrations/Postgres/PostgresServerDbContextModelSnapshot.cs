@@ -2319,6 +2319,95 @@ namespace Content.Server.Database.Migrations.Postgres
                     b.ToTable("wolfgate_body_rig_sharing_ban", (string)null);
                 });
 
+            modelBuilder.Entity("Content.Server.Database.WolfgateCathedralMark", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("wolfgate_cathedral_mark_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("kind");
+
+                    b.Property<int>("RoundId")
+                        .HasColumnType("integer")
+                        .HasColumnName("round_id");
+
+                    b.Property<DateTime>("Saved")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("saved");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("value");
+
+                    b.HasKey("Id")
+                        .HasName("PK_wolfgate_cathedral_mark");
+
+                    b.HasIndex("RoundId")
+                        .HasDatabaseName("IX_wolfgate_cathedral_mark_round_id");
+
+                    b.ToTable("wolfgate_cathedral_mark", (string)null);
+                });
+
+            modelBuilder.Entity("Content.Server.Database.WolfgateCathedralName", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("wolfgate_cathedral_name_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("CameHome")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("came_home");
+
+                    b.Property<string>("Cause")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("cause");
+
+                    b.Property<string>("CharacterName")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("character_name");
+
+                    b.Property<int>("Deaths")
+                        .HasColumnType("integer")
+                        .HasColumnName("deaths");
+
+                    b.Property<DateTime>("Died")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("died");
+
+                    b.Property<int>("Fate")
+                        .HasColumnType("integer")
+                        .HasColumnName("fate");
+
+                    b.Property<int>("RoundId")
+                        .HasColumnType("integer")
+                        .HasColumnName("round_id");
+
+                    b.HasKey("Id")
+                        .HasName("PK_wolfgate_cathedral_name");
+
+                    b.HasIndex("RoundId", "CharacterName")
+                        .IsUnique()
+                        .HasDatabaseName("IX_wolfgate_cathedral_name_round_id_character_name");
+
+                    b.ToTable("wolfgate_cathedral_name", (string)null);
+                });
+
             modelBuilder.Entity("Content.Server.Database.WolfgateCensus", b =>
                 {
                     b.Property<int>("Id")

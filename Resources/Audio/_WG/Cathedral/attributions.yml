@@ -1,0 +1,159 @@
+- files: ["hymn.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
+- files: ["Shard/stroke.ogg", "Shard/toll.ogg", "Shard/knell.ogg", "Shard/sinks.ogg", "Shard/alarm_1.ogg", "Shard/alarm_2.ogg", "Shard/alarm_3.ogg", "Shard/arrives.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift from the game's own sounds: seeing.ogg (Drift, CC-BY-SA-3.0) and church_bell4.ogg (fonografico, edited by Sphiral, CC0-1.0)."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
+- files: ["Shard/notice.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift from the game's own sounds: seeing.ogg (Drift, CC-BY-SA-3.0)."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
+- files: ["Shard/wind_out.ogg", "Shard/wind_in.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift from the game's own sounds: seeing.ogg (Drift, CC-BY-SA-3.0), wind_moderate_synth.ogg (Wolfgate, CC0-1.0) and creak2.ogg (shiptest-ss13, CC-BY-SA-3.0)."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
+- files: ["Shard/creak_1.ogg", "Shard/creak_2.ogg", "Shard/creak_3.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift from the game's own sounds: creak1.ogg, creak2.ogg and creak3.ogg (shiptest-ss13, CC-BY-SA-3.0) and seeing.ogg (Drift, CC-BY-SA-3.0)."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
+- files: ["Shard/foot_1.ogg", "Shard/foot_2.ogg", "Shard/foot_3.ogg", "Shard/foot_4.ogg", "Shard/foot_5.ogg", "Shard/foot_6.ogg", "Shard/foot_7.ogg", "Shard/foot_8.ogg", "Shard/file_1.ogg", "Shard/file_2.ogg", "Shard/file_3.ogg", "Shard/file_4.ogg", "Shard/file_5.ogg", "Shard/file_6.ogg", "Shard/file_7.ogg", "Shard/file_8.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift from the game's own sounds: hardbarefoot1.ogg to hardbarefoot5.ogg (tgstation, CC-BY-SA-3.0), asteroid1.ogg to asteroid5.ogg (tgstation and CEV-Eris, CC-BY-SA-3.0) and seeing.ogg (Drift, CC-BY-SA-3.0)."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
+- files: ["Shard/tap_1.ogg", "Shard/tap_2.ogg", "Shard/tap_3.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift from the game's own sounds: clang.ogg (Space Station 14, CC-BY-SA-3.0), hit_stone.ogg (shiptest-ss13, CC-BY-SA-3.0) and seeing.ogg (Drift, CC-BY-SA-3.0)."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
+- files: ["Shard/lantern.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift from the game's own sounds: clang.ogg (Space Station 14, CC-BY-SA-3.0) and knock_1.ogg (DS13, CC-BY-SA-3.0)."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
+- files: ["Shard/stone_up_1.ogg", "Shard/stone_up_2.ogg", "Shard/stone_up_3.ogg", "Shard/stone_up_4.ogg", "Shard/stone_up_5.ogg", "Shard/stone_up_6.ogg", "Shard/stone_down_1.ogg", "Shard/stone_down_2.ogg", "Shard/stone_down_3.ogg", "Shard/stone_down_4.ogg", "Shard/stone_down_5.ogg", "Shard/stone_down_6.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift from the game's own sounds: stonedoor_openclose.ogg (Space Station 14, CC-BY-SA-3.0), knock_2.ogg (DS13, CC-BY-SA-3.0) and seeing.ogg (Drift, CC-BY-SA-3.0)."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
+- files: ["Shard/larks.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift from the game's own sounds: seeing.ogg (Drift, CC-BY-SA-3.0), eleven times as fast."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
+- files: ["Shard/sea.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift from the game's own sounds: water.ogg (jackthemurray of Freesound, CC0-1.0), slower and louder."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
+- files: ["Shard/close.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift from the game's own sounds: whisper1.ogg (freesound_community, CC0-1.0), cloth_drop.ogg and cloth_pickup.ogg (Paradise SS13, CC-BY-SA-3.0), hardbarefoot1.ogg to hardbarefoot5.ogg (tgstation, CC-BY-SA-3.0), asteroid1.ogg to asteroid5.ogg (tgstation and CEV-Eris, CC-BY-SA-3.0) and seeing.ogg (Drift, CC-BY-SA-3.0)."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
+- files: ["Shard/well_down.ogg", "Shard/well_up.ogg", "Shard/part_pipe.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift from the game's own sounds: creak1.ogg (Gandalf, CC-BY-SA-3.0) and seeing.ogg (Drift, CC-BY-SA-3.0)."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
+- files: ["Shard/part_chain.ogg", "Shard/part_bolt.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift from the game's own sounds: clang.ogg (Space Station 14, CC-BY-SA-3.0), boltsdown.ogg and boltsup.ogg (ParadiseSS13, CC-BY-SA-3.0) and seeing.ogg (Drift, CC-BY-SA-3.0)."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
+- files: ["Shard/part_gate.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift from the game's own sounds: airlock_creaking.ogg (Space Station 14, CC-BY-SA-3.0) and seeing.ogg (Drift, CC-BY-SA-3.0)."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
+- files: ["Shard/part_cradle.ogg", "Shard/part_bier.ogg", "Shard/walks_1.ogg", "Shard/walks_2.ogg", "Shard/walks_3.ogg", "Shard/walks_4.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift from the game's own sounds: break_stone.ogg (tgstation, CC-BY-SA-3.0), stonedoor_openclose.ogg (Space Station 14, CC-BY-SA-3.0) and seeing.ogg (Drift, CC-BY-SA-3.0)."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
+- files: ["Office/first/soprano.ogg", "Office/first/alto.ogg", "Office/first/tenor.ogg", "Office/first/bass.ogg", "Office/first/profondo.ogg", "Office/first/organ.ogg", "Office/first/road.ogg", "Office/second/soprano.ogg", "Office/second/alto.ogg", "Office/second/tenor.ogg", "Office/second/bass.ogg", "Office/second/profondo.ogg", "Office/second/organ.ogg", "Office/second/road.ogg", "Office/third/soprano.ogg", "Office/third/alto.ogg", "Office/third/tenor.ogg", "Office/third/bass.ogg", "Office/third/profondo.ogg", "Office/third/organ.ogg", "Office/third/road.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift. The organ is the game's own seeing.ogg (Drift, CC-BY-SA-3.0), drawn out and tuned."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
+- files: ["Office/first/far.ogg", "Office/second/far.ogg", "Office/third/far.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift: the whole of each setting, heard from a long way off, over seeing.ogg (Drift, CC-BY-SA-3.0)."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
+- files: ["Office/close.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift, with an organ made from seeing.ogg (Drift, CC-BY-SA-3.0)."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
+- files: ["Shard/relic.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift from the game's own sounds: church_bell4.ogg (fonografico, CC0) and seeing.ogg (Drift, CC-BY-SA-3.0)."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
+- files: ["Shard/relic_tongue.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift from the game's own sounds: church_bell4.ogg (fonografico, CC0), metal_thud2.ogg (CM-SS13, CC-BY-SA-3.0) and seeing.ogg (Drift, CC-BY-SA-3.0)."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
+- files: ["Shard/relic_nail.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift from the game's own sounds: metal_thud1.ogg and metal_thud3.ogg (CM-SS13, CC-BY-SA-3.0), creak1.ogg (shiptest-ss13, CC-BY-SA-3.0) and seeing.ogg (Drift, CC-BY-SA-3.0)."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
+- files: ["Shard/relic_ring.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift from the game's own sounds: ring_pickup.ogg (Paradise SS13, CC-BY-SA-3.0) and seeing.ogg (Drift, CC-BY-SA-3.0)."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
+- files: ["Shard/relic_hand.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift from the game's own sounds: whisper1.ogg (freesound_community, CC0) and seeing.ogg (Drift, CC-BY-SA-3.0)."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
+- files: ["Shard/relic_whistle.ogg", "Shard/relic_reed.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift from the game's own sounds: wind_moderate_synth.ogg (Wolfgate, CC0) and seeing.ogg (Drift, CC-BY-SA-3.0)."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
+- files: ["Shard/murmur_1.ogg", "Shard/murmur_2.ogg", "Shard/murmur_3.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift from the game's own sounds: aliens.ogg, attention.ogg, intercept.ogg, ion_storm.ogg, meteors.ogg, outbreak7.ogg, shuttle_dock.ogg and welcome.ogg from Announcements, and manlaugh1.ogg, manlaugh2.ogg and womanlaugh.ogg (all tgstation, CC-BY-SA-3.0), and seeing.ogg (Drift, CC-BY-SA-3.0)."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
+- files: ["Shard/talk.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift from the game's own sounds: murmur_1.ogg to murmur_3.ogg (see above), manlaugh2.ogg and womanlaugh.ogg (tgstation, CC-BY-SA-3.0)."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
+- files: ["Shard/cart.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift from the game's own sounds: asteroid1.ogg to asteroid5.ogg (tgstation and CEV-Eris, CC-BY-SA-3.0), squeak1.ogg and squeak3.ogg (Space Station 14, CC-BY-SA-3.0)."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
+- files: ["Shard/door.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift from the game's own sounds: creak1.ogg (Gandalf, CC-BY-SA-3.0), woodenclosetclose.ogg and door_close.ogg (Space Station 14, CC-BY-SA-3.0)."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
+- files: ["Shard/sweeping.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift from the game's own sounds: rustle2.ogg, rustle3.ogg and woodenclosetopen.ogg (Space Station 14, CC-BY-SA-3.0)."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
+- files: ["Shard/breaks_off_1.ogg", "Shard/breaks_off_2.ogg", "Shard/breaks_off_3.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Cut for Wolfgate by Drift from the voice on the Shard's roads: Office/first/road.ogg, Office/second/road.ogg and Office/third/road.ogg (see above)."
+  source: "https://github.com/VanguardControl/Wolfgate"
+
+- files: ["Office/first/wrath.ogg", "Office/second/wrath.ogg", "Office/third/wrath.ogg"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Made for Wolfgate by Drift. It opens with the plainchant Dies irae (public domain). Between the lines and under the staves is seeing.ogg (Drift, CC-BY-SA-3.0). The staves and the door are clang.ogg (Space Station 14, CC-BY-SA-3.0), hit_stone.ogg (shiptest-ss13, CC-BY-SA-3.0) and DS13-1.0's thud1.ogg and thud2.ogg (DS-13-Dev-Team, CC-BY-SA-3.0); the footsteps are hardbarefoot1.ogg to hardbarefoot5.ogg (tgstation, CC-BY-SA-3.0) and asteroid1.ogg to asteroid5.ogg (tgstation and CEV-Eris, CC-BY-SA-3.0)."
+  source: "https://github.com/VanguardControl/Wolfgate"

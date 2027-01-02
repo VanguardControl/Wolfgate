@@ -23,6 +23,9 @@ Photos are rendered by the photographer's client, so the server can't vouch for 
 with `blankphoto <hash or photo/frame entity>`: it deletes the image and blanks every copy, in the round and in saved
 albums when they next load. Each photo's hash and author are in the `WGPhoto` admin logs.
 
+`WGPhotoTakenEvent` is raised as a photo is printed, with who took it and the square they aimed at. The server knows no
+more than that of what a photo shows.
+
 Film comes in a camera film crate on every cargo console: three canisters for 500 (#854).
 
 <!-- WOLFGATE-GENERATED START -->
@@ -48,6 +51,7 @@ Film comes in a camera film crate on every cargo console: three canisters for 50
 - [`Content.Server/_WG/Photography/PhotoSystem.cs`](PhotoSystem.cs)
 - [`Content.Server/_WG/Photography/ServerDbBase.Photography.cs`](ServerDbBase.Photography.cs)
 - [`Content.Server/_WG/Photography/ServerDbManager.Photography.cs`](ServerDbManager.Photography.cs)
+- [`Content.Server/_WG/Photography/WGPhotoTakenEvent.cs`](WGPhotoTakenEvent.cs)
 
 ### Shared
 

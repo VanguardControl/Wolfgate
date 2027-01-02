@@ -52,7 +52,8 @@ public partial class ShuttleNavControl
     /// <summary>
     /// Wherever the scope shows the Coda, it shows only static: nothing past the Lattice's last edge reads on any
     /// scanner, and from inside the Coda the whole scope is static. The edge is found by sampling the field across the
-    /// scope, so it follows the band wherever lost anchors have pulled it. The Choir see straight through it.
+    /// scope, so it follows the band wherever lost anchors have pulled it. The Choir see straight through it, and by the
+    /// Shard's gate it clears for everyone.
     /// </summary>
     private void DrawWgLatticeStatic(DrawingHandleScreen handle, Matrix3x2 worldToView, EntityUid? map, float time)
     {
@@ -165,7 +166,7 @@ public partial class ShuttleNavControl
         var time = (float) IoCManager.Resolve<IGameTiming>().RealTime.TotalSeconds;
         DrawWgLatticeStatic(handle, worldToView, map, time);
         var view = EntManager.System<WGLatticeViewSystem>();
-        if (!view.InHazardBand() || view.SurveyScope(out _, out _))
+        if (view.SeesThrough() || !view.InHazardBand() || view.SurveyScope(out _, out _))
             return;
 
         var dark = WgDeadZoneColor;

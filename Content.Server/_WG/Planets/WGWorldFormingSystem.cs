@@ -42,7 +42,7 @@ public sealed partial class WGWorldFormingSystem : EntitySystem
     {
         var state = new WGWorldFormingEvent { RoundHeld = _hold.Holding };
         var roundStart = new HashSet<EntityUid>(_networks.PrebuiltGrounds());
-        var total = 0f;
+        var (total, counted) = (0f, 0);
 
         foreach (var (ground, stage, progress) in _preload.Forming())
         {
@@ -62,6 +62,7 @@ public sealed partial class WGWorldFormingSystem : EntitySystem
                 && TryGetEntity(layer.Network, out var network)
                 && TryComp<WGPlanetNetworkComponent>(network, out var comp))
             {
+                entry.Uncharted = HasComp<WGUnchartedWorldComponent>(network);
                 foreach (var map in comp.Layers)
                 {
                     entry.Maps.Add(GetNetEntity(map));
@@ -76,10 +77,14 @@ public sealed partial class WGWorldFormingSystem : EntitySystem
             }
 
             state.Worlds.Add(entry);
+            if (entry.Uncharted)
+                continue;
+
             total += progress;
+            counted++;
         }
 
-        state.Overall = state.Worlds.Count == 0 ? 1f : total / state.Worlds.Count;
+        state.Overall = counted == 0 ? 1f : total / counted;
         return state;
     }
 

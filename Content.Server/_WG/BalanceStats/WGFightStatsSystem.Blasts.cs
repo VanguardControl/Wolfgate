@@ -29,29 +29,30 @@ public sealed partial class WGFightStatsSystem
             _blasts[uid] = ReadBlast(uid, user);
     }
 
+    /// <summary>Whose a blast is, while what goes off is still there: whoever shot it, threw it or, short of those, set it off.</summary>
+    public EntityUid? WhoseBlast(EntityUid uid, EntityUid? user)
+    {
+        if (_projectiles.TryComp(uid, out var projectile))
+            return projectile.Shooter;
+
+        if (_thrown.TryComp(uid, out var thrown) && thrown.Thrower is { } thrower)
+            return thrower;
+
+        // These name whoever set them off, who is usually the victim.
+        if (HasComp<StepTriggerComponent>(uid) || HasComp<TriggerOnProximityComponent>(uid) || HasComp<TriggerOnCollideComponent>(uid))
+            return null;
+
+        return user ?? (_mobs.HasComp(uid) ? uid : null);
+    }
+
     private Shot? ReadBlast(EntityUid uid, EntityUid? user)
     {
         var self = IdOf(uid) ?? string.Empty;
-        if (_projectiles.TryComp(uid, out var projectile))
-        {
-            if (projectile.Weapon is { } gun && IdOf(gun) is { } weapon)
-            {
-                var kind = HasComp<FireControllableComponent>(gun) ? WGFightKind.ShipGun : WGFightKind.Explosion;
-                return Describe(weapon, self, kind, projectile.Shooter);
-            }
+        var whose = WhoseBlast(uid, user);
+        if (_projectiles.CompOrNull(uid)?.Weapon is { } gun && IdOf(gun) is { } weapon)
+            return Describe(weapon, self, HasComp<FireControllableComponent>(gun) ? WGFightKind.ShipGun : WGFightKind.Explosion, whose);
 
-            return Describe(self, string.Empty, WGFightKind.Explosion, projectile.Shooter);
-        }
-
-        if (_thrown.TryComp(uid, out var thrown) && thrown.Thrower is { } thrower)
-            user = thrower;
-        // These name whoever set them off, who is usually the victim.
-        else if (HasComp<StepTriggerComponent>(uid) || HasComp<TriggerOnProximityComponent>(uid) || HasComp<TriggerOnCollideComponent>(uid))
-            user = null;
-        else if (user == null && _mobs.HasComp(uid))
-            user = uid;
-
-        return Describe(self, string.Empty, WGFightKind.Explosion, user);
+        return Describe(self, string.Empty, WGFightKind.Explosion, whose);
     }
 
     /// <summary>Notes a creature's damage before a blast reaches it.</summary>

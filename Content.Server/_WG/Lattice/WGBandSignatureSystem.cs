@@ -1,3 +1,4 @@
+using Content.Server._WG.Cathedral.World;
 using Content.Server.Chat.Managers;
 using Content.Server.Chat.Systems;
 using Content.Shared._WG.Lattice;
@@ -22,6 +23,7 @@ public sealed partial class WGBandSignatureSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private SharedDoorSystem _doors = default!;
+    [Dependency] private WGCathedralWorldSystem _shard = default!;
 
     private const int DissonanceBand = 2;
     private const int FeedbackBand = 3;
@@ -101,9 +103,12 @@ public sealed partial class WGBandSignatureSystem : EntitySystem
         }
     }
 
-    /// <summary>The band something is in: its grid's, or its own off one.</summary>
+    /// <summary>The band something is in: its grid's, or its own off one. None has any say on the Shard or by its gate.</summary>
     private int Band(EntityUid uid)
     {
+        if (_shard.Agrees(uid))
+            return 0;
+
         if (Transform(uid).GridUid is { } grid && TryComp<WGDriftComponent>(grid, out var ship))
             return ship.Band;
 

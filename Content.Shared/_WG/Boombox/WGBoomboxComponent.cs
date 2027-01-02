@@ -41,6 +41,10 @@ public sealed partial class WGBoomboxComponent : Component
     [ViewVariables]
     public TimeSpan NextSkip;
 
+    /// <summary>Server only. Something keeps the queue from going on until a link is started by hand.</summary>
+    [ViewVariables]
+    public bool Held;
+
     /// <summary>Server only. The link behind <see cref="Current"/>.</summary>
     [ViewVariables]
     public WGBoomboxLink? Playing;

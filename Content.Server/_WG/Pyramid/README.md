@@ -61,11 +61,9 @@ one hunts its grid whoever is aboard and attacks every other grid in range too, 
 
 The client side is in `Content.Client/_WG/Pyramid`: fragments, a halo of glints on two tilted rings, the reality
 field, impacts, tethers, lasers, missile trails, ruptures, flickers, waves and warp, all toned down for reduced
-motion. The art comes from a generator (`draw_art.py`) that is not in the repository, and its first sounds come from
-Paragon-Moon's chrome pyramid. The antimatter art is drawn by `Tools/_WG/Pyramid/draw_antimatter.py`. The swarm, flicker and
-arrival sounds are made by `warp_sounds.py`, which bends sounds the game already has with FFmpeg: the standard
-explosions, the tesla's crackle, the ship shield impacts, the Pyramid's laser, and `seeing.ogg` for the flicker and the
-arrival. `PyramidTest` covers hunting, barrages, swarms, flickering, NPC crews, breaking off
+motion. Its first sounds come from Paragon-Moon's chrome pyramid. The swarm, flicker and arrival sounds are the game's
+own, bent: the standard explosions, the tesla's crackle, the ship shield impacts, the Pyramid's laser, and `seeing.ogg`
+for the flicker and the arrival. `PyramidTest` covers hunting, barrages, swarms, flickering, NPC crews, breaking off
 and the collapse. Its lore page is
 `Resources/ServerInfo/_WG/Pyramid/Pyramid.md`, under the lore book's unsettling pages.
 

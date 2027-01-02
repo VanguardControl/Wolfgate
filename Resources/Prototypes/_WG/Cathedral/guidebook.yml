@@ -1,0 +1,5 @@
+# The Shard's page, under the Lattice's.
+- type: guideEntry
+  id: WGCathedralGuide
+  name: guide-entry-wg-cathedral
+  text: "/ServerInfo/_WG/Cathedral/Shard.md"

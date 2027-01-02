@@ -1,0 +1,254 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Taken from DS13-2.0 (https://github.com/DS-13-Dev-Team/DS13-2.0) at commit 4c8813536f72a1e2efafb661b62821bb62a5a514, deadspace/icons/turf/floors.dmi; recoloured for Wolfgate. Taken from Paragon-Moon (https://github.com/Endless-Seas/Paragon-Moon), icons/turf/roguefloor.dmi; recoloured for Wolfgate. Taken from DS13-2.0 (https://github.com/DS-13-Dev-Team/DS13-2.0) at commit 4c8813536f72a1e2efafb661b62821bb62a5a514, deadspace/icons/turf/32x32_floor_decals.dmi; recoloured for Wolfgate.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "rivet_line_s"
+    },
+    {
+      "name": "rivet_line_n"
+    },
+    {
+      "name": "rivet_line_e"
+    },
+    {
+      "name": "rivet_line_w"
+    },
+    {
+      "name": "rivet_corner_se"
+    },
+    {
+      "name": "rivet_corner_sw"
+    },
+    {
+      "name": "rivet_corner_ne"
+    },
+    {
+      "name": "rivet_corner_nw"
+    },
+    {
+      "name": "rivet_inner_se"
+    },
+    {
+      "name": "rivet_inner_sw"
+    },
+    {
+      "name": "rivet_inner_ne"
+    },
+    {
+      "name": "rivet_inner_nw"
+    },
+    {
+      "name": "rivet_end_n"
+    },
+    {
+      "name": "rivet_end_s"
+    },
+    {
+      "name": "rivet_end_e"
+    },
+    {
+      "name": "rivet_end_w"
+    },
+    {
+      "name": "rivet_box"
+    },
+    {
+      "name": "stone_line_s"
+    },
+    {
+      "name": "stone_line_n"
+    },
+    {
+      "name": "stone_line_e"
+    },
+    {
+      "name": "stone_line_w"
+    },
+    {
+      "name": "stone_corner_sw"
+    },
+    {
+      "name": "stone_corner_ne"
+    },
+    {
+      "name": "stone_corner_se"
+    },
+    {
+      "name": "stone_corner_nw"
+    },
+    {
+      "name": "stone_inner_se"
+    },
+    {
+      "name": "stone_inner_sw"
+    },
+    {
+      "name": "stone_inner_ne"
+    },
+    {
+      "name": "stone_inner_nw"
+    },
+    {
+      "name": "stone_end_n"
+    },
+    {
+      "name": "stone_end_s"
+    },
+    {
+      "name": "stone_end_e"
+    },
+    {
+      "name": "stone_end_w"
+    },
+    {
+      "name": "stone_box"
+    },
+    {
+      "name": "line_line_s"
+    },
+    {
+      "name": "line_line_n"
+    },
+    {
+      "name": "line_line_e"
+    },
+    {
+      "name": "line_line_w"
+    },
+    {
+      "name": "line_corner_se"
+    },
+    {
+      "name": "line_corner_sw"
+    },
+    {
+      "name": "line_corner_ne"
+    },
+    {
+      "name": "line_corner_nw"
+    },
+    {
+      "name": "line_inner_se"
+    },
+    {
+      "name": "line_inner_sw"
+    },
+    {
+      "name": "line_inner_ne"
+    },
+    {
+      "name": "line_inner_nw"
+    },
+    {
+      "name": "line_end_s"
+    },
+    {
+      "name": "line_end_n"
+    },
+    {
+      "name": "line_end_e"
+    },
+    {
+      "name": "line_end_w"
+    },
+    {
+      "name": "line_box"
+    },
+    {
+      "name": "broken_line_s"
+    },
+    {
+      "name": "broken_line_n"
+    },
+    {
+      "name": "broken_line_e"
+    },
+    {
+      "name": "broken_line_w"
+    },
+    {
+      "name": "broken_corner_se"
+    },
+    {
+      "name": "broken_corner_sw"
+    },
+    {
+      "name": "broken_corner_ne"
+    },
+    {
+      "name": "broken_corner_nw"
+    },
+    {
+      "name": "broken_end_n"
+    },
+    {
+      "name": "broken_end_s"
+    },
+    {
+      "name": "broken_end_e"
+    },
+    {
+      "name": "broken_end_w"
+    },
+    {
+      "name": "broken_box"
+    },
+    {
+      "name": "runner_line_w"
+    },
+    {
+      "name": "runner_line_e"
+    },
+    {
+      "name": "runner_line_s"
+    },
+    {
+      "name": "runner_line_n"
+    },
+    {
+      "name": "runner_corner_se"
+    },
+    {
+      "name": "runner_corner_sw"
+    },
+    {
+      "name": "runner_corner_ne"
+    },
+    {
+      "name": "runner_corner_nw"
+    },
+    {
+      "name": "runner_inner_se"
+    },
+    {
+      "name": "runner_inner_sw"
+    },
+    {
+      "name": "runner_inner_ne"
+    },
+    {
+      "name": "runner_inner_nw"
+    },
+    {
+      "name": "runner_end_n"
+    },
+    {
+      "name": "runner_end_s"
+    },
+    {
+      "name": "runner_end_e"
+    },
+    {
+      "name": "runner_end_w"
+    },
+    {
+      "name": "runner_box"
+    }
+  ]
+}

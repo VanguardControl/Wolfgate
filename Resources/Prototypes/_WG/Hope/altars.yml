@@ -8,6 +8,8 @@
   - type: WGHymnSource
     source: Sultan
     range: 18
+  # Her icon, for whoever goes down to the Shard with it.
+  - type: WGSultanIconLender
   - type: PointLight
     radius: 2.5
     energy: 1.4

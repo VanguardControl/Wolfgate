@@ -15,7 +15,9 @@ using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Systems;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Random;
+using Robust.Shared.Utility;
 
 namespace Content.Server._WG.Encounters.Systems;
 
@@ -78,6 +80,26 @@ public sealed partial class WGAbductCellSystem : EntitySystem
         return null;
     }
 
+    /// <summary>Sets a chair down aboard a grid that was built without a cell, out of the crew's way. Null if there is no room.</summary>
+    public EntityUid? SetDown(EntProtoId chair, EntityUid grid)
+    {
+        var posts = new List<EntityCoordinates>();
+        var crew = EntityQueryEnumerator<WGCrewComponent>();
+        while (crew.MoveNext(out _, out var member))
+        {
+            if (member.Post is { } post && post.EntityId == grid)
+                posts.Add(post);
+        }
+
+        var (at, facing) = _planner.SpareTile(grid, posts) ?? (_planner.HoldTiles(grid, 1).FirstOrNull() ?? default, Angle.Zero);
+        if (!at.EntityId.IsValid())
+            return null;
+
+        var uid = SpawnAttachedTo(chair, at, rotation: facing);
+        EnsureComp<WGAbductCellComponent>(uid).OnDeck = true;
+        return uid;
+    }
+
     /// <summary>Whether someone sits buckled in a cell's chair.</summary>
     public bool IsHeld(EntityUid prisoner, EntityUid cell)
     {
@@ -90,14 +112,15 @@ public sealed partial class WGAbductCellSystem : EntitySystem
         return CompOrNull<StrapComponent>(cell)?.BuckledEntities.Cast<EntityUid?>().FirstOrDefault();
     }
 
-    /// <summary>Whether someone is on their feet outside a cell: broken out, not just out of the chair.</summary>
+    /// <summary>Whether someone is on their feet outside a cell: broken out, not just out of the chair, unless the chair is all there is.</summary>
     public bool IsLoose(EntityUid prisoner, EntityUid cell)
     {
         if (IsHeld(prisoner, cell))
             return false;
 
-        var range = CompOrNull<WGAbductCellComponent>(cell)?.DoorRange ?? 2.5f;
-        return !_transform.InRange(Transform(prisoner).Coordinates, Transform(cell).Coordinates, range);
+        var comp = CompOrNull<WGAbductCellComponent>(cell);
+        return comp?.OnDeck == true
+            || !_transform.InRange(Transform(prisoner).Coordinates, Transform(cell).Coordinates, comp?.DoorRange ?? 2.5f);
     }
 
     /// <summary>Puts a cell on the hook for a prisoner, so they can buy their way out from the chair.</summary>
@@ -115,6 +138,8 @@ public sealed partial class WGAbductCellSystem : EntitySystem
     {
         if (!TryComp<WGAbductCellComponent>(cell, out var comp))
             return false;
+        if (comp.OnDeck)
+            return true;
 
         var at = Transform(cell).Coordinates;
         _crewNear.Clear();
@@ -194,6 +219,9 @@ public sealed partial class WGAbductCellSystem : EntitySystem
             return;
 
         comp.Prisoner = null;
+        if (comp.OnDeck)
+            return;
+
         _doorsNear.Clear();
         _lookup.GetEntitiesInRange(Transform(cell).Coordinates, comp.DoorRange, _doorsNear);
         foreach (var airlock in _doorsNear)

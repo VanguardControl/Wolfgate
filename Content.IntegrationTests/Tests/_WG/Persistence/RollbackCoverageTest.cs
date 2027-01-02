@@ -57,6 +57,9 @@ public sealed class RollbackCoverageTest
         "wolfgate_custom_marking_art", "wolfgate_painting", "wolfgate_photo", "wolfgate_photo_album",
         "wolfgate_powder_creation", "wolfgate_powder_like",
 
+        // What the Monolithian Shard remembers of past rounds: who died, and what was broken, kept or said there.
+        "wolfgate_cathedral_mark", "wolfgate_cathedral_name",
+
         // Feedback, guidebook, mentors, applications and scores.
         "wolfgate_census", "wolfgate_census_response", "wolfgate_company_application", "wolfgate_feedback_report",
         "wolfgate_game_score", "wolfgate_guidebook_page_stat", "wolfgate_guidebook_player",

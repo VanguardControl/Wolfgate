@@ -1,0 +1,85 @@
+# The congregation: the dead, seated, asleep while the hymn plays.
+- type: entity
+  id: WGCathedralCongregant
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: Clickable
+  - type: InteractionOutline
+  - type: Sprite
+    drawdepth: Mobs
+    noRot: true
+    # Until a client has made whoever it is (WGFolkSystem), which it does before they are in sight.
+    layers:
+    - sprite: Mobs/Species/Human/parts.rsi
+      state: head_m
+      color: "#efe9e4"
+    - sprite: _WG/Cathedral/Clothing/robe_ash.rsi
+      state: equipped-OUTERCLOTHING
+    - sprite: _WG/Cathedral/Clothing/hood_ash.rsi
+      state: thin-equipped-HELMET
+  - type: WGFolk
+  - type: WGCathedralCongregant
+    rises: [ WGRemadeHopper, WGRemadeLeaper, WGRemadeSpitter, WGRemadePuker ]
+  - type: Damageable
+    damageContainer: Biological
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 60
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+
+- type: entity
+  parent: BaseItem
+  id: WGCathedralKeystone
+  components:
+  - type: FTLSmashImmune
+  - type: Sprite
+    sprite: _WG/Cathedral/Objects/keystone.rsi
+    state: icon
+    noRot: true
+  - type: Item
+    size: Huge
+    sprite: _WG/Cathedral/Objects/keystone.rsi
+  - type: Tag
+    tags:
+    - SafetyDepositBlacklist
+  - type: HeldSpeedModifier
+    walkModifier: 0.6
+    sprintModifier: 0.6
+  - type: WGKeystone
+  - type: WGCodaLure
+  - type: WGDriftSource
+    rate: 1
+    range: 4
+    carried: 2
+  - type: PointLight
+    radius: 3
+    energy: 1.5
+    color: "#9b6dff"
+
+# A Keystone set down after Tacet: a haven that holds a little space and keeps the dark off its grid.
+- type: entity
+  id: WGCathedralLantern
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: FTLSmashImmune
+  - type: Clickable
+  - type: InteractionOutline
+  - type: Sprite
+    sprite: _WG/Cathedral/Objects/keystone.rsi
+    state: icon
+    noRot: true
+  - type: WGCathedralLantern
+  - type: PointLight
+    radius: 8
+    energy: 3
+    color: "#9b6dff"

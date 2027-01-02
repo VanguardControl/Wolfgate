@@ -49,6 +49,10 @@ clear of reality anchors; a crew member's death loses the no-deaths bonus as it 
 each paying its share as it is done (a stage with `sameArea` is worked in the circle the stage before it was, so a
 claim is held where its buoys went); everything that runs an objective reads `Objective(contract)`, the current stage's.
 
+Work on the [Monolithian Shard](../Cathedral/README.md) (`WGContractSystem.Cathedral.cs`, `Contracts/cathedral.yml`,
+objectives of kind `WGContractShard`) has weight 0 and is posted as the Shard begins to toll, 3 to 8 offers by players
+online. It is withdrawn as the Shard sinks, and a crew that is late has its contract called off at no cost.
+
 The Filthy Grail's private ledger uses [Underground](../Underground/README.md). The signer's crew shares its jobs. Its offers
 never appear on the PDA. The loader carries a sequence number and the server sends the matching page directly to
 the carrier. The client joins the two through `WGContractInbox`.
@@ -461,6 +465,7 @@ the carrier. The client joins the two through `WGContractInbox`.
 - [`Content.Server/_WG/Contracts/WGContractSystem.BlackwireSettlement.cs`](WGContractSystem.BlackwireSettlement.cs)
 - [`Content.Server/_WG/Contracts/WGContractSystem.CallIns.cs`](WGContractSystem.CallIns.cs)
 - [`Content.Server/_WG/Contracts/WGContractSystem.Cash.cs`](WGContractSystem.Cash.cs)
+- [`Content.Server/_WG/Contracts/WGContractSystem.Cathedral.cs`](WGContractSystem.Cathedral.cs)
 - [`Content.Server/_WG/Contracts/WGContractSystem.Caverns.cs`](WGContractSystem.Caverns.cs)
 - [`Content.Server/_WG/Contracts/WGContractSystem.Contacts.cs`](WGContractSystem.Contacts.cs)
 - [`Content.Server/_WG/Contracts/WGContractSystem.Crew.cs`](WGContractSystem.Crew.cs)
@@ -506,6 +511,7 @@ the carrier. The client joins the two through `WGContractInbox`.
 - [`Content.Shared/_WG/Contracts/WGContractAdminMessages.cs`](../../../Content.Shared/_WG/Contracts/WGContractAdminMessages.cs)
 - [`Content.Shared/_WG/Contracts/WGContractCallInPrototype.cs`](../../../Content.Shared/_WG/Contracts/WGContractCallInPrototype.cs)
 - [`Content.Shared/_WG/Contracts/WGContractCareerPrototype.cs`](../../../Content.Shared/_WG/Contracts/WGContractCareerPrototype.cs)
+- [`Content.Shared/_WG/Contracts/WGContractCathedral.cs`](../../../Content.Shared/_WG/Contracts/WGContractCathedral.cs)
 - [`Content.Shared/_WG/Contracts/WGContractCVars.cs`](../../../Content.Shared/_WG/Contracts/WGContractCVars.cs)
 - [`Content.Shared/_WG/Contracts/WGContractDepth.cs`](../../../Content.Shared/_WG/Contracts/WGContractDepth.cs)
 - [`Content.Shared/_WG/Contracts/WGContractObjectives.cs`](../../../Content.Shared/_WG/Contracts/WGContractObjectives.cs)
@@ -576,6 +582,7 @@ the carrier. The client joins the two through `WGContractInbox`.
 - [`Resources/Prototypes/_WG/Contracts/Contracts/asf.yml`](../../../Resources/Prototypes/_WG/Contracts/Contracts/asf.yml)
 - [`Resources/Prototypes/_WG/Contracts/Contracts/caelestinus.yml`](../../../Resources/Prototypes/_WG/Contracts/Contracts/caelestinus.yml)
 - [`Resources/Prototypes/_WG/Contracts/Contracts/camelot.yml`](../../../Resources/Prototypes/_WG/Contracts/Contracts/camelot.yml)
+- [`Resources/Prototypes/_WG/Contracts/Contracts/cathedral.yml`](../../../Resources/Prototypes/_WG/Contracts/Contracts/cathedral.yml)
 - [`Resources/Prototypes/_WG/Contracts/Contracts/caverns.yml`](../../../Resources/Prototypes/_WG/Contracts/Contracts/caverns.yml)
 - [`Resources/Prototypes/_WG/Contracts/Contracts/chains.yml`](../../../Resources/Prototypes/_WG/Contracts/Contracts/chains.yml)
 - [`Resources/Prototypes/_WG/Contracts/Contracts/colony.yml`](../../../Resources/Prototypes/_WG/Contracts/Contracts/colony.yml)
@@ -610,6 +617,7 @@ the carrier. The client joins the two through `WGContractInbox`.
 
 - [`Resources/Locale/en-US/_WG/Contracts/admin.ftl`](../../../Resources/Locale/en-US/_WG/Contracts/admin.ftl)
 - [`Resources/Locale/en-US/_WG/Contracts/careers.ftl`](../../../Resources/Locale/en-US/_WG/Contracts/careers.ftl)
+- [`Resources/Locale/en-US/_WG/Contracts/cathedral.ftl`](../../../Resources/Locale/en-US/_WG/Contracts/cathedral.ftl)
 - [`Resources/Locale/en-US/_WG/Contracts/caverns.ftl`](../../../Resources/Locale/en-US/_WG/Contracts/caverns.ftl)
 - [`Resources/Locale/en-US/_WG/Contracts/content.ftl`](../../../Resources/Locale/en-US/_WG/Contracts/content.ftl)
 - [`Resources/Locale/en-US/_WG/Contracts/contracts.ftl`](../../../Resources/Locale/en-US/_WG/Contracts/contracts.ftl)

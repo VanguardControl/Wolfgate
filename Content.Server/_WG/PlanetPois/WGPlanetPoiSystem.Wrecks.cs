@@ -344,7 +344,7 @@ public sealed partial class WGPlanetPoiSystem
     }
 
     /// <summary>A wreck is ground now: it doesn't fly, fall, belong to anyone or count as a vessel, and it has gravity and a roof.</summary>
-    private void SettleWreck(Entity<MapGridComponent> ship)
+    public void SettleWreck(Entity<MapGridComponent> ship)
     {
         RemComp<ShuttleComponent>(ship);
         RemComp<ShuttleDeedComponent>(ship);

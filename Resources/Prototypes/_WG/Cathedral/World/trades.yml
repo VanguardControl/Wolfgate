@@ -1,0 +1,245 @@
+# What the Shard's people work with: the kennels, the wash place, the kitchen, the smithy and the masons.
+# Names are in Locale/en-US/_WG/Cathedral/trades.ftl.
+
+# Water.
+- type: entity
+  parent: WGCathedralIronBase
+  id: WGCathedralBasin
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Trades/tub.rsi
+    state: tub_full
+
+- type: entity
+  parent: WGCathedralIronBase
+  id: WGCathedralTub
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Trades/tub.rsi
+    state: tub
+
+- type: entity
+  parent: WGCathedralIronBase
+  id: WGCathedralBath
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Trades/bath.rsi
+    state: bath
+
+- type: entity
+  parent: WGCathedralBrushBase
+  id: WGCathedralDrain
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Trades/drain.rsi
+    state: drain
+    drawdepth: FloorTiles
+  - type: WGCellDrain
+
+- type: entity
+  parent: WGCathedralWoodBase
+  id: WGCathedralDryRack
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Trades/dry_rack.rsi
+    state: rack
+
+# Hounds.
+- type: entity
+  parent: WGCathedralBrushBase
+  id: WGCathedralHoundBed
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Trades/dogbed.rsi
+    state: dogbed
+  - type: WGHoundBed
+
+- type: entity
+  parent: WGCathedralItemBase
+  id: WGCathedralCollars
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Trades/collars.rsi
+    state: collars
+  - type: WGCollars
+
+- type: entity
+  parent: WGCathedralBrushBase
+  id: WGCathedralStraw
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Trades/straw.rsi
+    state: straw
+    drawdepth: FloorTiles
+
+- type: entity
+  parent: WGCathedralStoreBase
+  id: WGCathedralCage
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Trades/cage.rsi
+
+# Iron and timber.
+- type: entity
+  parent: WGCathedralIronBase
+  id: WGCathedralAnvil
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Trades/anvil.rsi
+    state: anvil
+
+- type: entity
+  parent: WGCathedralIronBase
+  id: WGCathedralHoist
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Trades/hoist.rsi
+    state: hoist
+
+- type: entity
+  parent: WGCathedralWoodBase
+  id: WGCathedralTimber
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Trades/timber.rsi
+    state: timber
+
+- type: entity
+  parent: WGCathedralIronBase
+  id: WGCathedralCutStone
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Trades/timber.rsi
+    state: stone
+
+- type: entity
+  parent: WGCathedralWoodBase
+  id: WGCathedralCart
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Trades/cart.rsi
+    state: cart
+
+# One to each third of the road that repeats. Its wheel lies where it came off.
+- type: entity
+  parent: WGCathedralWoodBase
+  id: WGCathedralCartBroken
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Trades/cart.rsi
+    layers:
+    - state: cart_broken
+    - state: wheel
+      offset: -0.62,-0.3
+
+# Leant on a wall to the north.
+- type: entity
+  parent: WGCathedralSmallBase
+  id: WGCathedralLadder
+  components:
+  - type: Sprite
+    sprite: _WG/Cathedral/Trades/ladder.rsi
+    state: ladder
+    offset: 0,0.4
+
+# Tools, on a bench or against a wall.
+- type: entity
+  parent: MeleeHammer
+  id: WGCathedralToolHammer
+  components:
+  - type: Sprite
+    noRot: true
+    sprite: _WG/Cathedral/Trades/tools.rsi
+    state: hammer
+
+- type: entity
+  parent: WGCathedralItemBase
+  id: WGCathedralToolTongs
+  components:
+  - type: Sprite
+    noRot: true
+    sprite: _WG/Cathedral/Trades/tools.rsi
+    state: tongs
+  - type: Item
+    size: Normal
+  - type: MeleeWeapon
+    damage:
+      types:
+        Blunt: 6
+
+- type: entity
+  parent: Saw
+  id: WGCathedralToolSaw
+  components:
+  - type: Sprite
+    noRot: true
+    sprite: _WG/Cathedral/Trades/tools.rsi
+    state: saw
+
+- type: entity
+  parent: WGCathedralItemBase
+  id: WGCathedralToolChisel
+  components:
+  - type: Sprite
+    noRot: true
+    sprite: _WG/Cathedral/Trades/tools.rsi
+    state: chisel
+  - type: MeleeWeapon
+    damage:
+      types:
+        Piercing: 6
+
+- type: entity
+  parent: WGCathedralItemBase
+  id: WGCathedralToolBroom
+  components:
+  - type: Sprite
+    noRot: true
+    sprite: _WG/Cathedral/Trades/tools.rsi
+    state: broom
+  - type: Item
+    size: Large
+  - type: MeleeWeapon
+    damage:
+      types:
+        Blunt: 5
+
+- type: entity
+  parent: Shovel
+  id: WGCathedralToolShovel
+  components:
+  - type: Sprite
+    noRot: true
+    sprite: _WG/Cathedral/Trades/tools.rsi
+    state: shovel
+
+- type: entity
+  parent: Bucket
+  id: WGCathedralToolBucket
+  components:
+  - type: Sprite
+    noRot: true
+    sprite: _WG/Cathedral/Trades/tools.rsi
+    layers:
+    - state: bucket
+  - type: SolutionContainerVisuals
+    maxFillLevels: 0
+
+# Round what is gone from a chapel while the masons mend it. Nothing is in anybody's way.
+- type: entity
+  id: WGCathedralScaffolding
+  components:
+  - type: Clickable
+  - type: Transform
+    anchored: true
+  - type: Sprite
+    drawdepth: OverMobs
+    sprite: Objects/Decoration/mines.rsi
+    layers:
+    - state: support_beams
+      map: [ "pole" ]
+  - type: RandomSprite
+    available:
+    - pole:
+        support_beams: ""
+        support_wall: ""

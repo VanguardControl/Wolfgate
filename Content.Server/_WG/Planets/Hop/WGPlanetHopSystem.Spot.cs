@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Shared._WG.Planets;
 using Robust.Shared.Map.Components;
 
 namespace Content.Server._WG.Planets.Hop;
@@ -13,6 +14,21 @@ public sealed partial class WGPlanetHopSystem
     private const int SearchSamples = 12;
 
     private List<Entity<MapGridComponent>> _found = new();
+
+    /// <summary>Converts a point between the sector and a world's levels, whose body may hang away from where they were built.</summary>
+    private Vector2 Across(EntityUid? body, EntityUid from, EntityUid to, Vector2 point)
+    {
+        if (from == to || body is not { } planet || !TryComp<WGSectorPlanetComponent>(planet, out var sector)
+            || !TryGetEntity(sector.Network, out var networkUid) || !TryComp<WGPlanetNetworkComponent>(networkUid, out var network))
+            return point;
+
+        var xform = Transform(planet);
+        var shift = network.Centre - _transform.GetWorldPosition(xform);
+        if (from == xform.MapUid)
+            return point + shift;
+
+        return to == xform.MapUid ? point - shift : point;
+    }
 
     /// <summary>
     /// The nearest spot to <paramref name="desired"/> where the hull and its riders lie inside the map's ring and touch no

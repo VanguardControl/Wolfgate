@@ -116,6 +116,16 @@ public sealed partial class MobAggroSystem : EntitySystem
         Drop(mob, target, entry);
     }
 
+    /// <summary>Has the mob forget whatever it had against the target, whoever claimed it: grudges, alerts, orders and older hostility.</summary>
+    public void Forgive(EntityUid mob, EntityUid target)
+    {
+        if (_ledgers.TryComp(mob, out var ledger))
+            ledger.Targets.Remove(target);
+
+        if (_exceptions.HasComp(mob))
+            _faction.DeAggroEntity(mob, target);
+    }
+
     /// <summary>A mob losing its traits drops the hostility its group's alerts gave it.</summary>
     private void OnTraitsRemoved(Entity<MobAggroComponent> ent, ref MobTraitsRemovedEvent args)
     {
