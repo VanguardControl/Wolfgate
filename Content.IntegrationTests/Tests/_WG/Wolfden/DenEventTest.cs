@@ -11,6 +11,7 @@ using Content.Server._WG.Wolfden;
 using Content.Server._WG.Wolfden.Events;
 using Content.Shared._WG.Shards;
 using Content.Shared._WG.Wolfden;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid;
 using Content.Shared.Mind;
 using Robust.Shared;
@@ -120,6 +121,18 @@ public sealed class DenEventTest
 
     private static int Things(TestPair pair) => pair.Server.EntMan.Count<WGDenEventThingComponent>();
 
+    private static List<EntityUid> All(TestPair pair)
+    {
+        var all = new List<EntityUid>();
+        var query = pair.Server.EntMan.AllEntityQueryEnumerator<WGDenEventThingComponent>();
+        while (query.MoveNext(out var uid, out _))
+        {
+            all.Add(uid);
+        }
+
+        return all;
+    }
+
     [Test]
     public async Task EveryEventWorks()
     {
@@ -138,13 +151,58 @@ public sealed class DenEventTest
             await pair.RunTicksSync(30);
         }
 
-        // What nobody is near goes again once its time is over, and what somebody is near stays.
-        await server.WaitPost(() =>
+        // What nobody is near goes again once its time is over. What somebody had in hand, if only for a moment, is theirs.
+        var came = All(pair);
+        EntityUid taken = default;
+        await server.WaitAssertion(() =>
         {
+            var hands = server.System<SharedHandsSystem>();
+            taken = came.First(uid => server.EntMan.GetComponent<MetaDataComponent>(uid).EntityPrototype?.ID == "WGWildMushroom");
+            Assert.That(hands.TryPickupAnyHand(body, taken, checkActionBlocker: false), Is.True);
+            Assert.That(hands.TryDrop(body, taken, checkActionBlocker: false), Is.True);
             events.EndAll();
             server.System<WGDenSystem>().LeadToHub(body);
         });
-        await Until(pair, () => Things(pair) == 0, "it is all gone");
+        await Until(pair, () => came.All(uid => uid == taken || !server.EntMan.EntityExists(uid)), "it is all gone");
+        await pair.RunTicksSync(150);
+        Assert.That(server.EntMan.EntityExists(taken), Is.True, "what was picked up is still there");
+        await server.WaitAssertion(() =>
+        {
+            server.CfgMan.SetCVar(WGDenCVars.Enabled, false);
+            Assert.That(events.Begin(zone, all[0]), Is.False, "nothing begins while Wolfden is off");
+            server.CfgMan.SetCVar(WGDenCVars.Enabled, true);
+        });
+        await Return(pair);
+    }
+
+    /// <summary>What came with an event goes to disk with its zone, and is still taken back after that.</summary>
+    [Test]
+    public async Task WhatCameIsTakenBackAfterALoad()
+    {
+        var (pair, zone, body) = await Pair();
+        var server = pair.Server;
+        var ents = server.EntMan;
+        var events = server.System<WGDenEventSystem>();
+        var shards = server.System<WGShardSystem>();
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(events.Begin(zone, server.ProtoMan.Index<WGDenEventPrototype>("WGDenEventFlock")), Is.True);
+            Assert.That(All(pair), Has.Count.GreaterThan(1), "the whole flock counts");
+            Assert.That(server.System<WGDenSystem>().LeadToHub(body), Is.True);
+        });
+        var before = Things(pair);
+        await server.WaitAssertion(() => Assert.That(shards.Store(zone), Is.True));
+        await Until(pair, () => zone is { State: WGShardState.Stored, Busy: false }, "it is on disk");
+        await server.WaitPost(() => shards.Wake(zone));
+        await Until(pair, () => zone is { State: WGShardState.Awake, Busy: false }, "it is back");
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Things(pair), Is.EqualTo(before));
+            var left = All(pair).ConvertAll(uid => (ents.GetComponent<WGDenEventThingComponent>(uid).Until - server.Timing.CurTime).TotalMinutes);
+            Assert.That(left, Is.All.InRange(10, 15), "with the time it had left");
+            events.EndAll();
+        });
+        await Until(pair, () => Things(pair) == 0, "it is gone");
         await Return(pair);
     }
 
