@@ -30,23 +30,32 @@ Nothing in the game leads over yet, and it hasn't been tried with two servers.
 - [`Content.Server/_WG/Crossing/ServerDbBase.Crossing.cs`](ServerDbBase.Crossing.cs)
 - [`Content.Server/_WG/Crossing/ServerDbManager.Crossing.cs`](ServerDbManager.Crossing.cs)
 - [`Content.Server/_WG/Crossing/ServerPreferencesManager.Crossing.cs`](ServerPreferencesManager.Crossing.cs)
+- [`Content.Server/_WG/Crossing/WGCrossingArchComponent.cs`](WGCrossingArchComponent.cs)
+- [`Content.Server/_WG/Crossing/WGCrossingArchSystem.cs`](WGCrossingArchSystem.cs)
+- [`Content.Server/_WG/Crossing/WGCrossingAskEui.cs`](WGCrossingAskEui.cs)
 - [`Content.Server/_WG/Crossing/WGCrossingEvents.cs`](WGCrossingEvents.cs)
 - [`Content.Server/_WG/Crossing/WGCrossingSystem.Belongings.cs`](WGCrossingSystem.Belongings.cs)
 - [`Content.Server/_WG/Crossing/WGCrossingSystem.cs`](WGCrossingSystem.cs)
 
 ### Shared
 
+- [`Content.Shared/_WG/Crossing/WGCrossingAskMessages.cs`](../../../Content.Shared/_WG/Crossing/WGCrossingAskMessages.cs)
 - [`Content.Shared/_WG/Crossing/WGCrossingCVars.cs`](../../../Content.Shared/_WG/Crossing/WGCrossingCVars.cs)
 - [`Content.Shared/_WG/Crossing/WGCrossingGoEvent.cs`](../../../Content.Shared/_WG/Crossing/WGCrossingGoEvent.cs)
 
 ### Client
 
+- [`Content.Client/_WG/Crossing/WGCrossingAskEui.cs`](../../../Content.Client/_WG/Crossing/WGCrossingAskEui.cs)
 - [`Content.Client/_WG/Crossing/WGCrossingClientSystem.cs`](../../../Content.Client/_WG/Crossing/WGCrossingClientSystem.cs)
 
 ### Integration tests
 
 - [`Content.IntegrationTests/Tests/_WG/Crossing/CrossingGameTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Crossing/CrossingGameTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Crossing/CrossingRecordTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Crossing/CrossingRecordTest.cs)
+
+### Prototypes
+
+- [`Resources/Prototypes/_WG/Crossing/arch.yml`](../../../Resources/Prototypes/_WG/Crossing/arch.yml)
 
 ### Localization
 
