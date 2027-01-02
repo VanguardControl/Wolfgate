@@ -191,29 +191,30 @@ public sealed class CrossingGameTest
             WGShard zone = default!;
             await server.WaitPost(() => zone = shards.Create("WGShardWildMerak", number));
             await Until(pair, () => shards.IsOpen(zone), "the zone is there");
-            Entity<WGGateComponent> gate = default;
-            void Stand(float inward) => server.System<SharedTransformSystem>().SetCoordinates(body, new EntityCoordinates(zone.Map!.Value, ents.GetComponent<TransformComponent>(gate).LocalPosition * inward));
+            EntityUid arch = default;
+            WGGateComponent gate = default!;
+            void Stand(float inward) => server.System<SharedTransformSystem>().SetCoordinates(body, new EntityCoordinates(zone.Map!.Value, ents.GetComponent<TransformComponent>(arch).LocalPosition * inward));
             await server.WaitAssertion(() =>
             {
                 var gates = ents.AllEntityQueryEnumerator<WGGateComponent, TransformComponent>();
                 while (gates.MoveNext(out var uid, out var comp, out var xform))
                 {
                     if (xform.MapUid == zone.Map && comp is { Index: 0, Marked: false })
-                        gate = (uid, comp);
+                        (arch, gate) = (uid, comp);
                 }
 
-                Assert.That(gate.Owner.IsValid(), Is.True);
+                Assert.That(arch.IsValid(), Is.True);
                 Assert.That(away.LandingBehind(zone, 0)?.Planet.Id, Is.EqualTo(Planet));
                 Stand(0.8f);
             });
-            await Until(pair, () => gate.Comp.State == WGGateState.Away, "it leads to Wolfgate");
+            await Until(pair, () => gate.State == WGGateState.Away, "it leads to Wolfgate");
 
             await role.AsOther(() => role.Db.WGSetRoom(80, 80, "ss14://example.com:1212"));
             await server.WaitPost(crossing.AskNow);
-            await Until(pair, () => gate.Comp.State is WGGateState.Stirring or WGGateState.Open, "Wolfgate is full, so it leads into the wild");
+            await Until(pair, () => gate.State is WGGateState.Stirring or WGGateState.Open, "Wolfgate is full, so it leads into the wild");
             await role.AsOther(() => role.Db.WGSetRoom(3, 80, "ss14://example.com:1212"));
             await server.WaitPost(crossing.AskNow);
-            await Until(pair, () => gate.Comp.State == WGGateState.Away, "there is room again");
+            await Until(pair, () => gate.State == WGGateState.Away, "there is room again");
 
             await server.WaitPost(() => Stand(1f));
             await Until(pair, () => away.QuestionFor(pair.Player!.UserId) != null, "they are asked");
