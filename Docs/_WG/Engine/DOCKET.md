@@ -201,3 +201,23 @@ reaches players at the next engine bump.
   Only a body awake when its pause began was left out, and one made on a paused map wakes after that.
 - **Wanted:** leave a body out of the physics loops whenever it wakes during a pause, and give it back when the pause ends.
 - **Landed:** with Lupine#42 on 2026-12-31.
+
+## Server: every system updates 30 times a second, whatever it does
+
+- **Where:** `TickUpdate` in `Robust.Shared/GameObjects/EntitySystemManager.cs`.
+- **Evidence:** on 2 January 2027, 03:06 to 03:08 UTC, with the live server full and 536,000 entities, its 1,400 systems took
+  22.1 ms a tick. 27 of those that only add up time or look for timers that ran out took 1.22 ms, and about 0.67 ms of it
+  would go if they updated every 2nd, 4th or 8th tick.
+- **Wanted:** let server content give a system an interval in ticks. The system gets the time of all of them at once, and
+  systems with the same interval take different ticks. `sys.system_schedule` (off) turns it on.
+- **In content:** the [TickSchedule module](../../../Content.Server/_WG/TickSchedule/README.md) has the list.
+
+## Server: nothing says how much of a view changed, or what the slowest state held
+
+- **Where:** `Robust.Server/GameStates/PvsSystem.Metrics.cs`.
+- **Evidence:** on 2 January 2027, 02:16 to 02:21 UTC, with about 145 people alive, the live server looked at 17.4 million
+  entities in view a second to find 265,000 that had changed. The slowest state of each tick took 2.29 ms and the average one
+  0.26, and the game thread waits for the slowest.
+- **Wanted:** count how many chunks in view are the same as a tick before, and what the slowest state of each tick held and
+  spent its time on. Both come with `net.pvs_session_metrics`. They decide whether states should be built from lists of what
+  changed.

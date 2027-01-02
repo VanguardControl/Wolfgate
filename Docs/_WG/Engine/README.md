@@ -149,6 +149,22 @@ Nothing changes on the wire, and official clients play as before.
 - **After a deploy:** `wg_physcensus` counts the paused bodies still in the loops. It read about 825 on 31 December 2026 and
   should fall to nearly none.
 
+## Tick schedule and view metrics (Lupine#44)
+
+Nothing changes on the wire, and official clients play as before.
+
+- **Tick schedule:** with `sys.system_schedule` (off, server only), a system that server content gave an interval updates
+  once in that many ticks and gets the time of all of them. Systems with the same interval take different ticks. The order
+  of updates stays the same. The [TickSchedule module](../../../Content.Server/_WG/TickSchedule/README.md) has the list.
+- **For content:** `TickScheduleSystem.SetInterval(system, ticks)` takes the exact type of a system. It can be called while
+  systems initialize and at any time after that, and no time is lost. A type that doesn't update is logged as an error.
+- **In the metrics:** a system with an interval has fewer updates in `robust_entity_systems_update_usage`. For its cost per
+  tick, divide the sum by the ticks that went by, not by the count.
+- **View metrics:** with `net.pvs_session_metrics`, `robust_pvs_chunk_views_total` and `robust_pvs_chunk_view_entities_total`
+  say on one tick in 64 how much of each view is the same as a tick before, and `robust_pvs_slowest_session_*` what the
+  slowest state of each tick held and spent its time on. `Robust.Server/GameStates/PvsSystem.ViewMetrics.cs` explains the
+  labels.
+
 ## Development clients (Lupine#38)
 
 Upstream's "Harder hardening" loaded a development client's modules twice, and it crashed on start with an
@@ -259,6 +275,8 @@ partition, so those halves of the first and fourth patches are gone.
 | `entities: keep transforms and metadata in a store of the engine's own, and use it in loops` | Entities | See "Cheaper lookups and paused bodies". A loop looked every component after its first up in a dictionary, and the `Arch.LowLevel` array behind the other `Transform` and `MetaData` lookups was about as slow. That array also read stray memory for an entity whose whole block of 256 ids was gone; such a lookup now finds nothing. On an upstream merge, check that every read of a dense component still goes through the store. Lupine#41. |
 | `physics: park a body that wakes while its entity is paused` | Physics | See "Cheaper lookups and paused bodies". An entity made on a paused map is paused before its body starts, so the pause event found nothing to park. A staged load clears pauses without an event and gives its bodies back through `UnparkBody`; new code that does the same has to call it too. Lupine#42. |
 | `upstream v299.2.5`, with the socket fallback changed | Upstream release, transfer | See the v299 section and the transfer row. Lupine's cleanup of a leaving client's messages uses upstream's, and modules loaded without a load context are still checked, which upstream skips. Lupine#43. |
+| `entities: let server content update a system every few ticks` | Entities | See "Tick schedule and view metrics". A live server's 1,400 systems all updated every tick, and many of them only to find no timer due. On an upstream merge, check that `TickUpdate` still passes each system the time `TakeTurn` gives it. Lupine#44. |
+| `pvs: count how much of a view changed, and what the slowest state held` | PVS | See "Tick schedule and view metrics". Counters only. Lupine#44. |
 
 Tests: `Robust.Server.IntegrationTests/GameStates/PvsEvictionTest.cs`, `PvsRangeLimitedGridTest.cs`, `PvsForceDeltaTest.cs`,
 `NetTrafficStatsTest.cs`, `PvsFullStateGuardTest.cs`, `PvsSessionMetricsTest.cs`, `PvsSessionForceDeltaTest.cs`, `PvsSharedStatesTest.cs`, `PvsStateDeliveryTest.cs`, `ClientLagMetricsTest.cs`, `Robust.Server.IntegrationTests/Network/TransferFallbackTest.cs`, `Robust.Server.IntegrationTests/Log/LogWriteQueueTest.cs`,
@@ -274,7 +292,8 @@ Tests: `Robust.Server.IntegrationTests/GameStates/PvsEvictionTest.cs`, `PvsRange
 `Robust.Shared.Tests/Networking/LupineHandshakeTest.cs`, `LupineMarkerTest.cs`,
 `Robust.Shared.IntegrationTests/Networking/LupineClientBuildTest.cs`, `Robust.Client.IntegrationTests/Network/ClientTransferSocketLostTest.cs`,
 for Lupine#39 `NetSerializerBlockWritesTest`, `GridSharedStateTest`, `TreeRefit_Test`, `LooseChildrenLookupTest` and `SlowCallbackTest`,
-and for Lupine#41 `DenseComponentStoreTest` and `EntityQueryTests`, with `MultiComponentQueryBenchmark` for its times.
+for Lupine#41 `DenseComponentStoreTest` and `EntityQueryTests`, with `MultiComponentQueryBenchmark` for its times,
+and for Lupine#44 `EntitySystemManagerScheduleTest` and `TickScheduleSystemTest`, with `SystemScheduleBenchmark` for its times.
 
 ## Working on Lupine
 
