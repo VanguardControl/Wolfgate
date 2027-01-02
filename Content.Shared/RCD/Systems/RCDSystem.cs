@@ -13,6 +13,7 @@ using Content.Shared.Physics;
 using Content.Shared.Popups;
 using Content.Shared.RCD.Components;
 using Content.Shared._NF.Shipyard.Components; // Frontier
+using Content.Shared._WG.Wolfden; // WOLFGATE(Wolfden)
 using Content.Shared.Tag;
 using Content.Shared.Tiles;
 using Robust.Shared.Audio.Systems;
@@ -370,6 +371,18 @@ public partial class RCDSystem : EntitySystem
 
     private bool IsConstructionLocationValid(EntityUid uid, RCDComponent component, MapGridData mapGridData, EntityUid user, bool popMsgs = true)
     {
+        // WOLFGATE(Wolfden) START: some ground is not for building on
+        var wgHere = new WGBuildHereAttemptEvent(user, _mapSystem.GridTileToLocal(mapGridData.GridUid, mapGridData.Component, mapGridData.Position));
+        RaiseLocalEvent(ref wgHere);
+        if (wgHere.Refused is { } wgRefused)
+        {
+            if (popMsgs)
+                _popup.PopupClient(wgRefused, uid, user);
+
+            return false;
+        }
+        // WOLFGATE END
+
         // Check rule: Must build on empty tile
         if (component.CachedPrototype.ConstructionRules.Contains(RcdConstructionRule.MustBuildOnEmptyTile) && !mapGridData.Tile.Tile.IsEmpty)
         {
@@ -549,6 +562,14 @@ public partial class RCDSystem : EntitySystem
 
         if (component.CachedPrototype.Prototype == null)
             return;
+
+        // WOLFGATE(Cleanup) START: the hull sweep leaves alone what a player built on
+        if (component.CachedPrototype.Mode is RcdMode.ConstructTile or RcdMode.ConstructObject)
+        {
+            var wgBuilt = new Content.Shared._WG.Cleanup.WGBuiltOnEvent(user);
+            RaiseLocalEvent(mapGridData.GridUid, ref wgBuilt);
+        }
+        // WOLFGATE END
 
         switch (component.CachedPrototype.Mode)
         {

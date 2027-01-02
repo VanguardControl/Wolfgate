@@ -1,4 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Linq;
+using Content.Server._WG.Shards.Load;
 using Content.Server._WG.Shipyard;
 using Content.Server.GameTicking;
 using Content.Server.Maps;
@@ -36,6 +38,7 @@ public sealed partial class WGShardSystem : EntitySystem
     [Dependency] private SharedMapSystem _maps = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private UsedShipReinitSystem _reinit = default!;
+    [Dependency] private WGShardLoadSystem _load = default!;
 
     private static readonly TimeSpan LookEvery = TimeSpan.FromSeconds(1);
 
@@ -49,6 +52,7 @@ public sealed partial class WGShardSystem : EntitySystem
     private TimeSpan _nextLook;
 
     private bool _enabled;
+    private bool _running;
     private int _halfSize;
     private float _sliceMs;
     private float _emptySeconds;
@@ -58,7 +62,10 @@ public sealed partial class WGShardSystem : EntitySystem
     /// <summary>Every zone there is, awake or not.</summary>
     public IReadOnlyCollection<WGShard> Shards => _shards.Values;
 
-    /// <summary>Whether the server has practised, so zones are being made and loaded. Until then they queue.</summary>
+    /// <summary>
+    /// Whether the server has practised. Zones are made and loaded once it has and <see cref="Listed"/> is set as well.
+    /// Until then they queue.
+    /// </summary>
     public bool Ready { get; private set; }
 
     public override void Initialize()
@@ -71,12 +78,28 @@ public sealed partial class WGShardSystem : EntitySystem
         Subs.CVar(_cfg, WGShardCVars.EmptySeconds, value => _emptySeconds = value, true);
         Subs.CVar(_cfg, WGShardCVars.BlinkMinutes, value => _blinkMinutes = value, true);
         Subs.CVar(_cfg, WGShardCVars.KeepFiles, value => _keepFiles = Math.Max(1, value), true);
+        SubscribeLocalEvent<GameRunLevelChangedEvent>(OnRunLevel);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
+        WriteRows = rows => _db.SetShardsAsync(rows);
+        ReadInNoFile = () => _db.InNoFile();
+        WriteArrivals = journeys => _db.SettleArrivals(journeys);
+        InitializeSleepers();
+        InitializeTies();
+        if (_enabled)
+            ReadClock();
+        _running = true;
     }
 
     /// <summary>Switched on, the server practises first. Switched off, everything stops where it is.</summary>
     private void OnEnabled(bool enabled)
     {
+        // Everything else on the server goes by its clock already, so it can't be set forward any more.
+        if (enabled && _running && _store.ReadClock() is { } last && last > _timing.CurTime)
+        {
+            Log.Error($"Zones stay off: they were saved by a clock at {last}, and this server's is behind that. Start it with {WGShardCVars.Enabled.Name} on.");
+            return;
+        }
+
         _enabled = enabled;
         if (!enabled)
         {
@@ -96,15 +119,28 @@ public sealed partial class WGShardSystem : EntitySystem
     {
         base.Shutdown();
         DropJobs();
+        _players.PlayerStatusChanged -= OnPlayerStatus;
     }
 
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
+        RunParcels();
         if (!_enabled)
             return;
 
+        if (!Listed)
+            _reading ??= ReadRegister();
+
+        UnlistAgain();
+        WriteSettled();
         RunJobs();
+        RefitLate();
+        LetReturn();
+        TakeHold();
+        if (_timing.CurTime >= _nextClock)
+            WriteClock();
+
         if (_timing.CurTime < _nextLook)
             return;
 
@@ -113,9 +149,9 @@ public sealed partial class WGShardSystem : EntitySystem
     }
 
     /// <summary>Makes a new zone. It is built over the next seconds and is awake when its state says so.</summary>
-    public WGShard Create(ProtoId<WGShardKindPrototype> kind, int seed)
+    public WGShard Create(ProtoId<WGShardKindPrototype> kind, int seed, string note = "")
     {
-        var shard = new WGShard(Guid.NewGuid(), kind, seed);
+        var shard = new WGShard(Guid.NewGuid(), kind, seed) { Note = note };
         _shards.Add(shard.Id, shard);
         Start(shard, Make(shard));
         return shard;
@@ -127,6 +163,8 @@ public sealed partial class WGShardSystem : EntitySystem
         if (shard.Goal == WGShardGoal.Gone)
             return;
 
+        // Whoever asks is about to come in, so it isn't left alone yet.
+        shard.EmptySince = null;
         shard.Goal = WGShardGoal.Awake;
         Steer(shard);
     }
@@ -134,13 +172,21 @@ public sealed partial class WGShardSystem : EntitySystem
     /// <summary>Sends a zone to disk. False if somebody is in it.</summary>
     public bool Store(WGShard shard)
     {
-        if (shard.Goal == WGShardGoal.Gone || shard.Map is { } map && IsInhabited(map))
+        if (Keeps(shard) != WGShardKeep.Everything || shard.Goal == WGShardGoal.Gone || shard.Map is { } map && IsInhabited(map))
             return false;
 
         shard.Goal = WGShardGoal.Stored;
         Steer(shard);
         return true;
     }
+
+    /// <summary>Tiles from the middle to the edge of a zone that is made now.</summary>
+    public int HalfSize(WGShard shard) => HalfSize(shard.Kind);
+
+    public int HalfSize(ProtoId<WGShardKindPrototype> kind) => _proto.Index(kind).HalfSize ?? _halfSize;
+
+    /// <summary>What of a zone is saved. One of which that isn't everything stays awake with nobody in it.</summary>
+    public WGShardKeep Keeps(WGShard shard) => _proto.Index(shard.Kind).Keeps;
 
     /// <summary>Saves a zone that stays where it is. False if it isn't awake or is being worked on already.</summary>
     public bool Blink(WGShard shard)
@@ -152,7 +198,7 @@ public sealed partial class WGShardSystem : EntitySystem
         return true;
     }
 
-    /// <summary>Deletes a zone for good, files and all. Whoever is in it is sent out first.</summary>
+    /// <summary>Deletes a zone. Whoever is in it is sent out first. Its files go a week later.</summary>
     public void Delete(WGShard shard)
     {
         shard.Goal = WGShardGoal.Gone;
@@ -172,7 +218,8 @@ public sealed partial class WGShardSystem : EntitySystem
     }
 
     /// <summary>
-    /// Whether anybody is on a map: somebody at the keys, or a body its owner will come back to. Ghosts don't count.
+    /// Whether anybody is on a map: somebody at the keys, or the body of a player who is on the server. Ghosts don't
+    /// count, nor do bodies whose players have left: those go to disk with their zone.
     /// </summary>
     public bool IsInhabited(EntityUid map)
     {
@@ -186,7 +233,7 @@ public sealed partial class WGShardSystem : EntitySystem
         var minds = AllEntityQuery<MindContainerComponent, TransformComponent>();
         while (minds.MoveNext(out var uid, out var mind, out var xform))
         {
-            if (mind.HasMind && xform.MapUid is { } map && !HasComp<GhostComponent>(uid))
+            if (xform.MapUid is { } map && IsConnected(mind.Mind, out _) && !HasComp<GhostComponent>(uid))
                 _inhabited.Add(map);
         }
 
@@ -201,11 +248,26 @@ public sealed partial class WGShardSystem : EntitySystem
     /// <summary>Sends zones to disk that have been empty long enough, and saves those that are due.</summary>
     private void Look()
     {
+        var emptySeconds = _load.Step >= WGShardLoadStep.StoreSoon ? MathF.Min(_emptySeconds, _cfg.GetCVar(WGShardCVars.EmptySecondsSoon)) : _emptySeconds;
+        WriteNotes(_shards.Values);
         FindInhabited();
         _looked.Clear();
         _looked.AddRange(_shards.Values);
         foreach (var shard in _looked)
         {
+            if (shard.Goal == WGShardGoal.Gone)
+            {
+                Steer(shard);
+                continue;
+            }
+
+            if (IsOver(shard))
+            {
+                Log.Info($"Nobody has been in {shard} for {_proto.Index(shard.Kind).LastsHours:0.#} hours. Deleted.");
+                Delete(shard);
+                continue;
+            }
+
             if (shard.State != WGShardState.Awake || shard.Busy || shard.Map is not { } map)
                 continue;
 
@@ -216,13 +278,16 @@ public sealed partial class WGShardSystem : EntitySystem
                 continue;
             }
 
-            if (_inhabited.Contains(map))
+            if (_inhabited.Contains(map) || Keeps(shard) != WGShardKeep.Everything)
                 shard.EmptySince = null;
             else
                 shard.EmptySince ??= _timing.CurTime;
 
-            if (shard.EmptySince is { } since && _timing.CurTime - since >= TimeSpan.FromSeconds(_emptySeconds))
+            if (shard.EmptySince is { } since && _timing.CurTime - since >= TimeSpan.FromSeconds(emptySeconds))
             {
+                if (WaitsItsTurn(shard))
+                    continue;
+
                 shard.Goal = WGShardGoal.Stored;
                 Steer(shard);
                 continue;
@@ -231,10 +296,22 @@ public sealed partial class WGShardSystem : EntitySystem
             if (_blinkMinutes <= 0)
                 continue;
 
-            shard.NextBlink ??= _timing.CurTime + TimeSpan.FromMinutes(_blinkMinutes);
-            if (_timing.CurTime >= shard.NextBlink)
+            if (_timing.CurTime - shard.RunsSince >= Interval(shard) && !WaitsItsTurn(shard))
                 Blink(shard);
         }
+    }
+
+    /// <summary>How long a zone runs between two saves, by the settings as they are now.</summary>
+    private TimeSpan Interval(WGShard shard) => TimeSpan.FromMinutes(_proto.Index(shard.Kind).BlinkMinutes ?? _blinkMinutes);
+
+    /// <summary>Whether a zone on disk has lasted as long as its kind does. Nobody's body is deleted with one.</summary>
+    private bool IsOver(WGShard shard)
+    {
+        return shard is { State: WGShardState.Stored, Busy: false, Goal: WGShardGoal.Stored, File: { } file }
+               && _proto.TryIndex(shard.Kind, out var kind)
+               && kind.LastsHours is { } hours
+               && PeopleOnDisk(shard).Values.All(user => user == Guid.Empty)
+               && WGShardStore.Age(file, DateTime.UtcNow) >= TimeSpan.FromHours(hours);
     }
 
     /// <summary>Starts whatever takes a zone nearer to what it should be, unless something is being done to it already.</summary>
@@ -253,7 +330,8 @@ public sealed partial class WGShardSystem : EntitySystem
                 Start(shard, Leave(shard));
                 break;
             case WGShardGoal.Gone when shard.Map != null:
-                Start(shard, Remove(shard));
+                if (_timing.CurTime >= shard.PartAgain)
+                    Start(shard, Remove(shard));
                 break;
             case WGShardGoal.Gone:
                 Forget(shard);
@@ -282,14 +360,20 @@ public sealed partial class WGShardSystem : EntitySystem
     {
         _maps.SetPaused(map, false);
         shard.EmptySince = null;
-        shard.NextBlink = null;
+        shard.RunsSince = _timing.CurTime;
         SetState(shard, WGShardState.Awake);
     }
 
     private void Forget(WGShard shard)
     {
-        _store.RemoveAll(shard.Id);
+        // The zone the server practises with is on no list.
+        if (_shards.ContainsKey(shard.Id))
+            Unlist(shard);
+
+        Untie(shard);
+        var before = PeopleOnDisk(shard).Keys.ToList();
         shard.Files.Clear();
+        ListSleepers(shard, false, before);
         SetState(shard, WGShardState.Gone);
         _shards.Remove(shard.Id);
     }
@@ -303,15 +387,24 @@ public sealed partial class WGShardSystem : EntitySystem
         shard.Map = null;
         shard.Emptying = false;
         shard.EmptySince = null;
-        shard.NextBlink = null;
+        shard.RunsSince = null;
         if (shard.File == null || shard.Goal == WGShardGoal.Gone)
         {
             Forget(shard);
             return;
         }
 
+        Untie(shard);
         shard.Goal = WGShardGoal.Stored;
+        Untie(shard);
         SetState(shard, WGShardState.Stored);
+    }
+
+    /// <summary>The round is over and nothing of it has been cleared away yet.</summary>
+    private void OnRunLevel(GameRunLevelChangedEvent args)
+    {
+        if (args.New == GameRunLevel.PreRoundLobby)
+            SaveAllNow();
     }
 
     /// <summary>A new round deletes every map without asking.</summary>
@@ -319,14 +412,22 @@ public sealed partial class WGShardSystem : EntitySystem
     {
         DropJobs();
         _nextLook = TimeSpan.Zero;
+        _returning.Clear();
+        _early.Clear();
         _looked.Clear();
         _looked.AddRange(_shards.Values);
         foreach (var shard in _looked)
         {
-            if (shard.Map != null)
-                Log.Warning($"The round ended while {shard} was in memory; what happened since its last save is lost.");
-
             FallBack(shard);
+        }
+
+        NoteRound();
+
+        // Those who stay for the next round didn't connect again.
+        foreach (var player in _players.Sessions)
+        {
+            if (_enabled && _sleepers.ContainsKey(player.UserId))
+                _returning.TryAdd(player.UserId, false);
         }
     }
 }

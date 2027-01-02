@@ -219,6 +219,11 @@ public sealed partial class FloorTileSystem : EntitySystem
         var variant = _tile.PickVariant((ContentTileDefinition) _tileDefinitionManager[tileId], random);
         _map.SetTile(gridUid, mapGrid,location.Offset(new Vector2(offset, offset)), new Tile(tileId, 0, variant));
 
+        // WOLFGATE(Cleanup) START: the hull sweep leaves alone what a player built on
+        var wgBuilt = new Content.Shared._WG.Cleanup.WGBuiltOnEvent(user);
+        RaiseLocalEvent(gridUid, ref wgBuilt);
+        // WOLFGATE END
+
         _audio.PlayPredicted(placeSound, location, user);
     }
 

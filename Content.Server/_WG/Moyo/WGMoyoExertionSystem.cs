@@ -25,6 +25,7 @@ public sealed partial class WGMoyoExertionSystem : EntitySystem
     [Dependency] private SharedGravitySystem _gravity = default!;
     [Dependency] private TemperatureSystem _temperature = default!;
     [Dependency] private ThirstSystem _thirst = default!;
+    [Dependency] private WGMoyoCoolingFieldSystem _coolingField = default!;
     [Dependency] private WGMoyoWaterFeedSystem _waterFeed = default!;
 
     private static readonly TimeSpan Interval = TimeSpan.FromSeconds(1);
@@ -97,13 +98,15 @@ public sealed partial class WGMoyoExertionSystem : EntitySystem
     {
         free = false;
         if (TryComp(ent, out WGSealedMembraneComponent? membrane) && membrane.Sealed || _waterFeed.IsCooled(ent) ||
-            HasComp<WGMoyoCoolingFieldWearerComponent>(ent))
+            _coolingField.IsCooled(ent))
             return true;
 
-        // The same probe the vent reads: a hardsuit and helmet let a thousandth through.
+        // The same probe the vent reads: a hardsuit and helmet let a thousandth through. A warming field traps nothing:
+        // it lets go over normal.
+        var warming = _coolingField.GetWarmingPass(ent);
         var probe = new ModifyChangedTemperatureEvent(-1f);
         RaiseLocalEvent(ent, probe);
-        if (Math.Clamp(-probe.TemperatureDelta, 0f, 1f) < ent.Comp.OpenShare)
+        if (Math.Clamp(-probe.TemperatureDelta / (warming > 0f ? warming : 1f), 0f, 1f) < ent.Comp.OpenShare)
             return false;
 
         if (_atmosphere.GetContainingMixture(ent.Owner) is not { } air || air.TotalMoles < VacuumMoles)

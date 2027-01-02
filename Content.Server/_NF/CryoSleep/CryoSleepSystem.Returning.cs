@@ -1,3 +1,4 @@
+using Content.Server._WG.JoinQueue; // WOLFGATE(JoinQueue)
 using Content.Server.Administration.Logs;
 using Content.Server.GameTicking;
 using Content.Shared.Bed.Sleep;
@@ -14,6 +15,7 @@ namespace Content.Server._NF.CryoSleep;
 public sealed partial class CryoSleepSystem
 {
     [Dependency] private IAdminLogManager _adminLogger = default!;
+    [Dependency] private WGSeatSystem _seats = default!; // WOLFGATE(JoinQueue)
 
     private void InitReturning()
     {
@@ -55,6 +57,10 @@ public sealed partial class CryoSleepSystem
 
         if (!force && (mind.CurrentEntity is not { Valid: true } ghost || !HasComp<GhostComponent>(ghost)))
             return ReturnToBodyStatus.NotAGhost;
+
+        // WOLFGATE(JoinQueue): a full round gives the player a place in line instead
+        if (!force && _player.TryGetSessionById(id.Value, out var session) && !_seats.TryTake(session))
+            return ReturnToBodyStatus.RoundFull;
 
         var cryopod = storedBody!.Value.Cryopod;
         var body = storedBody.Value.Body;

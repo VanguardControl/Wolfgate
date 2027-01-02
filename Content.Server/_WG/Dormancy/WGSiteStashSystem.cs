@@ -4,6 +4,7 @@ using Content.Server.Atmos.Components;
 using Content.Server.Explosion.Components;
 using Content.Server.Power.Components;
 using System.Linq;
+using Content.Server._WG.WorldBudget;
 using Content.Shared._WG.CCVar;
 using Content.Shared._WG.Vehicles.Core;
 using Content.Shared.Mind.Components;
@@ -21,8 +22,8 @@ namespace Content.Server._WG.Dormancy;
 
 /// <summary>
 /// Pauses a world's sites, wrecks, camps and city blocks where they stand while nobody is near, and wakes them before
-/// anyone can see them. A paused entity keeps everything about it, its NPCs' memories included, and costs nothing a
-/// tick; waking it is cheap, so a site is never seen half there.
+/// a player can see them. A paused entity keeps everything about it, its NPCs' memories included, and costs nothing a
+/// tick; waking it is cheap, so a site is never seen half awake. A ghost doesn't wake it and sees it standing still.
 /// </summary>
 public sealed partial class WGSiteStashSystem : EntitySystem
 {
@@ -33,6 +34,7 @@ public sealed partial class WGSiteStashSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private SharedPhysicsSystem _physics = default!;
     [Dependency] private WGDormancySystem _dormancy = default!;
+    [Dependency] private WGWorldBudgetSystem _worldBudget = default!;
 
     /// <summary>SharedBiomeSystem.ChunkSize, which is protected.</summary>
     private const int BiomeChunk = 8;
@@ -46,7 +48,7 @@ public sealed partial class WGSiteStashSystem : EntitySystem
     private readonly List<WGStashRegion> _regions = new();
     private readonly List<WGStashRegion> _work = new();
 
-    /// <summary>Everyone on the planet whose regions are being looked at.</summary>
+    /// <summary>Everyone but ghosts on the planet whose regions are being looked at.</summary>
     private readonly List<Vector2> _viewers = new();
 
     /// <summary>Whether a region is waking or being paused, and whether the paused ones are still to be swept since the last look.</summary>
@@ -191,7 +193,7 @@ public sealed partial class WGSiteStashSystem : EntitySystem
             {
                 network = region.Network;
                 _viewers.Clear();
-                _viewers.AddRange(_dormancy.Viewers(network));
+                _viewers.AddRange(_dormancy.Attendees(network));
             }
 
             region.Distance = Nearest(region.Box, _viewers);
@@ -203,7 +205,7 @@ public sealed partial class WGSiteStashSystem : EntitySystem
                         region.IdleSince = null;
                         region.StashNow = false;
                     }
-                    else if (region.StashNow || region.IdleSince is { } since && (now - since).TotalSeconds >= _idle)
+                    else if (region.StashNow || region.IdleSince is { } since && (now - since).TotalSeconds >= _idle * _worldBudget.WaitShare)
                     {
                         region.State = WGStashState.Stashing;
                         region.Pending.Clear();

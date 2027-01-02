@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.Shards;
@@ -44,8 +45,23 @@ public sealed class WGShard(Guid id, ProtoId<WGShardKindPrototype> kind, int see
     /// <summary>The number its ground was made from.</summary>
     public readonly int Seed = seed;
 
-    /// <summary>Names of its files, oldest first.</summary>
+    /// <summary>Names of its files. The last one counts, the others are in the order in which they stopped counting.</summary>
     public readonly List<string> Files = new();
+
+    /// <summary>The files that counted when the last rounds began, oldest first. Kept so that a rollback finds them.</summary>
+    internal readonly List<string> Rounds = new();
+
+    /// <summary>The bodies in each of its files by their number, and whose they are. An empty ID is nobody's.</summary>
+    internal readonly Dictionary<string, Dictionary<Guid, Guid>> People = new();
+
+    /// <summary>What was noted of it when each of its files was the one that counts.</summary>
+    internal readonly Dictionary<string, string> Notes = new();
+
+    /// <summary>
+    /// What the game mode has to know of it while it is on disk. This module doesn't look into it. Changed with
+    /// <see cref="WGShardSystem.SetNote"/>.
+    /// </summary>
+    public string Note { get; internal set; } = "";
 
     /// <summary>What the last of each kind of work cost.</summary>
     public readonly Dictionary<WGShardPhase, WGShardWork> Work = new();
@@ -71,11 +87,31 @@ public sealed class WGShard(Guid id, ProtoId<WGShardKindPrototype> kind, int see
     /// <summary>Set while its map is being taken apart. From then on only the file is whole.</summary>
     internal bool Emptying;
 
+    /// <summary>Zones that somebody went to or came from since both were saved. Any two of them have each other.</summary>
+    internal readonly HashSet<WGShard> Tied = new();
+
+    /// <summary>The save it is part of now.</summary>
+    internal WGJointSave? Joint;
+
+    /// <summary>Set while its own job has it stand still and wait to be saved. Another zone's save may take it along then.</summary>
+    internal bool Waiting;
+
+    /// <summary>Set once it is saved with those it is tied to and can be deleted.</summary>
+    internal bool Parted;
+
+    /// <summary>When that is tried again, if it failed.</summary>
+    internal TimeSpan PartAgain;
+
     /// <summary>The work being measured now.</summary>
     internal WGShardWork? Current;
 
+    /// <summary>The last change of its row in the database.</summary>
+    internal Task Listing = Task.CompletedTask;
+
     internal TimeSpan? EmptySince;
-    internal TimeSpan? NextBlink;
+
+    /// <summary>Since when time has run in it without a save.</summary>
+    internal TimeSpan? RunsSince;
 
     public override string ToString() => $"zone {Id.ToString()[..8]} ({Kind})";
 }

@@ -37,6 +37,7 @@ public sealed partial class WGWildSlimeSystem : EntitySystem
     [Dependency] private NpcFactionSystem _faction = default!;
     [Dependency] private SharedContainerSystem _container = default!;
     [Dependency] private SharedMapSystem _map = default!;
+    [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private ThirstSystem _thirst = default!;
     [Dependency] private TurfSystem _turf = default!;
     [Dependency] private WGDormancySystem _dormancy = default!;
@@ -137,13 +138,20 @@ public sealed partial class WGWildSlimeSystem : EntitySystem
             return;
         }
 
-        if (!retire)
+        // A ghost brings out no slimes, but none goes while it looks on.
+        if (!retire || IsSeen(slime))
             return;
 
         // Nobody near: it goes, and comes back as soon as someone is.
         QueueDel(slime);
         slot.Slime = null;
         slot.ReadyAt = now;
+    }
+
+    private bool IsSeen(EntityUid slime)
+    {
+        var xform = Transform(slime);
+        return xform.MapUid is { } map && _dormancy.IsSeenAt(map, _transform.GetWorldPosition(xform));
     }
 
     /// <summary>Fills every free place in a patch and its grotto whose ground is loaded; returns how many slimes spawned.</summary>

@@ -10,7 +10,7 @@ merged in instead); it is not a diverging engine.
 Two clients play on the server:
 
 - **The official client.** The standard SS14 launcher installs space-wizards' engine by the version string the server
-  reports. Lupine never changes that string (`RobustToolbox/MSBuild/Robust.Engine.Version.props`, `299.2.4`, which the
+  reports. Lupine never changes that string (`RobustToolbox/MSBuild/Robust.Engine.Version.props`, `299.2.5`, which the
   publish workflow reads).
 - **The Lupine client.** Our launcher, [Gantry](https://github.com/VanguardControl/Gantry), installs the exact build the
   server names in the `lupine` object of `/info` and `/status`. The name and protocol come from
@@ -75,6 +75,12 @@ Lupine#31 and #32 merged v299.2.3 and v299.2.4, upstream's two security releases
 data, and throws on any other. Test clients keep user data in memory and accept every name, so check a new file's extension
 against that list.
 
+Lupine#43 merged v299.2.5, a third one, for client and server. On the server, a client's messages are at most 100 ticks ahead
+(`net.entity_msg_max_tick_lead`) and one with more than 512 waiting is disconnected (`net.entity_msg_max_queued_per_client`).
+On the client, content can't mount its own files, and the engine refuses at run time to make most of its own types for
+content, which no static check sees. `SandboxedCopierTest` covers the one case that came up. Only joining a packaged server
+with a real official client shows the rest.
+
 ## Contained errors (Lupine#29)
 
 An exception in one of these places costs only what raised it, and the tick goes on:
@@ -112,7 +118,7 @@ Nothing changes on the wire. What an operator can see or set:
   system over several states, nearest first. Distant grids arrive over about a second. Maps, grids under or near a viewer
   and grids joined to one the client has don't wait.
 - `net.pvs_client_budget_max` (1000) caps the PVS budgets a client can ask for, and `net.pvs_full_state_limit` is 8.
-- `metrics.allocation_sample_interval` (32, 0 is off) counts allocated bytes per system, part of the tick and PVS phase on
+- `metrics.allocation_sample_interval` (31, 0 is off) counts allocated bytes per system, part of the tick and PVS phase on
   one tick in that many. Divide by `robust_allocation_sampled_ticks_total`.
 - A joint to a grid the client doesn't have is left out of its state and follows with that grid.
 
@@ -142,6 +148,24 @@ Nothing changes on the wire, and official clients play as before.
   left out.
 - **After a deploy:** `wg_physcensus` counts the paused bodies still in the loops. It read about 825 on 31 December 2026 and
   should fall to nearly none.
+
+## Tick schedule and view metrics (Lupine#44)
+
+Nothing changes on the wire, and official clients play as before.
+
+- **Tick schedule:** with `sys.system_schedule` (off, server only), a system that server content gave an interval updates
+  once in that many ticks and gets the time of all of them. Systems with the same interval are spread over its ticks. The
+  order of updates stays the same. The [TickSchedule module](../../../Content.Server/_WG/TickSchedule/README.md) has the
+  list.
+- **For content:** `TickScheduleSystem.SetInterval(system, ticks)` takes the exact type of a system. It can be called while
+  systems initialize and at any time after that, and no time is lost. A type that doesn't update is logged as an error.
+- **In the metrics:** a system with an interval has fewer updates in `robust_entity_systems_update_usage`. For its cost per
+  tick, divide the sum by the ticks that went by, not by the count. Keep `metrics.allocation_sample_interval` odd: an even
+  number counts what such a system allocates too often or never.
+- **View metrics:** with `net.pvs_session_metrics`, `robust_pvs_chunk_views_total` and `robust_pvs_chunk_view_entities_total`
+  say on one tick in 61 how much of each view is the same as a tick before, and `robust_pvs_slowest_session_*` what the
+  slowest state of each tick held and spent its time on. Without `net.pvs_claim_serialize` (on) the slowest state isn't
+  recorded. `Robust.Server/GameStates/PvsSystem.ViewMetrics.cs` explains the labels.
 
 ## Development clients (Lupine#38)
 
@@ -201,7 +225,7 @@ partition, so those halves of the first and fourth patches are gone.
 | `broadphase margin, traversal fast path, anchored swap-remove` | Physics, map | Behaviour-changing, each behind a cvar. **Off by default, opt-in for a test-server round:** the broadphase tree stores a fat box (`physics.broadphase_margin`, 0 = exact; 0.1 made the swept ship-round test detonate behind its wall, cause not yet found) so a body is reinserted and re-paired only when its exact box leaves it, with lookup queries kept exact; a body over a non-empty tile of its own grid skips the map-wide grid lookup (`physics.traversal_tile_fast_path`, off: it keeps the current grid where two overlap, and content's gravity test encodes the lookup's choice). **On:** removing an anchored entity from a tile swap-removes (`map.anchored_swap_remove`), which changes enumeration order on that tile. |
 | `net: serialise broadcasts once, decrypt batches in parallel` | Network | A message to many clients is serialised once and the bytes copied per recipient (`net.broadcast_serialize_once`, on). Each tick's packets are read as a batch and the encrypted ones can be decrypted with `Parallel.For` before being handled in order (`net.parallel_decrypt`, **off** until a test server has run it, batches of at least `net.parallel_decrypt_min`). Integration tests use an in-memory network, so neither path is covered by them; the dev server boot covers the broadcast path with one client. |
 | `pvs eviction sweeps a slice of the table` | PVS | A full scan of the entity table per player every 5 s cost 24 ms/s at 100 players. Each sweep now scans `net.pvs_evict_scan` slots (16384) from where the last stopped, once a second. |
-| `transfer: fall back to the game connection when the socket can't connect` | Transfer | A joining client that hasn't reached the websocket channel within `transfer.http_fallback_seconds` (8) is sent a second transfer init without the websocket; the stock client takes it and switches to the game connection, so the join no longer hangs. The API lock stops a fallback after the socket connected. A player whose socket failed, dropped, or who left with "Error in transfer socket" gets the game connection straight away on later joins from the same address for `transfer.http_fallback_remember_minutes` (30; 0 keeps it until restart), each address of a player kept on its own (Lupine#18). It was per player until restart, which left players on the slow link for days after one proxy reload. `IServerTransferStatus` tells content which channel each player got; the join console shows it as a green or red fast-file-channel row. An official client whose socket drops mid-session disconnects itself; the remembering makes that a one-off. A Lupine client stays and moves to the game connection (Lupine#34). |
+| `transfer: fall back to the game connection when the socket can't connect` | Transfer | A joining client that hasn't reached the websocket channel within `transfer.http_fallback_seconds` (8) is disconnected and told to join again, as an official client since 299.2.5 leaves when it gets a second transfer init (Lupine#43; before, it was switched during the join). The API lock stops that after the socket connected. A player whose socket failed, dropped, or who left with "Error in transfer socket" or "Failed to connect transfer channel" gets the game connection straight away on later joins from the same address for `transfer.http_fallback_remember_minutes` (30; 0 keeps it until restart), each address of a player kept on its own (Lupine#18). It was per player until restart, which left players on the slow link for days after one proxy reload. `IServerTransferStatus` tells content which channel each player got; the join console shows it as a green or red fast-file-channel row. An official client whose socket drops mid-session disconnects itself; the remembering makes that a one-off. A Lupine client stays and moves to the game connection (Lupine#34). |
 | `broadphase: skip moved grids without a body instead of throwing every tick` | Physics | Round 317: content lifted a planet map (its terrain is the map's own grid, with no physics body) into a transit map. `FindGridContacts` threw on the missing body every substep and physics stopped for every map for 12 minutes. Moved grids without a body or fixtures are now dropped from the moved set with one error log each. |
 | `pvs: wait for the deletions job before sessions are freed or added` | PVS | Upstream race: the job clearing freed entity slots walks every session's data on worker threads, but a disconnect freed that session's memory (and a join added a session) without waiting for it. CI crashed with an access violation in `ClearEntityPvsData`; live, a player leaving at the wrong tick could take the server down. `ProcessDisconnections` now waits for the job first. |
 | `physics: scan only awake contacts` | Physics | `CollideContacts` walked every contact each step though most are between sleeping bodies (13.6 to 15.4 ms/s live). A contact is parked once it passes the checks before the sleep test and taken back when either body wakes, `CanCollide` turns off, the map changes or a refilter runs; woken contacts merge back in creation order, so results are the upstream ones (`physics.awake_contacts`, on). Gauges `physics_contact_count`, `physics_awake_contact_count`. |
@@ -252,6 +276,10 @@ partition, so those halves of the first and fourth patches are gone.
 | `ci: run less, update the actions, allow runs started by hand`, and a test fix | CI | Engine tests run on Linux for a pull request, and on Linux and Windows for a merge into a `wolfgate/v*` branch. Lupine#40. |
 | `entities: keep transforms and metadata in a store of the engine's own, and use it in loops` | Entities | See "Cheaper lookups and paused bodies". A loop looked every component after its first up in a dictionary, and the `Arch.LowLevel` array behind the other `Transform` and `MetaData` lookups was about as slow. That array also read stray memory for an entity whose whole block of 256 ids was gone; such a lookup now finds nothing. On an upstream merge, check that every read of a dense component still goes through the store. Lupine#41. |
 | `physics: park a body that wakes while its entity is paused` | Physics | See "Cheaper lookups and paused bodies". An entity made on a paused map is paused before its body starts, so the pause event found nothing to park. A staged load clears pauses without an event and gives its bodies back through `UnparkBody`; new code that does the same has to call it too. Lupine#42. |
+| `upstream v299.2.5`, with the socket fallback changed | Upstream release, transfer | See the v299 section and the transfer row. Lupine's cleanup of a leaving client's messages uses upstream's, and modules loaded without a load context are still checked, which upstream skips. Lupine#43. |
+| `entities: let server content update a system every few ticks` | Entities | See "Tick schedule and view metrics". A live server's 1,400 systems all updated every tick, and many of them only to find no timer due. On an upstream merge, check that `TickUpdate` still passes each system the time `TakeTurn` gives it. Lupine#44. |
+| `pvs: count how much of a view changed, and what the slowest state held` | PVS | See "Tick schedule and view metrics". Counters only. Lupine#44. |
+| `metrics: count scheduled systems as often as they update` | Metrics | Allocations were counted on one tick in 32, which is the same turn of an interval of 2, 4 or 8 every time. One tick in 31 falls on all of them. Lupine#44. |
 
 Tests: `Robust.Server.IntegrationTests/GameStates/PvsEvictionTest.cs`, `PvsRangeLimitedGridTest.cs`, `PvsForceDeltaTest.cs`,
 `NetTrafficStatsTest.cs`, `PvsFullStateGuardTest.cs`, `PvsSessionMetricsTest.cs`, `PvsSessionForceDeltaTest.cs`, `PvsSharedStatesTest.cs`, `PvsStateDeliveryTest.cs`, `ClientLagMetricsTest.cs`, `Robust.Server.IntegrationTests/Network/TransferFallbackTest.cs`, `Robust.Server.IntegrationTests/Log/LogWriteQueueTest.cs`,
@@ -267,7 +295,8 @@ Tests: `Robust.Server.IntegrationTests/GameStates/PvsEvictionTest.cs`, `PvsRange
 `Robust.Shared.Tests/Networking/LupineHandshakeTest.cs`, `LupineMarkerTest.cs`,
 `Robust.Shared.IntegrationTests/Networking/LupineClientBuildTest.cs`, `Robust.Client.IntegrationTests/Network/ClientTransferSocketLostTest.cs`,
 for Lupine#39 `NetSerializerBlockWritesTest`, `GridSharedStateTest`, `TreeRefit_Test`, `LooseChildrenLookupTest` and `SlowCallbackTest`,
-and for Lupine#41 `DenseComponentStoreTest` and `EntityQueryTests`, with `MultiComponentQueryBenchmark` for its times.
+for Lupine#41 `DenseComponentStoreTest` and `EntityQueryTests`, with `MultiComponentQueryBenchmark` for its times,
+and for Lupine#44 `EntitySystemManagerScheduleTest` and `TickScheduleSystemTest`, with `SystemScheduleBenchmark` for its times.
 
 ## Working on Lupine
 

@@ -37,6 +37,21 @@ public sealed class LobbyIdleList
     }
 
     /// <summary>
+    /// How long the player has at least before <see cref="Review"/> can pick them: until they reach the limit, and for the
+    /// whole of a warning that came late or hasn't come yet. Null if they aren't there.
+    /// </summary>
+    public TimeSpan? LeftFor(NetUserId user, TimeSpan now, TimeSpan limit, TimeSpan notice)
+    {
+        if (!_entries.TryGetValue(user, out var entry))
+            return null;
+
+        var idle = entry.LastActive + limit - now;
+        var warned = (entry.WarnedAt ?? now) + notice - now;
+        var left = idle > warned ? idle : warned;
+        return left > TimeSpan.Zero ? left : TimeSpan.Zero;
+    }
+
+    /// <summary>
     /// Picks the players to warn and to remove so that <paramref name="needed"/> slots open, the longest idle first.
     /// Nobody is removed before they have been idle for <paramref name="limit"/> and warned for <paramref name="notice"/>.
     /// </summary>
