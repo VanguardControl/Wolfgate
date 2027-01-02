@@ -333,6 +333,32 @@ public sealed class SeatTest
         await Return(pair);
     }
 
+    /// <summary>Someone in line who leaves before the next round begins doesn't keep a seat in it from the others.</summary>
+    [Test]
+    public async Task SomeoneWhoLeftBetweenRoundsKeepsNoSeat()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
+        var server = pair.Server;
+        var ticker = server.System<GameTicker>();
+        var seats = server.System<WGSeatSystem>();
+        var player = pair.Player!;
+
+        await StartWithOneSeat(pair);
+        await server.WaitAssertion(() => Assert.That(seats.TryTake(player), Is.True, "Precondition: the seat is free."));
+        var other = await server.AddDummySession();
+        await WaitFor(pair, () => seats.IsWaiting(other.UserId), "the second player to be in line");
+
+        await server.WaitPost(() => ticker.RestartRound());
+        await server.RemoveDummySession(other);
+        await server.WaitAssertion(() =>
+        {
+            ticker.StartRound(force: true);
+            Assert.That(seats.TryTake(player), Is.True, "The seat was offered to someone who had left.");
+        });
+
+        await Return(pair);
+    }
+
     /// <summary>A round starts with as many of the ready players as there are seats, and the rest are in line for one.</summary>
     [Test]
     public async Task ARoundStartsWithAsManyAsThereAreSeats()

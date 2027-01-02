@@ -383,6 +383,35 @@ public sealed class WGSeatBookTest
     }
 
     [Test]
+    public void SomeoneWhoLeftBetweenRoundsKeepsNoSeatFromOthers()
+    {
+        var book = Book(1);
+        book.Sync(new[] { Body(A), Lobby(B) }, Sec(0));
+        book.EndRound();
+        book.Leave(B, Sec(10));
+
+        book.StartRound(Array.Empty<WGSeatPerson>(), NoHosts, Sec(60));
+        Assert.That(book.TryTake(Lobby(A), Sec(60)), Is.True, "the seat was offered to someone who had left");
+
+        // Their place is theirs again if they are back in time.
+        book.Arrive(B, Sec(90));
+        book.Sync(new[] { Body(A), Lobby(C), Lobby(B) }, Sec(91));
+        Assert.That(book.Line, Is.EqualTo(new[] { B, C }));
+    }
+
+    [Test]
+    public void AnOfferEndsAtOnceWhenItsPlayerLeaves()
+    {
+        var book = Book(1);
+        book.Sync(new[] { Body(A), Lobby(B), Lobby(C) }, Sec(0));
+        book.Sync(new[] { Lobby(B), Lobby(C) }, Sec(1));
+        Assert.That(book.ViewOf(B, Sec(1)).Status, Is.EqualTo(WGSeatStatus.Offered));
+
+        book.Leave(B, Sec(2));
+        Assert.That(book.TryTake(Lobby(C), Sec(2)), Is.True, "the next in line had to wait for the seat of someone who had left");
+    }
+
+    [Test]
     public void ACrewsHostIsSeatedBeforeTheCrew()
     {
         var book = Book(1);
