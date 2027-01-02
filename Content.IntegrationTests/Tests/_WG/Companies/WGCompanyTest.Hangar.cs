@@ -53,7 +53,7 @@ public sealed partial class WGCompanyTest
         var slot = preferences.GetPreferences(owner.UserId).SelectedCharacterIndex;
         var guppy = server.ResolveDependency<IPrototypeManager>().Index<VesselPrototype>(GuppyProto).Price;
         int? id = null;
-        var hands = await server.AddDummySessions(2);
+        var hands = await server.AddDummySessions(3);
         var roundSetup = server.System<WGRoundSetupSystem>();
         var onRequest = typeof(WGRoundSetupSystem).GetMethod("OnRequest", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
         try
@@ -80,7 +80,7 @@ public sealed partial class WGCompanyTest
             Assert.That(state.Own!.Licences, Is.Empty, "A one-person company can't buy fleet licences.");
             for (var i = 0; i < 300 && !hands.All(hand => preferences.HavePreferencesLoaded(hand)); i++)
                 await pair.RunTicksSync(1);
-            foreach (var hand in hands)
+            foreach (var hand in hands.Take(2))
             {
                 await Send(new(WGCompanyAction.Invite) { CompanyId = id.Value, TargetUser = hand.UserId });
                 await Run(() => companies.HandleRequest(new(WGCompanyAction.AcceptInvite) { CompanyId = id.Value }, hand));
@@ -213,6 +213,8 @@ public sealed partial class WGCompanyTest
             crewState = await Crew(new(WGRoundSetupAction.ConfirmJoin) { LobbyId = crew.Id });
             Assert.That(crewState.Lobbies.Single(lobby => lobby.Id == crew.Id).Started, Is.True, crewState.Message);
             await pair.RunTicksSync(pair.SecondsToTicks(2.5f));
+            for (var i = 0; i < 300 && !companies.TryCompanyIdOf(hands[2], out _); i++)
+                await pair.RunTicksSync(1);
             await server.WaitAssertion(() =>
             {
                 var registry = WGCompanyPolicy.RegistryFee(guppy, 0);
@@ -224,11 +226,35 @@ public sealed partial class WGCompanyTest
                 Assert.That(server.System<Content.Shared.Access.Systems.SharedIdCardSystem>().TryFindIdCard(owner.AttachedEntity!.Value, out var ownerCard), Is.True);
                 Assert.That(ownerCard.Comp.LocalizedJobTitle, Is.EqualTo(ownerRank), "A member in the overflow job shows their rank, not Vagrant.");
 
-                // Breaking it or stripping it for sale pays nothing.
+                // Company members cannot break their own hangar ship, but outsiders can.
                 var console = em.Spawn(null, MapCoordinates.Nullspace);
                 var drydock = em.AddComponent<WGDrydockConsoleComponent>(console);
-                Assert.That(server.System<WGDrydockSystem>().BreakRefusal(console, drydock, grid), Is.Not.Null);
+                var drydockSystem = server.System<WGDrydockSystem>();
+                var hangar = em.GetComponent<WGCompanyHangarShipComponent>(grid);
+                var outsider = em.Spawn(null, MapCoordinates.Nullspace);
+                var previous = hands[2].AttachedEntity;
+                try
+                {
+                    Assert.That(companies.TryCompanyIdOf(hands[2], out var outsiderCompany), Is.True, "The outsider's character should be available.");
+                    Assert.That(outsiderCompany, Is.Null, "The outsider should not belong to a company.");
+                    Assert.That(server.PlayerMan.SetAttachedEntity(hands[2], outsider), Is.True, "The outsider should control the breaker.");
+                    Assert.That(drydockSystem.BreakRefusal(console, drydock, grid), Is.Null, "The shared console should preview the hangar ship.");
+                    Assert.That(drydockSystem.CompanyBreakRefusal(grid, owner.AttachedEntity.Value), Is.Not.Null, "A company member cannot break their own hangar ship.");
+                    Assert.That(drydockSystem.CompanyBreakRefusal(grid, outsider), Is.Null, "A player without a company can break the ship.");
+                    Assert.That(drydockSystem.CompanyBreakRefusal(grid, console), Is.Not.Null, "An unidentified breaker cannot bypass company protection.");
+
+                    hangar.CompanyId = id.Value + 1;
+                    Assert.That(drydockSystem.CompanyBreakRefusal(grid, owner.AttachedEntity.Value), Is.Null, "A member of another company can break the ship.");
+                }
+                finally
+                {
+                    hangar.CompanyId = id.Value;
+                    server.PlayerMan.SetAttachedEntity(hands[2], previous);
+                    em.DeleteEntity(outsider);
+                }
                 em.DeleteEntity(console);
+
+                // Stripping the original fittings for sale still pays nothing.
                 var pricing = server.System<PricingSystem>();
                 var properties = 0;
                 var query = em.EntityQueryEnumerator<WGCompanyPropertyComponent, TransformComponent>();

@@ -354,6 +354,17 @@ public sealed partial class WGCompanySystem
     /// <summary>The company of a session's current character, or null.</summary>
     public int? CompanyIdOf(ICommonSession session) => CurrentCharacter(session) is { } character ? CompanyOf(character.ProfileId)?.Id : null;
 
+    /// <summary>Resolves the current character's company, distinguishing no membership from an unavailable character.</summary>
+    public bool TryCompanyIdOf(ICommonSession session, out int? companyId)
+    {
+        companyId = null;
+        if (!Loaded || CurrentCharacter(session) is not { } character)
+            return false;
+
+        companyId = CompanyOf(character.ProfileId)?.Id;
+        return true;
+    }
+
     /// <summary>The company of a session's current character, or null while that character serves a faction this round.</summary>
     public int? ActiveCompanyIdOf(ICommonSession session) =>
         CurrentCharacter(session) is { } character ? ActiveCompanyOf(character.ProfileId) : null;

@@ -3,6 +3,7 @@ using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Pair;
 using Content.Server._Mono.ShipRepair;
+using Content.Server._WG.Companies;
 using Content.Server._WG.Drydock;
 using Content.Shared._Mono.Company;
 using Content.Shared._NF.Shipyard.Components;
@@ -89,6 +90,50 @@ public sealed class MobileDrydockBreakTest
             company.CompanyName = "TSFCivilian";
             Assert.That(Owner(), Is.EqualTo(server.ProtoMan.Index(company.CompanyName).Name));
         });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>An outsider can start breaking a company hangar ship from the shared salvage preview.</summary>
+    [Test]
+    public async Task OutsiderCanBreakCompanyHangarShip()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var companies = server.System<WGCompanySystem>();
+        var drydock = server.System<WGDrydockSystem>();
+        var previous = pair.Player!.AttachedEntity;
+        EntityUid console = default, crane = default, ship = default, actor = default;
+        try
+        {
+            await server.WaitAssertion(() =>
+            {
+                (console, crane, ship, actor) = SetUpBreak(pair, map.MapId);
+                Assert.That(server.PlayerMan.SetAttachedEntity(pair.Player, actor), Is.True, "The outsider should control the breaker.");
+            });
+            await MobileDrydockTest.WaitForCranePower(pair, crane);
+            for (var i = 0; i < 300 && !companies.TryCompanyIdOf(pair.Player, out _); i++)
+                await pair.RunTicksSync(1);
+
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(companies.TryCompanyIdOf(pair.Player, out var company), Is.True, "The breaker's company should be resolved.");
+                em.AddComponent<WGCompanyHangarShipComponent>(ship).CompanyId = company == int.MaxValue ? int.MaxValue - 1 : int.MaxValue;
+                var comp = em.GetComponent<WGDrydockConsoleComponent>(console);
+                drydock.UpdateUi(console, force: true);
+                Assert.That(server.System<SharedUserInterfaceSystem>().TryGetUiState<WGDrydockConsoleState>(console,
+                    WGDrydockConsoleUiKey.Key, out var state), Is.True, "The console should have a salvage preview.");
+                Assert.That(state!.Breakable, Is.True, "The shared console should allow an outsider to attempt the break.");
+                Assert.That(drydock.TryStartBreak(console, comp, ship, actor), Is.True, "An outsider should start breaking the hangar ship.");
+                Assert.That(em.HasComponent<WGDrydockJobComponent>(console), Is.True, "The console should start a break job.");
+            });
+        }
+        finally
+        {
+            await server.WaitPost(() => server.PlayerMan.SetAttachedEntity(pair.Player, previous));
+        }
 
         await pair.CleanReturnAsync();
     }

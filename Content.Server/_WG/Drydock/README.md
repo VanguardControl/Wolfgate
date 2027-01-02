@@ -272,6 +272,9 @@ crew, escorts and allies respond. The attack is blamed on the breaker's vessel, 
 ship, else the nearest ship registered to the breaker's player, else the ship on their ID's deed, and on the breaker in
 person, whom those crews turn hostile to. Nobody aboard stops the job.
 
+Company hangar ships can be broken by outsiders, but not by their own company's members. The shared console shows the
+salvage preview to everyone; the operator's membership is checked when they start the job.
+
 The hull is peeled tile by tile from its edges inward: each crane takes the nearest tile it reaches that has an open
 side and whose loss leaves the hull in one piece, so the grid never splits. Tiles out of reach are skipped, and only
 tiles that are the last link between parts out of reach are left with them. A hull being broken only has to overlap

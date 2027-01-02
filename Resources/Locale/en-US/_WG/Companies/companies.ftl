@@ -138,7 +138,7 @@ wg-company-error-in-crew = Leave your current crew first.
 wg-company-error-registry = The account can't cover the registry fee.
 wg-company-error-launch-fee = You can't cover the launch fee.
 wg-company-licence-bought = Licence bought.
-wg-company-break-refused = This ship belongs to the company fleet and can't be scrapped.
+wg-company-break-refused = This ship belongs to your company fleet. Only outsiders can scrap it.
 wg-company-launch-ready = Hangar crew created. Open Crew Setup to pick your job and launch.
 
 wg-company-permission-invite = Invite

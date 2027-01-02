@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Numerics;
 using Content.Server._NF.Shipyard.Systems;
+using Content.Server._WG.Companies;
 using Content.Server._WG.DockingTube;
 using Content.Server._WG.NpcCrew.Systems;
 using Content.Server._WG.ShipCommand;
@@ -50,6 +51,7 @@ public sealed partial class WGDrydockSystem
     [Dependency] private ShipyardSystem _shipyard = default!;
     [Dependency] private WGDockingTubeStyleSystem _dockingTubeStyles = default!;
     [Dependency] private WGDockingTubeSystem _dockingTubes = default!;
+    [Dependency] private WGCompanySystem _companies = default!;
 
     /// <summary>Flatpack that hardware stripped off a hull comes out in.</summary>
     private static readonly EntProtoId SalvagedFlatpack = "WGSalvagedFlatpack";
@@ -132,6 +134,9 @@ public sealed partial class WGDrydockSystem
 
         if (BreakRefusal(console, comp, ship) is { } refusal)
             return Deny(console, comp, actor, refusal);
+
+        if (CompanyBreakRefusal(ship, actor) is { } companyRefusal)
+            return Deny(console, comp, actor, companyRefusal);
 
         if (FactionBreakRefusal(ship, actor) is { } factionRefusal)
             return Deny(console, comp, actor, factionRefusal);
@@ -216,10 +221,6 @@ public sealed partial class WGDrydockSystem
         if (IsOutpost(ship) || HasComp<WGDrydockUnbreakableComponent>(ship))
             return Loc.GetString("drydock-console-break-station");
 
-        // A company hangar ship is relaunched free each round, so breaking it would print money.
-        if (HasComp<Content.Server._WG.Companies.WGCompanyHangarShipComponent>(ship))
-            return Loc.GetString("wg-company-break-refused");
-
         if (HasIndestructibleBarrier(ship))
             return Loc.GetString("drydock-console-break-indestructible");
 
@@ -227,6 +228,19 @@ public sealed partial class WGDrydockSystem
             return Loc.GetString("drydock-console-break-event");
 
         return null;
+    }
+
+    /// <summary>Company members cannot strip their own hangar ships; outsiders may.</summary>
+    public string? CompanyBreakRefusal(EntityUid ship, EntityUid breaker)
+    {
+        if (!TryComp<WGCompanyHangarShipComponent>(ship, out var hangar))
+            return null;
+
+        if (!TryComp<ActorComponent>(breaker, out var actor) ||
+            !_companies.TryCompanyIdOf(actor.PlayerSession, out var companyId))
+            return Loc.GetString("drydock-console-break-company-unknown");
+
+        return companyId == hangar.CompanyId ? Loc.GetString("wg-company-break-refused") : null;
     }
 
     /// <summary>

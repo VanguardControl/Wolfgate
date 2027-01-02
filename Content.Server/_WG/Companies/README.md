@@ -83,7 +83,8 @@ Hangar tab: that creates a Crew Setup ship crew for the design, flying under the
 crew payment. When the ship actually spawns, the account pays the registry fee (5%, 15% then 30% of the shipyard price
 by how many company ships are already out) and the launching character pays the owner's launch fee into the account;
 a failed spawn refunds both. Each licence launches once per round. The ship gets `WGCompanyHangarShipComponent` and
-the shipyard refuses to buy it back. The drydock and chop shop refuse to break it, and everything aboard at launch,
+the shipyard refuses to buy it back. The drydock and chop shop refuse to break it for members of its company, but
+outsiders may break it. Everything aboard at launch,
 contents included, gets `WGCompanyPropertyComponent` and appraises at nothing (anything put inside it later keeps its
 value), so a free ship each round can't be turned into cash. Server side: `WGCompanySystem.Hangar` and `WGRoundSetupSystem.Hangar`.
 Preview on a licence or beside the licence picker opens the `ShipPreview` window; it follows the picker while open.
