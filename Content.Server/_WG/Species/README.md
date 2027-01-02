@@ -189,6 +189,7 @@ sunglasses that have neither. Clear glasses and plain HUDs don't count. `Eyewear
 ### Textures
 
 - [`Resources/Textures/_WG/Species/Effects/speech.rsi/`](../../../Resources/Textures/_WG/Species/Effects/speech.rsi/)
+- [`Resources/Textures/_WG/Species/Mobs/Customization/largesharktail_64x32.rsi/`](../../../Resources/Textures/_WG/Species/Mobs/Customization/largesharktail_64x32.rsi/)
 - [`Resources/Textures/_WG/Species/Mobs/Customization/synthliz.rsi/`](../../../Resources/Textures/_WG/Species/Mobs/Customization/synthliz.rsi/)
 - [`Resources/Textures/_WG/Species/Mobs/Species/Canine/parts.rsi/`](../../../Resources/Textures/_WG/Species/Mobs/Species/Canine/parts.rsi/)
 - [`Resources/Textures/_WG/Species/Mobs/Species/Vulpkanin/parts.rsi/`](../../../Resources/Textures/_WG/Species/Mobs/Species/Vulpkanin/parts.rsi/)
