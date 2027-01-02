@@ -50,6 +50,7 @@ public sealed partial class JoinQueueManager
     private volatile int _waiting;
     private volatile int _waitingAdmins;
     private volatile int _waitingForSeats;
+    private volatile int _extraSeats;
 
     /// <summary>Connected players waiting in the queue. Safe to read from any thread.</summary>
     public int WaitingCount => _waiting;
@@ -81,8 +82,22 @@ public sealed partial class JoinQueueManager
 
     /// <summary>How many players may be in the round at once. Without seats it is the soft player cap.</summary>
     public int Seats => SeatsOn
-        ? Math.Min(_cfg.GetCVar(JoinQueueCVars.Seats), _cfg.GetCVar(CCVars.SoftMaxPlayers))
+        ? Math.Min(_cfg.GetCVar(JoinQueueCVars.Seats) + _extraSeats, _cfg.GetCVar(CCVars.SoftMaxPlayers))
         : _cfg.GetCVar(CCVars.SoftMaxPlayers);
+
+    /// <summary>Seats that are open on top of the setting while the server has time to spare. <see cref="WGSeatLoadSystem"/> sets it.</summary>
+    public int ExtraSeats
+    {
+        get => _extraSeats;
+        set
+        {
+            if (_extraSeats == value)
+                return;
+
+            _extraSeats = value;
+            Changed();
+        }
+    }
 
     /// <summary>
     /// The players there are seats for: everyone connected, up to the number of seats. What is decided before people have
@@ -115,6 +130,9 @@ public sealed partial class JoinQueueManager
         _admins.OnPermsChanged += _ => Changed();
 
         var room = Cap + _cfg.GetCVar(JoinQueueCVars.MaxSize);
+        if (SeatsOn && _cfg.GetCVar(WGSeatLoadCVars.Enabled))
+            room += Math.Max(0, Math.Min(_cfg.GetCVar(WGSeatLoadCVars.Most), _cfg.GetCVar(CCVars.SoftMaxPlayers)) - Seats);
+
         if (Enabled && room > _cfg.GetCVar(CVars.NetMaxConnections))
         {
             _sawmill.Warning($"{CVars.NetMaxConnections.Name} is {_cfg.GetCVar(CVars.NetMaxConnections)}, and up to {room} players may be "
