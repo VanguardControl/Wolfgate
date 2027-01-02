@@ -169,6 +169,13 @@ public sealed class MappingToolsDrawTest
                 Assert.That(DecalsAt(21), Is.EqualTo(1));
                 Assert.That(DecalsAt(22), Is.EqualTo(1));
             });
+
+            // With an id, only the decals of that id go.
+            Assert.That(decals.TryAddDecal("Bot", new EntityCoordinates(grid, 20, 0), out _), Is.True);
+            tools.Draw(session, Draw(MappingDrawOp.EraseDecals, new List<Vector2i> { new(20, 0) }, prototype: "Bot"));
+            Assert.That(DecalsAt(20), Is.EqualTo(1), "The dirt stays.");
+            tools.Draw(session, Draw(MappingDrawOp.EraseDecals, new List<Vector2i> { new(20, 0) }, prototype: "Bot"));
+            Assert.That(DecalsAt(20), Is.EqualTo(1), "No other id is taken instead.");
         });
 
         await pair.CleanReturnAsync();

@@ -241,7 +241,10 @@ public sealed partial class DamageReceivedModifierWhenUnanchoredComponent : Comp
 [RegisterComponent, NetworkedComponent]
 public sealed partial class RMCOpenOnlyWhenUnanchoredComponent : Component;
 
-/// <summary>Draws the sprite at another depth while facing south, so it covers whoever stands behind it.</summary>
+/// <summary>
+/// Draws the sprite at another depth while facing south, so it covers whoever stands behind it, and under everything on
+/// its tile while it stands on the tile's far edge.
+/// </summary>
 [RegisterComponent, NetworkedComponent]
 public sealed partial class RotationDrawDepthComponent : Component
 {
@@ -254,6 +257,13 @@ public sealed partial class RotationDrawDepthComponent : Component
     /// <summary>For a folding barricade lying flat: under anyone standing, crawling or lying on it.</summary>
     [DataField(customTypeSerializer: typeof(ConstantSerializer<DrawDepthTag>))]
     public int FoldedDrawDepth = (int) DrawDepth.DrawDepth.HighFloorObjects;
+
+    /// <summary>The facings that put the sprite on the far edge of its tile, drawn at <see cref="BehindDrawDepth"/>.</summary>
+    [DataField]
+    public List<Direction> Behind = new();
+
+    [DataField(customTypeSerializer: typeof(ConstantSerializer<DrawDepthTag>))]
+    public int BehindDrawDepth = (int) DrawDepth.DrawDepth.WallTops;
 }
 
 [Serializable, NetSerializable]

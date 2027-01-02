@@ -4,6 +4,7 @@ using Content.Client._WG.MappingMode.Link;
 using Content.Client._WG.MappingMode.Modes;
 using Content.Client._WG.MappingMode.Palette;
 using Content.Client._WG.MappingTools;
+using Content.Client._WG.Spawning;
 using Content.Shared._WG.MappingMode;
 using Content.Shared._WG.MappingTools;
 using Content.Shared.Atmos.Components;
@@ -258,7 +259,7 @@ public sealed partial class WGMappingPropertiesPanel : BoxContainer
         }
         else
         {
-            EntryIcon.Texture = _icons.Get(chosen);
+            _icons.Show(EntryIcon, chosen);
             EntryIcon.Modulate = chosen.Color ?? Color.White;
             EntryName.Text = _icons.Name(chosen);
             EntryId.Text = Loc.GetString($"wg-mapping-screen-kind-{chosen.Kind.ToString().ToLowerInvariant()}",
@@ -345,10 +346,9 @@ public sealed partial class WGMappingPropertiesPanel : BoxContainer
                 ToolTip = DeviceName(id),
                 TooltipDelay = 0f,
             };
-            button.AddChild(new TextureRect
+            button.AddChild(new WGEntityIconRect
             {
-                Texture = _icons.Entity(id),
-                Stretch = TextureRect.StretchMode.KeepAspectCentered,
+                Icon = _icons.Entity(id),
                 SetSize = new Vector2(32, 32),
                 HorizontalAlignment = HAlignment.Center,
                 VerticalAlignment = VAlignment.Center,

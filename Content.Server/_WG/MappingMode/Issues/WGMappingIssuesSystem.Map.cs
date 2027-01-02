@@ -20,6 +20,9 @@ public sealed partial class WGMappingIssuesSystem
 
     private static readonly ProtoId<TagPrototype> WallTag = "Wall";
 
+    // The camera the z-level view keeps on each other level for everyone looking.
+    private static readonly EntProtoId LevelEye = "CEZLevelEye";
+
     /// <summary>Checks one level and collects its grids with their depth.</summary>
     private void CheckLevel(Report report, EntityUid level, int depth, WGMappingIssueScope scope,
         List<(EntityUid Grid, int Depth)> grids)
@@ -28,7 +31,7 @@ public sealed partial class WGMappingIssuesSystem
         var children = Transform(level).ChildEnumerator;
         while (children.MoveNext(out var child))
         {
-            if (HasComp<WGMappingObserverComponent>(child))
+            if (IsViewer(child))
                 continue;
 
             if (TryComp<MapGridComponent>(child, out var grid))
@@ -197,14 +200,20 @@ public sealed partial class WGMappingIssuesSystem
             Add(report, WGMappingIssueCatalog.MapDenied, uid, coords, depth, ("name", NameOf(uid)));
     }
 
-    /// <summary>Visits an entity and everything parented to it, containers included, observers left out.</summary>
+    /// <summary>Whether this is a mapper or their camera on another level, which are no part of the map.</summary>
+    private bool IsViewer(EntityUid uid)
+    {
+        return HasComp<WGMappingObserverComponent>(uid) || MetaData(uid).EntityPrototype?.ID == LevelEye.Id;
+    }
+
+    /// <summary>Visits an entity and everything parented to it, containers included, viewers left out.</summary>
     private void Walk(EntityUid root, Action<EntityUid> visit)
     {
         var stack = new Stack<EntityUid>();
         stack.Push(root);
         while (stack.TryPop(out var uid))
         {
-            if (HasComp<WGMappingObserverComponent>(uid))
+            if (IsViewer(uid))
                 continue;
 
             visit(uid);

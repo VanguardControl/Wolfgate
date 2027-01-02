@@ -28,7 +28,7 @@
     </BoxContainer>
 
     <BoxContainer Orientation="Horizontal" SeparationOverride="6">
-        <TextureRect Name="SelectionIcon" SetSize="32 32" VerticalAlignment="Center" />
+        <spawning:WGEntityIconRect Name="SelectionIcon" SetSize="32 32" VerticalAlignment="Center" />
         <BoxContainer Orientation="Vertical" HorizontalExpand="True" VerticalAlignment="Center">
             <Label Name="SelectionName" ClipText="True" />
             <Label Name="SelectionId" ClipText="True" StyleClasses="LabelSubText" />

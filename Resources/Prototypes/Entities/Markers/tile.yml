@@ -9,7 +9,7 @@
   - type: Clickable
   - type: InteractionOutline
   - type: Sprite
-    drawdepth: Overdoors
+    drawdepth: Overlays # WOLFGATE(MappingMode): as the other markers
     sprite: Markers/cross.rsi
 
 - type: entity

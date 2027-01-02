@@ -110,6 +110,12 @@ public sealed class WGMappingIssuesTest
             // An empty level is a map issue and a ship grid count.
             Assert.That(Ids(issues.Check(session, WGMappingIssueScope.Map)),
                 Is.EqualTo(new[] { WGMappingIssueCatalog.MapLevelEmpty }));
+
+            // A mapper's camera on another level is no part of the map.
+            var eye = entMan.SpawnEntity("CEZLevelEye", new EntityCoordinates(session.RootMap, 0f, 0f));
+            Assert.That(Ids(issues.Check(session, WGMappingIssueScope.Map)),
+                Is.EqualTo(new[] { WGMappingIssueCatalog.MapLevelEmpty }));
+            entMan.DeleteEntity(eye);
             Assert.That(Ids(issues.Check(session, WGMappingIssueScope.Ship)),
                 Is.EqualTo(new[] { WGMappingIssueCatalog.ShipGridCount }));
 

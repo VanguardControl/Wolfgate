@@ -14,6 +14,44 @@ namespace Content.IntegrationTests.Tests._WG.Barricades;
 [TestOf(typeof(RotationDrawDepthSystem))]
 public sealed class BarricadeDrawDepthTest
 {
+    /// <summary>A railing on the far edge of its tile lies under what stands on the tile, one on the near edge over it.</summary>
+    [TestCase("Railing", 0, 180)]
+    [TestCase("RailingCorner", 0, 180)]
+    [TestCase("RailingCorner", 270, 90)]
+    [TestCase("RailingCornerSmall", 90, 0)]
+    [TestCase("RailingCornerSmall", 180, 270)]
+    [TestCase("RailingRound", 0, 180)]
+    public async Task FarRailingLiesUnderObjects(string prototype, int near, int far)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var client = pair.Client;
+        var map = await pair.CreateTestMap();
+
+        EntityUid railing = default;
+        await server.WaitPost(() =>
+        {
+            var viewer = server.EntMan.SpawnAttachedTo("MobHuman", map.GridCoords);
+            server.PlayerMan.SetAttachedEntity(pair.Player, viewer);
+            railing = server.EntMan.SpawnAttachedTo(prototype, map.GridCoords);
+        });
+
+        foreach (var (degrees, behind) in new[] { (near, false), (far, true) })
+        {
+            await server.WaitPost(() => server.System<SharedTransformSystem>().SetLocalRotation(railing, Angle.FromDegrees(degrees)));
+            await pair.RunTicksSync(10);
+            await client.WaitAssertion(() =>
+            {
+                client.System<RotationDrawDepthSystem>().FrameUpdate(0f);
+                var depth = client.EntMan.GetComponent<SpriteComponent>(pair.ToClientUid(railing)).DrawDepth;
+                Assert.That(depth, behind ? Is.LessThan((int) DrawDepth.Objects) : Is.EqualTo((int) DrawDepth.SmallObjects),
+                    $"{prototype} at {degrees} degrees");
+            });
+        }
+
+        await pair.CleanReturnAsync();
+    }
+
     [Test]
     public async Task FoldedBarricadeLiesUnderMobs()
     {

@@ -3,17 +3,24 @@ using System.Collections.Generic;
 using System.Linq;
 using Content.Client._WG.MappingMode;
 using Content.Client._WG.MappingMode.Screen;
+using Content.Server._NF.Shipyard.Systems;
 using Content.Server._WG.MappingMode;
 using Content.Server._WG.MappingMode.Test;
 using Content.Server._WG.MappingTools;
 using Content.Server.Communications;
 using Content.Server.Radio;
 using Content.Server.Shuttles.Systems;
+using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.MappingMode;
 using Content.Shared._WG.MappingMode.Test;
+using Content.Shared.Access.Components;
+using Content.Shared.CCVar;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid;
+using Content.Shared.Interaction;
 using Content.Shared.Preferences;
 using Content.Shared.Radio;
+using Content.Shared.Shuttles.Components;
 using Robust.Server.GameObjects;
 using Robust.Client.UserInterface;
 using Robust.Shared.ContentPack;
@@ -64,6 +71,41 @@ public sealed class WGMappingTestModeTest
         }
 
         return count;
+    }
+
+    /// <summary>The tester's card locks and unlocks the ship's console, which starts unlocked, and the ship can't be sold.</summary>
+    private static void AssertDeed(IEntityManager entMan, EntityUid ship, EntityUid mob)
+    {
+        var hands = entMan.System<SharedHandsSystem>();
+        var shipyard = entMan.System<ShipyardSystem>();
+        var card = hands.EnumerateHeld(mob).FirstOrDefault(held => entMan.HasComponent<IdCardComponent>(held));
+        Assert.That(card.IsValid(), "The tester holds an ID card.");
+        Assert.That(entMan.GetComponent<ShuttleDeedComponent>(card).ShuttleUid, Is.EqualTo(ship));
+        Assert.That(entMan.GetComponent<ShuttleDeedComponent>(ship).ShuttleUid, Is.EqualTo(ship));
+
+        EntityUid console = default;
+        var query = entMan.AllEntityQueryEnumerator<ShuttleConsoleLockComponent, TransformComponent>();
+        while (query.MoveNext(out var uid, out _, out var xform))
+        {
+            if (xform.GridUid == ship)
+                console = uid;
+        }
+
+        Assert.That(console.IsValid(), "The ship has a console.");
+        Assert.That(entMan.GetComponent<ShuttleConsoleLockComponent>(console).ShuttleId, Is.EqualTo(ship.ToString()));
+        bool Locked() => entMan.GetComponent<ShipGridLockComponent>(ship).Locked;
+        void Swipe() => entMan.EventBus.RaiseLocalEvent(console,
+            new AfterInteractUsingEvent(mob, card, console, entMan.GetComponent<TransformComponent>(console).Coordinates, true));
+
+        Assert.That(Locked(), Is.False, "A tester can fly at once.");
+        Swipe();
+        Assert.That(Locked(), Is.True, "Their card locks the console.");
+        Swipe();
+        Assert.That(Locked(), Is.False, "And unlocks it.");
+
+        var sale = shipyard.TrySellShuttle(ship, ship, console, out var bill);
+        Assert.That(sale.Error, Is.EqualTo(ShipyardSystem.ShipyardSaleError.InvalidShip));
+        Assert.That(bill, Is.Zero);
     }
 
     [Test]
@@ -147,7 +189,11 @@ public sealed class WGMappingTestModeTest
                 var local = entMan.GetComponent<TransformComponent>(mob).LocalPosition;
                 Assert.That((local - new System.Numerics.Vector2(0.5f, 0.5f)).Length(), Is.LessThan(0.01f),
                     "The tester lands on the tile in front of the console.");
+                Assert.That(server.CfgMan.GetCVar(CCVars.TipsEnabled), Is.False, "No gameplay tips while mapping.");
             });
+
+            AssertDeed(entMan, session.Test!.Ship!.Value, mob);
+            Assert.That(entMan.HasComponent<ShuttleDeedComponent>(ownGrid), Is.False, "The mapper's own grid gets no deed.");
 
             // Nothing of the running copy reaches past the test: no global announcements, no FTL, no radio across.
             var ship = session.Test!.Ship!.Value;

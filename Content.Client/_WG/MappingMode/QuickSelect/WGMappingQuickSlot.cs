@@ -1,4 +1,6 @@
 using System.Numerics;
+using Content.Client._WG.MappingMode.Palette;
+using Content.Client._WG.Spawning;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
@@ -23,7 +25,7 @@ public sealed class WGMappingQuickSlot : PanelContainer
     private static readonly Color MissingBorder = Color.FromHex("#a03030");
 
     private readonly StyleBoxFlat _style;
-    private readonly TextureRect _icon;
+    private readonly WGEntityIconRect _icon;
     private readonly Label _label;
     private Vector2? _pressedAt;
 
@@ -55,9 +57,8 @@ public sealed class WGMappingQuickSlot : PanelContainer
         };
         PanelOverride = _style;
 
-        _icon = new TextureRect
+        _icon = new WGEntityIconRect
         {
-            Stretch = TextureRect.StretchMode.KeepAspectCentered,
             SetSize = new Vector2(32, 32),
             HorizontalAlignment = HAlignment.Center,
             VerticalAlignment = VAlignment.Center,
@@ -77,11 +78,19 @@ public sealed class WGMappingQuickSlot : PanelContainer
         AddChild(_label);
     }
 
-    /// <summary>Shows a slot's icon, tooltip and border: empty, unknown id, selected or plain.</summary>
-    public void Set(Texture? icon, string? tooltip, bool filled, bool known, bool selected)
+    /// <summary>
+    /// Shows a slot's icon, tooltip and border: empty, unknown id, selected or plain. An <paramref name="entry"/> of
+    /// null leaves the icon out.
+    /// </summary>
+    public void Set(WGMappingPaletteIcons icons, WGMappingPaletteEntry? entry, string? tooltip, bool filled, bool known,
+        bool selected)
     {
         Filled = filled;
-        _icon.Texture = icon;
+        if (entry is { } shown)
+            icons.Show(_icon, shown);
+        else
+            _icon.Texture = null;
+
         _icon.Modulate = known ? Color.White : Color.White.WithAlpha(0.35f);
         ToolTip = tooltip;
         _style.BorderColor = !filled ? Border : !known ? MissingBorder : selected ? SelectedBorder : Border;

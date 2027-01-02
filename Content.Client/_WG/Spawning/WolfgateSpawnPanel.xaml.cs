@@ -534,13 +534,12 @@ public sealed partial class WolfgateSpawnPanel : BoxContainer
         UpdateSelectionPanel();
     }
 
-    /// <summary>Cached prototype icon. Null before the sprite system exists, which only happens outside a game.</summary>
-    private Texture? Icon(WolfgateSpawnEntry entry)
+    /// <summary>Cached prototype icon. Null before the icon system exists, which only happens outside a game.</summary>
+    private WGEntityIcon? Icon(WolfgateSpawnEntry entry)
     {
-        if (!_entMan.EntitySysManager.TryGetEntitySystem<SpriteSystem>(out var sprite))
-            return null;
-
-        return sprite.GetPrototypeIcon(entry.Prototype).Default;
+        return _entMan.EntitySysManager.TryGetEntitySystem<WGEntityIconSystem>(out var icons)
+            ? icons.Get(entry.Prototype.ID)
+            : null;
     }
 
     private void UpdateSelectionPanel()
@@ -548,7 +547,7 @@ public sealed partial class WolfgateSpawnPanel : BoxContainer
         var entry = _selectedId == null ? null : _catalog.Find(_selectedId);
 
         FavouriteButton.Disabled = entry == null;
-        SelectionIcon.Texture = entry == null ? null : Icon(entry);
+        SelectionIcon.Icon = entry == null ? null : Icon(entry);
 
         SelectionName.Text = entry?.Name ?? Loc.GetString("wg-spawn-nothing-selected");
         SelectionName.FontColorOverride = entry == null ? _skin.TextMuted : _skin.Text;

@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Text;
 
 namespace Content.Shared._WG.MappingTools;
 
@@ -8,6 +9,15 @@ namespace Content.Shared._WG.MappingTools;
 /// </summary>
 public static class MappingToolsMath
 {
+    /// <summary>The <see cref="OutlineKey"/> of a tile that fills its cell.</summary>
+    public const string FullOutline = "0,0;0,100;100,0;100,100;";
+
+    /// <summary>How far apart, in tiles, two corners of a body may be and still count as one.</summary>
+    private const float BodyTolerance = 0.03f;
+
+    /// <summary>How far, in tiles, a mirrored body may sit from where its tile puts it, as few are quite centred.</summary>
+    private const float OffCentre = 0.25f;
+
     /// <summary>
     /// Normalises a turn count to 0-3.
     /// </summary>
@@ -161,6 +171,99 @@ public static class MappingToolsMath
     public static Angle MirrorAngle(Angle angle, bool vertical)
     {
         return (vertical ? new Angle(Math.PI - angle.Theta) : new Angle(-angle.Theta)).Reduced();
+    }
+
+    /// <summary>
+    /// Whether a body facing <paramref name="turned"/> covers the mirror image of itself facing
+    /// <paramref name="rotation"/>, and by how many whole tiles its origin has to move for that.
+    /// <paramref name="points"/> are its corners from its origin; no points always match.
+    /// </summary>
+    public static bool TryMirrorBody(IReadOnlyList<Vector2> points, Angle rotation, Angle turned, bool vertical,
+        out Vector2 shift)
+    {
+        shift = Vector2.Zero;
+        if (points.Count == 0)
+            return true;
+
+        var wanted = new List<Vector2>(points.Count);
+        var got = new List<Vector2>(points.Count);
+        foreach (var point in points)
+        {
+            var standing = rotation.RotateVec(point);
+            wanted.Add(vertical ? new Vector2(standing.X, -standing.Y) : new Vector2(-standing.X, standing.Y));
+            got.Add(turned.RotateVec(point));
+        }
+
+        var offset = Middle(wanted) - Middle(got);
+        var whole = new Vector2(MathF.Round(offset.X), MathF.Round(offset.Y));
+        if ((offset - whole).Length() > OffCentre || whole != Vector2.Zero && !LeavesTile(points))
+            return false;
+
+        foreach (var point in got)
+        {
+            var at = wanted.FindIndex(other => (other - point - offset).Length() < BodyTolerance);
+            if (at < 0)
+                return false;
+
+            wanted.RemoveAt(at);
+        }
+
+        shift = whole;
+        return true;
+    }
+
+    /// <summary>Whether a body reaches past the tile its origin is in; one that doesn't stays in that tile.</summary>
+    private static bool LeavesTile(IReadOnlyList<Vector2> points)
+    {
+        foreach (var point in points)
+        {
+            if (MathF.Abs(point.X) > 0.6f || MathF.Abs(point.Y) > 0.6f)
+                return true;
+        }
+
+        return false;
+    }
+
+    private static Vector2 Middle(List<Vector2> points)
+    {
+        var sum = Vector2.Zero;
+        foreach (var point in points)
+        {
+            sum += point;
+        }
+
+        return sum / points.Count;
+    }
+
+    /// <summary>A tile's outline as text, the same whichever corner its definition starts at.</summary>
+    public static string OutlineKey(IEnumerable<Vector2> corners)
+    {
+        var keys = new List<(int X, int Y)>();
+        foreach (var corner in corners)
+        {
+            keys.Add(((int) MathF.Round(corner.X * 100f), (int) MathF.Round(corner.Y * 100f)));
+        }
+
+        keys.Sort();
+        var text = new StringBuilder();
+        foreach (var (x, y) in keys)
+        {
+            text.Append(x).Append(',').Append(y).Append(';');
+        }
+
+        return text.ToString();
+    }
+
+    /// <summary>How many letters two ids start with in common.</summary>
+    public static int SharedPrefix(string a, string b)
+    {
+        var length = 0;
+        while (length < a.Length && length < b.Length && a[length] == b[length])
+        {
+            length++;
+        }
+
+        return length;
     }
 
     /// <summary>

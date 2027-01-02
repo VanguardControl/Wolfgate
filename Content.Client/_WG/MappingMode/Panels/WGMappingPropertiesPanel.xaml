@@ -1,5 +1,6 @@
 <panels:WGMappingPropertiesPanel xmlns="https://spacestation14.io"
                                  xmlns:panels="clr-namespace:Content.Client._WG.MappingMode.Panels"
+                                 xmlns:spawning="clr-namespace:Content.Client._WG.Spawning"
                                  Orientation="Vertical"
                                  HorizontalExpand="True"
                                  VerticalExpand="True">
@@ -7,7 +8,7 @@
         <BoxContainer Orientation="Vertical" SeparationOverride="4" Margin="6">
             <Label Text="{Loc 'wg-mapping-screen-section-selected'}" StyleClasses="LabelHeading" />
             <BoxContainer Orientation="Horizontal" SeparationOverride="6">
-                <TextureRect Name="EntryIcon" SetSize="32 32" Stretch="KeepAspectCentered" VerticalAlignment="Center" />
+                <spawning:WGEntityIconRect Name="EntryIcon" SetSize="32 32" VerticalAlignment="Center" />
                 <BoxContainer Orientation="Vertical" HorizontalExpand="True" VerticalAlignment="Center">
                     <Label Name="EntryName" ClipText="True" />
                     <Label Name="EntryId" ClipText="True" StyleClasses="LabelSubText" />

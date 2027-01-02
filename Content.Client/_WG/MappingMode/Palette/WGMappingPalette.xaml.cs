@@ -139,13 +139,13 @@ public sealed partial class WGMappingPalette : BoxContainer
                 ToolTip = _icons.Name(entry),
                 MinSize = new Vector2(36, 36),
             };
-            button.AddChild(new TextureRect
+            var icon = new WGEntityIconRect
             {
-                Texture = _icons.Get(entry),
                 Modulate = entry.Kind == WGMappingPaletteKind.Decal ? entry.Color ?? Color.White : Color.White,
                 SetSize = new Vector2(28, 28),
-                Stretch = TextureRect.StretchMode.KeepAspectCentered,
-            });
+            };
+            _icons.Show(icon, entry);
+            button.AddChild(icon);
             button.OnPressed += _ => _modes.BeginPlacing(entry);
             button.OnKeyBindDown += args =>
             {

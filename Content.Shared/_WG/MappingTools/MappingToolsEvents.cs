@@ -119,7 +119,10 @@ public enum MappingDrawOp : byte
     /// <summary>Spawns <see cref="MappingToolsDrawEvent.Prototype"/> at every cell's centre.</summary>
     SpawnEntities,
 
-    /// <summary>Removes the decals whose centre falls in a cell.</summary>
+    /// <summary>
+    /// Removes the decals whose centre falls in a cell; only those with the id
+    /// <see cref="MappingToolsDrawEvent.Prototype"/>, when it is set.
+    /// </summary>
     EraseDecals,
 
     /// <summary>Lays a pipe along the cells, a path in order, as <see cref="MappingToolsDrawEvent.Pipes"/> says.</summary>
