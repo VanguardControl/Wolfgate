@@ -9,6 +9,7 @@ using Content.Server._WG.Shards;
 using Content.Server._WG.Shards.Gates;
 using Content.Server._WG.SideServer;
 using Content.Server._WG.Wolfden.Landings;
+using Content.Server.Carrying;
 using Content.Server.Database;
 using Content.Shared._WG.Crossing;
 using Content.Shared._WG.Shards;
@@ -385,6 +386,25 @@ public sealed class CrossingGameTest
                 Assert.That(crossing.WhyNot(body)?.Id, Is.EqualTo("wg-crossing-no-carrying"));
                 transform.SetCoordinates(borrowed, pair.Server.EntMan.GetComponent<TransformComponent>(body).Coordinates);
                 Assert.That(crossing.WhyNot(body), Is.Null);
+            });
+
+            // They pick another player up and try to go. Both stay, and the other one is still on their shoulder.
+            EntityUid other = default;
+            var ents = pair.Server.EntMan;
+            await pair.Server.WaitAssertion(() =>
+            {
+                other = ents.SpawnAtPosition("MobMonkey", ents.GetComponent<TransformComponent>(body).Coordinates);
+                var minds = pair.Server.System<SharedMindSystem>();
+                minds.TransferTo(minds.CreateMind(null), other, createGhost: false);
+                Assert.That(pair.Server.System<CarryingSystem>().TryCarry(body, other), Is.True);
+            });
+            Assert.That(await Leave(pair, role, crossing, body), Is.False);
+            await pair.Server.WaitAssertion(() =>
+            {
+                Assert.That(ents.EntityExists(body) && ents.EntityExists(other), Is.True);
+                Assert.That(ents.GetComponent<TransformComponent>(other).ParentUid, Is.EqualTo(body));
+                pair.Server.System<CarryingSystem>().DropCarried(body, other);
+                Assert.That(crossing.WhyNot(body), Is.Null, "with their hands free they can go");
             });
 
             await role.AsOther(() => role.Db.WGSetRoom(80, 80, "ss14://example.com:1212"));

@@ -86,7 +86,7 @@ public sealed partial class WGCrossingSystem
     }
 
     /// <summary>
-    /// What somebody wears or carries that can't come along, however deep. Cash never does, nor whatever has another player in it.
+    /// What somebody wears or carries that can't come along, however deep. Cash never does, nor another player, but the bag they are in does.
     /// From the main server, nothing does that a deposit box refuses.
     /// </summary>
     public List<EntityUid> StaysBehind(EntityUid who)
