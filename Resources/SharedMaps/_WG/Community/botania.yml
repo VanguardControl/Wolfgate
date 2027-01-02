@@ -5,7 +5,7 @@ meta:
   forkId: wolfgate-mapping
   forkVersion: 20261124-142757-5bcd597-tm740-b8438d08
   time: 12/16/2026 11:34:25
-  entityCount: 1184
+  entityCount: 1187
 maps: []
 grids:
 - 2
@@ -5306,7 +5306,7 @@ entities:
       parent: 2
       rot: 3.141592653589793 rad
       pos: 5.5,-5.5
-- proto: LockerWallColorHydroponicsEmpty
+- proto: LockerWallColorHydroponicsFilled
   entities:
   - uid: 18
     components:
@@ -6738,6 +6738,18 @@ entities:
       pos: 15.5,-3.5
     - type: DeltaPressure
       gridUid: 2
+- proto: SeedExtractor
+  entities:
+  - uid: 1185
+    components:
+    - type: Transform
+      parent: 2
+      pos: -1.5,-1.5
+  - uid: 1186
+    components:
+    - type: Transform
+      parent: 2
+      pos: 7.5,-1.5
 - proto: ServiceTechFab
   entities:
   - uid: 858
@@ -7200,7 +7212,7 @@ entities:
     - type: Transform
       parent: 2
       pos: -3.5,3.5
-- proto: VendingMachineHydrobe
+- proto: VendingMachineNutri
   entities:
   - uid: 333
     components:
@@ -8152,6 +8164,14 @@ entities:
     - type: Transform
       parent: 2
       pos: -1.5,-8.5
+- proto: WGBoombox
+  entities:
+  - uid: 1187
+    components:
+    - type: Transform
+      parent: 2
+      rot: 3.141592653589793 rad
+      pos: 2.333136,4.6232877
 - proto: WGGreebleAntenna1
   entities:
   - uid: 438
