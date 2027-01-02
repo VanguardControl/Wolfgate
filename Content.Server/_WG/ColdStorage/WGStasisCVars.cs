@@ -7,6 +7,8 @@ namespace Content.Server._WG.ColdStorage;
 [CVarDefs]
 public sealed class WGStasisCVars
 {
+    private const string FarDials = "far-ships";
+
     /// <summary>
     /// Master switch for grid stasis in space. Turning it off wakes every grid in stasis over the next ticks,
     /// <see cref="DrainBudget"/> a tick; <c>wg_stasis wakeall</c> wakes them at once.
@@ -71,10 +73,33 @@ public sealed class WGStasisCVars
 
     /// <summary>
     /// Whether encounter and crewed NPC ships may enter stasis while no player is near. Their crews stop where
-    /// they are and the hull drifts on; encounter timers keep running.
+    /// they are; encounter timers keep running.
     /// </summary>
     public static readonly CVarDef<bool> NpcShips =
         CVarDef.Create("wg.stasis.npc_ships", false, CVar.SERVERONLY);
+
+    /// <summary>
+    /// Whether a ship an NPC is flying or fighting may enter stasis while nobody is within <see cref="FarRange"/>.
+    /// Off, it stays awake wherever players are. NPC crews need <see cref="NpcShips"/> as well.
+    /// </summary>
+    [WGDial(FarDials)]
+    public static readonly CVarDef<bool> FarShips =
+        CVarDef.Create("wg.stasis.far_ships", true, CVar.SERVERONLY);
+
+    /// <summary>Metres from a viewer within which a ship an NPC is flying stays awake.</summary>
+    [WGDial(FarDials, Min = 500, Max = 50000)]
+    public static readonly CVarDef<float> FarRange =
+        CVarDef.Create("wg.stasis.far_range", 3500f, CVar.SERVERONLY);
+
+    /// <summary>Metres from a viewer within which such a ship wakes again; never more than <see cref="FarRange"/>.</summary>
+    [WGDial(FarDials, Min = 500, Max = 50000)]
+    public static readonly CVarDef<float> FarWakeRange =
+        CVarDef.Create("wg.stasis.far_wake_range", 3000f, CVar.SERVERONLY);
+
+    /// <summary>Seconds such a ship must be that far from everyone before it is put in stasis; never more than <see cref="Idle"/>.</summary>
+    [WGDial(FarDials, Min = 0, Max = 3600)]
+    public static readonly CVarDef<float> FarIdle =
+        CVarDef.Create("wg.stasis.far_idle", 60f, CVar.SERVERONLY);
 
     /// <summary>
     /// Whether the time a grid spent in stasis is applied when it wakes: rot, plant growth and self-recharging

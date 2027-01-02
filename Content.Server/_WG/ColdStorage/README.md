@@ -15,9 +15,10 @@ within 128 m of for five minutes.
   cables, which do nothing a tick, are left alone, and so are docks, curtains and windoors,
   spawn points, cryo pods, ghost roles, bodies with a mind and deed holders.
 - Never asleep: planets and what stands on them, rocks, and any grid with a Lattice anchor or relay on it, since the
-  whole sector reads those. A ship something is steering or firing the guns of (a drone, an NPC crew) counts as attended.
-- The grid itself stays awake: it drifts, collides, shows on radar and answers to its deed and to cleanup. Atmos leaves
-  it out.
+  whole sector reads those. A ship flown for a player (its console's autopilot, a drone under a control console) and a
+  deeded ship something steers count as attended.
+- The grid itself stays awake: it drifts, collides, shows on radar with the heat it went in with, and answers to its deed
+  and to cleanup. Atmos leaves it out.
 - A viewer (a body, camera, signed-in admin's ghost or announced jump exit) within `wg.stasis.range` (128 m) keeps a grid
   awake, and one within `wg.stasis.wake_range` (96 m, never less than what players are sent) wakes it. A grid someone is
   about to see is woken ahead of the budget, at most 20 ms a tick. Docked ships share the nearest viewer of any of them,
@@ -38,6 +39,21 @@ within 128 m of for five minutes.
   and the ship admin and Crew Setup panels do.
 - On waking, rot, plants and self-charging batteries move on by the time away (`WGCatchUpSystem`,
   `wg.stasis.catch_up`).
+
+## Ships NPCs fly
+
+A ship an NPC steers or fires the guns of (an encounter's crew, a drone core) goes by ranges of its own
+(`WGGridStasisSystem.AiShips.cs`).
+
+- It sleeps once nobody has been within `wg.stasis.far_range` (3,500 m) for `wg.stasis.far_idle` (60 s). Its hull is
+  stopped, and gets its speed back when it wakes, which is once someone is within `wg.stasis.far_wake_range` (3,000 m;
+  weapons lock on from up to 2,560 m) or plots a jump to there.
+- It flies on with nobody near while it steers for or fires at a ship with people aboard, or while a handler of
+  `WGFarShipEvent` asks for it, as `Encounters` does for ships with something left to do. Asleep, it wakes once people are
+  aboard the ship it was after. What two of them do to each other out of everyone's sight wakes neither.
+- `wg.stasis.npc_ships` covers them too, unless `wg.stasis.far_ships` is turned off. The numbers are on the Dials page under
+  Far AI Ships. The gauge `wg_stasis_npc_helmed{state}` counts them: `near` someone, `flying_on` with nobody near, left
+  `alone` and about to sleep, `asleep`.
 
 ## Turning it on
 
@@ -76,6 +92,7 @@ asleep with its power on therefore stays, asleep, to the end of the round.
 - [`Content.Server/_WG/ColdStorage/SalvageSystem.WGStasis.cs`](SalvageSystem.WGStasis.cs)
 - [`Content.Server/_WG/ColdStorage/WGCatchUpSystem.cs`](WGCatchUpSystem.cs)
 - [`Content.Server/_WG/ColdStorage/WGGridStasis.cs`](WGGridStasis.cs)
+- [`Content.Server/_WG/ColdStorage/WGGridStasisSystem.AiShips.cs`](WGGridStasisSystem.AiShips.cs)
 - [`Content.Server/_WG/ColdStorage/WGGridStasisSystem.Attendance.cs`](WGGridStasisSystem.Attendance.cs)
 - [`Content.Server/_WG/ColdStorage/WGGridStasisSystem.cs`](WGGridStasisSystem.cs)
 - [`Content.Server/_WG/ColdStorage/WGGridStasisSystem.Exemptions.cs`](WGGridStasisSystem.Exemptions.cs)
@@ -87,12 +104,14 @@ asleep with its power on therefore stays, asleep, to the end of the round.
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/ColdStorage/GridStasisHooksTest.AiShips.cs`](../../../Content.IntegrationTests/Tests/_WG/ColdStorage/GridStasisHooksTest.AiShips.cs)
 - [`Content.IntegrationTests/Tests/_WG/ColdStorage/GridStasisHooksTest.cs`](../../../Content.IntegrationTests/Tests/_WG/ColdStorage/GridStasisHooksTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/ColdStorage/GridStasisPlayerShipsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/ColdStorage/GridStasisPlayerShipsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/ColdStorage/GridStasisTest.cs`](../../../Content.IntegrationTests/Tests/_WG/ColdStorage/GridStasisTest.cs)
 
 ### Localization
 
+- [`Resources/Locale/en-US/_WG/ColdStorage/ai-ships.ftl`](../../../Resources/Locale/en-US/_WG/ColdStorage/ai-ships.ftl)
 - [`Resources/Locale/en-US/_WG/ColdStorage/cold-storage.ftl`](../../../Resources/Locale/en-US/_WG/ColdStorage/cold-storage.ftl)
 - [`Resources/Locale/en-US/_WG/ColdStorage/player-ships.ftl`](../../../Resources/Locale/en-US/_WG/ColdStorage/player-ships.ftl)
 
@@ -108,6 +127,7 @@ asleep with its power on therefore stays, asleep, to the end of the round.
   - a grid's heat isn't totalled from the parts that woke in time for their turn
   - a grid in stasis keeps the heat it went in with, until all its parts have had a turn again
 - [`Content.Server/_Mono/FireControl/FireControlSystem.cs`](../../_Mono/FireControl/FireControlSystem.cs): paused guns of a grid in stasis still count
+- [`Content.Server/_Mono/NPC/HTN/ShipSteeringSystem.cs`](../../_Mono/NPC/HTN/ShipSteeringSystem.cs): a pilot paused with its ship keeps the helm and gives no thrust
 - [`Content.Server/_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs`](../../_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs): the sale prechecks look at the hull's items, which are paused in stasis
 - [`Content.Server/_NF/Shipyard/Systems/ShipyardSystem.cs`](../../_NF/Shipyard/Systems/ShipyardSystem.cs): the organics check, appraisal and clean-up need the hull awake
 - [`Content.Server/Radio/EntitySystems/RadioSystem.cs`](../../Radio/EntitySystems/RadioSystem.cs): a server on a station in stasis still relays

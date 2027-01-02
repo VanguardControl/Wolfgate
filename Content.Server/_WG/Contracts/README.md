@@ -324,6 +324,10 @@ the carrier. The client joins the two through `WGContractInbox`.
 - **Bystanders**: an ambush or a picket's raiders come in at least `BystanderClearance` (1 km) from any living player
   who isn't one of the crew or aboard a grid one of them stands on (`BystanderNear`). With no clear side, an ambush
   tries again at the next check and a picket at its next retry.
+- **Ships left alone** (`OnEncounterLeftAlone`): a contract's ships may sleep while nobody is near them (`Encounters`,
+  `ColdStorage`), but the encounter is kept until the contract is over. An escort's ships, a picket's raiders and an
+  ambush fly on. A hauler whose crates are somebody's job (`KeepCarrier`) is never sent back to simulation, which would
+  lose them.
 - **Group fights** (`Contracts/squadrons.yml`, text in `squadrons.ftl`): targets that come as a three-ship pack, a
   heavy ship with a screen of two, a blockade pair that holds its station (`platform`), wreckers, an armed freighter,
   Union deserters, a mercenary band, navy squadrons and a tier 5 warband, with a liner escort, a convoy escort through

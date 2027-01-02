@@ -62,6 +62,10 @@ public readonly record struct WGCrewMemberDownEvent(
     bool Dead,
     EntityUid? Origin = null);
 
+/// <summary>Raised on a ship and broadcast when an admin has given its crew orders in Crew Setup.</summary>
+[ByRefEvent]
+public readonly record struct WGCrewOrderedEvent(EntityUid Grid);
+
 /// <summary>Reports order changes, distinguishing automatic departure continuation from new commands.</summary>
 [ByRefEvent]
 public readonly record struct WGPilotOrdersChangedEvent(EntityUid Mob, WGPilotOrder Orders, bool Continuation = false);

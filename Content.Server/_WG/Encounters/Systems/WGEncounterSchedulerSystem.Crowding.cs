@@ -1,3 +1,4 @@
+using Content.Server._WG.ColdStorage;
 using Content.Server._WG.Encounters.Components;
 using Content.Shared._WG.CCVar;
 using Content.Shared._WG.Encounters;
@@ -8,6 +9,8 @@ namespace Content.Server._WG.Encounters.Systems;
 // Keeps encounters from piling into one area: every ship in a fight is state sent to every player near it.
 public sealed partial class WGEncounterSchedulerSystem
 {
+    [Dependency] private WGGridStasisSystem _stasis = default!;
+
     /// <summary>How many placements are rolled before giving up on a crowded one.</summary>
     private const int CrowdTries = 4;
 
@@ -65,7 +68,7 @@ public sealed partial class WGEncounterSchedulerSystem
         return false;
     }
 
-    /// <summary>How many unresolved encounters have a ship engaging an intruder.</summary>
+    /// <summary>How many unresolved encounters have a ship engaging an intruder; one in stasis isn't.</summary>
     public int Fights()
     {
         var fights = 0;
@@ -77,7 +80,7 @@ public sealed partial class WGEncounterSchedulerSystem
 
             foreach (var ship in encounter.Ships.Values)
             {
-                if (ship.Engaged.Count == 0)
+                if (ship.Engaged.Count == 0 || _stasis.IsInStasis(ship.Grid))
                     continue;
 
                 fights++;

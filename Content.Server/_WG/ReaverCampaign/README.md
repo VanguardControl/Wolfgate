@@ -131,6 +131,9 @@ stopped, raids launched and cells retaken, and how often the Reavers were broken
 Freed Reaver cells are announced as clearing (on the radio, one line per batch) and breaking the last stronghold with no
 convoy out announces the ending; see `WGSectorCellClearingEvent` in the SectorControl module.
 
+Ships nobody is near may sleep (`Encounters`, `ColdStorage`). `.FarShips` keeps the campaign's encounters from ending for
+it, and has convoys, patrols, raids, response packs and reinforcements on their way fly on.
+
 When another faction challenges a Reaver cell (the ADS, `AdsIncursion`), the nearest stronghold scrambles a response
 pack (`.Conflict`, `WGReaverResponseComponent`, `campaign.ResponsePack`) to the cell to attack the challenger's lead and
 fly home once the challenge is decided; its ships count as Reaver presence there. A cell lost to a challenge is announced
@@ -178,6 +181,7 @@ Ship raids favour laden ships (up to three times the weight for a hold worth 100
 - [`Content.Server/_WG/ReaverCampaign/Systems/WGReaverCampaignSystem.Convoys.cs`](Systems/WGReaverCampaignSystem.Convoys.cs)
 - [`Content.Server/_WG/ReaverCampaign/Systems/WGReaverCampaignSystem.cs`](Systems/WGReaverCampaignSystem.cs)
 - [`Content.Server/_WG/ReaverCampaign/Systems/WGReaverCampaignSystem.Disputes.cs`](Systems/WGReaverCampaignSystem.Disputes.cs)
+- [`Content.Server/_WG/ReaverCampaign/Systems/WGReaverCampaignSystem.FarShips.cs`](Systems/WGReaverCampaignSystem.FarShips.cs)
 - [`Content.Server/_WG/ReaverCampaign/Systems/WGReaverCampaignSystem.FriendlyFire.cs`](Systems/WGReaverCampaignSystem.FriendlyFire.cs)
 - [`Content.Server/_WG/ReaverCampaign/Systems/WGReaverCampaignSystem.Funding.cs`](Systems/WGReaverCampaignSystem.Funding.cs)
 - [`Content.Server/_WG/ReaverCampaign/Systems/WGReaverCampaignSystem.Hold.cs`](Systems/WGReaverCampaignSystem.Hold.cs)
@@ -210,6 +214,7 @@ Ship raids favour laden ships (up to three times the weight for a hold worth 100
 - [`Content.IntegrationTests/Tests/_WG/ReaverCampaign/WGReaverConvoyTest.cs`](../../../Content.IntegrationTests/Tests/_WG/ReaverCampaign/WGReaverConvoyTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/ReaverCampaign/WGReaverDisputeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/ReaverCampaign/WGReaverDisputeTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/ReaverCampaign/WGReaverEndingTest.cs`](../../../Content.IntegrationTests/Tests/_WG/ReaverCampaign/WGReaverEndingTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/ReaverCampaign/WGReaverFarShipsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/ReaverCampaign/WGReaverFarShipsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/ReaverCampaign/WGReaverFightTest.cs`](../../../Content.IntegrationTests/Tests/_WG/ReaverCampaign/WGReaverFightTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/ReaverCampaign/WGReaverFoundingTest.cs`](../../../Content.IntegrationTests/Tests/_WG/ReaverCampaign/WGReaverFoundingTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/ReaverCampaign/WGReaverFundingTest.cs`](../../../Content.IntegrationTests/Tests/_WG/ReaverCampaign/WGReaverFundingTest.cs)
