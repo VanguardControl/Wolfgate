@@ -114,11 +114,11 @@ public sealed partial class NumobSystem
 
     /// <summary>
     /// Whether the mob thinks this tick, and how much time the think covers. A mob not in low energy thinks every
-    /// tick. One in low energy thinks once per <see cref="MobSensesComponent.LowEnergyThink"/> and is given the time
-    /// since its last think, so its waits and cooldowns keep real time. At most the low power budget of such thinks
-    /// start in one tick, and the rest wait for a later one. A hostile, a threat or an alert ends low energy at once.
-    /// A forced replan makes the next think due once its sense pass is in, and an arrived walk after
-    /// <see cref="ArrivedThinkGap"/>. The answer is the same for every caller within a tick.
+    /// tick. One in low energy thinks once per <see cref="MobSensesComponent.LowEnergyThink"/>, or half as often while
+    /// the server is busy, and is given the time since its last think, so its waits and cooldowns keep real time. At most
+    /// the low power budget of such thinks start in one tick, and the rest wait for a later one. A hostile, a threat or an
+    /// alert ends low energy at once. A forced replan makes the next think due once its sense pass is in, and an arrived
+    /// walk after <see cref="ArrivedThinkGap"/>. The answer is the same for every caller within a tick.
     /// </summary>
     public bool Thinks(EntityUid uid, float frameTime, out float elapsed)
     {
@@ -161,7 +161,7 @@ public sealed partial class NumobSystem
         _thinks++;
         elapsed = senses.ThinkElapsed = MathF.Max(frameTime, (float) (now - senses.LastThink).TotalSeconds);
         senses.LastThink = now;
-        senses.NextThink = now + senses.LowEnergyThink;
+        senses.NextThink = now + senses.LowEnergyThink * _worldBudget.JobPace;
         return true;
     }
 

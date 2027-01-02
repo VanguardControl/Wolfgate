@@ -2,6 +2,7 @@ using System.Numerics;
 using Content.Server._WG.Numob.HTN;
 using Content.Server._WG.NpcCrew.Components;
 using Content.Server._WG.Numob.Ship;
+using Content.Server._WG.WorldBudget;
 using Content.Server.NPC.Components;
 using Content.Server.NPC.HTN;
 using Content.Server.NPC.Pathfinding;
@@ -57,6 +58,7 @@ public sealed partial class NumobSystem : EntitySystem
     [Dependency] private MobDoorSystem _doors = default!;
     [Dependency] private MobJobSystem _jobs = default!;
     [Dependency] private Content.Server.NPC.Systems.NPCSteeringSystem _steering = default!;
+    [Dependency] private WGWorldBudgetSystem _worldBudget = default!;
 
     /// <summary>The HTN root task a mob runs when neither it nor its family names one.</summary>
     public static readonly ProtoId<HTNCompoundPrototype> DefaultRoot = "WGNumobCompound";
