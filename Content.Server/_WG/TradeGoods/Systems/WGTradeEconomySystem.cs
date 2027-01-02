@@ -32,6 +32,7 @@ public sealed partial class WGTradeEconomySystem : EntitySystem
     [Dependency] private WGTradeShortageSystem _shortages = default!;
     [Dependency] private MarketSystem _stock = default!;
     [Dependency] private WGSeatSystem _seats = default!;
+    [Dependency] private JoinQueueManager _queue = default!;
 
     /// <summary>Freighter stops per hour each station is assumed to get while the sector settles at round start.</summary>
     private const float OpeningStops = 1f;
@@ -220,7 +221,8 @@ public sealed partial class WGTradeEconomySystem : EntitySystem
             }
         }
 
-        var scale = PopulationScale(profile, _seats.InPlay);
+        // The sector opens as the round starts, while about half of its players are still in the lobby.
+        var scale = PopulationScale(profile, simulateFreight ? _queue.ExpectedPlayers : _seats.InPlay);
         var hoarded = stations.Select(station => station.Grid).Where(_sector.IsBlockaded).ToHashSet();
         foreach (var (grid, role) in stations)
         {

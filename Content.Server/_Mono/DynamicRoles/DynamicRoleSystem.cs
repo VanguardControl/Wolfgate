@@ -1,3 +1,4 @@
+using Content.Server._WG.JoinQueue; // WOLFGATE(JoinQueue)
 using Content.Server.GameTicking;
 using Content.Shared.CCVar;
 using Robust.Server.Player;
@@ -12,6 +13,7 @@ public sealed partial class DynamicRoleSettingsSystem : EntitySystem
 {
     [Dependency] private IPlayerManager _playerManager = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
+    [Dependency] private JoinQueueManager _joinQueue = default!; // WOLFGATE(JoinQueue)
 
     private bool _dynamicRolesEnabled;
     private int _playerThreshold;
@@ -64,7 +66,7 @@ public sealed partial class DynamicRoleSettingsSystem : EntitySystem
         if (!_dynamicRolesEnabled)
             return;
 
-        var playerCount = _playerManager.PlayerCount;
+        var playerCount = _joinQueue.ExpectedPlayers; // WOLFGATE(JoinQueue): players the round has no seat for don't count
 
         var shouldBeEnabled = playerCount > _playerThreshold;
 

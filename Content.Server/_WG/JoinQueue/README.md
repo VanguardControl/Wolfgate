@@ -53,7 +53,9 @@ though all are taken. The player has the usual time to take it. If they don't an
 before.
 
 `WGSeatSystem.InPlay` counts the players with a body. What grows with the number of players goes by it: encounters,
-campaigns, events, contracts and trade.
+campaigns, events, contracts and trade. What is decided before they have spawned goes by
+`JoinQueueManager.ExpectedPlayers`, which is everyone connected, up to the number of seats: the choice of the map, the role
+timers and whitelists (`game.dynamic_roles`) and the stock the sector opens with.
 
 `WGSeatBook` holds the rules and knows nothing of the game; `WGSeatSystem` tells it once a second who is where, and sends
 each player a `WGSeatStateEvent` when their place changes. The client's `WGSeatClientSystem` keeps the last one, and
@@ -189,6 +191,7 @@ the player was let in: the screen says so until the lobby or the game takes over
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/JoinQueue/ExpectedPlayersTest.cs`](../../../Content.IntegrationTests/Tests/_WG/JoinQueue/ExpectedPlayersTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/JoinQueue/JoinQueueArcadeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/JoinQueue/JoinQueueArcadeTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/JoinQueue/JoinQueueTest.cs`](../../../Content.IntegrationTests/Tests/_WG/JoinQueue/JoinQueueTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/JoinQueue/LobbyIdleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/JoinQueue/LobbyIdleTest.cs)
@@ -220,6 +223,7 @@ the player was let in: the screen says so until the lobby or the game takes over
   - the seat panel stands over the buttons, in a holder without a height so they stay where they are
   - closes the box that holds the seat panel and the buttons
 - [`Content.Client/UserInterface/Systems/Ghost/Widgets/GhostGui.xaml.cs`](../../../Content.Client/UserInterface/Systems/Ghost/Widgets/GhostGui.xaml.cs): the seat panel is centred over the buttons and grows upward
+- [`Content.Server/_Mono/DynamicRoles/DynamicRoleSystem.cs`](../../_Mono/DynamicRoles/DynamicRoleSystem.cs): players the round has no seat for don't count
 - [`Content.Server/_NF/CryoSleep/CryoSleepSystem.Returning.cs`](../../_NF/CryoSleep/CryoSleepSystem.Returning.cs): a full round gives the player a place in line instead
 - [`Content.Server/Connection/ConnectionManager.cs`](../../Connection/ConnectionManager.cs): queued players aren't playing, and a full server lets a player in to wait
 - [`Content.Server/Connection/ConnectionManager.Whitelist.cs`](../../Connection/ConnectionManager.Whitelist.cs): players waiting in the queue aren't playing
@@ -238,6 +242,7 @@ the player was let in: the screen says so until the lobby or the game takes over
   - can't win without a seat in the round, which may be someone else's since they entered
   - a full round gives the player a place in line instead
 - [`Content.Server/IoC/ServerContentIoC.cs`](../../IoC/ServerContentIoC.cs): holds players a full server has no slot for
+- [`Content.Server/Maps/GameMapManager.cs`](../../Maps/GameMapManager.cs): players the round has no seat for don't count
 - [`Content.Server/StationEvents/EventManagerSystem.cs`](../../StationEvents/EventManagerSystem.cs): those in the lobby and the ghosts don't count
 - [`Content.Shared/_NF/CryoSleep/SharedCryoSleepSystem.cs`](../../../Content.Shared/_NF/CryoSleep/SharedCryoSleepSystem.cs): no seat in the round is free
 
