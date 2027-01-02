@@ -19754,3 +19754,84 @@ Entries:
   id: 110248
   time: '2027-01-02T00:17:51.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1628
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        Admins have a Wolfden panel on servers that run Wolfden. It opens with
+        "wolfden", from the Wolfgate admin tab and from the right-click menu.
+  id: 110249
+  time: '2027-01-02T05:12:35.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1632
+- author: MacaroniCritter
+  changes:
+    - type: Fix
+      message: Fixed the Aperta
+  id: 110250
+  time: '2027-01-02T05:13:20.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1639
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        When the round is full you now wait in the lobby or watch as a ghost.
+        You see your place in line, and have two minutes to take a seat when one
+        is free.
+    - type: Add
+      message: You can let others go first and keep your place in line.
+    - type: Tweak
+      message: >-
+        While others are waiting, a ghost's place in the round goes to the next
+        player after 10 minutes. The ghost goes to the front of the line.
+    - type: Tweak
+      message: Ghosts no longer wake sleeping ships and planet sites.
+  id: 110251
+  time: '2027-01-02T16:18:07.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1638
+- author: Toriate
+  changes:
+    - type: Remove
+      message: Removed stray pixel from Dragonfang onsuit state.
+  id: 110252
+  time: '2027-01-02T16:20:23.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1630
+- author: Layla-Veridian
+  changes:
+    - type: Fix
+      message: >-
+        A cold Moyo running with a warming field on no longer heats up from the
+        running.
+  id: 110253
+  time: '2027-01-02T16:20:40.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1617
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        Staff can let a waiting player past the join queue from the panel, and
+        Discord roles can be set to skip the queue.
+  id: 110254
+  time: '2027-01-02T16:21:41.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1634
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        The Player Panel has an Inventory tab. See, move, give, take and delete
+        what a player wears and carries, at any distance and in bags inside
+        bags.
+    - type: Add
+      message: >-
+        Search everything a player carries, and give any item by its name and
+        picture.
+    - type: Add
+      message: >-
+        Strip a player into a bag at their feet, dress them as an outfit, or
+        save what they wear and give it back later in the shift.
+    - type: Add
+      message: >-
+        Cyborgs show their modules, power cell and brain in the Inventory tab.
+        Staff can add and remove modules and charge the cell.
+  id: 110255
+  time: '2027-01-02T16:25:04.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1604

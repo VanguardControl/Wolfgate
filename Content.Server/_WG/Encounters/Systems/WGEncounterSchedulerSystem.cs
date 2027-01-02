@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Numerics;
 using Content.Server._Mono.AlertLevel;
+using Content.Server._WG.JoinQueue;
 using Content.Server._WG.Lattice;
 using Content.Server._NF.GameTicking.Events;
 using Content.Server.GameTicking;
@@ -12,7 +13,6 @@ using Content.Shared.Ghost;
 using Content.Shared.Shuttles.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Station.Components;
-using Robust.Server.Player;
 using Robust.Shared.Configuration;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
@@ -35,7 +35,7 @@ public sealed partial class WGEncounterSchedulerSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private IConfigurationManager _config = default!;
-    [Dependency] private IPlayerManager _playerManager = default!;
+    [Dependency] private WGSeatSystem _seats = default!;
     [Dependency] private SharedMapSystem _maps = default!;
     [Dependency] private GameTicker _ticker = default!;
     [Dependency] private WGEncounterSystem _encounters = default!;
@@ -249,11 +249,11 @@ public sealed partial class WGEncounterSchedulerSystem : EntitySystem
         return false;
     }
 
-    /// <summary>The budget for running encounters: the preset's, grown by the player count.</summary>
+    /// <summary>The budget for running encounters: the preset's, grown by how many people are playing.</summary>
     public int Budget()
     {
         return Preset is { } preset
-            ? preset.Budget + (int) (preset.BudgetPerPlayer * _playerManager.PlayerCount)
+            ? preset.Budget + (int) (preset.BudgetPerPlayer * _seats.InPlay)
             : int.MaxValue;
     }
 
@@ -317,7 +317,7 @@ public sealed partial class WGEncounterSchedulerSystem : EntitySystem
     /// <summary>A weighted pick among the prototypes of a start kind that fit right now.</summary>
     private WGEncounterPrototype? Pick(WGEncounterStart start, HashSet<string> skip, bool freight = false)
     {
-        var players = _playerManager.PlayerCount;
+        var players = _seats.InPlay;
         var preset = Preset;
         var room = Budget() - _encounters.ActiveCost();
         var atWar = _warLevel.GetWarLevel(EntityUid.Invalid);

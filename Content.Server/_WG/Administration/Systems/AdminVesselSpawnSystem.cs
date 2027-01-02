@@ -50,7 +50,7 @@ public sealed partial class AdminVesselSpawnSystem : EntitySystem
         }
 
         gridUid = grid.Value.Owner;
-        _hullSweep.MarkTouched(gridUid.Value);
+        _hullSweep.MarkTouched(gridUid.Value, lasting: true);
 
         // Same post-load steps the shipyard applies, minus deeds and ownership.
         EntityManager.AddComponents(gridUid.Value, vessel.AddComponents);

@@ -8,8 +8,9 @@ and still hate water.
 The slimes live in small patches of see-through flesh jelly on the surface, each over a slime grotto in the cavern below
 that shows through the jelly, with a one-tile shaft from the patch's middle down into it. While a player is near
 (`WGDormancySystem.IsActiveAt`), `WGWildSlimeSystem` keeps each patch and grotto stocked up to its cap; once nobody has
-been near for 30 s the slimes are retired, and they come back when someone returns. A slime that is caught, tamed,
-killed or carried off its world leaves a place that refills after the respawn delay.
+been near for 30 s the slimes are retired, and they come back when someone returns. A ghost brings none out, but a slime
+it is near isn't retired. A slime that is caught, tamed, killed or carried off its world leaves a place that refills
+after the respawn delay.
 
 A wild slime (`WGWildSlimeComponent`) is in the Passive faction and runs `WGWildSlimeCompound`: it latches only onto
 whoever hurts it (`NPCRetaliation`), walks back when it strays past its patch (`WGWildSlimeHomeOperator`) and otherwise

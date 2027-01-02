@@ -105,6 +105,26 @@ public sealed class WarmingFieldTest : WolfmedGameTest
         });
     }
 
+    /// <summary>A cold Moyo's heat of running leaves it inside the field, as it does without one.</summary>
+    [Test]
+    public async Task FieldTrapsNoHeatOfRunningTest()
+    {
+        var (moyo, _) = await Dress("WGMobMoyo", Room);
+        await Pair.RunSeconds(2); // the field's first step
+        await Server.WaitAssertion(() =>
+        {
+            var normal = SEntMan.GetComponent<ThermalRegulatorComponent>(moyo).NormalBodyTemperature;
+            SEntMan.GetComponent<TemperatureComponent>(moyo).CurrentTemperature = normal - 5f;
+            var exertion = SEntMan.GetComponent<WGMoyoExertionComponent>(moyo);
+            Assert.That(Server.System<WGMoyoCoolingFieldSystem>().GetWarmingPass(moyo), Is.LessThan(1f), "Precondition: the field holds nothing in.");
+            Assert.That(Server.System<WGMoyoExertionSystem>().GetCost((moyo, exertion)).Watts, Is.Zero, "The heat of running is trapped in the field.");
+
+            exertion.Exerting = true;
+            var forecast = Server.System<WGMoyoFeelSystem>().Forecast(moyo)!.Value;
+            Assert.That(forecast.SecondsToBurn(WGMoyoFeelSystem.Horizon), Is.Null, "A cold Moyo running in station air expects to burn.");
+        });
+    }
+
     /// <summary>A body runs a cooling field or a warming one, not both.</summary>
     [Test]
     public async Task FieldsOfBothKindsDoNotRunTogetherTest()

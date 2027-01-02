@@ -4,6 +4,7 @@ using Content.Server._WG.CargoSales;
 using Content.Server._WG.Encounters;
 using Content.Server._WG.Encounters.Components;
 using Content.Server._WG.Encounters.Systems;
+using Content.Server._WG.JoinQueue;
 using Content.Server._WG.NpcCrew;
 using Content.Server._WG.NpcCrew.Systems;
 using Content.Server._WG.ReaverCampaign.Components;
@@ -23,7 +24,6 @@ using Content.Shared._WG.SectorControl;
 using Content.Shared.GameTicking;
 using Content.Shared.Ghost;
 using Content.Shared.Mobs.Systems;
-using Robust.Server.Player;
 using Robust.Shared.Configuration;
 using Robust.Shared.Map;
 using Robust.Shared.Player;
@@ -51,7 +51,7 @@ public sealed partial class WGReaverCampaignSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private IConfigurationManager _config = default!;
-    [Dependency] private IPlayerManager _playerManager = default!;
+    [Dependency] private WGSeatSystem _seats = default!;
     [Dependency] private GameTicker _ticker = default!;
     [Dependency] private SharedMapSystem _map = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
@@ -365,10 +365,10 @@ public sealed partial class WGReaverCampaignSystem : EntitySystem
         return values.Count == 0 ? fallback : values[Math.Clamp(tier, 0, values.Count - 1)];
     }
 
-    /// <summary>The players connected, for the caps and garrison sizes.</summary>
+    /// <summary>The players in the round, for the caps and garrison sizes.</summary>
     private int Players()
     {
-        return _playerManager.PlayerCount;
+        return _seats.InPlay;
     }
 
     /// <summary>The living, non-ghost players aboard each crewed ship.</summary>

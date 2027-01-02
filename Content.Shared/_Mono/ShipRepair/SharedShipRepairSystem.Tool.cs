@@ -296,6 +296,11 @@ public abstract partial class SharedShipRepairSystem : EntitySystem
             TryRepairTileTile((targetGrid, repairData), args.TargetGridIndices);
         }
 
+        // WOLFGATE(Cleanup) START: the hull sweep leaves alone what a player built on
+        var wgBuilt = new Content.Shared._WG.Cleanup.WGBuiltOnEvent(args.User);
+        RaiseLocalEvent(targetGrid, ref wgBuilt);
+        // WOLFGATE END
+
         _charges.UseCharges(ent, args.Cost);
         args.Handled = true;
     }

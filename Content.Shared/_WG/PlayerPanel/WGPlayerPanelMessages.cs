@@ -205,6 +205,19 @@ public sealed class WGPlayerPanelActionMessage(NetUserId user, int? slot, string
     public readonly bool Confirmed = confirmed;
 }
 
+/// <summary>
+/// Window to server: what the viewer has opened or searched for in a section. It decides what the section sends from then
+/// on, and changes nothing, so it isn't logged.
+/// </summary>
+[Serializable, NetSerializable]
+public sealed class WGPlayerPanelLookMessage(NetUserId user, int? slot, string section, WGPlayerPanelArgs look) : EuiMessageBase
+{
+    public readonly NetUserId User = user;
+    public readonly int? Slot = slot;
+    public readonly string Section = section;
+    public readonly WGPlayerPanelArgs Look = look;
+}
+
 /// <summary>How a player is doing, for the list and the header.</summary>
 [Serializable, NetSerializable]
 public enum WGPlayerPanelState : byte

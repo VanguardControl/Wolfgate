@@ -29,6 +29,11 @@ The hooks for the SSymphony panel. It is the one module outside `_WG`: its files
 - Boards (contract version 32, `SymphonyBoardsSystem`): `/symphony/boards` lists pages for staff that the game describes, with
   facts, lists and actions, and `/symphony/boards/act` does one of the actions. Laid out in the
   [Boards module](../_WG/Boards/README.md).
+- Join queue (contract version 33, `SymphonyQueueSystem`): `GET /symphony/queue` answers how full the server is and who is waiting,
+  and `POST /symphony/queue/admit` `{ "user_id", "actor" }` lets one of them in past the queue and the cap, then answers the
+  queue as it now stands. 404 `{ "error": "not_waiting" }` when they aren't connected and waiting, 400 `bad_request` for a bad body.
+  `POST /symphony/queue/skip` `{ "users": [...] }` replaces the players who join past the queue and the cap; the panel sends it
+  every 15 seconds, since a restart forgets it. Laid out in the [JoinQueue module](../_WG/JoinQueue/README.md).
 - Server log: `/symphony/logs?after=<seq>` answers the server's latest log lines (the last 5000, what its console
   prints), each with a sequence number so the panel asks only for what is new. A line repeated straight after itself is
   counted on one entry. Kept in memory by `SymphonyLogBuffer`; the panel's own polls are left out of it.
@@ -154,6 +159,7 @@ ticket table, the feedback table, the census tables, the guidebook tables, the m
 - [`Content.Server/Symphony/SymphonyMentorsSystem.cs`](SymphonyMentorsSystem.cs)
 - [`Content.Server/Symphony/SymphonyPerfSystem.cs`](SymphonyPerfSystem.cs)
 - [`Content.Server/Symphony/SymphonyPlayersSystem.cs`](SymphonyPlayersSystem.cs)
+- [`Content.Server/Symphony/SymphonyQueueSystem.cs`](SymphonyQueueSystem.cs)
 - [`Content.Server/Symphony/SymphonyRequestLog.cs`](SymphonyRequestLog.cs)
 - [`Content.Server/Symphony/SymphonyRolesSystem.cs`](SymphonyRolesSystem.cs)
 - [`Content.Server/Symphony/SymphonyStatusSystem.cs`](SymphonyStatusSystem.cs)

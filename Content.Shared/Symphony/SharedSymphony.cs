@@ -47,8 +47,10 @@ public static class SharedSymphony
     /// /symphony/dials/history and /symphony/dials/undo: the settings the game marks for staff, changing them, and what was changed. Version 31 added /symphony/zones,
     /// /symphony/zones/load and /symphony/zones/act: the zones kept on disk, what load control holds back, and asking for more of that.
     /// Version 32 added /symphony/boards and /symphony/boards/act: pages for staff that the game describes and the panel draws.
+    /// Version 33 added /symphony/queue, who is waiting in the join queue, and /symphony/queue/admit, which lets one of them in at once,
+    /// and /symphony/queue/skip, the players who never wait.
     /// </summary>
-    public const int ModuleVersion = 32; // WOLFGATE(Boards): 32 adds /symphony/boards
+    public const int ModuleVersion = 33; // WOLFGATE(JoinQueue): 33 adds /symphony/queue
 
     /// <summary>
     /// Key of the one-time Discord link URL in a whitelist refusal's structured properties.

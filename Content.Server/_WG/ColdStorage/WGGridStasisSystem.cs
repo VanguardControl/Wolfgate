@@ -1,4 +1,5 @@
 using Content.Server._WG.Dormancy;
+using Content.Server._WG.WorldBudget;
 using Content.Shared.Mobs.Components;
 using Content.Shared.Shuttles.Components;
 using Prometheus;
@@ -16,6 +17,7 @@ public sealed partial class WGGridStasisSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private WGSiteStashSystem _stash = default!;
     [Dependency] private WGCatchUpSystem _catchUp = default!;
+    [Dependency] private WGWorldBudgetSystem _worldBudget = default!;
 
     /// <summary>Entities paused or woken between two looks at the clock.</summary>
     private const int Slice = 32;
@@ -493,7 +495,7 @@ public sealed partial class WGGridStasisSystem : EntitySystem
                     {
                         rec.IdleSince = null;
                     }
-                    else if (rec.IdleSince is { } since && (now - since).TotalSeconds >= _idle)
+                    else if (rec.IdleSince is { } since && (now - since).TotalSeconds >= _idle * _worldBudget.WaitShare)
                     {
                         // The policy is from the last registry refresh; a grid that has landed on a planet since
                         // must not go.

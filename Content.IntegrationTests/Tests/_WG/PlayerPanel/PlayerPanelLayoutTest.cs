@@ -10,6 +10,7 @@ using Content.Server._WG.PlayerPanel;
 using Content.Server.Administration.Managers;
 using Content.Shared._WG.CCVar;
 using Content.Shared._WG.PlayerPanel;
+using Content.Shared._WG.PlayerPanel.Inventory;
 using Content.Shared.Administration;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
@@ -170,7 +171,7 @@ public sealed class PlayerPanelLayoutTest
             Assert.That(filters.Select(button => button.GlobalPosition.Y).Distinct().Count(), Is.EqualTo(1), "The filters fit one row.");
             Assert.That(window.RailRows.Select(row => row.Height), Is.All.EqualTo(30f));
             Assert.That(window.RailRows.Select(row => row.NameLabel.GlobalPosition.X).Distinct().Count(), Is.EqualTo(1));
-            Assert.That(window.TabIds, Is.EqualTo(new[] { WGPlayerPanelIds.Overview, WGPlayerPanelIds.Round, WGPlayerPanelIds.Record, WGPlayerPanelIds.Tools }));
+            Assert.That(window.TabIds, Is.EqualTo(new[] { WGPlayerPanelIds.Overview, WGPlayerPanelIds.Round, WGCarriedIds.Section, WGPlayerPanelIds.Record, WGPlayerPanelIds.Tools }));
 
             var rows = Inside(window.Players).OfType<WGPlayerPanelListRow>().ToList();
             Assert.That(rows, Has.Count.EqualTo(150));
@@ -239,7 +240,7 @@ public sealed class PlayerPanelLayoutTest
             {
                 await pair.Client.WaitPost(() => window.SetSize = size);
                 await Check($"{size} opened");
-                foreach (var tab in new[] { WGPlayerPanelIds.Round, WGPlayerPanelIds.Record, WGPlayerPanelIds.Tools, WGPlayerPanelIds.Overview })
+                foreach (var tab in new[] { WGPlayerPanelIds.Round, WGCarriedIds.Section, WGPlayerPanelIds.Record, WGPlayerPanelIds.Tools, WGPlayerPanelIds.Overview })
                 {
                     await pair.Client.WaitPost(() => window.OpenTab(tab));
                     await Check($"{size} {tab} opened");
@@ -765,8 +766,27 @@ public sealed class PlayerPanelLayoutTest
             JobWhitelists = 3,
             Playtime = Enumerable.Range(0, 6).Select(i => new WGPlayerPanelPlaytime($"A job with a long name {i}", TimeSpan.FromHours(100 * i))).ToList(),
         });
+        yield return (WGCarriedIds.Section, Carried());
         yield return ("BankLedger", null);
         yield return ("Assist", null);
+    }
+
+    /// <summary>A figure as full as a human's, long names among it, and bags for the list.</summary>
+    private static WGCarriedData Carried()
+    {
+        var data = new WGCarriedData { Outfit = new WGCarriedOutfit("Ines", TimeSpan.FromMinutes(12), 7) };
+        for (var i = 0; i < 22; i++)
+        {
+            var item = i % 3 == 0
+                ? null
+                : new WGCarriedItem(new NetEntity(900000 + i), i == 1 ? LongName : null, "Crowbar", i % 4 == 0 ? 30 : 1, i % 2 == 0 ? 12 : 0, i % 2 == 0,
+                    i % 5 == 0 ? "The game doesn't let it come off." : null, false);
+            data.Spots.Add(new WGCarriedSpot(new WGCarriedPlace(WGCarriedKind.Slot, $"slot{i}"), $"Slot {i}", "back", new Vector2i(i % 4, i / 4), default, item));
+        }
+
+        data.Spots.Add(new WGCarriedSpot(new WGCarriedPlace(WGCarriedKind.Hand, "left"), "Left Hand", string.Empty, default, default, null));
+        data.Spots.Add(new WGCarriedSpot(new WGCarriedPlace(WGCarriedKind.Hand, "right"), "Right Hand", string.Empty, default, default, null));
+        return data;
     }
 
     #endregion

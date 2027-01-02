@@ -10,7 +10,10 @@ using Robust.Shared.Player;
 
 namespace Content.Server._WG.ColdStorage;
 
-/// <summary>Who attends which grid: viewers and announced arrivals near it, minds aboard, a hull flying or fighting by itself, and grids docked to an attended one.</summary>
+/// <summary>
+/// Who attends which grid: viewers and announced arrivals near it, minds aboard, a hull flying or fighting by itself, and
+/// grids docked to an attended one. A ghost attends none: it sees a grid in stasis as it stands.
+/// </summary>
 public sealed partial class WGGridStasisSystem
 {
     [Dependency] private ISharedPlayerManager _players = default!;
@@ -52,7 +55,7 @@ public sealed partial class WGGridStasisSystem
         _nextEvaluate = TimeSpan.Zero;
     }
 
-    /// <summary>Where every viewer and announced arrival was at the last look, four times a second while stasis is on.</summary>
+    /// <summary>Where every viewer, ghosts too, and announced arrival was at the last look, four times a second while stasis is on.</summary>
     public IReadOnlyList<MapCoordinates> Viewers => _viewers;
 
     /// <summary>Works out every attended grid's distance to its nearest attendee.</summary>
@@ -67,16 +70,18 @@ public sealed partial class WGGridStasisSystem
             if (session.Status != SessionStatus.InGame)
                 continue;
 
+            var attends = true;
             if (session.AttachedEntity is { } body)
             {
-                AddViewer(body);
+                attends = !_dormancy.OnlyWatches(body);
+                AddViewer(body, attends);
                 if (_eyeQuery.TryComp(body, out var eyeComp) && eyeComp.Target is { } target && target != body)
-                    AddViewer(target);
+                    AddViewer(target, attends);
             }
 
             foreach (var eye in session.ViewSubscriptions)
             {
-                AddViewer(eye);
+                AddViewer(eye, attends);
             }
         }
 
@@ -98,7 +103,7 @@ public sealed partial class WGGridStasisSystem
         var minds = AllEntityQuery<MindComponent>();
         while (minds.MoveNext(out _, out var mind))
         {
-            if (mind.OwnedEntity is not { } owned)
+            if (mind.OwnedEntity is not { } owned || _dormancy.OnlyWatches(owned))
                 continue;
 
             if (_occupantQuery.TryComp(owned, out var occupant) && Exists(occupant.Vehicle))
@@ -128,7 +133,8 @@ public sealed partial class WGGridStasisSystem
     }
 
     /// <summary>Notes a viewer where an entity is; one in a vehicle's cabin is where the vehicle is.</summary>
-    private void AddViewer(EntityUid uid)
+    /// <param name="attends">Whether they keep the grids near them awake.</param>
+    private void AddViewer(EntityUid uid, bool attends)
     {
         if (_occupantQuery.TryComp(uid, out var occupant) && Exists(occupant.Vehicle))
             uid = occupant.Vehicle;
@@ -136,16 +142,22 @@ public sealed partial class WGGridStasisSystem
         if (!_xformQuery.TryComp(uid, out var xform) || xform.MapUid == null)
             return;
 
-        if (xform.GridUid is { } grid && grid != xform.MapUid)
+        if (attends && xform.GridUid is { } grid && grid != xform.MapUid)
             _distances[grid] = 0f;
 
-        AddViewerAt(xform.MapID, _transform.GetWorldPosition(xform));
+        AddViewerAt(xform.MapID, _transform.GetWorldPosition(xform), attends);
     }
 
-    /// <summary>Marks every grid within stash range of a spot with its distance from it, through the map's grid tree.</summary>
-    private void AddViewerAt(MapId map, Vector2 position)
+    /// <summary>
+    /// Notes a viewer at a spot and marks every grid within stash range with its distance from it, through the map's grid
+    /// tree. One who only watches marks none.
+    /// </summary>
+    private void AddViewerAt(MapId map, Vector2 position, bool attends = true)
     {
         _viewers.Add(new MapCoordinates(position, map));
+        if (!attends)
+            return;
+
         var range = StashRange;
         _found.Clear();
         _map.FindGridsIntersecting(map, Box2.CenteredAround(position, new Vector2(range * 2f)), ref _found, approx: true, includeMap: false);

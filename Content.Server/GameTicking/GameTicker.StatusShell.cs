@@ -51,8 +51,9 @@ namespace Content.Server.GameTicking
                 jObject["players"] = (_cfg.GetCVar(CCVars.AdminsCountInReportedPlayerCount)
                     ? _playerManager.PlayerCount
                     : _playerManager.PlayerCount - _adminManager.ActiveAdmins.Count()) - _joinQueue.HiddenFromStatus;
+                // jObject["soft_max_players"] = _cfg.GetCVar(CCVars.SoftMaxPlayers);
+                jObject["soft_max_players"] = _joinQueue.Seats;
                 // WOLFGATE END
-                jObject["soft_max_players"] = _cfg.GetCVar(CCVars.SoftMaxPlayers);
                 jObject["panic_bunker"] = _cfg.GetCVar(CCVars.PanicBunkerEnabled);
                 jObject["run_level"] = (int) _runLevel;
                 if (preset != null)
