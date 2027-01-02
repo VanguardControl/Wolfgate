@@ -1,3 +1,4 @@
+using Content.Shared._Mono.Emp; // WOLFGATE(Asf)
 using Content.Shared.Emp;
 using Content.Shared.Power.Components;
 
@@ -9,7 +10,8 @@ public abstract class SharedBatterySystem : EntitySystem
     {
         base.Initialize();
 
-        SubscribeLocalEvent<BatteryComponent, EmpPulseEvent>(OnEmpPulse);
+        // WOLFGATE(Asf): resistance has to lower the drain before the battery pays it, or a combat cell and a Comet lose everything
+        SubscribeLocalEvent<BatteryComponent, EmpPulseEvent>(OnEmpPulse, after: [typeof(EmpResistanceSystem)]);
     }
 
     private void OnEmpPulse(EntityUid uid, BatteryComponent component, ref EmpPulseEvent args)

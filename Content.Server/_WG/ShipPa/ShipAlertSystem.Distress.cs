@@ -2,10 +2,12 @@ using System.Numerics;
 using Content.Server._WG.Encounters;
 using Content.Shared.Radio.Components;
 using Content.Server.Radio.EntitySystems;
+using Content.Server.Power.Components;
 using Content.Server.Shuttles.Components;
 using Content.Shared._WG.Encounters;
 using Content.Shared._WG.ShipPa;
 using Content.Shared.Database;
+using Content.Shared.Verbs;
 using Robust.Shared.Map;
 using Robust.Shared.Physics.Components;
 
@@ -24,22 +26,48 @@ public sealed partial class ShipAlertSystem
     private void InitializeDistress()
     {
         SubscribeLocalEvent<WGEncounterCollectMarkersEvent>(OnCollectMarkers);
+        SubscribeLocalEvent<ShuttleConsoleComponent, GetVerbsEvent<Verb>>(OnHelmVerbs);
+    }
+
+    /// <summary>
+    /// A helm without power shows no screen and so no SOS button. Its emergency battery still sends the call, or takes it
+    /// back.
+    /// </summary>
+    private void OnHelmVerbs(Entity<ShuttleConsoleComponent> ent, ref GetVerbsEvent<Verb> args)
+    {
+        if (!args.CanAccess || !args.CanInteract || GetConsoleGrid(ent) is not { } grid
+            || !TryComp<ApcPowerReceiverComponent>(ent, out var power) || power.Powered)
+            return;
+
+        var user = args.User;
+        var active = CompOrNull<ShipAlertComponent>(grid)?.Distress != true;
+        args.Verbs.Add(new Verb
+        {
+            Text = Loc.GetString(active ? "ship-distress-battery-send" : "ship-distress-battery-cancel"),
+            Message = Loc.GetString("ship-distress-battery-tip"),
+            Act = () => RequestDistress(ent, active, user),
+        });
     }
 
     private void OnDistressRequest(Entity<ShuttleConsoleComponent> ent, ref ShipDistressRequestMessage args)
+    {
+        RequestDistress(ent, args.Active, args.Actor);
+    }
+
+    private void RequestDistress(EntityUid ent, bool active, EntityUid user)
     {
         if (GetConsoleGrid(ent) is not { } grid)
             return;
 
         var alert = EnsureComp<ShipAlertComponent>(grid);
-        if (args.Active && !alert.Distress && _timing.CurTime < alert.NextDistress && !IsAdmin(args.Actor))
+        if (active && !alert.Distress && _timing.CurTime < alert.NextDistress && !IsAdmin(user))
         {
             var seconds = (int) Math.Ceiling((alert.NextDistress - _timing.CurTime).TotalSeconds);
-            _popup.PopupEntity(Loc.GetString("ship-distress-cooldown", ("seconds", seconds)), ent, args.Actor);
+            _popup.PopupEntity(Loc.GetString("ship-distress-cooldown", ("seconds", seconds)), ent, user);
             return;
         }
 
-        SetDistress(grid, args.Active, args.Actor);
+        SetDistress(grid, active, user);
     }
 
     /// <summary>Sends or cancels the ship's distress call. A call goes out on the radio and over the ship's own PA.</summary>
@@ -75,6 +103,8 @@ public sealed partial class ShipAlertSystem
 
         _adminLogger.Add(LogType.Action, LogImpact.High,
             $"{(user is { } actor ? ToPrettyString(actor).ToString() : "Server")} {(active ? "sent" : "cancelled")} a distress call from {ToPrettyString(grid)}");
+        var ev = new ShipDistressChangedEvent(grid, active);
+        RaiseLocalEvent(ref ev);
     }
 
     public override void Update(float frameTime)
@@ -92,6 +122,8 @@ public sealed partial class ShipAlertSystem
             Dirty(uid, alert);
             _pa.Announce(uid, Loc.GetString("ship-distress-announcement-lapsed"), alert.AnnouncementChime);
             _adminLogger.Add(LogType.Action, LogImpact.Low, $"The distress call of {ToPrettyString(uid)} lapsed");
+            var ev = new ShipDistressChangedEvent(uid, false);
+            RaiseLocalEvent(ref ev);
         }
     }
 
@@ -140,3 +172,7 @@ public sealed partial class ShipAlertSystem
         }
     }
 }
+
+/// <summary>A ship's distress call went out, was cancelled or lapsed.</summary>
+[ByRefEvent]
+public readonly record struct ShipDistressChangedEvent(EntityUid Ship, bool Active);

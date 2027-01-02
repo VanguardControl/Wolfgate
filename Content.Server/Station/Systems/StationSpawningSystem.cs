@@ -38,6 +38,7 @@ using Content.Shared.Radio.Components; // Goobstation
 using Content.Server._WG.Biotype; // WOLFGATE(Biotype)
 using Content.Server._WG.BodyRig; // WOLFGATE(BodyRig)
 using Content.Shared._WG.InnateOrgans; // WOLFGATE(InnateOrgans)
+using Content.Shared._WG.JobCards; // WOLFGATE(JobCards)
 
 namespace Content.Server.Station.Systems;
 
@@ -63,6 +64,7 @@ public sealed partial class StationSpawningSystem : SharedStationSpawningSystem
     [Dependency] private InternalEncryptionKeySpawner _internalEncryption = default!; // Goobstation
     [Dependency] private WGBiotypeSystem _biotype = default!; // WOLFGATE(Biotype)
     [Dependency] private BodyRigSystem _bodyRig = default!; // WOLFGATE(BodyRig)
+    [Dependency] private WGJobCardSystem _jobCards = default!; // WOLFGATE(JobCards)
 
     [Dependency] private BankSystem _bank = default!; // Frontier
     [Dependency] private MonoCoinsManager _coins = default!; // Mono
@@ -341,6 +343,8 @@ public sealed partial class StationSpawningSystem : SharedStationSpawningSystem
         }
         // WOLFGATE END
 
+        _jobCards.EquipGear(entity.Value); // WOLFGATE(JobCards): the tools of the job picked as an ID card
+
         // Mono start
         if (profile != null)
             _persistence.LoadPersistentData(entity.Value, profile, session);
@@ -420,6 +424,7 @@ public sealed partial class StationSpawningSystem : SharedStationSpawningSystem
         }
 
         _accessSystem.SetAccessToJob(cardId, jobPrototype, extendedAccess);
+        _jobCards.Apply(cardId); // WOLFGATE(JobCards): a job card keeps its own title, icon and doors
 
         if (pdaComponent != null)
             _pdaSystem.SetOwner(idUid.Value, pdaComponent, entity, characterName);

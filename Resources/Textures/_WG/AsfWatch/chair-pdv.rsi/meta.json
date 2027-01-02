@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Drawn for Wolfgate by Claude (AI), December 2026, to match the corner watch desks.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "chair",
+      "directions": 4
+    }
+  ]
+}

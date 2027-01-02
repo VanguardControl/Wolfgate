@@ -1,0 +1,27 @@
+# Swivel chairs drawn to match the two corner watch desks. Mappers place them; nothing sells or builds them.
+- type: entity
+  abstract: true
+  parent: ChairBase
+  id: WGWatchChairBase
+  components:
+  - type: Sprite
+    state: chair
+  - type: Rotatable
+    rotateWhileAnchored: true
+  - type: Construction
+    graph: Seat
+    node: chairPilotSeat
+
+- type: entity
+  parent: WGWatchChairBase
+  id: WGAsfWatchChair
+  components:
+  - type: Sprite
+    sprite: _WG/AsfWatch/chair-asf.rsi
+
+- type: entity
+  parent: WGWatchChairBase
+  id: WGPdvWatchChair
+  components:
+  - type: Sprite
+    sprite: _WG/AsfWatch/chair-pdv.rsi

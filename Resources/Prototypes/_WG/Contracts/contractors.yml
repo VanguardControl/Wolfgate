@@ -159,7 +159,7 @@
   stations: [ WGAsfLantern ]
   board: ASF
   companies: [ WGAsf ]
-  offers: 18
+  offers: 22
   order: 14
   homeServices: [ Vending, Counter ]
 

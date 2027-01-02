@@ -28,6 +28,7 @@ public sealed class LoadoutCatalogTest
 
     private static readonly (string Group, LoadoutCategory Category)[] Pinned =
     {
+        ("WGAsfCardsConcord", LoadoutCategory.Job),
         ("MercenaryJumpsuit", LoadoutCategory.Clothing),
         ("MercenaryOuterClothing", LoadoutCategory.Clothing),
         ("MercenaryHead", LoadoutCategory.HeadFace),

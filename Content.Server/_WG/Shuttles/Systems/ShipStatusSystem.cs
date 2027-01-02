@@ -227,6 +227,14 @@ public sealed partial class ShipStatusSystem : EntitySystem
         return BuildMessage(grid, overlays, hullOnly);
     }
 
+    /// <summary>Surveys a ship now, helm or no helm, and returns the counts without the tiles.</summary>
+    public ShipStatusSummary Summarize(EntityUid grid)
+    {
+        var grids = new HashSet<EntityUid> { grid };
+        GatherTiles(grids, grids);
+        return BuildMessage(grid, ShipOverlays.None).Summary;
+    }
+
     /// <summary>Shared helm messages retain every viewer's requested overlays and detail level.</summary>
     private (ShipOverlays Overlays, bool HullOnly) GetRequest(EntityUid console)
     {

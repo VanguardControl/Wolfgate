@@ -20,7 +20,8 @@ name and position on the common radio, heard sector-wide without a telecom serve
 marks the ship with the orange distress cross on every radar, the sector map and the FTL map, through the encounter
 markers (`WGEncounterCollectMarkersEvent`). It stands until CANCEL SOS, which says so on the radio, or until it lapses
 after `DistressDuration` (20 minutes). A new call waits out `DistressCooldown` (one minute) after the last one.
-Other code calls `ShipAlertSystem.SetDistress`.
+Other code calls `ShipAlertSystem.SetDistress`, and `ShipDistressChangedEvent` tells it when a call begins or ends.
+A helm without power has no screen, so its verbs offer "Send SOS on Battery" and "Cancel SOS" instead.
 
 HORN on the panel sounds the ship's horn (`ShipAlertSystem.Horn.cs`), the existing air horn pitched down. It plays from the
 hull itself, so it needs no speakers, at full volume aboard and fading out over `HornRange` (200 tiles) past the hull. Only

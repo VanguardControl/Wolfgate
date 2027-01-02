@@ -62,7 +62,8 @@ the carrier. The client joins the two through `WGContractInbox`.
 - **Boards**: a `WGContractBoard` shows the offers of contractors whose `board` matches its own (`Central`, `TSF`,
   `USSP`, `PDV`, `Colony`, `ASF`, `VG`, `MMC`). A contractor with `companies` only deals with members of those companies. Central has a board at the
   plaza and one per dock arm, and Zeta Node a copy of it; the Halcyon, Camelot and Helios have theirs by their docks (Helios also in the cargo bay),
-  as do the Stellar Blessing (`Colony`, TSF civilians) and the ASF Lantern Post (`ASF`, paid in reward grants too).
+  as do the Stellar Blessing (`Colony`, TSF civilians) and the ASF Lantern Post (`ASF`, paid in reward grants too). The
+  Lantern Post has a job for each of the ASF's six pillars, marked in `Contracts/asf.yml`.
   The Viper Group's board (`VG`) is in their Camelot office hall; its work costs no standing with anyone and pays ship
   component crates on top, the parts their ship vouchers are printed from. MMC Hokkaido Operations (`MMC`, Mieyo staff)
   has its board at Hokkaido's central junction and pays MMC industrial credits on top.

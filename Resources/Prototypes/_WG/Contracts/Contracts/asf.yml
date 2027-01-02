@@ -578,3 +578,151 @@
     count: 1, 1
     planet:
       hostiles: 2, 4
+
+# One job for each of the ASF's six pillars.
+
+# Pathfinding: lanterns set up on a remote site, lit for the rest of the round.
+- type: wgContract
+  id: WGContractAsfLightTheTrail
+  contractor: WGContractorAsfResearch
+  category: Salvage
+  tier: 2
+  title: wg-contract-asf-light-the-trail
+  briefing: wg-contract-asf-light-the-trail-brief
+  reward: 56000, 62000
+  minutes: 70
+  weight: 1.3
+  credits: 12
+  creditEntity: WGAsfRewardGrant1
+  bonuses:
+  - !type:WGContractBonusNoDeaths {}
+  objective: !type:WGContractConstruct
+    kits:
+    - entity: WGContractKitTrailLantern
+      count: 2, 3
+    planet:
+      hostiles: 1, 3
+
+# Scientific discovery: one of everything Verda grows, for study.
+- type: wgContract
+  id: WGContractAsfLivingSamples
+  contractor: WGContractorAsfResearch
+  category: Supply
+  tier: 1
+  title: wg-contract-asf-living-samples
+  briefing: wg-contract-asf-living-samples-brief
+  reward: 13000, 17000
+  minutes: 60
+  weight: 1.5
+  credits: 8
+  creditEntity: WGAsfRewardGrant1
+  objective: !type:WGContractSupply
+    planet:
+      worlds: [ WGSurfaceAsclepiu ]
+    goods:
+    - entity: WGVerdaLotusBlossom
+      count: 1, 2
+      value: 300
+    - entity: WGVerdaGlowroot
+      count: 1, 2
+      value: 300
+    - entity: WGVerdaShoreSage
+      count: 1, 2
+      value: 200
+
+# Restoration: a relay down on a world, put back in service.
+- type: wgContract
+  id: WGContractAsfGroundRelay
+  contractor: WGContractorAsfResearch
+  category: Salvage
+  tier: 2
+  title: wg-contract-asf-ground-relay
+  briefing: wg-contract-asf-ground-relay-brief
+  reward: 58000, 66000
+  deposit: 1000
+  minutes: 70
+  crewBonus: 0.25
+  weight: 1.3
+  credits: 12
+  creditEntity: WGAsfRewardGrant1
+  bonuses:
+  - !type:WGContractBonusNoDeaths {}
+  objective: !type:WGContractRepair
+    wrecks: []
+    planet:
+      hostiles: 2, 4
+
+# Humanitarian service: sleepers carried off a wreck and home to the Lantern.
+- type: wgContract
+  id: WGContractAsfSleepers
+  contractor: WGContractorAsfResearch
+  category: Salvage
+  tier: 2
+  title: wg-contract-asf-sleepers
+  briefing: wg-contract-asf-sleepers-brief
+  reward: 28000, 36400
+  deposit: 1000
+  minutes: 55
+  crewBonus: 0.25
+  weight: 1.5
+  credits: 20
+  creditEntity: WGAsfRewardGrant1
+  bonuses:
+  - !type:WGContractBonusNoDeaths {}
+  objective: !type:WGContractRecovery
+    wrecks:
+    - /Maps/Salvage/medium-crashed-shuttle.yml
+    - /Maps/Salvage/medium-ruined-emergency-shuttle.yml
+    item: WGContractStasisBag
+    count: 2, 3
+    infestation:
+    - entity: MobCarpSalvage
+      count: 1, 3
+
+# Diplomacy: an envoy's ship seen safely to another flag's station.
+- type: wgContract
+  id: WGContractAsfEnvoyPassage
+  contractor: WGContractorAsfResearch
+  category: Escort
+  tier: 2
+  title: wg-contract-asf-envoy-passage
+  briefing: wg-contract-asf-envoy-passage-brief
+  reward: 25200, 32200
+  deposit: 1500
+  minutes: 60
+  crewBonus: 0.25
+  weight: 1.3
+  credits: 18
+  creditEntity: WGAsfRewardGrant1
+  bonuses:
+  - !type:WGContractBonusNoDeaths {}
+  objective: !type:WGContractEscort
+    encounters: [ WGContractEscortLight ]
+    destinations: [ WGContractorHalcyon, WGContractorCamelot, WGContractorCaelPort ]
+    perKilometre: 1750
+
+# Archival preservation: the records of a derelict library.
+- type: wgContract
+  id: WGContractAsfLastCopies
+  contractor: WGContractorAsfResearch
+  category: Salvage
+  tier: 2
+  title: wg-contract-asf-last-copies
+  briefing: wg-contract-asf-last-copies-brief
+  reward: 25200, 32200
+  deposit: 1000
+  minutes: 55
+  crewBonus: 0.25
+  weight: 1.3
+  credits: 16
+  creditEntity: WGAsfRewardGrant1
+  bonuses:
+  - !type:WGContractBonusNoDeaths {}
+  objective: !type:WGContractRecovery
+    wrecks:
+    - /Maps/Salvage/medium-library.yml
+    item: WGContractRecordCase
+    count: 3, 3
+    infestation:
+    - entity: MobCarpSalvage
+      count: 1, 2

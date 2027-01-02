@@ -1,0 +1,235 @@
+# The Long Watch's field gadgets. The systems are in Content.Server/_WG/Asf (WGEphemerisSystem, WGClefSystem).
+
+# A GPS that also points to Lantern Post, or to the nearest lit Vesper.
+- type: entity
+  parent: BaseItem
+  id: WGAsfEphemeris
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/orrery.rsi
+    layers:
+    - state: active
+  - type: Item
+    sprite: _WG/Asf/LongWatch/orrery.rsi
+    size: Small
+  - type: WGGlowPartnerLayers
+    suffix: -glow
+  - type: PointLight
+    radius: 1.4
+    energy: 0.6
+    color: "#8FD6E8"
+  - type: WGEphemeris
+  - type: WGBearing
+    idle: wg-asf-ephemeris-idle
+    showPosition: true
+  - type: UseDelay
+  - type: PhysicalComposition
+    materialComposition:
+      Steel: 400
+      Glass: 150
+  - type: Tag
+    tags:
+    - GPS
+  - type: StaticPrice
+    price: 60
+
+# A lantern without a battery. It guides an Ephemeris only while it stands lit on the floor, so it can't track a person.
+- type: entity
+  parent: BaseItem
+  id: WGAsfVesper
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/beacon.rsi
+    layers:
+    - state: "off"
+    - state: lit
+      map: [ lit ]
+      shader: unshaded
+      visible: false
+  - type: Item
+    sprite: _WG/Asf/LongWatch/beacon.rsi
+    size: Small
+  - type: Appearance
+  - type: ItemToggle
+    soundActivate:
+      path: /Audio/Items/flashlight_on.ogg
+    soundDeactivate:
+      path: /Audio/Items/flashlight_off.ogg
+  - type: ItemTogglePointLight
+  - type: PointLight
+    enabled: false
+    netsync: false
+    radius: 4
+    energy: 1.3
+    color: "#FFC877"
+  - type: ToggleableVisuals
+    spriteLayer: lit
+    inhandVisuals:
+      left:
+      - state: inhand-left-lit
+        shader: unshaded
+      - state: inhand-left-glow
+        shader: unshaded
+      right:
+      - state: inhand-right-lit
+        shader: unshaded
+      - state: inhand-right-glow
+        shader: unshaded
+  - type: WGVesper
+  - type: UseDelay
+  - type: StaticPrice
+    price: 20
+
+# Struck, it leans to the nearest anomaly or artifact. Touched to an artifact, it reads it as a node scanner does.
+- type: entity
+  parent: BaseItem
+  id: WGAsfClef
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/clef.rsi
+    layers:
+    - state: active
+    - state: active-glow
+      shader: unshaded
+  - type: Item
+    sprite: _WG/Asf/LongWatch/clef.rsi
+    size: Small
+  - type: WGGlowPartnerLayers
+    suffix: -glow
+  - type: WGClef
+  - type: WGBearing
+    showDistance: false
+  - type: NodeScanner
+  - type: UseDelay
+    delay: 1
+  - type: UserInterface
+    interfaces:
+      enum.NodeScannerUiKey.Key:
+        type: NodeScannerBoundUserInterface
+  - type: GuideHelp
+    guides:
+    - Xenoarchaeology
+  - type: StaticPrice
+    price: 60
+
+# A health analyzer in ASF dress.
+- type: entity
+  parent: HandheldHealthAnalyzerUnpowered
+  id: WGAsfCadence
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/pulse.rsi
+    layers:
+    - state: active
+  - type: Item
+    sprite: _WG/Asf/LongWatch/pulse.rsi
+    size: Small
+    storedRotation: 0
+
+# Holds one small specimen and keeps it from rotting.
+- type: entity
+  parent: BaseItem
+  id: WGAsfEden
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/seed.rsi
+    layers:
+    - state: empty
+  - type: Item
+    sprite: _WG/Asf/LongWatch/seed.rsi
+    size: Small
+  - type: AntiRottingContainer
+  - type: ItemSlots
+    slots:
+      specimen:
+        name: wg-asf-eden-slot
+        insertSound: /Audio/Items/flask_close1.ogg
+        ejectSound: /Audio/Items/flask_open1.ogg
+        whitelist:
+          components:
+          - Organ
+          - Produce
+          - Seed
+          tags:
+          - Meat
+          - Raw
+        whitelistFailPopup: wg-asf-eden-not-a-specimen
+  - type: ContainerContainer
+    containers:
+      specimen: !type:ContainerSlot
+  - type: Appearance
+  - type: ItemMapper
+    containerWhitelist: [ specimen ]
+    sprite: _WG/Asf/LongWatch/seed.rsi
+    mapLayers:
+      specimen:
+        whitelist:
+          components:
+          - Produce
+          - Seed
+      tissue:
+        whitelist:
+          components:
+          - Organ
+          tags:
+          - Meat
+          - Raw
+  - type: StaticPrice
+    price: 40
+
+# A small light for the neck, with room inside for one tiny present.
+- type: entity
+  parent: BaseItem
+  id: WGAsfFirstSnow
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/winter.rsi
+    layers:
+    - state: active
+  - type: Item
+    sprite: _WG/Asf/LongWatch/winter.rsi
+    size: Small
+  - type: Clothing
+    sprite: _WG/Asf/LongWatch/winter.rsi
+    quickEquip: false # a use in hand opens it
+    slots:
+    - neck
+  - type: PointLight
+    radius: 2
+    energy: 0.8
+    color: "#FFC877"
+  - type: Storage
+    maxItemSize: Tiny
+    grid:
+    - 0,0,0,0
+  - type: ContainerContainer
+    containers:
+      storagebase: !type:Container
+  - type: UserInterface
+    interfaces:
+      enum.StorageUiKey.Key:
+        type: StorageBoundUserInterface
+  - type: StaticPrice
+    price: 30
+
+# The lantern pendant in the Long Watch's own shape: the same crystal, the same shelter from the Drift.
+- type: entity
+  parent: WGAsfLatticePendant
+  id: WGAsfHomewardPendant
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/pendant.rsi
+    layers:
+    - state: active
+    - state: active-glow
+      shader: unshaded
+  - type: Clothing
+    sprite: _WG/Asf/LongWatch/pendant.rsi
+  - type: WGGlowPartnerLayers
+    suffix: -glow
+  - type: Item
+    sprite: _WG/Asf/LongWatch/pendant.rsi
+  - type: PointLight
+    radius: 0.8
+    energy: 0.5
+    color: "#C9A8F5"

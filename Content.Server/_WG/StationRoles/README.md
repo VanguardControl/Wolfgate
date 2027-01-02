@@ -6,12 +6,13 @@ The old route onto ships is gone too: ship records consoles no longer open job s
 joining refuses player ships.
 
 Station roles are paid automatically. Each `wgStationSalary` prototype (`Resources/Prototypes/_WG/StationRoles`) names
-a job and its hourly wage; jobs without one earn nothing. `WGStationSalarySystem` puts a `WGStationRoleComponent` on a
-body spawned into a salaried job on a station, counts a minute of duty while its player is in that body, alive or
-critical, not AFK and not in a crew other than a Faction Crew, and pays every 15 duty minutes. A Faction Crew member
-holds their faction station's job and is paid for it like anyone else there. Wages are paid in full and draw on no sector
-account, so the faction accounts are left to their leaders. A salary may still name an `account`; it is then drawn from
-it, and a short account pays everyone on it the same share.
+a job and its hourly wage; jobs without one earn nothing, nor does an off-duty job card (JobCards, `paid: false`).
+`WGStationSalarySystem` puts a `WGStationRoleComponent` on a body spawned into a salaried job on a station, counts a
+minute of duty while its player is in that body, alive or critical, not AFK and not in a crew other than a Faction
+Crew, and pays every 15 duty minutes. A Faction Crew member holds their faction station's job and is paid for it like
+anyone else there. Wages are paid in full and draw on no sector account, so the faction accounts are left to their
+leaders. A salary may still name an `account`; it is then drawn from it, and a short account pays everyone on it the
+same share.
 
 **Clocking out** (`WGClockOutSystem`): MMC staff pool their industrial credits in the requisition kiosk on Hokkaido, and
 nothing splits them. Alt-clicking the kiosk while on duty offers Clock out: the member's cut of its balance, in cash at

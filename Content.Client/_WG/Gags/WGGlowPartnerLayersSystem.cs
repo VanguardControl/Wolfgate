@@ -4,6 +4,7 @@ using Content.Shared._WG.Gags;
 using Content.Shared.Clothing;
 using Content.Shared.Hands;
 using Robust.Client.GameObjects;
+using Robust.Client.Graphics;
 using Robust.Client.ResourceManagement;
 using Robust.Shared.Serialization.TypeSerializers.Implementations;
 using Robust.Shared.Utility;
@@ -44,9 +45,8 @@ public sealed partial class WGGlowPartnerLayersSystem : EntitySystem
             if (layer.RsiPath is not { } rsiPath || layer.State is not { } state || state.EndsWith(comp.Suffix))
                 continue;
 
-            var partner = state + comp.Suffix;
             var path = SpriteSpecifierSerializer.TextureRoot / rsiPath;
-            if (!_resources.TryGetResource<RSIResource>(path, out var rsi) || !rsi.RSI.TryGetState(partner, out _))
+            if (!_resources.TryGetResource<RSIResource>(path, out var rsi) || FindPartner(rsi.RSI, state, comp.Suffix) is not { } partner)
                 continue;
 
             layers.Add(($"{key}-glow", new PrototypeLayerData
@@ -61,5 +61,19 @@ public sealed partial class WGGlowPartnerLayersSystem : EntitySystem
                 Color = layer.Color,
             }));
         }
+    }
+
+    /// <summary>The glowing partner of a state. A species state's is <c>state-glow-vox</c>: with the species last, clothing drawn for it isn't displaced again.</summary>
+    private static string? FindPartner(RSI rsi, string state, string suffix)
+    {
+        if (rsi.TryGetState(state + suffix, out _))
+            return state + suffix;
+
+        var species = state.LastIndexOf('-');
+        if (species < 0)
+            return null;
+
+        var partner = state.Insert(species, suffix);
+        return rsi.TryGetState(partner, out _) ? partner : null;
     }
 }

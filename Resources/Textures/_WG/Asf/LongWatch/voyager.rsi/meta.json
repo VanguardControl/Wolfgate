@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Original Long Watch artwork for Wolfgate, Dot (AI assisted), redrawn by Claude (AI) after a pistol by Toriate and Cephalo, December 2026. Pixel source in the ASF Atelier art pack. Placeholder until Cephalo's own sprites are ready.",
+  "size": {
+    "x": 48,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "icon"
+    },
+    {
+      "name": "base"
+    },
+    {
+      "name": "mag-0"
+    },
+    {
+      "name": "mag-unshaded-0",
+      "delays": [
+        [
+          0.2,
+          0.12,
+          0.15,
+          0.15
+        ]
+      ]
+    },
+    {
+      "name": "mag-1"
+    },
+    {
+      "name": "mag-unshaded-1",
+      "delays": [
+        [
+          0.2,
+          0.12,
+          0.15,
+          0.15
+        ]
+      ]
+    },
+    {
+      "name": "mag-2"
+    },
+    {
+      "name": "mag-unshaded-2",
+      "delays": [
+        [
+          0.2,
+          0.12,
+          0.15,
+          0.15
+        ]
+      ]
+    },
+    {
+      "name": "mag-3"
+    },
+    {
+      "name": "mag-unshaded-3",
+      "delays": [
+        [
+          0.2,
+          0.12,
+          0.15,
+          0.15
+        ]
+      ]
+    },
+    {
+      "name": "mag-4"
+    },
+    {
+      "name": "mag-unshaded-4",
+      "delays": [
+        [
+          0.2,
+          0.12,
+          0.15,
+          0.15
+        ]
+      ]
+    },
+    {
+      "name": "mag-5"
+    },
+    {
+      "name": "mag-unshaded-5",
+      "delays": [
+        [
+          0.2,
+          0.12,
+          0.15,
+          0.15
+        ]
+      ]
+    },
+    {
+      "name": "mag-6"
+    },
+    {
+      "name": "mag-unshaded-6",
+      "delays": [
+        [
+          0.2,
+          0.12,
+          0.15,
+          0.15
+        ]
+      ]
+    }
+  ]
+}

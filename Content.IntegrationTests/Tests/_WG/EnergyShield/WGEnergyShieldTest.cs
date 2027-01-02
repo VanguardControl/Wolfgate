@@ -439,6 +439,7 @@ public sealed class WGEnergyShieldTest
 
     [TestCase("ClothingOuterHardsuitNfsdExperimental", 300f)]
     [TestCase("ClothingOuterHardsuitViperGroupShield", 250f)]
+    [TestCase("WGAsfClothingOuterHardsuitAegis", 300f)]
     public async Task ShieldSuitsCarryABuiltInField(string suit, float maxCharge)
     {
         await using var pair = await PoolManager.GetServerClient();

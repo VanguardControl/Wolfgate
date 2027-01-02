@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Drawn for Wolfgate by Claude with art direction by Layla-Veridian. The proportions follow Structures/Furniture/bookshelf.rsi, taken from cev-eris at commit https://github.com/discordia-space/CEV-Eris/commit/f777c8ddf7a529b002df17909566d5d93b8ad201.",
+  "size": {
+    "x": 32,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "shelf",
+      "directions": 4
+    },
+    {
+      "name": "shelf-full",
+      "directions": 4
+    },
+    {
+      "name": "shelf-gaps",
+      "directions": 4
+    },
+    {
+      "name": "shelf-unshaded",
+      "directions": 4,
+      "delays": [
+        [0.5, 0.5, 0.5, 0.5],
+        [0.5, 0.5, 0.5, 0.5],
+        [0.5, 0.5, 0.5, 0.5],
+        [0.5, 0.5, 0.5, 0.5]
+      ]
+    }
+  ]
+}

@@ -8,6 +8,7 @@ using Content.Server.Preferences.Managers;
 using Content.Shared._NF.Bank.BUI;
 using Content.Shared._NF.Bank.Components;
 using Content.Shared._WG.Companies;
+using Content.Shared._WG.JobCards;
 using Content.Shared._WG.StationRoles;
 using Content.Shared.GameTicking;
 using Content.Shared.Mobs;
@@ -56,17 +57,19 @@ public sealed partial class WGStationSalarySystem : EntitySystem
         SampleDuty((int) Sample.TotalSeconds);
     }
 
-    /// <summary>The salary a job earns on this station: none on a ship or a private scenario station, or for an unpaid job.</summary>
-    public WGStationSalaryPrototype? SalaryFor(string? job, EntityUid station)
+    /// <summary>The salary a job earns on this station: none on a ship or a private scenario station, or for an unpaid job or job card.</summary>
+    public WGStationSalaryPrototype? SalaryFor(string? job, EntityUid station, HumanoidCharacterProfile? profile = null)
     {
         if (job == null || HasComp<ExtraShuttleInformationComponent>(station) || !_crews.IsStandardStation(station))
+            return null;
+        if (profile != null && !WGJobCardRules.IsPaid(profile, job, _prototypes))
             return null;
         return _prototypes.TryIndex<WGStationSalaryPrototype>(job, out var salary) ? salary : null;
     }
 
     private void OnSpawned(PlayerSpawnCompleteEvent args)
     {
-        if (SalaryFor(args.JobId, args.Station) is not { } salary ||
+        if (SalaryFor(args.JobId, args.Station, args.Profile) is not { } salary ||
             _preferences.GetPreferencesOrNull(args.Player.UserId) is not { } prefs ||
             WGCompanySystem.SpawnedSlot(prefs, args.Profile) is not { } slot)
             return;

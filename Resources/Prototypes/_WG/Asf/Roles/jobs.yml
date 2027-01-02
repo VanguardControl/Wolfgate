@@ -1,3 +1,8 @@
+# The five ASF roles. A role takes the slot and carries the places, the pay, the playtime and the general doors; the job
+# itself is the ID card picked in its loadout (cards.yml). Three roles keep the ID they had before the cards, so saved
+# characters, playtime and bans carry over: WGAsfEnforcer is the Wardens, WGAsfFieldResearcher the Pathfinders and
+# WGAsfColonist the Stewards.
+
 - type: job
   id: WGAsfEnvoy
   name: wg-asf-job-envoy
@@ -29,7 +34,6 @@
   equipment:
     shoes: WGAsfClothingShoesBoots
     ears: WGAsfClothingHeadset
-    id: WGAsfEnvoyPDA
   storage:
     back:
     - RadioHandheldNF
@@ -38,12 +42,14 @@
 - type: roleLoadout
   id: JobWGAsfEnvoy
   groups:
+  - WGAsfCardsEnvoy
   - WGAsfJumpsuitService
   - WGAsfHeadEnvoy
   - WGAsfNeckEnvoy
   - WGAsfOuterEnvoy
   - WGAsfGloves
   - WGAsfBackpack
+  - WGAsfSidearm
   - MercenaryGlasses
   - ContractorBelt
   - ContractorEncryptionKey
@@ -54,6 +60,7 @@
   - ContractorUtility
   - ContractorFun
   - ContractorTrinkets
+  - WGAsfLantern
   - ContractorBureaucracy
   - NFSpeciesSpecific
 
@@ -77,6 +84,8 @@
     - state: idasfenvoy
   - type: PresetIdCard
     job: WGAsfEnvoy
+  - type: WGJobCard
+    card: WGAsfEnvoy
 
 - type: entity
   parent: BasePDA
@@ -109,22 +118,101 @@
     state: asf-federation-banner
 
 - type: job
+  id: WGAsfConcord
+  name: wg-asf-job-concord
+  description: wg-asf-job-concord-description
+  playTimeTracker: JobWGAsfConcord
+  startingGear: WGAsfConcordGear
+  alwaysUseSpawner: true
+  hideConsoleVisibility: true
+  icon: JobIconWGAsfConcord
+  supervisors: wg-asf-job-supervisors-envoy
+  assignedCompany: WGAsf
+  canBeAntag: false
+  weight: 35
+  displayWeight: 35
+  accessGroups:
+  - GeneralAccess
+  - WGAsfConcord
+  special:
+  - !type:AddComponentSpecial
+    components:
+    - type: SpecialSectorStationRecord # a record at their own station, for ship doors, and none in the sector's
+      recordGeneration: NoRecord
+
+- type: playTimeTracker
+  id: JobWGAsfConcord
+
+- type: startingGear
+  id: WGAsfConcordGear
+  equipment:
+    shoes: WGAsfClothingShoesBoots
+    ears: WGAsfClothingHeadset
+  storage:
+    back:
+    - RadioHandheldNF
+
+- type: roleLoadout
+  id: JobWGAsfConcord
+  groups:
+  - WGAsfCardsConcord
+  - WGAsfJumpsuitService
+  - WGAsfOuterConcord
+  - WGAsfHead
+  - WGAsfNeck
+  - WGAsfGloves
+  - WGAsfBackpack
+  - WGAsfSidearm
+  - MercenaryGlasses
+  - ContractorBelt
+  - ContractorEncryptionKey
+  - ContractorBoxSurvival
+  - ContractorWallet
+  - ContractorCartridge
+  - ContractorImplanter
+  - ContractorUtility
+  - ContractorFun
+  - ContractorTrinkets
+  - WGAsfLantern
+  - ContractorBureaucracy
+  - NFSpeciesSpecific
+
+- type: jobIcon
+  parent: JobIcon
+  id: JobIconWGAsfConcord
+  icon:
+    sprite: /Textures/_WG/Asf/Interface/job_icons.rsi
+    state: Concord
+  jobName: wg-asf-job-concord
+  allowSelection: false
+
+- type: entity
+  parent: SpawnPointJobBase
+  id: WGAsfSpawnPointConcord
+  components:
+  - type: SpawnPoint
+    job_id: WGAsfConcord
+  - type: Sprite
+    sprite: _WG/Asf/Structures/Banners/federation.rsi
+    state: asf-federation-banner
+
+- type: job
   id: WGAsfEnforcer
-  name: wg-asf-job-enforcer
-  description: wg-asf-job-enforcer-description
+  name: wg-asf-job-wardens
+  description: wg-asf-job-wardens-description
   playTimeTracker: JobWGAsfEnforcer
   startingGear: WGAsfEnforcerGear
   alwaysUseSpawner: true
   hideConsoleVisibility: true
-  icon: JobIconWGAsfEnforcer
+  icon: JobIconWGAsfWardens
   supervisors: wg-asf-job-supervisors-envoy
   assignedCompany: WGAsf
   canBeAntag: false
   weight: 30
-  displayWeight: 30
+  displayWeight: 10
   accessGroups:
   - GeneralAccess
-  - WGAsfSecurity
+  - WGAsfWardens
   special:
   - !type:AddComponentSpecial
     components:
@@ -139,20 +227,19 @@
   equipment:
     shoes: WGAsfClothingShoesBoots
     ears: WGAsfClothingHeadset
-    id: WGAsfEnforcerPDA
     # outerClothing: ClothingOuterArmorBasic
-    pocket1: WeaponDisabler
+    pocket1: WGAsfWeaponPhaserMeridian
   storage:
     back:
     - RadioHandheldNF
-    - Handcuffs
-    - Handcuffs
+    - WGAsfCometCell
     - WGAsfWeaponPistolCoil
     - WGAsfMagazinePistolCoil
 
 - type: roleLoadout
   id: JobWGAsfEnforcer
   groups:
+  - WGAsfCardsWardens
   - WGAsfJumpsuitService
   - WGAsfOuterEnforcer
   - WGAsfHeadEnforcer
@@ -169,8 +256,18 @@
   - ContractorUtility
   - ContractorFun
   - ContractorTrinkets
+  - WGAsfLantern
   - ContractorBureaucracy
   - NFSpeciesSpecific
+
+- type: jobIcon
+  parent: JobIcon
+  id: JobIconWGAsfWardens
+  icon:
+    sprite: /Textures/_WG/Asf/Interface/job_icons.rsi
+    state: Enforcer
+  jobName: wg-asf-job-wardens
+  allowSelection: false
 
 - type: jobIcon
   parent: JobIcon
@@ -178,7 +275,7 @@
   icon:
     sprite: /Textures/_WG/Asf/Interface/job_icons.rsi
     state: Enforcer
-  jobName: wg-asf-job-enforcer
+  jobName: wg-asf-job-warden
   allowSelection: false
 
 - type: entity
@@ -192,6 +289,8 @@
     - state: idasfenforcer
   - type: PresetIdCard
     job: WGAsfEnforcer
+  - type: WGJobCard
+    card: WGAsfWarden
 
 - type: entity
   parent: BasePDA
@@ -225,21 +324,21 @@
 
 - type: job
   id: WGAsfFieldResearcher
-  name: wg-asf-job-field-researcher
-  description: wg-asf-job-field-researcher-description
+  name: wg-asf-job-pathfinders
+  description: wg-asf-job-pathfinders-description
   playTimeTracker: JobWGAsfFieldResearcher
   startingGear: WGAsfFieldResearcherGear
   alwaysUseSpawner: true
   hideConsoleVisibility: true
-  icon: JobIconWGAsfFieldResearcher
+  icon: JobIconWGAsfPathfinders
   supervisors: wg-asf-job-supervisors-envoy
   assignedCompany: WGAsf
   canBeAntag: false
   weight: 20
-  displayWeight: 20
+  displayWeight: 30
   accessGroups:
   - GeneralAccess
-  - WGAsfResearch
+  - WGAsfPathfinders
   special:
   - !type:AddComponentSpecial
     components:
@@ -254,23 +353,22 @@
   equipment:
     shoes: WGAsfClothingShoesBoots
     ears: WGAsfClothingHeadset
-    id: WGAsfFieldResearcherPDA
     # outerClothing: WGAsfClothingOuterCoatLab
   storage:
     back:
     - RadioHandheldNF
-    - HandheldHealthAnalyzer
-    - AnomalyScanner
 
 - type: roleLoadout
   id: JobWGAsfFieldResearcher
   groups:
+  - WGAsfCardsPathfinders
   - WGAsfJumpsuitResearcher
   - WGAsfOuter
   - WGAsfHead
   - WGAsfNeck
   - WGAsfGloves
   - WGAsfBackpack
+  - WGAsfSidearm
   - MercenaryGlasses
   - ContractorBelt
   - ContractorEncryptionKey
@@ -281,8 +379,18 @@
   - ContractorUtility
   - ContractorFun
   - ContractorTrinkets
+  - WGAsfLantern
   - ContractorBureaucracy
   - NFSpeciesSpecific
+
+- type: jobIcon
+  parent: JobIcon
+  id: JobIconWGAsfPathfinders
+  icon:
+    sprite: /Textures/_WG/Asf/Interface/job_icons.rsi
+    state: Pathfinders
+  jobName: wg-asf-job-pathfinders
+  allowSelection: false
 
 - type: jobIcon
   parent: JobIcon
@@ -304,6 +412,8 @@
     - state: idasfresearcher
   - type: PresetIdCard
     job: WGAsfFieldResearcher
+  - type: WGJobCard
+    card: WGAsfFieldResearcher
 
 - type: entity
   parent: BasePDA
@@ -337,21 +447,21 @@
 
 - type: job
   id: WGAsfColonist
-  name: wg-asf-job-colonist
-  description: wg-asf-job-colonist-description
+  name: wg-asf-job-stewards
+  description: wg-asf-job-stewards-description
   playTimeTracker: JobWGAsfColonist
   startingGear: WGAsfColonistGear
   alwaysUseSpawner: true
   hideConsoleVisibility: true
-  icon: JobIconWGAsfColonist
+  icon: JobIconWGAsfStewards
   supervisors: wg-asf-job-supervisors-envoy
   assignedCompany: WGAsf
   canBeAntag: false
   weight: 10
-  displayWeight: 10
+  displayWeight: 20
   accessGroups:
   - GeneralAccess
-  - WGAsfCrew
+  - WGAsfStewards
   special:
   - !type:AddComponentSpecial
     components:
@@ -366,7 +476,6 @@
   equipment:
     shoes: WGAsfClothingShoesBoots
     ears: WGAsfClothingHeadset
-    id: WGAsfColonistPDA
     # belt: ClothingBeltUtilityFilled
   storage:
     back:
@@ -375,11 +484,13 @@
 - type: roleLoadout
   id: JobWGAsfColonist
   groups:
+  - WGAsfCardsStewards
   - WGAsfJumpsuitColonist
   - WGAsfHead
   - WGAsfNeck
   - WGAsfGlovesColonist
   - WGAsfBackpack
+  - WGAsfSidearm
   - MercenaryGlasses
   - ContractorBelt
   - ContractorEncryptionKey
@@ -390,8 +501,18 @@
   - ContractorUtility
   - ContractorFun
   - ContractorTrinkets
+  - WGAsfLantern
   - ContractorBureaucracy
   - NFSpeciesSpecific
+
+- type: jobIcon
+  parent: JobIcon
+  id: JobIconWGAsfStewards
+  icon:
+    sprite: /Textures/_WG/Asf/Interface/job_icons.rsi
+    state: Stewards
+  jobName: wg-asf-job-stewards
+  allowSelection: false
 
 - type: jobIcon
   parent: JobIcon
@@ -413,6 +534,8 @@
     - state: idasfcolonist
   - type: PresetIdCard
     job: WGAsfColonist
+  - type: WGJobCard
+    card: WGAsfColonist
 
 - type: entity
   parent: BasePDA

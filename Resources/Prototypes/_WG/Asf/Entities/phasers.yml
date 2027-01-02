@@ -1,0 +1,393 @@
+# ASF phasers, the Long Watch sidearms. Each starts on a stun bolt and switches to a kill beam; the Voyager adds a
+# fan of weak bolts. They trade the coilguns' damage for that choice.
+
+# Shots
+
+- type: entity
+  id: WGAsfPhaserImpactStun
+  parent: BulletImpactEffectDisabler
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    layers:
+    - shader: unshaded
+      map: ["enum.EffectLayers.Unshaded"]
+      sprite: _WG/Asf/Effects/phaser.rsi
+      state: impact_bolt
+
+- type: entity
+  id: WGAsfPhaserMuzzleStun
+  parent: MuzzleFlashEffectOmnilaser
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: PointLight
+    color: "#C9A8F5"
+  - type: Sprite
+    layers:
+    - shader: unshaded
+      map: ["enum.EffectLayers.Unshaded"]
+      sprite: _WG/Asf/Effects/phaser.rsi
+      state: muzzle_bolt
+
+- type: entity
+  id: WGAsfPhaserStun
+  parent: BulletDisabler
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/Effects/phaser.rsi
+    layers:
+    - state: bolt
+      shader: unshaded
+  - type: Ammo
+    muzzleFlash: WGAsfPhaserMuzzleStun
+  - type: Tracer
+    color: "#C9A8F5"
+    length: 2
+  - type: StaminaDamageOnCollide
+    damage: 38 # as the disabler: three hits drop someone without armour
+  - type: Projectile
+    impactEffect: WGAsfPhaserImpactStun
+    damage:
+      types:
+        Heat: 2
+
+- type: entity
+  id: WGAsfPhaserStunWisp
+  parent: WGAsfPhaserStun
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/Effects/phaser.rsi
+    layers:
+    - state: bolt_light
+      shader: unshaded
+  - type: StaminaDamageOnCollide
+    damage: 28 # four hits
+
+- type: entity
+  id: WGAsfPhaserSweepBolt
+  parent: WGAsfPhaserStunWisp
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: StaminaDamageOnCollide
+    damage: 13
+  - type: Projectile
+    impactEffect: WGAsfPhaserImpactStun
+    damage:
+      types:
+        Heat: 1
+
+- type: entity
+  id: WGAsfPhaserSweep
+  parent: WGAsfPhaserSweepBolt
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: ProjectileSpread
+    proto: WGAsfPhaserSweepBolt
+    count: 7
+    spread: 45
+
+- type: entity
+  id: WGAsfPhaserKill
+  parent: BasicHitscan
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: HitscanBasicDamage
+    damage:
+      types:
+        Heat: 28
+  - type: HitscanBasicVisuals
+    muzzleFlash:
+      sprite: _WG/Asf/Effects/phaser.rsi
+      state: muzzle_beam
+    travelFlash:
+      sprite: _WG/Asf/Effects/phaser.rsi
+      state: beam
+    impactFlash:
+      sprite: _WG/Asf/Effects/phaser.rsi
+      state: impact_beam
+
+- type: entity
+  id: WGAsfPhaserKillWisp
+  parent: WGAsfPhaserKill
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: HitscanBasicDamage
+    damage:
+      types:
+        Heat: 22 # seven of the eight shots in a charge bring someone down
+
+- type: entity
+  id: WGAsfPhaserKillVoyager
+  parent: WGAsfPhaserKill
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: HitscanBasicDamage
+    damage:
+      types:
+        Heat: 32
+
+# Comet cell
+
+- type: Tag
+  id: WGAsfCometCell
+
+- type: entity
+  id: WGAsfCometCell
+  parent: BasePowerCell
+  suffix: Full
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/cell.rsi
+    layers:
+    - state: charge-4
+      map: ["enum.GunVisualLayers.Mag"]
+    - state: charge-unshaded-4
+      map: ["enum.GunVisualLayers.MagUnshaded"]
+      shader: unshaded
+  - type: MagazineVisuals # one window for each quarter of the charge
+    magState: charge
+    steps: 5
+    zeroVisible: true
+    zeroNoAmmo: true
+  - type: Item
+    sprite: _WG/Asf/LongWatch/cell.rsi
+    size: Small
+    storedRotation: 0
+  - type: WGGlowPartnerLayers
+    suffix: -glow
+  - type: Battery
+    maxCharge: 1500 # between the high (1080) and hyper (1800) cells
+    startingCharge: 1500
+  - type: EmpResistance # keeps over half its charge through a standard EMP; a combat cell keeps three quarters
+    coefficient: 0.00025
+  - type: Tag # phasers take only a Comet, but a Comet runs anything a power cell does
+    tags:
+    - PowerCell
+    - WGAsfCometCell
+
+- type: entity
+  id: WGAsfCometCellPrinted
+  parent: WGAsfCometCell
+  suffix: Empty
+  components:
+  - type: Battery
+    startingCharge: 0
+
+# Phasers. The sprites are placeholders until Cephalo's own are ready.
+
+- type: entity
+  id: WGAsfWeaponPhaserWisp
+  parent: [ BaseWeaponBatterySmall, BaseFactionGearOtherFactionT1 ]
+  components:
+  - type: Contraband
+    allowedDepartments: [ WGAsf ]
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/wisp.rsi
+    layers:
+    - state: base
+      map: ["enum.GunVisualLayers.Base"]
+    - state: mag-2
+      map: ["enum.GunVisualLayers.Mag"]
+    - state: mag-unshaded-2
+      map: ["enum.GunVisualLayers.MagUnshaded"]
+      shader: unshaded
+  - type: MagazineVisuals # the light cells go dark from the nose back
+    magState: mag
+    steps: 3
+    zeroVisible: true
+    zeroNoAmmo: true
+  - type: Appearance
+  - type: Item
+    sprite: _WG/Asf/LongWatch/wisp.rsi
+    size: Small
+    shape:
+    - 0,0,1,0
+  - type: Clothing
+    sprite: _WG/Asf/LongWatch/wisp.rsi
+  - type: WGGlowPartnerLayers
+    suffix: -glow
+  - type: Gun
+    fireRate: 1.4
+    soundGunshot:
+      path: /Audio/Weapons/Guns/Gunshots/laser3.ogg
+      params:
+        pitch: 1.25
+        volume: -3
+  - type: Battery
+    maxCharge: 1200
+    startingCharge: 1200
+  - type: BatterySelfRecharger # empty to full in 100 s
+    autoRecharge: true
+    autoRechargeRate: 12
+    autoRechargePause: true
+    autoRechargePauseTime: 3
+  - type: ProjectileBatteryAmmoProvider
+    proto: WGAsfPhaserStunWisp
+    fireCost: 100
+  - type: BatteryWeaponFireModes
+    fireModes:
+    - proto: WGAsfPhaserStunWisp
+      fireCost: 100
+    - proto: WGAsfPhaserKillWisp
+      fireCost: 150
+  - type: StaticPrice
+    price: 500
+
+- type: entity
+  id: WGAsfBaseWeaponPhaserComet
+  parent: BaseItem
+  abstract: true
+  components:
+  - type: Contraband
+    allowedDepartments: [ WGAsf ]
+  - type: Appearance
+  - type: WGGlowPartnerLayers
+    suffix: -glow
+  - type: AmmoCounter
+  - type: Gun
+    selectedMode: SemiAuto
+    availableModes:
+    - SemiAuto
+    projectileSpeed: 60
+    soundGunshot:
+      path: /Audio/Weapons/Guns/Gunshots/laser3.ogg
+  - type: PowerCellSlot
+    cellSlotId: gun_magazine
+  - type: ItemSlots
+    slots:
+      gun_magazine:
+        name: Magazine
+        startingItem: WGAsfCometCell
+        insertSound: /Audio/Weapons/Guns/MagIn/batrifle_magin.ogg
+        ejectSound: /Audio/Weapons/Guns/MagOut/batrifle_magout.ogg
+        whitelist:
+          tags:
+          - WGAsfCometCell
+        whitelistFailPopup: gun-magazine-whitelist-fail
+  - type: ContainerContainer
+    containers:
+      gun_magazine: !type:ContainerSlot
+  - type: MeleeWeapon
+    attackRate: 1.1
+    damage:
+      types:
+        Blunt: 8
+    angle: 0
+    wideAnimationRotation: 135
+    animation: WeaponArcThrust
+    soundHit:
+      collection: MetalThud
+  - type: AltFireMelee
+    attackType: Light
+  - type: EmitSoundOnPickup
+    sound:
+      collection: LasersPickUp
+  - type: EmitSoundOnDrop
+    sound:
+      collection: LasersDrop
+  - type: EmitSoundOnLand
+    sound:
+      collection: LasersDrop
+
+- type: entity
+  id: WGAsfWeaponPhaserMeridian
+  parent: [ WGAsfBaseWeaponPhaserComet, BaseFactionGearOtherFactionT1 ]
+  components:
+  - type: CanShootWithShield
+  - type: Tag
+    tags:
+    - Sidearm
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/meridian.rsi
+    layers:
+    - state: base
+      map: ["enum.GunVisualLayers.Base"]
+    - state: mag-3
+      map: ["enum.GunVisualLayers.Mag"]
+    - state: mag-unshaded-3
+      map: ["enum.GunVisualLayers.MagUnshaded"]
+      shader: unshaded
+  - type: MagazineVisuals
+    magState: mag
+    steps: 4
+    zeroVisible: true
+    zeroNoAmmo: true
+  - type: Item
+    sprite: _WG/Asf/LongWatch/meridian.rsi
+    size: Small
+    shape:
+    - 0,0,1,0
+    - 0,1,0,1
+  - type: Clothing
+    sprite: _WG/Asf/LongWatch/meridian.rsi
+    quickEquip: false
+    slots:
+    - Belt
+    - suitStorage
+  - type: Gun
+    fireRate: 2
+  - type: ProjectileBatteryAmmoProvider
+    proto: WGAsfPhaserStun
+    fireCost: 75
+  - type: BatteryWeaponFireModes
+    fireModes:
+    - proto: WGAsfPhaserStun
+      fireCost: 75
+    - proto: WGAsfPhaserKill
+      fireCost: 100
+  - type: StaticPrice
+    price: 800
+
+- type: entity
+  id: WGAsfWeaponPhaserVoyager
+  parent: [ WGAsfBaseWeaponPhaserComet, BaseGunWieldable, BaseFactionGearOtherFactionT2 ]
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/LongWatch/voyager.rsi
+    layers:
+    - state: base
+      map: ["enum.GunVisualLayers.Base"]
+    - state: mag-6
+      map: ["enum.GunVisualLayers.Mag"]
+    - state: mag-unshaded-6
+      map: ["enum.GunVisualLayers.MagUnshaded"]
+      shader: unshaded
+  - type: MagazineVisuals
+    magState: mag
+    steps: 7
+    zeroVisible: true
+    zeroNoAmmo: true
+  - type: Item
+    sprite: _WG/Asf/LongWatch/voyager_carry.rsi
+    size: Large
+  - type: Clothing
+    sprite: _WG/Asf/LongWatch/voyager_carry.rsi
+    quickEquip: false
+    slots:
+    - Back
+    - suitStorage
+  - type: WieldedCrosshair
+    rsi:
+      sprite: _RMC14/Interface/MousePointer/rifle_mouse.rsi
+      state: all
+  - type: Gun
+    fireRate: 2.75
+    soundGunshot:
+      path: /Audio/Weapons/Guns/Gunshots/laser3.ogg
+      params:
+        pitch: 0.85
+  - type: ProjectileBatteryAmmoProvider
+    proto: WGAsfPhaserStun
+    fireCost: 37.5
+  - type: BatteryWeaponFireModes
+    fireModes:
+    - proto: WGAsfPhaserStun
+      fireCost: 37.5
+    - proto: WGAsfPhaserKillVoyager
+      fireCost: 60
+    - proto: WGAsfPhaserSweep
+      fireCost: 75
+  - type: StaticPrice
+    price: 3000

@@ -2,6 +2,7 @@ using Content.Server.Access.Components;
 using Content.Server.GameTicking;
 using Content.Server.Station.Components;
 using Content.Server.Station.Systems;
+using Content.Shared._WG.JobCards; // WOLFGATE(JobCards)
 using Content.Shared.Access.Systems;
 using Content.Shared.Roles;
 using Content.Shared.StatusIcon;
@@ -15,6 +16,7 @@ public sealed partial class PresetIdCardSystem : EntitySystem
     [Dependency] private IdCardSystem _cardSystem = default!;
     [Dependency] private SharedAccessSystem _accessSystem = default!;
     [Dependency] private StationSystem _stationSystem = default!;
+    [Dependency] private WGJobCardSystem _jobCards = default!; // WOLFGATE(JobCards)
 
     public override void Initialize()
     {
@@ -84,5 +86,7 @@ public sealed partial class PresetIdCardSystem : EntitySystem
 
         if (_prototypeManager.TryIndex(job.Icon, out var jobIcon))
             _cardSystem.TryChangeJobIcon(uid, jobIcon);
+
+        _jobCards.Apply(uid); // WOLFGATE(JobCards): a job card keeps its own title, icon and doors
     }
 }

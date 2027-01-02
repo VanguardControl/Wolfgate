@@ -24,6 +24,10 @@ cell-fed Svalinn win a shot back every 4 to 6 seconds once they've been idle for
 wounds (`BurnWound` pain 1.2 a point of severity, in Wolfmed's markers). The standard pulse rifle hits a little harder:
 `RiflePulse`, which the mech pulse gun shares, deals Heat 29.
 
+A battery gun with several settings (`BatteryWeaponFireModes`) counts its shots again from the real charge after a switch, so
+the count no longer drifts by a shot, and examining it shows a beam setting's damage (`WGFireModeSystem`). One such gun can
+mix bolts and beams.
+
 A ship gun's beam passes through its own ship and everything aboard, as its shells do (`WGOwnHullBeamSystem`). A beam
 reflected off another grid can still hit the ship that fired it.
 
@@ -173,8 +177,10 @@ The chips and rounds are defined in `lawbringer_upgrades.yml`.
 - [`Content.Server/_WG/Weapons/Projectiles/WGProximityShrapnelSystem.cs`](Projectiles/WGProximityShrapnelSystem.cs)
 - [`Content.Server/_WG/Weapons/Projectiles/WGSweepHoldComponent.cs`](Projectiles/WGSweepHoldComponent.cs)
 - [`Content.Server/_WG/Weapons/Ranged/Components/WGGunshotAudioThrottleComponent.cs`](Ranged/Components/WGGunshotAudioThrottleComponent.cs)
+- [`Content.Server/_WG/Weapons/Ranged/Systems/GunSystem.FireModes.cs`](Ranged/Systems/GunSystem.FireModes.cs)
 - [`Content.Server/_WG/Weapons/Ranged/Systems/GunSystem.Prediction.cs`](Ranged/Systems/GunSystem.Prediction.cs)
 - [`Content.Server/_WG/Weapons/Ranged/Systems/GunSystem.WGGunshotAudio.cs`](Ranged/Systems/GunSystem.WGGunshotAudio.cs)
+- [`Content.Server/_WG/Weapons/Ranged/Systems/WGFireModeSystem.cs`](Ranged/Systems/WGFireModeSystem.cs)
 - [`Content.Server/_WG/Weapons/Ranged/Systems/WGLoaderAutoFeedSystem.cs`](Ranged/Systems/WGLoaderAutoFeedSystem.cs)
 - [`Content.Server/_WG/Weapons/Ranged/Systems/WGShipGunBeamSystem.cs`](Ranged/Systems/WGShipGunBeamSystem.cs)
 - [`Content.Server/_WG/Weapons/WGLawbringerSecuritySystem.cs`](WGLawbringerSecuritySystem.cs)

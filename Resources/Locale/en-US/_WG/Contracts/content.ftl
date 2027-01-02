@@ -891,3 +891,17 @@ wg-contract-deep-survey = Deep survey
 wg-contract-deep-survey-brief = The Lab picked up unusual readings above and below ground. Survey the surface anomalies first. The next job takes you into the cavern.
 wg-contract-deep-survey-core = Deep survey: the core
 wg-contract-deep-survey-core-brief = Follow the readings through the cavern gate and recover the core from the chamber. Deliver it to {$destination} or a cargo depot on the same planet.
+
+# ASF pillar jobs
+wg-contract-asf-light-the-trail = Light the trail
+wg-contract-asf-light-the-trail-brief = Nobody has marked the way to this site yet. Collect {$count} lantern kits at the board and set them down there. They stand up and light by themselves, and they stay lit for whoever comes next. ASF members only. Paid in thalers and reward grants.
+wg-contract-asf-living-samples = Living samples from Verda
+wg-contract-asf-living-samples-brief = The labs want to study what grows on Verda, and only fresh samples will do. Gather {$goods} in the wild and pack the manifest parcel. Hand it in at a cargo depot or outpost on Verda, or aboard the Lantern Post. ASF members only. Paid in thalers and reward grants.
+wg-contract-asf-ground-relay = Bring the relay back
+wg-contract-asf-ground-relay-brief = One of the Lantern Post's ground relays has gone quiet. Land at the site, weld the relay back together and fit a fresh power cell. Expect wildlife. ASF members only. Paid in thalers and reward grants.
+wg-contract-asf-sleepers = Sleepers
+wg-contract-asf-sleepers-brief = A wreck about {$km} km from {$home} still has {$count} people aboard, asleep in stasis bags. Carry every one of them home to {$destination}, whatever flag they flew. Losing one fails the job. Carp got there first. For ASF members only. Paid in thalers and reward grants.
+wg-contract-asf-envoy-passage = Envoy's passage to {$destination}
+wg-contract-asf-envoy-passage-brief = An envoy is expected at {$destination}, {$km} km away, and raiders are watching the lane. Meet {$target} near the Lantern Post and see it safely there. For ASF members only. Paid in thalers and reward grants.
+wg-contract-asf-last-copies = Last copies
+wg-contract-asf-last-copies-brief = A derelict library is drifting about {$km} km from {$home}, and it holds the only copies of what it kept. Bring all {$count} record cases home to {$destination}. Losing one fails the job, and there are carp in the stacks. For ASF members only. Paid in thalers and reward grants.

@@ -45,6 +45,8 @@ public sealed class WGFactionCrewPolicyTest
     [TestCase(WGCrewFaction.MMC, "MMCEmployee", "MMCSecurity", true)]
     [TestCase(WGCrewFaction.MMC, "MMCSecurity", "MMCLiason", false)]
     [TestCase(WGCrewFaction.ASF, "WGAsfEnvoy", "WGAsfColonist", true)]
+    [TestCase(WGCrewFaction.ASF, "WGAsfConcord", "WGAsfEnforcer", true)]
+    [TestCase(WGCrewFaction.ASF, "WGAsfConcord", "WGAsfEnvoy", false)]
     [TestCase(WGCrewFaction.Contractors, "TsfCivilian", "Deputy", false)]
     [TestCase(WGCrewFaction.Caelestinus, "SecurityGuard", "MdMedic", true)]
     [TestCase(WGCrewFaction.Caelestinus, "MdMedic", "SecurityGuard", false)]

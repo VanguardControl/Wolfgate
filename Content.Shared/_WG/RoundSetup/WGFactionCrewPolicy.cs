@@ -33,7 +33,7 @@ public static class WGFactionCrewPolicy
     /// <summary>Mieyo Manufacturing Concern staff.</summary>
     public static readonly string[] MmcJobs = { "MMCEmployee", "MMCSecurity", "MMCLiason" };
     /// <summary>Astraeus Star Federation postings.</summary>
-    public static readonly string[] AsfJobs = { "WGAsfColonist", "WGAsfFieldResearcher", "WGAsfEnforcer", "WGAsfEnvoy" };
+    public static readonly string[] AsfJobs = { "WGAsfColonist", "WGAsfFieldResearcher", "WGAsfConcord", "WGAsfEnforcer", "WGAsfEnvoy" };
     /// <summary>The TSF's civilian contractors.</summary>
     public static readonly string[] ContractorJobs = { "TsfCivilian" };
     /// <summary>Caelestinus staff: service, medical, judges and the representative.</summary>
@@ -59,7 +59,7 @@ public static class WGFactionCrewPolicy
         (WGCrewFaction.USSP, "USSPCommissar") => 3,
         (WGCrewFaction.MMC, "MMCEmployee" or "MMCSecurity") => 1,
         (WGCrewFaction.MMC, "MMCLiason") => 2,
-        (WGCrewFaction.ASF, "WGAsfColonist" or "WGAsfFieldResearcher" or "WGAsfEnforcer") => 1,
+        (WGCrewFaction.ASF, "WGAsfColonist" or "WGAsfFieldResearcher" or "WGAsfConcord" or "WGAsfEnforcer") => 1,
         (WGCrewFaction.ASF, "WGAsfEnvoy") => 2,
         (WGCrewFaction.Contractors, "TsfCivilian") => 1,
         (WGCrewFaction.Caelestinus, "CCServiceWorker" or "NFJanitor" or "MdMedic") => 1,

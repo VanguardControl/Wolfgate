@@ -1,0 +1,57 @@
+# The ASF's records: reads the reports earlier crews left and takes this round's. Any other object can carry WGAsfArchive.
+- type: entity
+  parent: BaseComputer
+  id: WGAsfArchiveConsole
+  components:
+  - type: WGAsfArchive
+    lore: WGAsf
+  - type: ActivatableUI
+    key: enum.WGAsfArchiveUiKey.Key
+  - type: UserInterface
+    interfaces:
+      enum.WGAsfArchiveUiKey.Key:
+        type: WGAsfArchiveBoundUserInterface
+      enum.WiresUiKey.Key:
+        type: WiresBoundUserInterface
+  - type: Sprite
+    sprite: _WG/AsfArchive/reader.rsi
+    layers:
+    - state: computer
+      map: [ "computerLayerBody", "computerLayerKeyboard" ]
+    - state: reels
+      map: [ "computerLayerKeys" ]
+    - state: screen
+      map: [ "computerLayerScreen" ]
+    - sprite: _WG/AsfWatch/console.rsi
+      state: panel
+      map: [ "enum.WiresVisualLayers.MaintenancePanel" ]
+      visible: false
+  - type: GenericVisualizer
+    visuals:
+      enum.ComputerVisuals.Powered:
+        computerLayerScreen:
+          True: { visible: true, shader: unshaded }
+          False: { visible: false }
+        # The reels stand behind the glass and only show, and turn, while it is lit.
+        computerLayerKeys:
+          True: { visible: true }
+          False: { visible: false }
+      enum.WiresVisuals.MaintenancePanelState:
+        enum.WiresVisualLayers.MaintenancePanel:
+          True: { visible: true }
+          False: { visible: false }
+  - type: Computer
+    board: WGAsfArchiveConsoleBoard
+  - type: PointLight
+    color: "#78D2AC"
+    energy: 0.85
+    radius: 1.45
+
+- type: entity
+  parent: BaseComputerCircuitboard
+  id: WGAsfArchiveConsoleBoard
+  components:
+  - type: Sprite
+    state: cpu_supply
+  - type: ComputerBoard
+    prototype: WGAsfArchiveConsole

@@ -1,0 +1,744 @@
+# The ASF jobs, as ID cards. Each role's loadout opens on its cards, and one is always picked. A card keeps its own title,
+# icon and extra doors (wgJobCard, JobCards module) over what the role gives, and brings the tools of the job.
+# Listed: the job and its loadout, then for a job with no card of its own in jobs.yml its icon, ID card and PDA.
+
+# Envoy
+
+- type: loadoutGroup
+  id: WGAsfCardsEnvoy
+  name: loadout-group-wg-job-card
+  loadouts:
+  - WGAsfLoadoutCardEnvoy
+  fallbacks:
+  - WGAsfLoadoutCardEnvoy
+
+- type: wgJobCard
+  id: WGAsfEnvoy
+  role: WGAsfEnvoy
+  loadout: WGAsfLoadoutCardEnvoy
+  title: wg-asf-job-envoy
+  icon: JobIconWGAsfEnvoy
+
+- type: loadout
+  id: WGAsfLoadoutCardEnvoy
+  dummyEntity: WGAsfEnvoyIDCard
+  previewEntity: WGAsfEnvoyIDCard
+  equipment:
+    id: WGAsfEnvoyPDA
+
+# Concord
+
+- type: loadoutGroup
+  id: WGAsfCardsConcord
+  name: loadout-group-wg-job-card
+  loadouts:
+  - WGAsfLoadoutCardWatchOfficer
+  - WGAsfLoadoutCardMedic
+  - WGAsfLoadoutCardHandler
+  fallbacks:
+  - WGAsfLoadoutCardWatchOfficer
+
+- type: wgJobCard
+  id: WGAsfWatchOfficer
+  role: WGAsfConcord
+  loadout: WGAsfLoadoutCardWatchOfficer
+  title: wg-asf-job-watch-officer
+  icon: JobIconWGAsfWatchOfficer
+  access:
+  - WGAsfBridge
+  gear: WGAsfWatchOfficerCardGear
+
+- type: startingGear
+  id: WGAsfWatchOfficerCardGear
+  storage:
+    back:
+    - Binoculars
+    - WGAsfEphemeris
+
+- type: loadout
+  id: WGAsfLoadoutCardWatchOfficer
+  dummyEntity: WGAsfWatchOfficerIDCard
+  previewEntity: WGAsfWatchOfficerIDCard
+  equipment:
+    id: WGAsfWatchOfficerPDA
+
+- type: jobIcon
+  parent: JobIcon
+  id: JobIconWGAsfWatchOfficer
+  icon:
+    sprite: /Textures/_WG/Asf/Interface/job_icons.rsi
+    state: WatchOfficer
+  jobName: wg-asf-job-watch-officer
+  allowSelection: false
+
+- type: entity
+  parent: IDCardStandard
+  id: WGAsfWatchOfficerIDCard
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/Objects/Misc/id_cards.rsi
+    layers:
+    - state: asfbase
+    - state: idasfwatchofficer
+  - type: PresetIdCard
+    job: WGAsfConcord
+  - type: WGJobCard
+    card: WGAsfWatchOfficer
+
+- type: entity
+  parent: WGAsfPDAConcordBase
+  id: WGAsfWatchOfficerPDA
+  components:
+  - type: Pda
+    id: WGAsfWatchOfficerIDCard
+
+- type: wgJobCard
+  id: WGAsfMedic
+  role: WGAsfConcord
+  loadout: WGAsfLoadoutCardMedic
+  title: wg-asf-job-medic
+  icon: JobIconWGAsfMedic
+  access:
+  - WGAsfHangar
+  gear: WGAsfMedicCardGear
+
+- type: startingGear
+  id: WGAsfMedicCardGear
+  storage:
+    back:
+    - WGAsfCadence
+    - MedkitFilled
+
+- type: loadout
+  id: WGAsfLoadoutCardMedic
+  dummyEntity: WGAsfMedicIDCard
+  previewEntity: WGAsfMedicIDCard
+  equipment:
+    id: WGAsfMedicPDA
+
+- type: jobIcon
+  parent: JobIcon
+  id: JobIconWGAsfMedic
+  icon:
+    sprite: /Textures/_WG/Asf/Interface/job_icons.rsi
+    state: Medic
+  jobName: wg-asf-job-medic
+  allowSelection: false
+
+- type: entity
+  parent: IDCardStandard
+  id: WGAsfMedicIDCard
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/Objects/Misc/id_cards.rsi
+    layers:
+    - state: asfbase
+    - state: idasfmedic
+  - type: PresetIdCard
+    job: WGAsfConcord
+  - type: WGJobCard
+    card: WGAsfMedic
+
+- type: entity
+  parent: WGAsfPDAConcordBase
+  id: WGAsfMedicPDA
+  components:
+  - type: Pda
+    id: WGAsfMedicIDCard
+
+- type: wgJobCard
+  id: WGAsfHandler
+  role: WGAsfConcord
+  loadout: WGAsfLoadoutCardHandler
+  title: wg-asf-job-handler
+  icon: JobIconWGAsfHandler
+  gear: WGAsfHandlerCardGear
+
+- type: startingGear
+  id: WGAsfHandlerCardGear
+  storage:
+    back:
+    - WGAsfCadence
+    - BoxFolderClipboard
+
+- type: loadout
+  id: WGAsfLoadoutCardHandler
+  dummyEntity: WGAsfHandlerIDCard
+  previewEntity: WGAsfHandlerIDCard
+  equipment:
+    id: WGAsfHandlerPDA
+
+- type: jobIcon
+  parent: JobIcon
+  id: JobIconWGAsfHandler
+  icon:
+    sprite: /Textures/_WG/Asf/Interface/job_icons.rsi
+    state: Handler
+  jobName: wg-asf-job-handler
+  allowSelection: false
+
+- type: entity
+  parent: IDCardStandard
+  id: WGAsfHandlerIDCard
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/Objects/Misc/id_cards.rsi
+    layers:
+    - state: asfbase
+    - state: idasfhandler
+  - type: PresetIdCard
+    job: WGAsfConcord
+  - type: WGJobCard
+    card: WGAsfHandler
+
+- type: entity
+  parent: WGAsfPDAConcordBase
+  id: WGAsfHandlerPDA
+  components:
+  - type: Pda
+    id: WGAsfHandlerIDCard
+
+- type: entity
+  abstract: true
+  parent: BasePDA
+  id: WGAsfPDAConcordBase
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/Objects/Devices/pda.rsi
+  - type: Icon
+    sprite: _WG/Asf/Objects/Devices/pda.rsi
+    state: pda-concord
+  - type: Appearance
+    appearanceDataInit:
+      enum.PdaVisuals.PdaType:
+        !type:String
+        pda-concord
+  - type: PdaBorderColor
+    borderColor: "#7B52B8"
+    accentVColor: "#F2EEFB"
+
+# Pathfinders
+
+- type: loadoutGroup
+  id: WGAsfCardsPathfinders
+  name: loadout-group-wg-job-card
+  loadouts:
+  - WGAsfLoadoutCardSurveyor
+  - WGAsfLoadoutCardFieldResearcher
+  - WGAsfLoadoutCardPilot
+  fallbacks:
+  - WGAsfLoadoutCardFieldResearcher
+
+- type: wgJobCard
+  id: WGAsfSurveyor
+  role: WGAsfFieldResearcher
+  loadout: WGAsfLoadoutCardSurveyor
+  title: wg-asf-job-surveyor
+  icon: JobIconWGAsfSurveyor
+  gear: WGAsfSurveyorCardGear
+
+- type: startingGear
+  id: WGAsfSurveyorCardGear
+  storage:
+    back:
+    - MineralScanner
+    - WGAsfEphemeris
+    - Crowbar
+    - FlashlightLantern
+
+- type: loadout
+  id: WGAsfLoadoutCardSurveyor
+  dummyEntity: WGAsfSurveyorIDCard
+  previewEntity: WGAsfSurveyorIDCard
+  equipment:
+    id: WGAsfSurveyorPDA
+
+- type: jobIcon
+  parent: JobIcon
+  id: JobIconWGAsfSurveyor
+  icon:
+    sprite: /Textures/_WG/Asf/Interface/job_icons.rsi
+    state: Surveyor
+  jobName: wg-asf-job-surveyor
+  allowSelection: false
+
+- type: entity
+  parent: IDCardStandard
+  id: WGAsfSurveyorIDCard
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/Objects/Misc/id_cards.rsi
+    layers:
+    - state: asfbase
+    - state: idasfsurveyor
+  - type: PresetIdCard
+    job: WGAsfFieldResearcher
+  - type: WGJobCard
+    card: WGAsfSurveyor
+
+- type: entity
+  parent: WGAsfPDAPathfindersBase
+  id: WGAsfSurveyorPDA
+  components:
+  - type: Pda
+    id: WGAsfSurveyorIDCard
+
+- type: wgJobCard
+  id: WGAsfFieldResearcher
+  role: WGAsfFieldResearcher
+  loadout: WGAsfLoadoutCardFieldResearcher
+  title: wg-asf-job-field-researcher
+  icon: JobIconWGAsfFieldResearcher
+  gear: WGAsfFieldResearcherCardGear
+
+- type: startingGear
+  id: WGAsfFieldResearcherCardGear
+  storage:
+    back:
+    - WGAsfCadence
+    - AnomalyScanner
+    - WGAsfClef
+
+- type: loadout
+  id: WGAsfLoadoutCardFieldResearcher
+  dummyEntity: WGAsfFieldResearcherIDCard
+  previewEntity: WGAsfFieldResearcherIDCard
+  equipment:
+    id: WGAsfFieldResearcherPDA
+
+- type: wgJobCard
+  id: WGAsfPilot
+  role: WGAsfFieldResearcher
+  loadout: WGAsfLoadoutCardPilot
+  title: wg-asf-job-pilot
+  icon: JobIconWGAsfPilot
+  gear: WGAsfPilotCardGear
+
+- type: startingGear
+  id: WGAsfPilotCardGear
+  storage:
+    back:
+    - HandHeldMassScanner
+    - WelderMini
+
+- type: loadout
+  id: WGAsfLoadoutCardPilot
+  dummyEntity: WGAsfPilotIDCard
+  previewEntity: WGAsfPilotIDCard
+  equipment:
+    id: WGAsfPilotPDA
+
+- type: jobIcon
+  parent: JobIcon
+  id: JobIconWGAsfPilot
+  icon:
+    sprite: /Textures/_WG/Asf/Interface/job_icons.rsi
+    state: Pilot
+  jobName: wg-asf-job-pilot
+  allowSelection: false
+
+- type: entity
+  parent: IDCardStandard
+  id: WGAsfPilotIDCard
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/Objects/Misc/id_cards.rsi
+    layers:
+    - state: asfbase
+    - state: idasfpilot
+  - type: PresetIdCard
+    job: WGAsfFieldResearcher
+  - type: WGJobCard
+    card: WGAsfPilot
+
+- type: entity
+  parent: WGAsfPDAPathfindersBase
+  id: WGAsfPilotPDA
+  components:
+  - type: Pda
+    id: WGAsfPilotIDCard
+
+- type: entity
+  abstract: true
+  parent: BasePDA
+  id: WGAsfPDAPathfindersBase
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/Objects/Devices/pda.rsi
+  - type: Icon
+    sprite: _WG/Asf/Objects/Devices/pda.rsi
+    state: pda-researcher
+  - type: Appearance
+    appearanceDataInit:
+      enum.PdaVisuals.PdaType:
+        !type:String
+        pda-researcher
+  - type: PdaBorderColor
+    borderColor: "#7B52B8"
+    accentVColor: "#C9BFE0"
+
+# Stewards
+
+- type: loadoutGroup
+  id: WGAsfCardsStewards
+  name: loadout-group-wg-job-card
+  loadouts:
+  - WGAsfLoadoutCardEngineer
+  - WGAsfLoadoutCardQuartermaster
+  - WGAsfLoadoutCardCook
+  - WGAsfLoadoutCardColonist
+  fallbacks:
+  - WGAsfLoadoutCardColonist
+
+- type: wgJobCard
+  id: WGAsfEngineer
+  role: WGAsfColonist
+  loadout: WGAsfLoadoutCardEngineer
+  title: wg-asf-job-engineer
+  icon: JobIconWGAsfEngineer
+  gear: WGAsfEngineerCardGear
+
+- type: startingGear
+  id: WGAsfEngineerCardGear
+  storage:
+    back:
+    - Multitool
+    - trayScanner
+
+- type: loadout
+  id: WGAsfLoadoutCardEngineer
+  dummyEntity: WGAsfEngineerIDCard
+  previewEntity: WGAsfEngineerIDCard
+  equipment:
+    id: WGAsfEngineerPDA
+
+- type: jobIcon
+  parent: JobIcon
+  id: JobIconWGAsfEngineer
+  icon:
+    sprite: /Textures/_WG/Asf/Interface/job_icons.rsi
+    state: Engineer
+  jobName: wg-asf-job-engineer
+  allowSelection: false
+
+- type: entity
+  parent: IDCardStandard
+  id: WGAsfEngineerIDCard
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/Objects/Misc/id_cards.rsi
+    layers:
+    - state: asfbase
+    - state: idasfengineer
+  - type: PresetIdCard
+    job: WGAsfColonist
+  - type: WGJobCard
+    card: WGAsfEngineer
+
+- type: entity
+  parent: WGAsfPDAStewardsBase
+  id: WGAsfEngineerPDA
+  components:
+  - type: Pda
+    id: WGAsfEngineerIDCard
+
+- type: wgJobCard
+  id: WGAsfQuartermaster
+  role: WGAsfColonist
+  loadout: WGAsfLoadoutCardQuartermaster
+  title: wg-asf-job-quartermaster
+  icon: JobIconWGAsfQuartermaster
+  gear: WGAsfQuartermasterCardGear
+
+- type: startingGear
+  id: WGAsfQuartermasterCardGear
+  storage:
+    back:
+    - AppraisalTool
+    - HandLabeler
+
+- type: loadout
+  id: WGAsfLoadoutCardQuartermaster
+  dummyEntity: WGAsfQuartermasterIDCard
+  previewEntity: WGAsfQuartermasterIDCard
+  equipment:
+    id: WGAsfQuartermasterPDA
+
+- type: jobIcon
+  parent: JobIcon
+  id: JobIconWGAsfQuartermaster
+  icon:
+    sprite: /Textures/_WG/Asf/Interface/job_icons.rsi
+    state: Quartermaster
+  jobName: wg-asf-job-quartermaster
+  allowSelection: false
+
+- type: entity
+  parent: IDCardStandard
+  id: WGAsfQuartermasterIDCard
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/Objects/Misc/id_cards.rsi
+    layers:
+    - state: asfbase
+    - state: idasfquartermaster
+  - type: PresetIdCard
+    job: WGAsfColonist
+  - type: WGJobCard
+    card: WGAsfQuartermaster
+
+- type: entity
+  parent: WGAsfPDAStewardsBase
+  id: WGAsfQuartermasterPDA
+  components:
+  - type: Pda
+    id: WGAsfQuartermasterIDCard
+
+- type: wgJobCard
+  id: WGAsfCook
+  role: WGAsfColonist
+  loadout: WGAsfLoadoutCardCook
+  title: wg-asf-job-cook
+  icon: JobIconWGAsfCook
+  gear: WGAsfCookCardGear
+
+- type: startingGear
+  id: WGAsfCookCardGear
+  storage:
+    back:
+    - KitchenKnife
+    - BookHowToCookForFortySpaceman
+
+- type: loadout
+  id: WGAsfLoadoutCardCook
+  dummyEntity: WGAsfCookIDCard
+  previewEntity: WGAsfCookIDCard
+  equipment:
+    id: WGAsfCookPDA
+
+- type: jobIcon
+  parent: JobIcon
+  id: JobIconWGAsfCook
+  icon:
+    sprite: /Textures/_WG/Asf/Interface/job_icons.rsi
+    state: Cook
+  jobName: wg-asf-job-cook
+  allowSelection: false
+
+- type: entity
+  parent: IDCardStandard
+  id: WGAsfCookIDCard
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/Objects/Misc/id_cards.rsi
+    layers:
+    - state: asfbase
+    - state: idasfcook
+  - type: PresetIdCard
+    job: WGAsfColonist
+  - type: WGJobCard
+    card: WGAsfCook
+
+- type: entity
+  parent: WGAsfPDAStewardsBase
+  id: WGAsfCookPDA
+  components:
+  - type: Pda
+    id: WGAsfCookIDCard
+
+- type: wgJobCard
+  id: WGAsfColonist
+  role: WGAsfColonist
+  loadout: WGAsfLoadoutCardColonist
+  title: wg-asf-job-colonist
+  icon: JobIconWGAsfColonist
+  paid: false
+
+- type: loadout
+  id: WGAsfLoadoutCardColonist
+  dummyEntity: WGAsfColonistIDCard
+  previewEntity: WGAsfColonistIDCard
+  equipment:
+    id: WGAsfColonistPDA
+
+- type: entity
+  abstract: true
+  parent: BasePDA
+  id: WGAsfPDAStewardsBase
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/Objects/Devices/pda.rsi
+  - type: Icon
+    sprite: _WG/Asf/Objects/Devices/pda.rsi
+    state: pda-colonist
+  - type: Appearance
+    appearanceDataInit:
+      enum.PdaVisuals.PdaType:
+        !type:String
+        pda-colonist
+  - type: PdaBorderColor
+    borderColor: "#7B52B8"
+
+# Wardens
+
+- type: loadoutGroup
+  id: WGAsfCardsWardens
+  name: loadout-group-wg-job-card
+  loadouts:
+  - WGAsfLoadoutCardWarden
+  - WGAsfLoadoutCardEscort
+  - WGAsfLoadoutCardRescue
+  fallbacks:
+  - WGAsfLoadoutCardWarden
+
+- type: wgJobCard
+  id: WGAsfWarden
+  role: WGAsfEnforcer
+  loadout: WGAsfLoadoutCardWarden
+  title: wg-asf-job-warden
+  icon: JobIconWGAsfEnforcer
+  gear: WGAsfWardenCardGear
+
+- type: startingGear
+  id: WGAsfWardenCardGear
+  storage:
+    back:
+    - Handcuffs
+    - Handcuffs
+
+- type: loadout
+  id: WGAsfLoadoutCardWarden
+  dummyEntity: WGAsfEnforcerIDCard
+  previewEntity: WGAsfEnforcerIDCard
+  equipment:
+    id: WGAsfEnforcerPDA
+
+- type: wgJobCard
+  id: WGAsfEscort
+  role: WGAsfEnforcer
+  loadout: WGAsfLoadoutCardEscort
+  title: wg-asf-job-escort
+  icon: JobIconWGAsfEscort
+  access:
+  - WGAsfHangar
+  gear: WGAsfEscortCardGear
+
+- type: startingGear
+  id: WGAsfEscortCardGear
+  storage:
+    back:
+    - WGAsfMagazinePistolCoil
+    - FlashlightSeclite
+
+- type: loadout
+  id: WGAsfLoadoutCardEscort
+  dummyEntity: WGAsfEscortIDCard
+  previewEntity: WGAsfEscortIDCard
+  equipment:
+    id: WGAsfEscortPDA
+
+- type: jobIcon
+  parent: JobIcon
+  id: JobIconWGAsfEscort
+  icon:
+    sprite: /Textures/_WG/Asf/Interface/job_icons.rsi
+    state: Escort
+  jobName: wg-asf-job-escort
+  allowSelection: false
+
+- type: entity
+  parent: IDCardStandard
+  id: WGAsfEscortIDCard
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/Objects/Misc/id_cards.rsi
+    layers:
+    - state: asfbase
+    - state: idasfescort
+  - type: PresetIdCard
+    job: WGAsfEnforcer
+  - type: WGJobCard
+    card: WGAsfEscort
+
+- type: entity
+  parent: WGAsfPDAWardensBase
+  id: WGAsfEscortPDA
+  components:
+  - type: Pda
+    id: WGAsfEscortIDCard
+
+- type: wgJobCard
+  id: WGAsfRescue
+  role: WGAsfEnforcer
+  loadout: WGAsfLoadoutCardRescue
+  title: wg-asf-job-rescue
+  icon: JobIconWGAsfRescue
+  access:
+  - WGAsfHangar
+  - WGAsfInfirmary
+  gear: WGAsfRescueCardGear
+
+- type: startingGear
+  id: WGAsfRescueCardGear
+  storage:
+    back:
+    - JawsOfLife
+    - FireExtinguisher
+    - InflatableWallStack
+    - InflatableDoorStack
+
+- type: loadout
+  id: WGAsfLoadoutCardRescue
+  dummyEntity: WGAsfRescueIDCard
+  previewEntity: WGAsfRescueIDCard
+  equipment:
+    id: WGAsfRescuePDA
+
+- type: jobIcon
+  parent: JobIcon
+  id: JobIconWGAsfRescue
+  icon:
+    sprite: /Textures/_WG/Asf/Interface/job_icons.rsi
+    state: Rescue
+  jobName: wg-asf-job-rescue
+  allowSelection: false
+
+- type: entity
+  parent: IDCardStandard
+  id: WGAsfRescueIDCard
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/Objects/Misc/id_cards.rsi
+    layers:
+    - state: asfbase
+    - state: idasfrescue
+  - type: PresetIdCard
+    job: WGAsfEnforcer
+  - type: WGJobCard
+    card: WGAsfRescue
+
+- type: entity
+  parent: WGAsfPDAWardensBase
+  id: WGAsfRescuePDA
+  components:
+  - type: Pda
+    id: WGAsfRescueIDCard
+
+- type: entity
+  abstract: true
+  parent: BasePDA
+  id: WGAsfPDAWardensBase
+  components:
+  - type: Sprite
+    sprite: _WG/Asf/Objects/Devices/pda.rsi
+  - type: Icon
+    sprite: _WG/Asf/Objects/Devices/pda.rsi
+    state: pda-enforcer
+  - type: Appearance
+    appearanceDataInit:
+      enum.PdaVisuals.PdaType:
+        !type:String
+        pda-enforcer
+  - type: PdaBorderColor
+    borderColor: "#7B52B8"
+    accentVColor: "#F2EEFB"

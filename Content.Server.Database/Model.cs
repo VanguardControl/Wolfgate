@@ -105,6 +105,7 @@ namespace Content.Server.Database
         public DbSet<WolfgatePowderLike> WolfgatePowderLike { get; set; } = null!; // WOLFGATE(PowderToy): each player's +1s
         public DbSet<WolfgateCharacterFaction> WolfgateCharacterFaction { get; set; } = null!; // WOLFGATE(FactionLock): per-character faction lock
         public DbSet<WolfgateChronicleEntry> WolfgateChronicleEntry { get; set; } = null!; // WOLFGATE(RaceSkrell): the pages of a Skrell's chronicle
+        public DbSet<WolfgateArchiveReport> WolfgateArchiveReport { get; set; } = null!; // WOLFGATE(AsfArchive): reports the ASF keeps for later rounds
         public DbSet<WolfgateAdminObserver> WolfgateAdminObserver { get; set; } = null!; // WOLFGATE(AdminObserver): admins' observer settings
         // WOLFGATE(Mentors) START: the mentor roster and applications to join it
         public DbSet<WolfgateMentor> WolfgateMentor { get; set; } = null!;
@@ -749,6 +750,11 @@ namespace Content.Server.Database
             modelBuilder.Entity<WolfgateChronicleEntry>()
                 .HasIndex(e => new { e.ProfileId, e.RoundId })
                 .IsUnique();
+            // WOLFGATE END
+
+            // WOLFGATE(AsfArchive) START: staff look reports up by the player who filed them
+            modelBuilder.Entity<WolfgateArchiveReport>()
+                .HasIndex(r => r.UserId);
             // WOLFGATE END
 
             // WOLFGATE(PowderToy) START: each creation once, and one +1 from a player, which goes with the creation
@@ -3839,6 +3845,34 @@ namespace Content.Server.Database
 
         /// <summary>Whether the player has seen and dismissed the reply.</summary>
         public bool ReplySeen { get; set; }
+    }
+    // WOLFGATE END
+
+    // WOLFGATE(AsfArchive) START: reports the ASF keeps for later rounds
+    /// <summary>A report an ASF member accepted into the archive. It outlives the character who filed it.</summary>
+    public class WolfgateArchiveReport
+    {
+        [Key]
+        public int Id { get; set; }
+
+        public Guid UserId { get; set; }
+
+        /// <summary>The name others saw when it was filed.</summary>
+        [Required, MaxLength(64)]
+        public string Author { get; set; } = "";
+
+        [Required, MaxLength(80)]
+        public string Title { get; set; } = "";
+
+        [Required, MaxLength(1000)]
+        public string Text { get; set; } = "";
+
+        public int RoundId { get; set; }
+
+        public DateTime Time { get; set; }
+
+        /// <summary>The player who accepted it.</summary>
+        public Guid AcceptedById { get; set; }
     }
     // WOLFGATE END
 }

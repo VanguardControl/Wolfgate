@@ -711,6 +711,23 @@
   name: gravimetric probe
   description: A sealed ASF probe that maps the local gravity field. Set it adrift at its marked point, and it starts logging by itself.
 
+# Records: the last copies of a library nobody goes to any more.
+- type: entity
+  parent: BaseItem
+  id: WGContractRecordCase
+  name: sealed record case
+  description: A flat archive case with a perished rubber seal. The label is handwritten and the ink has run, but whatever is inside stayed dry.
+  components:
+  - type: Sprite
+    sprite: Objects/Misc/diskcases.rsi
+    layers:
+    - state: icon_base
+      color: "#c9a6ff"
+  - type: Item
+    size: Normal
+  - type: StaticPrice
+    price: 0
+
 # Rescue: carried out of a wreck one at a time.
 - type: entity
   parent: BaseItem
@@ -990,6 +1007,17 @@
 
 - type: entity
   parent: WGContractKitBase
+  id: WGContractKitTrailLantern
+  name: trail lantern kit
+  description: A folded lantern under a Lantern Post seal. Set it down on the marked site, and it stands up and lights by itself.
+  components:
+  - type: Sprite
+    color: "#d9c2ff"
+  - type: WGContractKit
+    unfold: WGContractTrailLantern
+
+- type: entity
+  parent: WGContractKitBase
   id: WGContractKitGenerator
   name: outpost generator kit
   components:
@@ -1067,6 +1095,58 @@
     color: "#7fd4ff"
     radius: 3.0
     energy: 1.5
+  - type: InteractionOutline
+  - type: Clickable
+  - type: Damageable
+    damageContainer: Inorganic
+    damageModifierSet: Metallic
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 300
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+
+# What a trail lantern kit unfolds into: a light left on for whoever passes.
+- type: entity
+  id: WGContractTrailLantern
+  name: trail lantern
+  description: A lantern on a tall post, with the lamp of the Lantern Post on its side. Somebody came this far, and left a light on.
+  placement:
+    mode: SnapgridCenter
+  components:
+  - type: Transform
+    anchored: true
+  - type: Physics
+    bodyType: Static
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.2,-0.2,0.2,0.2"
+        density: 200
+        mask:
+        - MachineMask
+        layer:
+        - MachineLayer
+  - type: Sprite
+    sprite: _WG/CodaSites/Lighting/lantern_post.rsi
+    offset: 0,0.5
+    noRot: true
+    drawdepth: Mobs
+    layers:
+    - state: lit
+      color: "#8a8a96"
+    - state: lit
+      shader: unshaded
+      color: "#ffd9a0"
+  - type: PointLight
+    color: "#ffd9a0"
+    radius: 6
+    energy: 1.6
   - type: InteractionOutline
   - type: Clickable
   - type: Damageable

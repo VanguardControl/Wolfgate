@@ -10,21 +10,27 @@ using Content.Shared.Inventory;
 using Content.Shared.Inventory.Events;
 using Content.Shared.Item;
 using Robust.Client.GameObjects;
+using Robust.Client.ResourceManagement;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Reflection;
+using Robust.Shared.Serialization.Manager;
+using Robust.Shared.Serialization.TypeSerializers.Implementations;
 
 namespace Content.Client._WG.ClothingLayer;
 
 /// <summary>
 /// SS13's rules for how worn clothing stacks, which <see cref="ClientClothingSystem"/> asks before drawing a slot.
 /// Placement: the uniform draws over the feet, a draping uniform over the shoes, and an item with
-/// <see cref="WGClothingLayerComponent"/> wherever it names. Hiding: a suit that encloses the body hides the
+/// <see cref="WGClothingLayerComponent"/> wherever it names, or only a part of it with
+/// <see cref="WGClothingFrontLayerComponent"/>. Hiding: a suit that encloses the body hides the
 /// uniform, and an item with <see cref="WGHideClothingSlotsComponent"/> hides the slots it lists.
 /// </summary>
 public sealed partial class ClothingLayerSystem : EntitySystem
 {
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private IReflectionManager _reflection = default!;
+    [Dependency] private IResourceCache _resources = default!;
+    [Dependency] private ISerializationManager _serialization = default!;
     [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private SharedItemSystem _item = default!;
     [Dependency] private SpriteSystem _sprite = default!;
@@ -89,6 +95,50 @@ public sealed partial class ClothingLayerSystem : EntitySystem
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Adds the clothing's front parts after its other layers and returns the key of the first, or null if it has none.
+    /// </summary>
+    public string? AddFrontLayers(EntityUid equipment, List<(string Key, PrototypeLayerData Data)> layers)
+    {
+        if (!TryComp<WGClothingFrontLayerComponent>(equipment, out var front))
+            return null;
+
+        string? first = null;
+        var count = layers.Count;
+        for (var i = 0; i < count; i++)
+        {
+            var (key, data) = layers[i];
+            if (data.RsiPath == null || data.State == null)
+                continue;
+
+            var state = data.State + front.Suffix;
+            if (!_resources.TryGetResource<RSIResource>(SpriteSpecifierSerializer.TextureRoot / data.RsiPath, out var rsi)
+                || !rsi.RSI.TryGetState(state, out _))
+            {
+                continue;
+            }
+
+            var part = _serialization.CreateCopy(data, notNullableOverride: true);
+            part.State = state;
+            part.MapKeys = null;
+            layers.Add((key + front.Suffix, part));
+            first ??= key + front.Suffix;
+        }
+
+        return first;
+    }
+
+    /// <summary>
+    /// The wearer's sprite index to insert the clothing's front parts after, or false to leave them with the rest.
+    /// </summary>
+    public bool TryGetFrontIndex(Entity<SpriteComponent> wearer, EntityUid equipment, InventorySlotsComponent slots,
+        out int index)
+    {
+        index = 0;
+        return TryComp<WGClothingFrontLayerComponent>(equipment, out var front)
+            && TryGetIndex(wearer, slots, front.Layer, false, out index);
     }
 
     private bool IsNeckSuit(EntityUid item)

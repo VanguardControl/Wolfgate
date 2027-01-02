@@ -3,6 +3,7 @@ using Content.Client._NF.LateJoin.Interfaces;
 using Content.Client._NF.LateJoin.ListItems;
 using Content.Client.Lobby;
 using Content.Client.Players.PlayTimeTracking;
+using Content.Shared._WG.JobCards; // WOLFGATE(JobCards)
 using Content.Shared._WG.Roles; // WOLFGATE(Roles)
 using Content.Shared._WG.StationRoles; // WOLFGATE(StationRoles)
 using Content.Shared.GameTicking;
@@ -87,7 +88,8 @@ public sealed partial class StationPickerControl : PickerControl
             var prototype = _prototypeManager.Index(jobPrototype);
             var jobName = CustomJobTitleRules.JoinMenuName(prototype, profile, _prototypeManager) + jobCount.WrapJobCountInParentheses(); // WOLFGATE(Roles): custom job title
             // WOLFGATE(StationRoles): salaried jobs show their wage
-            if (_prototypeManager.TryIndex<WGStationSalaryPrototype>(jobPrototype.Id, out var salary))
+            if (_prototypeManager.TryIndex<WGStationSalaryPrototype>(jobPrototype.Id, out var salary)
+                && WGJobCardRules.IsPaid(profile, jobPrototype.Id, _prototypeManager)) // WOLFGATE(JobCards): an off-duty card has no wage
                 jobName = _loc.GetString("wg-station-roles-job-wage", ("job", jobName), ("wage", salary.Wage));
             Texture? texture = null;
 

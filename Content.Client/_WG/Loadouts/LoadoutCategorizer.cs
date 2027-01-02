@@ -7,6 +7,7 @@ namespace Content.Client._WG.Loadouts;
 /// <summary>Section of the loadout rail a group is listed under, in display order.</summary>
 public enum LoadoutCategory : byte
 {
+    Job,
     Clothing,
     HeadFace,
     Bags,
@@ -29,6 +30,7 @@ public static class LoadoutCategorizer
     /// <summary>Group name keys placed by hand, checked before the slot rule.</summary>
     public static readonly IReadOnlyDictionary<string, LoadoutCategory> NameCategories = new Dictionary<string, LoadoutCategory>
     {
+        ["loadout-group-wg-job-card"] = LoadoutCategory.Job,
         ["loadout-group-weapon"] = LoadoutCategory.Weapons,
         ["loadout-group-weapon-civilian"] = LoadoutCategory.Weapons,
         ["loadout-group-pistol"] = LoadoutCategory.Weapons,
@@ -70,6 +72,7 @@ public static class LoadoutCategorizer
     {
         return category switch
         {
+            LoadoutCategory.Job => "wg-loadout-category-job",
             LoadoutCategory.Clothing => "wg-loadout-category-clothing",
             LoadoutCategory.HeadFace => "wg-loadout-category-headface",
             LoadoutCategory.Bags => "wg-loadout-category-bags",
