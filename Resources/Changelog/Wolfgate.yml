@@ -19895,3 +19895,28 @@ Entries:
   id: 110260
   time: '2027-01-02T18:19:06.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1651
+- author: ProbablyCarl
+  changes:
+    - type: Tweak
+      message: Nuked chat rank time requirements.
+  id: 110261
+  time: '2027-01-02T19:13:00.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1621
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        Characters can have a personal file with a Personnel, Medical, Security
+        and Private part. Write it on the new Records tab of the character
+        creator. Nobody can read it in the round yet.
+    - type: Add
+      message: >-
+        Fill In for Me on the Records tab fills empty lines with suggestions
+        that fit your species and side.
+    - type: Add
+      message: >-
+        Admins: the Player Panel has a Files tab that shows a player's personal
+        files, takes out texts and stops a player from writing them.
+  id: 110262
+  time: '2027-01-02T19:13:21.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1517
