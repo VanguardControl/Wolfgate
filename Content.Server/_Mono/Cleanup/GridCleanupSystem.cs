@@ -1,5 +1,6 @@
 using Content.Server.Cargo.Systems;
 using Content.Server.Power.Components;
+using Content.Server._WG.WorldBudget; // WOLFGATE(WorldBudget)
 using Content.Shared._Mono.CCVar;
 using Content.Shared._WG.Cleanup; // WOLFGATE(Cleanup)
 using Content.Shared.Power.Components;
@@ -21,6 +22,7 @@ public sealed partial class GridCleanupSystem : BaseCleanupSystem<MapGridCompone
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private PricingSystem _pricing = default!;
     [Dependency] private SharedMapSystem _map = default!;
+    [Dependency] private WGWorldBudgetSystem _wgBudget = default!; // WOLFGATE(WorldBudget)
 
     private float _maxDistance;
     private float _maxValue;
@@ -44,6 +46,7 @@ public sealed partial class GridCleanupSystem : BaseCleanupSystem<MapGridCompone
         Subs.CVar(_cfg, MonoCVars.GridCleanupDuration, val => _duration = WGDuration(val), true); // WOLFGATE(Cleanup): a duration that isn't a number never ends, where it left the old one running
         Subs.CVar(_cfg, MonoCVars.GridCleanupAggressiveTiles, val => _aggressiveTiles = val, true);
         Subs.CVar(_cfg, WGCleanupCVars.OwnedShipDuration, val => _wgOwnedWait = WGDuration(val), true); // WOLFGATE(Cleanup): an owned ship's own wait
+        Subs.CVar(_cfg, WGCleanupCVars.OwnerGhostMinutes, val => _wgOwnerGhost = WGDuration(val * 60f), true); // WOLFGATE(Cleanup): an owner who only watches stops keeping their ship
         WGSubscribeInterval(WGCleanupCVars.GridInterval); // WOLFGATE(Cleanup): the hard-coded 300 s as a cvar
         WGInitializeFields(); // WOLFGATE(Cleanup): world chunks' debris is left to its chunk
     }
@@ -80,7 +83,7 @@ public sealed partial class GridCleanupSystem : BaseCleanupSystem<MapGridCompone
             state.WGKeptFor = TimeSpan.Zero; // WOLFGATE(Cleanup): nothing to keep it from
             return false;
         }
-        // WOLFGATE(Cleanup) START: a deeded ship is kept, its timer held at zero, while an owner is in the round
+        // WOLFGATE(Cleanup) START: an owned ship is kept, its timer held at zero, while an owner is in the round
         else if (WGOwnerKeeps((uid, state), WGStep(state.CleanupAcceleration, scale)))
         {
             return false;
@@ -93,7 +96,7 @@ public sealed partial class GridCleanupSystem : BaseCleanupSystem<MapGridCompone
         }
         // WOLFGATE END
         // see if we should update timer or just be deleted
-        else if (state.CleanupAccumulator < _duration)
+        else if (state.CleanupAccumulator < _duration * _wgBudget.WaitShare) // WOLFGATE(WorldBudget): a shorter wait while the server is busy
         {
             state.CleanupAccumulator += WGStep(state.CleanupAcceleration, scale); // WOLFGATE(Cleanup): by the interval this pass started with, without overflowing
             return false;

@@ -12,7 +12,10 @@ using Robust.Shared.Player;
 
 namespace Content.Server._WG.ColdStorage;
 
-/// <summary>Wakes a grid in stasis for what happens to it that attendance can't see: a split, a player taking a body, an attack.</summary>
+/// <summary>
+/// Wakes a grid in stasis for what happens to it that attendance can't see: a split, a player taking a body, an attack.
+/// Ships NPCs fly that fight or ram each other with nobody near are left to sleep.
+/// </summary>
 public sealed partial class WGGridStasisSystem
 {
     /// <summary>How long a grid that was shot, rammed or blown up stays awake.</summary>
@@ -78,10 +81,10 @@ public sealed partial class WGGridStasisSystem
             Wake(args.Grid);
     }
 
-    /// <summary>Wakes a body its player takes at once, and queues the rest of its grid ahead of the budget.</summary>
+    /// <summary>Wakes a body its player takes at once, and queues the rest of its grid ahead of the budget; a ghost wakes nothing.</summary>
     private void OnPlayerAttached(PlayerAttachedEvent args)
     {
-        if (!_enabled || !_xformQuery.TryComp(args.Entity, out var xform) || xform.GridUid is not { } grid)
+        if (!_enabled || _dormancy.OnlyWatches(args.Entity) || !_xformQuery.TryComp(args.Entity, out var xform) || xform.GridUid is not { } grid)
             return;
 
         // The body answers its player at once; the rest of the grid follows over the next ticks.
@@ -103,7 +106,9 @@ public sealed partial class WGGridStasisSystem
             ref _found, approx: true, includeMap: false);
         foreach (var grid in _found)
         {
-            WakeSoon(grid.Owner, AttackHold, "attack");
+            // One near a ship NPCs fly with nobody about is part of their fight; a shot of anyone else's is a hit as well.
+            if (!_far.Contains(grid.Owner))
+                WakeSoon(grid.Owner, AttackHold, "attack");
         }
 
         _found.Clear();
@@ -111,16 +116,21 @@ public sealed partial class WGGridStasisSystem
 
     private void OnHullHit(ref WGCrewHullHitEvent args)
     {
-        WakeSoon(args.Grid, AttackHold, "attack");
+        if (!IsUnseen(args.Grid, args.AttackerGrid))
+            WakeSoon(args.Grid, AttackHold, "attack");
     }
 
     private void OnShieldAttacked(ref WGShipShieldAttackedEvent args)
     {
-        WakeSoon(args.Grid, AttackHold, "attack");
+        if (!IsUnseen(args.Grid, args.AttackerGrid))
+            WakeSoon(args.Grid, AttackHold, "attack");
     }
 
     private void OnShipCollision(ref WGShipCollisionEvent args)
     {
+        if (IsUnseen(args.Grid, args.Other))
+            return;
+
         WakeSoon(args.Grid, AttackHold, "attack");
         WakeSoon(args.Other, AttackHold, "attack");
     }

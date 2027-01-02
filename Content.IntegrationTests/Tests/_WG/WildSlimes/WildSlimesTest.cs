@@ -3,9 +3,11 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Tests._WG.Caverns;
+using Content.IntegrationTests.Tests._WG.Planets;
 using Content.Server._WG.Caverns;
 using Content.Server._WG.WildSlimes;
 using Content.Server._WG.Xenobiology.Effects;
+using Content.Server.Administration.Managers;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.NPC.HTN;
 using Content.Shared._WG.WildSlimes;
@@ -237,6 +239,58 @@ public sealed class WildSlimesTest
         });
 
         await CavernFixture.Teardown(pair, world);
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A slime far from the middle of its patch stays while a ghost is beside it, and goes once nobody sees it.</summary>
+    [Test]
+    public async Task NoSlimeVanishesBesideAGhost()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var admins = server.ResolveDependency<IAdminManager>();
+        var habitat = server.ResolveDependency<IPrototypeManager>().Index<WGWildSlimeHabitatPrototype>(Habitat);
+        var player = pair.Player!;
+        var spot = new Vector2(100.5f, 0.5f);
+        var place = new WGWildSlimeSlot();
+
+        await PlanetFixture.EnableFeature(pair);
+        var layers = await PlanetFixture.BuildStandalone(pair);
+        var ground = layers[0];
+        try
+        {
+            await PlanetFixture.LayTiles(pair, ground, new Vector2i(96, -4), new Vector2i(104, 4));
+
+            // The local test client is an admin otherwise, and an admin's ghost wakes the ground.
+            await server.WaitPost(() => admins.DeAdmin(player));
+            var ghost = await PlanetFixture.AttachViewer(pair, ground, spot, "MobObserver");
+            await server.WaitPost(() =>
+            {
+                place.Slime = server.System<XenobiologySystem>().SpawnSlimeAt(new EntityCoordinates(ground, spot), habitat.BabyPrototype, habitat.Breed);
+                server.System<WGWildSlimeSystem>().MakeWild(place.Slime!.Value, habitat, ground, Vector2.Zero, 200f);
+
+                var patches = entMan.EnsureComponent<WGWildSlimeGroundComponent>(ground);
+                patches.Habitat = Habitat;
+                patches.Patches.Add(new WGWildSlimePatch { Surface = { place }, IdleSince = server.Timing.CurTime - WGWildSlimeSystem.RetireDelay });
+            });
+
+            await pair.RunSeconds(5);
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(place.Slime, Is.Not.Null, "A slime went while a ghost looked on.");
+                server.System<SharedTransformSystem>().SetCoordinates(ghost, new EntityCoordinates(ground, new Vector2(900.5f, 0.5f)));
+            });
+
+            await pair.RunSeconds(5);
+            await server.WaitAssertion(() => Assert.That(place.Slime, Is.Null, "A slime nobody sees stayed."));
+        }
+        finally
+        {
+            await server.WaitPost(() => admins.ReAdmin(player));
+            await PlanetFixture.Teardown(pair, layers);
+        }
+
         await pair.CleanReturnAsync();
     }
 

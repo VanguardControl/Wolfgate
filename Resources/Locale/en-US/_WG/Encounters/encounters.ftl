@@ -25,6 +25,7 @@ wg-encounter-distress-adrift = Mayday, mayday. This is {$name}, adrift at {$x}, 
 }
 wg-encounter-zone-warn-label = WARNING ZONE
 wg-encounter-zone-attack-label = ATTACK ZONE
+wg-encounter-marker-attacking = ATTACKING
 wg-encounter-zone-warn-1 = {$intruder}, you're {$distance} metres from a restricted vessel. Turn away.
 wg-encounter-zone-warn-2 = {$intruder}, clear the area or we'll open fire.
 wg-encounter-zone-warn-3 = {$intruder}, you're too close. Change course now.
@@ -256,8 +257,8 @@ wg-salvage-claim-done = {$ship} is registered to you.
 # Encounter ship deeds
 wg-encounter-deed-name = deed to {$ship}
 wg-encounter-deed-gone = The ship this deed names is gone.
-wg-encounter-deed-already = {$ship} is already permanent.
-wg-encounter-deed-done = {$ship} is now permanent. It will never despawn.
+wg-encounter-deed-already = {$ship} already has an owner.
+wg-encounter-deed-done = {$ship} is registered to you. It won't despawn while you're in the round.
 wg-encounter-ambush-sprung-1 = Kind of you to come. There never was a mayday. Cut your engines and open your holds, our friends are already on their way in.
 wg-encounter-ambush-sprung-2 = That's close enough. Drive's fine, by the way. Shut down and stand by to be boarded, or the ships behind you open fire.
 wg-encounter-ambush-sprung-3 = Thanks for answering. Nobody here needs rescuing but you. Kill your engines, we're taking the ship.

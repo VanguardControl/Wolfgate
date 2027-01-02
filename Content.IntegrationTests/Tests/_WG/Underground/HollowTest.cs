@@ -839,9 +839,20 @@ public sealed class HollowTest
                 var stamp = em.EnsureComponent<WGTradeOriginComponent>(cargo);
                 stamp.Run = em.GetComponent<MetaDataComponent>(freighter).EntityName;
                 stamp.Destination = central;
+
+                // Gone back to simulation, the hauler would come back with other crates.
+                var run = em.Spawn(null, MapCoordinates.Nullspace);
+                var hauler = new WGEncounterShipState { Grid = freighter };
+                em.AddComponent<WGEncounterComponent>(run).Ships["hauler"] = hauler;
+                var marker = em.GetComponent<WGEncounterGridComponent>(freighter);
+                (marker.Encounter, marker.Key) = (run, "hauler");
+
                 var raid = contracts.PostOffer("WGContractHollowLostTransit")!;
                 Assert.That(raid.FreightCarrier, Is.EqualTo(freighter));
+                Assert.That(hauler.Touched, Is.False, "An offer nobody took holds no ship.");
                 Assert.That(contracts.ForceAccept(lead, raid.Id, board), Is.True);
+                Assert.That(hauler.Touched, Is.True, "A hauler is kept real while its crates are somebody's job.");
+                Assert.That(ContractFlowTest.LeftAlone(em, run), Is.EqualTo((true, false)), "The run such a hauler flies may sleep, and is kept.");
                 var secure = contracts.Get(raid.Opponent!.Value)!;
                 Assert.That(contracts.ForceAccept(partner, secure.Id, board), Is.True);
                 foreach (var item in hands.EnumerateHeld(partner).ToList())
@@ -857,6 +868,7 @@ public sealed class HollowTest
                 Assert.That(secure.Status, Is.EqualTo(aboard ? WGContractStatus.Void : WGContractStatus.Completed));
                 Assert.That(contracts.Owed(second) > owed, Is.EqualTo(!aboard));
                 em.DeleteEntity(cargo);
+                em.DeleteEntity(run);
             });
         }
         await PoolManager.WaitUntil(server, () => contracts.SavesComplete);

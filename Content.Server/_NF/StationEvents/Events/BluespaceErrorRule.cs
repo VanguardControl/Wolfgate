@@ -204,12 +204,12 @@ public sealed partial class BluespaceErrorRule : StationEventSystem<BluespaceErr
             if (gridTransform.GridUid is not EntityUid gridUid)
             {
                 Log.Error("bluespace error has no associated grid?");
-                return;
+                continue; // WOLFGATE(Cleanup): was a return, which left the event's other grids and its maps behind
             }
 
             // don't delete it if claimed
             if (TryComp<ClaimableGridComponent>(componentGridUid, out var claimable) && claimable.Claimed)
-                return;
+                continue; // WOLFGATE(Cleanup): a claimed grid stays, and the rest of its event still goes; was a return
 
             if (component.DeleteGridsOnEnd)
             {

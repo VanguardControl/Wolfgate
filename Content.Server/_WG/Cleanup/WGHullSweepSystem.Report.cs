@@ -61,7 +61,7 @@ public sealed partial class WGHullSweepSystem
     {
         var idle = (_timing.CurTime - rec.IdleSince!.Value).TotalMinutes;
         return $"the hull {ToPrettyString(grid)} ({SourceOf(grid)}) at {_transform.GetMapCoordinates(grid)} with {aboard} entities: "
-               + $"nobody's, never boarded, asleep with nobody near for {idle:0} minutes and nobody within {_range:0} m";
+               + $"nobody's, {(IsVisited(grid) ? "visited once" : "never boarded")}, asleep with nobody near for {idle:0} minutes and nobody within {_range:0} m";
     }
 
     /// <summary>Where a hull came from, as far as it says. A grid does not keep the path of its map file.</summary>

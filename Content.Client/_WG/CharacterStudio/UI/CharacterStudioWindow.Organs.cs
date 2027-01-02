@@ -3,7 +3,6 @@ using System.Numerics;
 using Content.Client._Common.Consent;
 using Content.Client._WG.FontAwesome;
 using Content.Client._WG.Genitals;
-using Content.Client._WG.Stylesheets;
 using Content.Shared._WG.Augments;
 using Content.Shared._WG.Biotype;
 using Content.Shared._WG.BodyRig;
@@ -18,8 +17,9 @@ using Robust.Shared.Random;
 
 namespace Content.Client._WG.CharacterStudio.UI;
 
-// The organs mode: the organs picked, then a line for each other one by group. On the canvas each part one can go in has a
-// pin, which is clicked to list what fits there and dragged to move the organ in it.
+// The organs, in the Build room under Abilities: those picked, then a line for each other one by group, only what fits the
+// part picked if there is one. On the canvas each part one can go in has a pin, which is clicked to list what fits there and
+// dragged to move the organ in it.
 public sealed partial class CharacterStudioWindow
 {
     /// <summary>How near the cursor a part's pin has to be, in pixels.</summary>
@@ -82,6 +82,12 @@ public sealed partial class CharacterStudioWindow
     /// <summary>The part whose organs are listed, or null for all.</summary>
     private WGAugmentPlace? _organFilter;
 
+    /// <summary>The layer that the list last followed.</summary>
+    private StudioPick _organsOf = StudioPick.Body;
+
+    /// <summary>Whether what is listed goes by the part picked, rather than by a place or all of them that were asked for.</summary>
+    private bool _organsFollow = true;
+
     /// <summary>The place a drag started on and the option of the organ it moves, if there was one.</summary>
     private (WGAugmentPlace From, string? Option)? _organGrab;
 
@@ -124,17 +130,49 @@ public sealed partial class CharacterStudioWindow
         FillOrgans();
     }
 
-    private Control BuildOrganPanel()
+    private void BuildOrganPanel()
     {
         _organSummary = Column();
         _organList = Column();
         _organSearch = new LineEdit { Name = "OrganSearch", PlaceHolder = Loc.GetString("wg-organ-search"), HorizontalExpand = true };
-        _organSearch.OnTextChanged += _ => FillOrgans();
-        return Column(
-            Heading("wg-character-studio-mode-organs"),
-            _organSummary,
-            _organSearch,
-            _organList);
+        _organSearch.OnTextChanged += _ =>
+        {
+            FillOrgans();
+            RefreshFolds();
+        };
+        _organPanel = Column(Mark("organs", Column(Heading("wg-studio-tool-organs"), _organSummary)), _organList);
+    }
+
+    /// <summary>
+    /// Lists what fits the part picked, or everything without one, until something else is asked for. An edit can give the
+    /// part another place, or none.
+    /// </summary>
+    private void FollowPick()
+    {
+        if (_organsOf != _pick)
+        {
+            _organsOf = _pick;
+            _organsFollow = true;
+        }
+
+        if (_organsFollow)
+            _organFilter = PickedPlace;
+    }
+
+    /// <summary>The place that the part picked has among those that hold organs, if any.</summary>
+    private WGAugmentPlace? PickedPlace
+    {
+        get
+        {
+            WGAugmentPlace? found = null;
+            foreach (var (place, part) in _organParts)
+            {
+                if (PickedPart != null && part == _pick.Id)
+                    found = place;
+            }
+
+            return found;
+        }
     }
 
     /// <summary>Reads the body again, and lists what is wrong with the organs picked for it with the other tasks.</summary>
@@ -149,14 +187,14 @@ public sealed partial class CharacterStudioWindow
 
         foreach (var problem in OrganProblems())
         {
-            _taskList.Add(new StudioTask(string.Empty, false, Mode: StudioMode.Organs, Text: problem));
+            _taskList.Add(new StudioTask(problem.Id, false, Mode: StudioMode.Organs, Text: problem.Text));
         }
     }
 
     /// <summary>What would keep a picked organ out of the body, or from working in it.</summary>
-    private List<string> OrganProblems()
+    private List<(string Id, string Text)> OrganProblems()
     {
-        var problems = new List<string>();
+        var problems = new List<(string Id, string Text)>();
         if (_organBody is not { } body)
             return problems;
 
@@ -168,24 +206,26 @@ public sealed partial class CharacterStudioWindow
 
             var name = Loc.GetString(option.Name);
             if (InnateOrganRules.Refusal(option, body) is { } reason)
-                problems.Add(Loc.GetString("wg-organ-task", ("organ", name), ("reason", Loc.GetString(reason))));
+                Add(reason);
             else if (!InnateOrganRules.Fits(option, pick.Host, body))
-                problems.Add(Loc.GetString("wg-organ-task", ("organ", name), ("reason", Loc.GetString("wg-organ-task-host"))));
+                Add("wg-organ-task-host");
             else if (option.NeedsWings && !body.Wings)
-                problems.Add(Loc.GetString("wg-organ-task", ("organ", name), ("reason", Loc.GetString("wg-organ-task-wings"))));
+                Add("wg-organ-task-wings");
             else if (!InnateOrganRules.HasTailFor(option, pick.Host, body))
-                problems.Add(Loc.GetString("wg-organ-task", ("organ", name), ("reason", Loc.GetString("wg-organ-task-tail"))));
+                Add("wg-organ-task-tail");
+
+            void Add(string reason) => problems.Add(($"{pick.Option}/{reason}", Loc.GetString("wg-organ-task", ("organ", name), ("reason", Loc.GetString(reason)))));
         }
 
         var limits = OrganLimits;
         if (InnateOrganRules.Spent(_doc.Organs, limits.MaxRefund, _proto) > limits.Budget)
-            problems.Add(Loc.GetString("wg-organ-task-points"));
+            problems.Add(("wg-organ-task-points", Loc.GetString("wg-organ-task-points")));
 
         if (InnateOrganRules.CountActive(_doc.Organs, _proto) > limits.MaxActive)
-            problems.Add(Loc.GetString("wg-organ-task-active", ("max", limits.MaxActive)));
+            problems.Add(("wg-organ-task-active", Loc.GetString("wg-organ-task-active", ("max", limits.MaxActive))));
 
         if (adult && InnateOrganRules.CountAdult(_doc.Organs, _proto) > limits.MaxAdult)
-            problems.Add(Loc.GetString("wg-organ-task-adult", ("max", limits.MaxAdult)));
+            problems.Add(("wg-organ-task-adult", Loc.GetString("wg-organ-task-adult", ("max", limits.MaxAdult))));
 
         return problems;
     }
@@ -201,6 +241,7 @@ public sealed partial class CharacterStudioWindow
         if (_mode != StudioMode.Organs)
             return;
 
+        FollowPick();
         FillOrganSummary();
         _organList.RemoveAllChildren();
         if (_organBody is not { } body)
@@ -285,11 +326,10 @@ public sealed partial class CharacterStudioWindow
     {
         var color = group == WGOrganGroup.Adult ? OrganAdult : (Color?) null;
         var button = Line($"OrganGroup{group}", open ? "chevron-down" : "chevron-right", color,
-            new Label
+            new StudioText
             {
                 Text = Loc.GetString("wg-organ-group-count", ("group", Loc.GetString($"wg-organ-group-{group.ToString().ToLowerInvariant()}")), ("count", count)),
                 HorizontalExpand = true,
-                ClipText = true,
                 FontColorOverride = color,
             });
         button.Disabled = held;
@@ -360,13 +400,13 @@ public sealed partial class CharacterStudioWindow
         if (_organFilter is { } filter)
         {
             _organSummary.AddChild(Row(
-                new Label { Text = Loc.GetString("wg-organ-filter", ("part", PlaceName(filter))), HorizontalExpand = true, ClipText = true },
+                new StudioText(true) { Text = Loc.GetString("wg-organ-filter", ("part", PlaceName(filter))), HorizontalExpand = true },
                 TextButton("wg-organ-filter-clear", () => FilterOrgans(null))));
         }
 
         foreach (var problem in OrganProblems())
         {
-            _organSummary.AddChild(Text(problem, true));
+            _organSummary.AddChild(Text(problem.Text, true));
         }
     }
 
@@ -393,8 +433,8 @@ public sealed partial class CharacterStudioWindow
         };
 
         var color = option.Adult ? OrganAdult : (Color?) null;
-        var content = new List<Control> { new Label { Text = Loc.GetString(option.Name), HorizontalExpand = true, ClipText = true, FontColorOverride = color } };
-        var about = Loc.GetString(option.Description);
+        var content = new List<Control> { new StudioText { Text = Loc.GetString(option.Name), HorizontalExpand = true, FontColorOverride = color } };
+        var about = $"{Loc.GetString(option.Name)}\n{Loc.GetString(option.Description)}";
         if (option.Limit is { } drawback)
         {
             about += "\n\n" + Loc.GetString(drawback);
@@ -446,11 +486,11 @@ public sealed partial class CharacterStudioWindow
             if (!hosts.Contains(pick.Host))
                 hosts.Insert(0, pick.Host);
 
-            var button = new OptionButton { Name = $"Host{option.ID}" };
+            var button = new StudioNames { Name = $"Host{option.ID}" };
             for (var i = 0; i < hosts.Count; i++)
             {
                 var extra = InnateOrganRules.Cost(option, hosts[i]) - option.Cost;
-                button.AddItem(extra > 0 ? Loc.GetString("wg-organ-host-cost", ("part", PlaceName(hosts[i])), ("cost", extra)) : PlaceName(hosts[i]), i);
+                button.AddName(extra > 0 ? Loc.GetString("wg-organ-host-cost", ("part", PlaceName(hosts[i])), ("cost", extra)) : PlaceName(hosts[i]), i);
             }
 
             button.SelectId(hosts.IndexOf(pick.Host));
@@ -590,6 +630,9 @@ public sealed partial class CharacterStudioWindow
     private void FilterOrgans(WGAugmentPlace? place)
     {
         _organFilter = place;
+        // Set before the list is filled, which would go by the part picked otherwise.
+        _organsOf = _pick;
+        _organsFollow = place != null && place == PickedPlace;
         FillOrgans();
     }
 
@@ -694,7 +737,13 @@ public sealed partial class CharacterStudioWindow
         _organGrab = null;
         if (!moved)
         {
-            FilterOrgans(grab?.From == _organFilter ? null : grab?.From);
+            var place = grab?.From == _organFilter ? null : grab?.From;
+            // Let go of first, as picking a part ends the drag under way.
+            _dragFrom = null;
+            if (place is { } clicked && _organParts.TryGetValue(clicked, out var part))
+                Pick(StudioPick.Part(part));
+
+            FilterOrgans(place);
             return;
         }
 

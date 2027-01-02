@@ -190,7 +190,8 @@ wg-company-rename = Rename
 wg-company-disband = Disband company
 wg-company-disband-help = Disbanding permanently deletes the company and its account balance.
 
-wg-company-cannot-join = Characters can only join one company. Ironman characters can't join any.
+wg-company-join-has-company = { $name } is already in [{ $tag }] { $company }. A character can only be in one company, so leave it on the Overview tab before joining another.
+wg-company-join-ironman = { $name } has the Ironman trait, and Ironman characters can't join companies.
 wg-company-invitations = Invitations
 wg-company-create = Create a company
 wg-company-create-help = Choose a unique name and a tag of 2 to 5 letters or digits. You'll own the company.
@@ -347,6 +348,7 @@ wg-company-error-fleet-members = A company needs members from at least 3 differe
 wg-company-error-join-closed = You can't join the round right now.
 wg-company-error-job = You can't play your rank's base job.
 wg-company-error-no-slot = No station has a free slot for your rank's base job.
+wg-company-error-seat = The round is full. You are in line for a seat, and the game tells you when one is free for you.
 
 wg-company-round-end-header = [bold]Companies[/bold]
 wg-company-round-end-company = [color={ $colour }][bold]\[{ $tag }\] { $name }[/bold][/color]: { $members } { $members ->

@@ -134,7 +134,8 @@ Matter, Flesh and Reach at full, and a sanctuary grid bars every Gift.
 Sector (`Sector/`). `WGRemadeDiscoveryRule`, carried by the Contested Sector and Escalation presets and gated by
 `wg.encounters.enabled` and `wg.remade.sector.enabled`, now and then starts a `wgRemadeSite`: an unlabelled hulk, marked on the sector map, with a dormant
 Scion wrenched to its deck, bare or guarded by the Choir (`WGChoir`, friendly to the Remade, with a ship that holds beside the hulk). A
-garbled radio line gives a rough position. One wild Scion at a time, and none soon after one is lost or sold. A Scion that is moved,
+garbled radio line gives a rough position. One wild Scion at a time, and none soon after one is lost or sold. A site
+waits to be found however long its ships sleep. A Scion that is moved,
 unwrenched or drawn on shows on every radar and the sector map, wider with resonance (`WGRemadeSignalSystem`); the Choir hunt the ship
 carrying it and pirate boarders are sent after it. `WGEncounterRemadeAdrift` is a stranded freighter at Harvest with crew aboard and a
 mayday. Admins use `wg_remade spawn [site] [here] | resonance <value> [uid] | status`.

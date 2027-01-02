@@ -79,6 +79,9 @@ public sealed partial class WGContractSystem
     /// <summary>Spends a favour for the character a mob plays. Returns why not, or null once it is spent.</summary>
     public string? TryFavour(EntityUid mob, WGContractFavour favour, int id, string? contractor = null, string? target = null, EntityUid? board = null)
     {
+        if (SideRefusal() is { } refusal)
+            return refusal;
+
         if (HolderOf(mob) is not { } holder)
             return Loc.GetString("wg-contract-locked-no-character");
 
@@ -174,7 +177,7 @@ public sealed partial class WGContractSystem
             return Loc.GetString("wg-contract-favour-reroll-rank");
 
         _contracts.Remove(contract.Id);
-        if (RollOffer(contractor, ContractorHomes(), board, _players.PlayerCount, _timing.CurTime, contract.Prototype,
+        if (RollOffer(contractor, ContractorHomes(), board, _seats.InPlay, _timing.CurTime, contract.Prototype,
                 RankWith(holder, contractor.ID).Tier) is not { } offer)
         {
             _contracts[contract.Id] = contract;

@@ -1,5 +1,7 @@
 # NpcCrew
 
+NPC crews for ships: staff pick a ship and a roster, and the crew flies, guns, guards and treats people by its orders.
+
 Crew Setup has a four-step creation flow (ship, roster, rules, review) and an active-crew sidebar. Ship, vessel and
 equipment lists are searchable; post coordinates and equipment overrides expand per member. Selecting a live crew
 opens its mission queue, settings and separate admin tools. Add-to-end preserves progress; explicitly editing a
@@ -241,6 +243,10 @@ threats expire after sixty seconds without further attacks.
 An explicit hostile-docking response overrides faction friendship for that visitor. Captain interruptions during
 automatic departure preserve the intended next order and its destination beyond the temporary undocking maneuver.
 
+A crew whose ship sleeps with nobody near (`ColdStorage`) is paused at its posts. Its orders wait, and its pilot keeps the
+helm without giving thrust. A ship with orders left from Crew Setup carries them out first (`IsUnderWay`), from its queue
+or given to its pilot at once. `WGCrewOrderedEvent` tells `Encounters` that an admin gave one of its ships orders there.
+
 Crew AI stays awake away from player bodies (`KeepActive`, default true; opt out in VV for intentionally dormant
 crew), answering numob's `NPCStayAwakeEvent` (`WGCrewSleepSystem`). A patient, active cooking job,
 air errand or recoverable outfit keeps a crewman awake. With no player near, a chore (a repair, a patient, a meal,
@@ -423,7 +429,7 @@ authorized and always answered as hostile, whatever the ship's command or zone s
 Readiness (`WGCrewReadinessSystem`) follows the ship's PA (ShipPa): general quarters, Code Red or Black is Battle, Code
 Yellow is Alert. At Battle every crewman but the shuttle console and the guns goes to his post and holds there
 (`WGCrewAtStationsPrecondition`, `WGCrewStationsCompound`); on-sight hands keep their weapons out
-(`WGCrewStationsArmsCompound`, and the auto-holster leaves them be); patrols stop. Any change of readiness ends breaks,
+(the `arms: true` branch of `WGCrewStationsCompound`, and the auto-holster leaves them be); patrols stop. Any change of readiness ends breaks,
 replans the crew and gets a bark (`stations`, `alert`, `stand-down`).
 
 Breaks run on numob's work board, the one break scheduler. `WGCrewDowntimeSystem` gives roster crew other than the

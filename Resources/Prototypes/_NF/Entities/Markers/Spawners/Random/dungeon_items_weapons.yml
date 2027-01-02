@@ -206,6 +206,7 @@
     - PlasteelArmingSword
     - Cutlass
     - Claymore
+    - WGGreatsword # WOLFGATE(Weapons): the two-handed sword turns up beside the claymore
     - Truncheon
     - WeaponCaseShortEnergyDaggerExpedition
     chance: 1.0

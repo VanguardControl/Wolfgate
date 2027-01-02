@@ -53,6 +53,10 @@ Read into that by this design, for the owner to confirm or change:
 
 Steps 0 to 4 are built. Where the code differs from the plan below, and why:
 
+- **Rooms.** Since 2026-12-31 the modes, the inspector and the doll bar described here and below are five rooms: Paint, Build,
+  Dress, Animate and Check. The canvas, the layer list and four small dolls stay in place, and the panel on the right holds
+  only the room's tools, the rare ones in a fold. The module README has what is where and under which name. What a tool does,
+  and what is saved, didn't change. The window is at least 1024x576, for a 1280x720 screen at a UI scale of 1.25.
 - **The canvas stayed in `CustomMarkings`**, with the frame strip, the colour sampler and the library window: they
   know nothing of bodies, and the library window and the creator's tiles use them too. Only the editor window moved,
   split into a partial per panel. The old builder and its test are gone.
@@ -317,7 +321,8 @@ A 64 marking is offset like the composites, so the frame's centre is the entity'
     - **Draw**: the existing tools, on the picked layer.
     - **Arrange**: drag the picked part's art to move it; the arrow keys nudge it.
     - **Anchors**: each rigid slot and each holder's held item shown as a pin with a sample item drawn at it, to drag
-      per facing. "Same in all facings" and "mirror east to west" are buttons.
+      per facing. "Same in all facings" and "mirror east to west" are buttons. The picked item is drawn over
+      the others, and a Fade Others toggle, off at first, dims those.
     - **Frame**: drag the human frame on a 64 canvas.
   - **Bones**: in every mode, a line joins each part's centre to its parent's, and hovering a part highlights its
     parent and children.
@@ -408,7 +413,7 @@ One pull request each. Stop after each for review.
   indexer.
 - **Subscriptions.** Only one system may subscribe a given (component, event) pair. Hands, legs and markings already
   have listeners; grep before subscribing.
-- **Storage.** `MemoryContentRoot` can't be unmounted, and the resource cache never forgets. Keep loading baked RSIs
-  outside the cache, as BodyRig does, and cap what the studio's live rebakes leave behind.
+- **Storage.** The resource cache never forgets. Keep baked RSIs outside of it, as BodyRig does, and cap what the
+  studio's live rebakes leave behind.
 - **Preview dolls.** A `SpriteView`'s direction override is invisible to systems. Set the sprite's own direction
   override on the studio's dolls and canvas, as the builder does now.

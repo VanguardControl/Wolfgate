@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Threading.Tasks;
 using Content.Server._NF.CryoSleep;
+using Content.Server._WG.Crossing;
 using Content.Server.Chat.Managers;
 using Content.Server.Mind;
 using Content.Server.Preferences.Managers;
@@ -73,6 +74,7 @@ public sealed partial class WGAugmentSystem
         SubscribeLocalEvent<BodyComponent, CryosleepWakeUpEvent>(OnCryoWakeUp);
         SubscribeLocalEvent<BodyComponent, EntityTerminatingEvent>(OnSleepingBodyDeleted);
         SubscribeLocalEvent<RoundEndedEvent>(OnRoundEnded);
+        SubscribeLocalEvent<WGCrossingCameEvent>(OnCameOver);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(_ =>
         {
             _played.Clear();
@@ -98,6 +100,8 @@ public sealed partial class WGAugmentSystem
         OnSpawned(args.Mob, args.Player.UserId, args.Profile, slot);
     }
 
+    [Dependency] private Content.Server._WG.SideServer.WGSideServerManager _side = default!;
+
     /// <summary>Notes which augments a character spawned with, and marks the paid-for ones as its own.</summary>
     internal void OnSpawned(EntityUid mob, NetUserId user, HumanoidCharacterProfile profile, WGAugmentSpawnSlot? spawnSlot)
     {
@@ -111,6 +115,11 @@ public sealed partial class WGAugmentSystem
         if (profile.BioAugments.Length > 0 && WGBioOrder.Organic(profile, _proto)
             && !WGBioOrder.HasCyberware(profile, _proto))
             Bio.Restore(mob, profile.BioAugments, newRound: true);
+
+        // On a side server the body has them for the round, and nothing that becomes of them is the character's.
+        if (_side.IsSide)
+            return;
+
         Track(user, new PlayedCharacter(slot.Slot,
             slot.Mind,
             mob,
@@ -119,6 +128,23 @@ public sealed partial class WGAugmentSystem
 
         if (_preferences.GetPreferencesOrNull(user)?.Characters.GetValueOrDefault(slot.Slot) is HumanoidCharacterProfile stored)
             MarkPaid(mob, stored, new WGAugmentOwner(user, slot.Slot));
+    }
+
+    /// <summary>
+    /// Somebody is back from the other server, which was a sleep for their augments. From here on they can lose them again.
+    /// What the body came back without stays with the character, as nobody can tell whether it was ever in it.
+    /// </summary>
+    private void OnCameOver(ref WGCrossingCameEvent args)
+    {
+        Bio.SetSleeping(args.Body, false);
+        if (_side.IsSide
+            || _preferences.GetPreferencesOrNull(args.User) is not { SelectedCharacter: HumanoidCharacterProfile profile } prefs
+            || !_mind.TryGetMind(args.Body, out var mind, out _))
+            return;
+
+        var slot = prefs.SelectedCharacterIndex;
+        Track(args.User, new PlayedCharacter(slot, mind, args.Body, new(profile.Augments), new(profile.AugmentImplants)) { Unfitted = Unfitted(args.Body, profile) });
+        MarkPaid(args.Body, profile, new WGAugmentOwner(args.User, slot));
     }
 
     internal void Track(NetUserId user, PlayedCharacter character)
@@ -294,7 +320,7 @@ public sealed partial class WGAugmentSystem
             try
             {
                 var name = string.Empty;
-                if (await _preferences.EditProfile(user, played.Slot, profile =>
+                if (await _preferences.EditHardware(user, played.Slot, profile =>
                     {
                         name = profile.Name;
                         if (mutations.Length > 0)
@@ -628,7 +654,7 @@ public sealed partial class WGAugmentSystem
         using var _ = givenUp;
         try
         {
-            if (!await _preferences.EditProfile(user, played.Slot, profile =>
+            if (!await _preferences.EditHardware(user, played.Slot, profile =>
                 {
                     givenUp.Dispose();
                     return Stripped(profile, played);
@@ -664,7 +690,7 @@ public sealed partial class WGAugmentSystem
         using var _ = givenUp;
         try
         {
-            await _preferences.EditProfile(user, slot, latest =>
+            await _preferences.EditHardware(user, slot, latest =>
             {
                 var changed = edit(latest);
                 givenUp?.Dispose();

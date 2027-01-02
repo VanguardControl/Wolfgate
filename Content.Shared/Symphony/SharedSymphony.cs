@@ -1,4 +1,4 @@
-﻿namespace Content.Shared.Symphony;
+namespace Content.Shared.Symphony;
 
 /// <summary>
 /// The contract between this build and the SSymphony panel. Bump <see cref="ModuleVersion"/> whenever the status
@@ -43,9 +43,15 @@ public static class SharedSymphony
     /// /symphony/guidebook/misses, the guidebook category and guide_page in feedback reports, and the guidebook edit
     /// endpoints. Version 28 added /symphony/companies/action: locking, unlocking, warning, paying out and deleting
     /// a player company, and wolfgate_company_notice, which the panel reads. Version 29 added /symphony/lobby/fields:
-    /// the size, colour, shadow and visibility of the title screen's text fields.
+    /// the size, colour, shadow and visibility of the title screen's text fields. Version 30 added /symphony/dials,
+    /// /symphony/dials/history and /symphony/dials/undo: the settings the game marks for staff, changing them, and what was changed. Version 31 added /symphony/zones,
+    /// /symphony/zones/load and /symphony/zones/act: the zones kept on disk, what load control holds back, and asking for more of that.
+    /// Version 32 added /symphony/boards and /symphony/boards/act: pages for staff that the game describes and the panel draws.
+    /// Version 33 added /symphony/queue, who is waiting in the join queue, and /symphony/queue/admit, which lets one of them in at once,
+    /// and /symphony/queue/skip, the players who never wait. Version 34 added the seats in the round to /symphony/queue and lets
+    /// /symphony/queue/admit offer one.
     /// </summary>
-    public const int ModuleVersion = 29; // WOLFGATE(TitleScreen): 29 adds /symphony/lobby/fields
+    public const int ModuleVersion = 34; // WOLFGATE(JoinQueue): 33 adds /symphony/queue, 34 the seats in it
 
     /// <summary>
     /// Key of the one-time Discord link URL in a whitelist refusal's structured properties.

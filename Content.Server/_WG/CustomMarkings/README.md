@@ -6,7 +6,8 @@ opens the library, which also imports and exports PNGs. A character wears up to 
 one drawing in each underwear slot on top of those. A marking is
 four 32x32 facings and a placement, which sets its depth: behind the body, on the skin, on the hands and feet, over
 the hair and ears, in an underwear slot or over everything. It draws anywhere in its frame, unless `wg.custom_markings.body_reach` holds it
-to the wearer's body and other markings, such as a tail or ears, and two pixels around them.
+to the wearer's body and other markings, such as a tail or ears, and two pixels around them. Underwear is always held
+to the body, so none of it shows past the clothes over it.
 
 A marking can be animated: up to 32 frames, each shown for a time of its own, played round or back and forth
 (ping-pong). The editor's frame strip picks a frame by clicking and moves it by dragging; the editor can also
@@ -54,7 +55,7 @@ back (`CustomMarkingScopeEvent`). The creator offers a character only its own an
 entries, so no drawing is lost. Both kinds count towards the one library limit.
 
 Entry points: the server `CustomMarkingSystem` (library, saving, art requests, admin controls), the client
-`CustomMarkingSystem` (fetches art, draws the layers), `CustomMarkingResources` (fetched art as in-memory RSIs),
+`CustomMarkingSystem` (fetches art, draws the layers), `CustomMarkingResources` (fetched art and its sprites),
 `CustomMarkingQuickList` and `CustomMarkingLibraryWindow` (creator UI), `CustomMarkingCanvas` and
 `CustomMarkingFrameStrip` (what the studio draws on), `CustomMarkingArt`,
 `CustomMarkingErase` and `CustomMarkingRules` (the art, its erase and glow masks and the limits, shared).
@@ -81,12 +82,12 @@ nothing uses is kept, 0 to keep it forever).
   ImageSharp ignores all three, so such art used to look washed out. Profiles built on lookup tables are read as is.
 - The worn list rides on `HumanoidAppearanceComponent`, so anything that copies an appearance (cloning, polymorphs)
   copies the markings. Blocked art isn't filtered there; it is simply never sent.
-- The client can't build an RSI in memory, so art is written into a mounted `MemoryContentRoot` as a `meta.json`
-  and a PNG, and loads through the resource cache like a shipped sprite. The layers are rebuilt after every
+- The client can't build an RSI in memory by itself, so its sprite is made by `WGMadeSprites` (module `MadeSprites`) and
+  kept in `CustomMarkingResources`, which outlives a reconnect. The layers are rebuilt after every
   humanoid marking rebuild (`HumanoidMarkingsAppliedEvent`), each just under the first layer that draws over its
   placement.
-- Sprites made from art (cut, moved with a body's frames and loops, glowing) and drafts are loaded outside the resource
-  cache, which never drops anything (`CustomMarkingSystem.Made.cs`). Past 512, the ones not shown for the longest go
+- Sprites made from art (cut, moved with a body's frames and loops, glowing) and drafts aren't kept with those of whole
+  art, which never go (`CustomMarkingSystem.Made.cs`). Past 512, the ones not shown for the longest go
   with their click maps, but none a body shows or goes back to; one that went is made again when it is next shown.
 - With `body_reach` on, a marking only shows on the wearer's body, on the sprites of the markings the body shows
   (a tail, ears, hair) and on a two-pixel margin around them. Off, it shows everywhere except on hidden parts. Each of its pixels belongs to what it lies on, the margin to the nearest
@@ -96,6 +97,11 @@ nothing uses is kept, 0 to keep it forever).
   that is hidden, a tail under a hardsuit say, is out of reach while it is. Art that already fits is drawn as it
   is. The editor only lets you draw within reach of the character shown, darkens the rest and outlines the edge.
   A severed limb doesn't carry the art, and neither does a transplant.
+- Underwear art is cut the same way whatever `body_reach` is, to the body alone: no margin, and nothing on a tail
+  (`CustomMarkingSections.Trim`). It is left whole while the viewer sees anatomy under the wearer's clothes, as that
+  can reach past the body.
+- While a body shows socks, ready-made or drawn, art on the hands and feet is split: what lies on the feet and legs is
+  a layer just under the socks, and the rest stays over the hands (`CustomMarkingSystem.GetLegsIndex`).
 - An animated marking is one RSI state with a delay for each frame: its sheet holds every frame, laid out as an
   RSI lays them (`CustomMarkingArt.ToPng`), and the sprite layer runs through them like any animated sprite. A
   frame shows for 0.02 to 10 seconds. The times are stored beside the sheet, as an exported PNG can't hold them,
@@ -199,10 +205,12 @@ nothing uses is kept, 0 to keep it forever).
 - [`Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingLibraryTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingLibraryTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingLimbsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingLimbsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingMadeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingMadeTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingOverHatTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingOverHatTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingPingPongTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingPingPongTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingReshapedTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingReshapedTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingSidesTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingSidesTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingSpeciesTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingSpeciesTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingUnderwearTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingUnderwearTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingVisualsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingVisualsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingWindowsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/CustomMarkings/CustomMarkingWindowsTest.cs)
 
@@ -244,7 +252,9 @@ nothing uses is kept, 0 to keep it forever).
   - see ClickMapManager.IsOpaque.
 - [`Content.Client/Humanoid/HumanoidAppearanceSystem.cs`](../../../Content.Client/Humanoid/HumanoidAppearanceSystem.cs): the doll wears the profile's custom markings
 - [`Content.Client/Lobby/LobbyUIController.cs`](../../../Content.Client/Lobby/LobbyUIController.cs): its own markings go to every character
-- [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml): integrates the drawing library with the creator's marking cards
+- [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml)
+  - the access xmlns on the root tag below is for the wrapped hint.
+  - the drawing library's card; it scrolls so that its hint wraps beside the preview
 - [`Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs`](../../../Content.Client/Lobby/UI/HumanoidProfileEditor.xaml.cs): its tiles face that way too
 - [`Content.Server.Database/Model.cs`](../../../Content.Server.Database/Model.cs)
   - player-drawn marking art and each player's library of it

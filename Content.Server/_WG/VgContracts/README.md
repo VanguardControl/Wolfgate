@@ -1,5 +1,7 @@
 # VgContracts
 
+V.NET, a PDA app for hiring the Viper Group as mercenaries, with offers, payment holds and quotes.
+
 V.NET lets players hire the Viper Group through a PDA. Download it from Utility in the App Store.
 Viper jobs and Viper cyborgs start with it. The Viper contract board at Camelot also offers **V.NET dispatch**
 from its context menu. The board keeps its usual faction missions.
@@ -41,6 +43,12 @@ can receive payment offline. If any share cannot be delivered, the payment stays
 After five minutes a Viper can flag overdue unsecured debt. Flagging announces the debt on Viper radio
 and blocks new posts. The flag clears once all debts are settled. A lieutenant or commander can waive
 a flagged client's outstanding balances.
+
+Where two servers share a database (module `SideServer`), moving to the other server cancels the contracts a player is the
+client or signer of. Confirmed work is paid first. A client who moves also pays for a job the signer has reported done, confirmed
+or disputed or neither, and the admin log has a high-impact line for each such payment, so staff can undo a false one. A signer
+who moves pays back the advance for the rest; a client who moves leaves it with the signer, as with any cancellation. A crew
+member who moves changes nothing and still gets their share.
 
 Work expires four hours after signing. Emergency shift end stops new work, retries confirmed payments,
 releases unused holds and attempts to return unearned advances. A failed advance refund is logged for
@@ -84,6 +92,7 @@ PDA state is empty because a normal screen update can be visible to nearby playe
 - [`Content.Server/_WG/VgContracts/WGVgContract.cs`](WGVgContract.cs)
 - [`Content.Server/_WG/VgContracts/WGVgContractSystem.cs`](WGVgContractSystem.cs)
 - [`Content.Server/_WG/VgContracts/WGVgContractSystem.Dispatch.cs`](WGVgContractSystem.Dispatch.cs)
+- [`Content.Server/_WG/VgContracts/WGVgContractSystem.Moving.cs`](WGVgContractSystem.Moving.cs)
 - [`Content.Server/_WG/VgContracts/WGVgContractSystem.Objectives.cs`](WGVgContractSystem.Objectives.cs)
 - [`Content.Server/_WG/VgContracts/WGVgContractSystem.Settlement.cs`](WGVgContractSystem.Settlement.cs)
 

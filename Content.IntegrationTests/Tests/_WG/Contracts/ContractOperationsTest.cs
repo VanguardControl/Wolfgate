@@ -164,6 +164,7 @@ public sealed class ContractOperationsTest
             var tier4 = server.ProtoMan.Index<Content.Shared._WG.Encounters.WGEncounterPrototype>("WGContractTargetGunship")
                 .Ships.Single(s => s.Key == "target").Tiers.Single(t => t.MinTier == 4).Vessels.Select(v => (object) v.Id).ToArray();
             Assert.That(run.Ships["target"].Vessel?.Id, Is.AnyOf(tier4), "A tier 4 gunship bounty should fly a tier 4 Reaver hull.");
+            Assert.That(ContractFlowTest.LeftAlone(entMan, gunship.EncounterEntity!.Value), Is.EqualTo((true, false)), "A bounty's target may sleep, and is kept for its hunters.");
             Assert.That(contracts.TryAbandon(holder, gunship.Id), Is.True);
         });
 
@@ -249,6 +250,7 @@ public sealed class ContractOperationsTest
         {
             Assert.That(picket.Started, Is.True, "Reaching the point did not start the picket.");
             Assert.That(picket.EncounterEntity, Is.Not.Null, "No raiders were sent at the picket.");
+            Assert.That(ContractFlowTest.LeftAlone(entMan, picket.EncounterEntity!.Value), Is.EqualTo((true, true)), "A picket's raiders get there with nobody near them.");
             picket.Progress = System.TimeSpan.FromMinutes(6) - System.TimeSpan.FromSeconds(1);
         });
         await pair.RunTicksSync(150);

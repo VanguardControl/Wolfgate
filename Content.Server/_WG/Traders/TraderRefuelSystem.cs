@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Text;
 using Content.Server._WG.BankLedger;
+using Content.Server._WG.ColdStorage;
 using Content.Server.GameTicking;
 using Content.Server.Ame.Components;
 using Content.Server.Ame.EntitySystems;
@@ -51,6 +52,7 @@ public sealed partial class TraderRefuelSystem : EntitySystem
     [Dependency] private SharedSolutionContainerSystem _solutionContainer = default!;
     [Dependency] private TraderShopSystem _shop = default!;
     [Dependency] private TraderSystem _trader = default!;
+    [Dependency] private WGGridStasisSystem _stasis = default!;
     [Dependency] private Content.Server._WG.ShipCommand.WGShipServiceSystem _shipServices = default!;
 
     public override void Initialize()
@@ -221,6 +223,8 @@ public sealed partial class TraderRefuelSystem : EntitySystem
         if (!_shop.TryGetVendor(ent.Comp.Vendor, out var vend, out var modifier))
             return lines;
 
+        // Its owner is at the counter, so the ship may be in stasis, where these queries would find no generator.
+        _stasis.Wake(ship);
         var subtotal = 0;
 
         var query = EntityQueryEnumerator<FuelGeneratorComponent, TransformComponent>();

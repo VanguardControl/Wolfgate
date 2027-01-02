@@ -252,7 +252,7 @@ public sealed partial class PhotoStoreSystem : EntitySystem
     }
 
     /// <summary>
-    /// Deletes an image for good and blanks every photo and gallery entry in the round that shows it.
+    /// Deletes an image for good and blanks every photo and gallery entry in the round that shows it, on grids in stasis too.
     /// Saved copies blank themselves when they next load. Returns how many photos and entries were blanked.
     /// </summary>
     public int Blank(string hash)
@@ -263,7 +263,7 @@ public sealed partial class PhotoStoreSystem : EntitySystem
         DeleteStored(hash);
 
         var blanked = 0;
-        var photos = EntityQueryEnumerator<PhotoComponent>();
+        var photos = AllEntityQuery<PhotoComponent>();
         while (photos.MoveNext(out var uid, out var photo))
         {
             if (photo.Hash != hash)
@@ -273,7 +273,7 @@ public sealed partial class PhotoStoreSystem : EntitySystem
             blanked++;
         }
 
-        var galleries = EntityQueryEnumerator<PhotoGalleryComponent>();
+        var galleries = AllEntityQuery<PhotoGalleryComponent>();
         while (galleries.MoveNext(out var uid, out var gallery))
         {
             var removed = gallery.Photos.RemoveAll(p => p.Hash == hash);
@@ -391,14 +391,14 @@ public sealed partial class PhotoStoreSystem : EntitySystem
     /// <summary>Whether a photo or gallery in the round shows this hash.</summary>
     private bool IsShown(string hash)
     {
-        var photos = EntityQueryEnumerator<PhotoComponent>();
+        var photos = AllEntityQuery<PhotoComponent>();
         while (photos.MoveNext(out _, out var photo))
         {
             if (photo.Hash == hash)
                 return true;
         }
 
-        var galleries = EntityQueryEnumerator<PhotoGalleryComponent>();
+        var galleries = AllEntityQuery<PhotoGalleryComponent>();
         while (galleries.MoveNext(out _, out var gallery))
         {
             if (gallery.Photos.Any(p => p.Hash == hash))

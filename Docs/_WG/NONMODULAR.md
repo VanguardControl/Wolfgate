@@ -30,6 +30,9 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - use the checked threshold
   - threshold is looked up above
 - [`Content.Client/Cargo/Systems/CargoSystem.Telepad.cs`](../../Content.Client/Cargo/Systems/CargoSystem.Telepad.cs): Stop() raises this mid-OnChangeData; re-entering it played the beam twice and crashed the client
+- [`Content.Client/Cargo/UI/BountyHistoryEntry.xaml.cs`](../../Content.Client/Cargo/UI/BountyHistoryEntry.xaml.cs)
+  - escapes the skipper's name
+  - the skipper's name is one a player typed, so a bracket in it is text, not the start of a tag
 - [`Content.Client/Changelog/ChangelogTab.xaml.cs`](../../Content.Client/Changelog/ChangelogTab.xaml.cs): a stray bracket in one entry no longer empties the whole changelog
 - [`Content.Client/CharacterInfo/CharacterInfoSystem.cs`](../../Content.Client/CharacterInfo/CharacterInfoSystem.cs)
   - replays skip the character info request
@@ -97,6 +100,9 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - post-shader flags are set through SpriteSystem since engine 291
   - engine 291 ignores the sprite-wide GetScreenTexture/RaiseShaderEvent; they are per post-shader now
 - [`Content.Client/Store/Ui/StoreBoundUserInterface.cs`](../../Content.Client/Store/Ui/StoreBoundUserInterface.cs): was never injected, so searching a store threw
+- [`Content.Client/UserInterface/Controls/DialogWindow.xaml.cs`](../../Content.Client/UserInterface/Controls/DialogWindow.xaml.cs)
+  - the most characters a prompt has and still shares a row with its box
+  - a long prompt goes above its box, as beside it the label takes most of the row
 - [`Content.Client/UserInterface/Controls/ListContainer.cs`](../../Content.Client/UserInterface/Controls/ListContainer.cs): rejoin the group, engine v291 drops it when a button leaves the tree
 - [`Content.Client/UserInterface/Systems/Actions/ActionUIController.cs`](../../Content.Client/UserInterface/Systems/Actions/ActionUIController.cs): a click that isn't a drag uses the action, as on the hotbar
 - [`Content.Client/UserInterface/Systems/Admin/AdminUIController.cs`](../../Content.Client/UserInterface/Systems/Admin/AdminUIController.cs): a HUD layout swap rebuilds the button visible
@@ -243,6 +249,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Content.Server/Cargo/Systems/CargoSystem.Shuttle.cs`](../../Content.Server/Cargo/Systems/CargoSystem.Shuttle.cs)
   - sums the bounty hand-in value
   - items handed in to a bounty are paid by its reward, not sold
+- [`Content.Server/Cargo/Systems/PricingSystem.cs`](../../Content.Server/Cargo/Systems/PricingSystem.cs): a mob with no body parts, such as a Remade, has none missing
 - [`Content.Server/Chat/Managers/ChatManager.RateLimit.cs`](../../Content.Server/Chat/Managers/ChatManager.RateLimit.cs): admins aren't chat rate limited
 - [`Content.Server/Chat/Systems/ChatSystem.cs`](../../Content.Server/Chat/Systems/ChatSystem.cs)
   - a voice mask's speech style
@@ -510,6 +517,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - bodiless giblets are skipped when flung.
   - bodiless dropped contents are skipped instead of flung.
 - [`Content.Shared/Gravity/SharedGravitySystem.cs`](../../Content.Shared/Gravity/SharedGravitySystem.cs): dolls and items lack GravityAffected; no error spam
+- [`Content.Shared/Interaction/SharedInteractionSystem.cs`](../../Content.Shared/Interaction/SharedInteractionSystem.cs): a wall mount's arc turns with it and its ship, fixtures or not
 - [`Content.Shared/Lightning/Components/SharedLightningComponent.cs`](../../Content.Shared/Lightning/Components/SharedLightningComponent.cs): restore the licence header removed by Kill Spdx
 - [`Content.Shared/MachineLinking/SharedSignalTimerComponent.cs`](../../Content.Shared/MachineLinking/SharedSignalTimerComponent.cs): restore the licence header removed by Kill Spdx
 - [`Content.Shared/Maps/ContentTileDefinition.cs`](../../Content.Shared/Maps/ContentTileDefinition.cs)
@@ -571,7 +579,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - credit the Starlight licence and the Goonstation-derived reactor
 - [`LICENSES/LicenseRef-Starlight.txt`](../../LICENSES/LicenseRef-Starlight.txt): Starlight licence text, required by the Starlight-licensed code under _Starlight and _FarHorizons.
 - [`LICENSES/MIT.txt`](../../LICENSES/MIT.txt): Copyright lines for both holders of the MIT code, Space Wizards and New Frontiers.
-- [`MARKERS.md`](../../MARKERS.md): point Wolfgate contributors at AGENTS.md instead of Frontier's markers
+- [`MARKERS.md`](../../MARKERS.md): point Wolfgate contributors at the wg-modules skill instead of Frontier's markers
 - [`README.md`](../../README.md)
   - reworded for Wolfgate build differences
   - credit the Starlight licence and the Goonstation-derived reactor
@@ -630,7 +638,9 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Resources/Maps/Dungeon/haunted.yml`](../../Resources/Maps/Dungeon/haunted.yml): Removed every chasm.
 - [`Resources/Maps/Dungeon/mineshaft.yml`](../../Resources/Maps/Dungeon/mineshaft.yml): Removed every chasm.
 - [`Resources/migration.yml`](../../Resources/migration.yml): Monolith#4816 renamed the WL-01 suit and helmet without a migration
+- [`Resources/Prototypes/_CE/Entities/Actions/zLevels.yml`](../../Resources/Prototypes/_CE/Entities/Actions/zLevels.yml): text edited in the Localization Editor
 - [`Resources/Prototypes/_DV/Catalog/Jukebox/Standard.yml`](../../Resources/Prototypes/_DV/Catalog/Jukebox/Standard.yml): licence does not cover this fork, track removed
+- [`Resources/Prototypes/_DV/CosmicCult/Tileset/walls.yml`](../../Resources/Prototypes/_DV/CosmicCult/Tileset/walls.yml): the grille under a window without the Window tag is live
 - [`Resources/Prototypes/_DV/Entities/Mobs/Customization/Markings/kitsune.yml`](../../Resources/Prototypes/_DV/Entities/Mobs/Customization/Markings/kitsune.yml): ears draw on the ear layer, matching their marking category
 - [`Resources/Prototypes/_DV/Entities/Objects/Weapons/Guns/Projectiles/muzzleflashes.yml`](../../Resources/Prototypes/_DV/Entities/Objects/Weapons/Guns/Projectiles/muzzleflashes.yml): restore the licence header removed by Kill Spdx
 - [`Resources/Prototypes/_EinsteinEngines/InventoryTemplates/ipc_inventory_template.yml`](../../Resources/Prototypes/_EinsteinEngines/InventoryTemplates/ipc_inventory_template.yml)
@@ -667,6 +677,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Resources/Prototypes/_Goobstation/Recipes/Crafting/Graphs/filters.yml`](../../Resources/Prototypes/_Goobstation/Recipes/Crafting/Graphs/filters.yml): restore the licence header removed by Kill Spdx
 - [`Resources/Prototypes/_Goobstation/Recipes/Lathes/Packs/circuits.yml`](../../Resources/Prototypes/_Goobstation/Recipes/Lathes/Packs/circuits.yml): restore the licence header removed by Kill Spdx
 - [`Resources/Prototypes/_Goobstation/Recipes/Lathes/Packs/engineering.yml`](../../Resources/Prototypes/_Goobstation/Recipes/Lathes/Packs/engineering.yml): restore the licence header removed by Kill Spdx
+- [`Resources/Prototypes/_Mono/Actions/cybernetics.yml`](../../Resources/Prototypes/_Mono/Actions/cybernetics.yml): text edited in the Localization Editor
 - [`Resources/Prototypes/_Mono/Catalogs/Bounties/MMC/production_bounties.yml`](../../Resources/Prototypes/_Mono/Catalogs/Bounties/MMC/production_bounties.yml): the camera bounty asked for optical sensors (OpticsEconomy1)
 - [`Resources/Prototypes/_Mono/Catalogs/Bounties/MMC/value_bounties.yml`](../../Resources/Prototypes/_Mono/Catalogs/Bounties/MMC/value_bounties.yml)
   - MMC cash bounties pay 0.9x their value so cash-to-MIC-to-cash can't loop for profit
@@ -701,7 +712,12 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Resources/Prototypes/_Mono/Entities/Objects/Specific/Science/TechDisks/tech_disks_language.yml`](../../Resources/Prototypes/_Mono/Entities/Objects/Specific/Science/TechDisks/tech_disks_language.yml): dropped a removed language
 - [`Resources/Prototypes/_Mono/Entities/Objects/Tools/repair.yml`](../../Resources/Prototypes/_Mono/Entities/Objects/Tools/repair.yml): was 2000, about three times its print cost
 - [`Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/Launchers/mpssm.yml`](../../Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/Launchers/mpssm.yml): restore the licence header removed by Kill Spdx
+- [`Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/Rifles/mmc.yml`](../../Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/Rifles/mmc.yml)
+  - Maintains TTK intact
+  - Balances wolfgate arterial bleed wound
 - [`Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/Snipers/snipers.yml`](../../Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/Snipers/snipers.yml): low-cap 7.62x51 mags fit like every other 7.62x51 rifle
+- [`Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/Snipers/tsfmc.yml`](../../Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/Snipers/tsfmc.yml): Makes gun a tiny bit better against shields
+- [`Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/Snipers/ussp.yml`](../../Resources/Prototypes/_Mono/Entities/Objects/Weapons/Guns/Snipers/ussp.yml): Makes it no longer an AMR disguised as a DMR
 - [`Resources/Prototypes/_Mono/Entities/SpaceArtillery/SpaceArtillery/base_launcher.yml`](../../Resources/Prototypes/_Mono/Entities/SpaceArtillery/SpaceArtillery/base_launcher.yml): restore the licence header removed by Kill Spdx
 - [`Resources/Prototypes/_Mono/Entities/SpaceArtillery/SpaceArtillery/Kinetic/charon_launcher.yml`](../../Resources/Prototypes/_Mono/Entities/SpaceArtillery/SpaceArtillery/Kinetic/charon_launcher.yml)
   - restore the licence header removed by Kill Spdx
@@ -765,6 +781,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Resources/Prototypes/_Mono/Roles/Jobs/Crocus/infantry_tsf.yml`](../../Resources/Prototypes/_Mono/Roles/Jobs/Crocus/infantry_tsf.yml): AllAccess gave infantry Captain, HoS and Command access but not Tsfmc, so their own garrison stayed shut
 - [`Resources/Prototypes/_Mono/Roles/Jobs/Medical/medic.yml`](../../Resources/Prototypes/_Mono/Roles/Jobs/Medical/medic.yml): responders start with advanced jaws of life
 - [`Resources/Prototypes/_Mono/Roles/Jobs/TSFMC/civilian.yml`](../../Resources/Prototypes/_Mono/Roles/Jobs/TSFMC/civilian.yml): TSF contractors speak and understand Sol Common
+- [`Resources/Prototypes/_Mono/Shipyard/CivilianMil/femur.yml`](../../Resources/Prototypes/_Mono/Shipyard/CivilianMil/femur.yml): text edited in the Localization Editor
 - [`Resources/Prototypes/_Mono/Shipyard/PDV/europa.yml`](../../Resources/Prototypes/_Mono/Shipyard/PDV/europa.yml)
   - Europa refit fills its four empty hardpoints with GS-001 Equinox autocannons.
   - was AME, but the Europa flies on a fission reactor
@@ -779,6 +796,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/engivend.yml`](../../Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/engivend.yml): radiation suits buyable from the EngiVend
 - [`Resources/Prototypes/_NF/Entities/Clothing/Eyes/hud.yml`](../../Resources/Prototypes/_NF/Entities/Clothing/Eyes/hud.yml): a security HUD for the medsec HUD recipe; the list replaces the parent's tags
 - [`Resources/Prototypes/_NF/Entities/Clothing/Wallet/base_wallet.yml`](../../Resources/Prototypes/_NF/Entities/Clothing/Wallet/base_wallet.yml): ID cards, vehicle keys and radio encryption keys go in wallets (#454)
+- [`Resources/Prototypes/_NF/Entities/Markers/Spawners/Random/parts.yml`](../../Resources/Prototypes/_NF/Entities/Markers/Spawners/Random/parts.yml): the bluespace manipulator, the tier of the parts beside it
 - [`Resources/Prototypes/_NF/Entities/Mobs/NPCs/mob_hostile_syndicate.yml`](../../Resources/Prototypes/_NF/Entities/Mobs/NPCs/mob_hostile_syndicate.yml)
   - was 1; one saboteur kept a whole squad under EMP
   - was 6; one saboteur kept a whole squad under EMP
@@ -818,6 +836,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
   - PDV pack, TSF pod report 2 min later
   - PDV pack, tighter PDV pod coordinates
 - [`Resources/Prototypes/_NF/Stacks/Materials/crystals.yml`](../../Resources/Prototypes/_NF/Stacks/Materials/crystals.yml): the UN fleet's credit; the faction rewrite never calls the TSF the Federation
+- [`Resources/Prototypes/_Shitmed/Body/Organs/Animal/space.yml`](../../Resources/Prototypes/_Shitmed/Body/Organs/Animal/space.yml): the gland's glow isn't light falling on its owner, so Light Sensitivity ignores it
 - [`Resources/Prototypes/_Shitmed/Body/Organs/cybernetic.yml`](../../Resources/Prototypes/_Shitmed/Body/Organs/cybernetic.yml): priced as a printed part, not the 4500 harvested organ it inherits
 - [`Resources/Prototypes/_StarLight/Entities/Mobs/Species/felionoid.yml`](../../Resources/Prototypes/_StarLight/Entities/Mobs/Species/felionoid.yml): OwO accent removed
 - [`Resources/Prototypes/Actions/types.yml`](../../Resources/Prototypes/Actions/types.yml): no falling asleep while critical or dead
@@ -877,10 +896,35 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Resources/Prototypes/Entities/Structures/Machines/chemistry.yml`](../../Resources/Prototypes/Entities/Structures/Machines/chemistry.yml): a tabletop machine's fixture, so it anchors on tables and counters like the grinder
 - [`Resources/Prototypes/Entities/Structures/Machines/Computers/computers.yml`](../../Resources/Prototypes/Entities/Structures/Machines/Computers/computers.yml): restore the licence header removed by Kill Spdx
 - [`Resources/Prototypes/Entities/Structures/Machines/smartfridge.yml`](../../Resources/Prototypes/Entities/Structures/Machines/smartfridge.yml): taking it apart deleted everything inside
+- [`Resources/Prototypes/Entities/Structures/Power/chargers.yml`](../../Resources/Prototypes/Entities/Structures/Power/chargers.yml): say what the slot takes
 - [`Resources/Prototypes/Entities/Structures/Specific/Atmospherics/vox.yml`](../../Resources/Prototypes/Entities/Structures/Specific/Atmospherics/vox.yml): a gas missing from this list crashed the air alarm UI
 - [`Resources/Prototypes/Entities/Structures/Wallmounts/air_alarm.yml`](../../Resources/Prototypes/Entities/Structures/Wallmounts/air_alarm.yml)
+  - describe the alarm's function
+  - use the resprited monitor indicator layer
   - this sprite's alarm1 is amber and alarm2 red, the other way round from upstream's
+  - apply the power state to the indicator
+  - align the alarm with the monitor sprite
+  - draw the monitor casing behind the indicator
+  - bind the indicator to the visualizer
+  - clarify the assembly's state
+  - align the assembly with the monitor sprite
+  - the xeno art was not redrawn, so it keeps its old position
   - the xeno sprite keeps upstream's colours, alarm1 red and alarm2 amber
+- [`Resources/Prototypes/Entities/Structures/Wallmounts/fire_alarm.yml`](../../Resources/Prototypes/Entities/Structures/Wallmounts/fire_alarm.yml)
+  - clarify the alarm's use
+  - keep the alarm state visible in low light
+  - the alert level light goes over fire_off, which would hide it
+  - clarify the assembly's state
+  - the resprited fire_b2 sits 8 px off this frame
+  - the xeno art was not redrawn, so it keeps its old position
+  - the xeno frames line up, so it keeps showing its electronics
+- [`Resources/Prototypes/Entities/Structures/Windows/plasma.yml`](../../Resources/Prototypes/Entities/Structures/Windows/plasma.yml): the grille under a window without this tag is live
+- [`Resources/Prototypes/Entities/Structures/Windows/plastitanium.yml`](../../Resources/Prototypes/Entities/Structures/Windows/plastitanium.yml): the grille under a window without this tag is live
+- [`Resources/Prototypes/Entities/Structures/Windows/reinforced.yml`](../../Resources/Prototypes/Entities/Structures/Windows/reinforced.yml): the grille under a window without this tag is live
+- [`Resources/Prototypes/Entities/Structures/Windows/rplasma.yml`](../../Resources/Prototypes/Entities/Structures/Windows/rplasma.yml): the grille under a window without this tag is live
+- [`Resources/Prototypes/Entities/Structures/Windows/ruranium.yml`](../../Resources/Prototypes/Entities/Structures/Windows/ruranium.yml): the grille under a window without this tag is live
+- [`Resources/Prototypes/Entities/Structures/Windows/shuttle.yml`](../../Resources/Prototypes/Entities/Structures/Windows/shuttle.yml): the grille under a window without this tag is live
+- [`Resources/Prototypes/Entities/Structures/Windows/uranium.yml`](../../Resources/Prototypes/Entities/Structures/Windows/uranium.yml): the grille under a window without this tag is live
 - [`Resources/Prototypes/GameRules/pests.yml`](../../Resources/Prototypes/GameRules/pests.yml)
   - pest events were crowding out the rest of the table (was 6)
   - each pest event at most once per 90 minutes
@@ -900,6 +944,7 @@ Only files under the Starlight License or MPL-2.0 must mark every edit, so for o
 - [`Resources/Prototypes/Recipes/Construction/Graphs/utilities/atmos_binary.yml`](../../Resources/Prototypes/Recipes/Construction/Graphs/utilities/atmos_binary.yml): restore the licence header removed by Kill Spdx
 - [`Resources/Prototypes/Recipes/Construction/Graphs/utilities/atmos_trinary.yml`](../../Resources/Prototypes/Recipes/Construction/Graphs/utilities/atmos_trinary.yml): restore the licence header removed by Kill Spdx
 - [`Resources/Prototypes/Recipes/Construction/structures.yml`](../../Resources/Prototypes/Recipes/Construction/structures.yml): restore the licence header removed by Kill Spdx
+- [`Resources/Prototypes/Recipes/Construction/utilities.yml`](../../Resources/Prototypes/Recipes/Construction/utilities.yml): alarm0 is only the indicator lights now
 - [`Resources/Prototypes/Recipes/Reactions/pyrotechnic.yml`](../../Resources/Prototypes/Recipes/Reactions/pyrotechnic.yml)
   - only a batch overheated past 400 K explodes, so a controlled one can be made
   - the explosion popup shows only when it explodes

@@ -3,6 +3,7 @@ using Content.Server._NF.Bank;
 using Content.Server._WG.BankLedger;
 using Content.Server._WG.Encounters;
 using Content.Server._WG.Encounters.Systems;
+using Content.Server._WG.JoinQueue;
 using Content.Server._WG.NpcCrew.Systems;
 using Content.Server.Administration.Logs;
 using Content.Server.Cargo.Systems;
@@ -56,6 +57,7 @@ public sealed partial class WGContractSystem : EntitySystem
     [Dependency] private WGCrewObjectiveSystem _crewObjectives = default!;
     [Dependency] private Content.Server.Materials.MaterialStorageSystem _materials = default!;
     [Dependency] private Content.Server._WG.Companies.WGCompanySystem _companies = default!;
+    [Dependency] private WGSeatSystem _seats = default!;
 
     /// <summary>What a faction station keeps delivered goods its silo won't take in.</summary>
     private static readonly EntProtoId ReceivingCrate = "WGContractReceivingCrate";
@@ -161,6 +163,8 @@ public sealed partial class WGContractSystem : EntitySystem
         _sectorFinished.Clear();
         _shortHandedHelped.Clear();
         _mapContext = null;
+        _pushes.Clear();
+        _pushing.Clear();
         _nextOffer.Clear();
         _offerRetry.Clear();
         _offerQueue.Clear();
@@ -199,6 +203,8 @@ public sealed partial class WGContractSystem : EntitySystem
             UpdateMarkers();
             PushAll();
         }
+
+        StepPushes();
     }
 
     /// <summary>Every contract this round, offered, live or ended.</summary>
@@ -320,6 +326,9 @@ public sealed partial class WGContractSystem : EntitySystem
     /// <summary>Accepts an offer for the character a mob plays, at a board. Returns why not, or null once accepted.</summary>
     public string? TryAccept(EntityUid mob, int id, EntityUid board)
     {
+        if (SideRefusal() is { } refusal)
+            return refusal;
+
         if (HolderOf(mob) is not { } holder)
             return Loc.GetString("wg-contract-locked-no-character");
 
@@ -847,7 +856,7 @@ public sealed partial class WGContractSystem : EntitySystem
         if (posted >= contractor.Offers)
             return;
 
-        if (RollOffer(contractor, homes, board, _players.PlayerCount, now) is not { } offer)
+        if (RollOffer(contractor, homes, board, _seats.InPlay, now) is not { } offer)
         {
             // Each failed roll searched the sector for a site, so it isn't repeated every pass.
             _offerRetry[contractor.ID] = now + OfferRetry;

@@ -38,7 +38,6 @@ public sealed partial class CharacterStudioWindow
             OnAdd = AddLoose,
             OnKeep = SaveCopy,
             OnExport = WriteBody,
-            OnImport = ImportBody,
         };
         browser.OnClose += () => _browser = null;
         _browser = browser;
@@ -82,7 +81,7 @@ public sealed partial class CharacterStudioWindow
             if (grow)
                 StudioBody.Resize(edited, BodyRigRules.MaxCanvas);
 
-            _pick = StudioPick.Part(StudioBody.Graft(edited, loose, parent));
+            _pick = StudioPick.Part(StudioBody.Graft(edited, loose, parent, _bodies.Limits.Caps));
         });
         SetAdded(name, grow, StudioBody.Outgrows(_doc.Body!, loose));
     }

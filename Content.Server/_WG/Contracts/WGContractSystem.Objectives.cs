@@ -83,6 +83,7 @@ public sealed partial class WGContractSystem
         SubscribeLocalEvent<WGContractItemComponent, ExaminedEvent>(OnItemExamined);
         SubscribeLocalEvent<WGContractItemComponent, StorageAfterCloseEvent>(OnCrateClosed);
         SubscribeLocalEvent<WGEncounterResolvedEvent>(OnEncounterResolved);
+        SubscribeLocalEvent<WGEncounterLeftAloneEvent>(OnEncounterLeftAlone);
         InitializeOperations();
         InitializeParcels();
     }
@@ -412,6 +413,7 @@ public sealed partial class WGContractSystem
                     ? contract.User is { } responder && CanRecoverWire(contract, responder)
                     : Opponent(contract) is { Status: WGContractStatus.Active };
             case WGContractFence:
+                KeepCarrier(contract);
                 return true;
             case WGContractCourier courier:
             {
@@ -839,6 +841,18 @@ public sealed partial class WGContractSystem
             LetGo(wreck);
     }
 
+    /// <summary>Whether a contract on offer or under way is about something: its quarry, a target, its cargo or a hostile of its site.</summary>
+    public bool IsWanted(EntityUid uid)
+    {
+        foreach (var contract in _contracts.Values)
+        {
+            if (contract.Quarry == uid || contract.Targets.Contains(uid) || contract.Items.Contains(uid) || contract.Spawned.Contains(uid))
+                return true;
+        }
+
+        return false;
+    }
+
     /// <summary>Deletes a finished contract's wreck unless a player is near; one kept goes back to grid cleanup.</summary>
     private void LetGo(EntityUid wreck)
     {
@@ -1003,6 +1017,27 @@ public sealed partial class WGContractSystem
             default:
                 Void(contract, "wg-contract-reason-target-gone");
                 break;
+        }
+    }
+
+    /// <summary>
+    /// No encounter a live contract is about is ended for having slept. An escort's ships, a picket's raiders and an
+    /// ambush also fly on with nobody near.
+    /// </summary>
+    private void OnEncounterLeftAlone(ref WGEncounterLeftAloneEvent args)
+    {
+        foreach (var contract in _contracts.Values)
+        {
+            if (contract.Status != WGContractStatus.Active)
+                continue;
+
+            var ambush = contract.TwistEncounter == args.Encounter;
+            var target = contract.EncounterEntity == args.Encounter;
+            if (!ambush && !target && contract.FreightEncounter != args.Encounter)
+                continue;
+
+            args.Stays = true;
+            args.FliesOn |= ambush || target && Objective(contract) is WGContractEscort or WGContractPicket;
         }
     }
 

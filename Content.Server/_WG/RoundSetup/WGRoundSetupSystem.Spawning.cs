@@ -1,4 +1,6 @@
 using System.Linq;
+using Content.Server._WG.Crossing;
+using Content.Server._WG.JoinQueue;
 using Content.Server._NF.Station.Components;
 using Content.Server.Administration.Managers;
 using Content.Server.GameTicking;
@@ -29,6 +31,11 @@ public sealed partial class WGRoundSetupSystem
     [Dependency] private IGameMapManager _gameMaps = default!;
     [Dependency] private StationJobsSystem _jobs = default!;
     [Dependency] private StationSpawningSystem _spawning = default!;
+    [Dependency] private WGSeatSystem _seats = default!;
+    [Dependency] private WGCrossingSystem _crossing = default!;
+
+    /// <summary>How long a crew whose ship found no room waits before the same ship and start are tried again.</summary>
+    private static readonly TimeSpan PlacementRetryDelay = TimeSpan.FromSeconds(5);
 
     private readonly Dictionary<NetUserId, (EntityUid Station, EntityCoordinates? Coordinates)> _pendingSpawns = new();
 
@@ -55,6 +62,21 @@ public sealed partial class WGRoundSetupSystem
 
     /// <summary>Whether a player is being spawned at this moment.</summary>
     public bool IsSpawning(ICommonSession session) => _pendingSpawns.ContainsKey(session.UserId);
+
+    /// <summary>The host of everyone in a crew that hasn't started, who has to spawn for the others to.</summary>
+    public Dictionary<NetUserId, NetUserId> CrewHosts()
+    {
+        var hosts = new Dictionary<NetUserId, NetUserId>();
+        foreach (var lobby in _lobbies.Values.Where(lobby => !lobby.Started))
+        {
+            foreach (var user in lobby.Members.Keys)
+            {
+                hosts[user] = lobby.Host;
+            }
+        }
+
+        return hosts;
+    }
 
     /// <summary>Whether a station isn't a private scenario station.</summary>
     public bool IsStandardStation(EntityUid station) => !IsScenarioStation(station);
@@ -246,9 +268,23 @@ public sealed partial class WGRoundSetupSystem
         var member = lobby.Members[session.UserId];
         if (!CanEnter(session) || member.Spawned || member.Job == null || !CanSpawnRole(lobby, session))
             return false;
+
+        // Before anybody pays: whoever is on their way between the two servers gets the body they have.
+        if (_crossing.TakesBack(session.UserId))
+        {
+            error = "wg-crossing-wait";
+            return false;
+        }
+
         if (!CanDeployFaction(lobby))
         {
             error = "wg-round-setup-faction-balance";
+            return false;
+        }
+        // Before a hull is loaded or anyone pays. At the round start the seats are handed out already.
+        if (lateJoin && !_seats.TryTake(session))
+        {
+            error = "wg-round-setup-error-seat";
             return false;
         }
         EntityUid station;
@@ -314,9 +350,24 @@ public sealed partial class WGRoundSetupSystem
             // Recheck every share before loading a hull, then check again immediately before payment.
             if (!lobby.Started && !CanAffordCrew(lobby, out error))
                 return false;
+            // Each try loads the hull and deletes it again when there is nowhere to put it, a quarter of a second of the
+            // whole server's time for one press of a button.
+            if (!lobby.Started && lobby.PlacementError is { } refused && _timing.CurTime < lobby.PlacementRetry)
+            {
+                error = refused;
+                return false;
+            }
+            lobby.PlacementError = null;
             if (!_ships.TryPrepare(lobby.Id, lobby.Vessel, out station, out error, lobby.ShipStart, lobby.Faction, lobby.Members[lobby.Host].Job,
                     lobby.HangarLicence != null))
+            {
+                if (error is "wg-round-setup-ship-no-station-space" or "wg-round-setup-ship-load-failed")
+                {
+                    lobby.PlacementError = error;
+                    lobby.PlacementRetry = _timing.CurTime + PlacementRetryDelay;
+                }
                 return false;
+            }
             if (!_ships.TryGetSpawn(lobby.Id, out var spawn))
             {
                 error = "wg-round-setup-ship-gone";
@@ -361,6 +412,8 @@ public sealed partial class WGRoundSetupSystem
                 return false;
             }
             completed = true;
+            if (buyingShip)
+                _ships.ReportCrewPayments(lobby.Id);
             if (buyingShip && lobby.HangarLicence != null)
                 MarkHangarShip(lobby);
             ApplyCrewTitle(lobby, member, session);

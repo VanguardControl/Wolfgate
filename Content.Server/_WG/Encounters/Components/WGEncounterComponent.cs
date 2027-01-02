@@ -143,8 +143,11 @@ public sealed partial class WGEncounterComponent : Component
     /// <summary>Player ships a side has taken as allies for the encounter.</summary>
     public List<(EntityUid Ship, EntityUid Ally)> Allies = new();
 
-    /// <summary>When each other vessel's ship weapon hits landed on each side over the last half minute, excused or not: whom it is really fighting.</summary>
-    public Dictionary<(EntityUid Attacker, string Side), List<TimeSpan>> Fire = new();
+    /// <summary>
+    /// Each other vessel's ship weapon hits on each side over the last half minute, excused or not: whom it is really
+    /// fighting. A hit keeps the struck ship's company, as that ship can leave the encounter while the hit still counts.
+    /// </summary>
+    public Dictionary<(EntityUid Attacker, string Side), List<(TimeSpan At, string Company)>> Fire = new();
 
     /// <summary>The vessels each side has hailed, and when it may hail each again: one voice for a side, however many ships.</summary>
     public Dictionary<(string Side, EntityUid Intruder), TimeSpan> Hailed = new();
@@ -254,6 +257,12 @@ public sealed partial class WGEncounterShipState
     /// <summary>Since when no player has been near this real ship.</summary>
     public TimeSpan? AloneSince;
 
+    /// <summary>Whether this real ship may go back to simulation once it is left alone, as of the last poll.</summary>
+    public bool Simulable;
+
+    /// <summary>Whether the orders it flies are an admin's, from the encounter window or Crew Setup.</summary>
+    public bool Ordered;
+
     /// <summary>Its hull is spawned but not yet refitted, crewed and powered; it is left alone until it is.</summary>
     public bool Building;
 
@@ -313,6 +322,9 @@ public sealed partial class WGEncounterShipState
 
     /// <summary>When it last fought players: its crew raised the alarm, a player ship hit it or a player downed one of its crew.</summary>
     public TimeSpan? LastFought;
+
+    /// <summary>The same, leaving out alarms raised over another NPC ship.</summary>
+    public TimeSpan? LastFoughtPlayers;
 
     /// <summary>Whether it hunts player ships to dock with and board.</summary>
     [DataField]
@@ -404,6 +416,9 @@ public sealed partial class WGEncounterShipState
 
     /// <summary>Vessels that answered its interrogation as a threat: an interrogating zone fires on them for the encounter's life.</summary>
     public HashSet<EntityUid> Declared = new();
+
+    /// <summary>When a declared vessel may first be engaged after automatic detection.</summary>
+    public Dictionary<EntityUid, TimeSpan> DeclaredGraceUntil = new();
 
     /// <summary>Vessels in its warning zone that an interrogating zone has no cause to fire on, as of its last look: those it asks.</summary>
     public HashSet<EntityUid> Strangers = new();

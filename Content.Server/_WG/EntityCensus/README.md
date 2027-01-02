@@ -18,6 +18,8 @@ those counts as they are, with how many of each prototype spawned and were delet
 - Console: `wg_entcensus [now] [rows]` (Debug flag) prints the last count: place, prototypes, largest grids, up to 20
   maps by name with what is active and paused, and spawns.
   `now` counts everything in one tick.
+- Loose items: `wg_entities_loose{kind}` and a log line say how many items lie straight on the ground or adrift in each
+  kind of place, in no container and fixed to nothing.
 
 `WGAudioCensusSystem` splits the sound entities (`Audio`, the prototype spawned most) by sound file over the same
 interval: the gauge `wg_audio_spawned_per_minute{file}` and one log line, the top 20 of each.
@@ -31,7 +33,8 @@ every `wg.census.watch_interval` seconds (120) for the next half minute, without
 
 `WGEntityCensusSystem.Flow` holds how many there are of each prototype right now, without a walk: every entity is
 counted in as it is made and out as it goes. It also has what came and went in the last whole minute, and the counts
-of the ten before. An entity made without a prototype joins it at the next census, when it can be named.
+of the ten before. An entity made without a prototype joins it when it can be named: on a following tick, 20 of them a
+tick, or, for one that never raises its initialisation, such as a grid made by hand, when the next count finishes.
 
 ## Physics census
 
@@ -54,6 +57,30 @@ by the solver each tick without saying what they were.
   buckets and the ten prototypes that move most.
 - Console: `wg_physcensus [now] [rows]` (Debug flag) prints the buckets and the prototypes most often moving and
   awake.
+
+## Presence census
+
+`WGPresenceCensusSystem` counts who is on the server and what runs without them, every `wg.census.presence_interval`
+seconds (30; 0 turns it off), all in one tick. It changes nothing. It says how many slots go to people who aren't
+playing and how much of the world has nobody near it.
+
+- People: queued, connecting, in the lobby, observing or playing, and how many of each have pressed no key, given no
+  command and used no window for `wg.census.presence_idle_minutes` (10). Gauge `wg_people{state, idle}`.
+- Thinking NPCs by kind (encounter crew, other crew, ship cores, consoles, turrets, traders, wildlife, the rest) and by
+  how near a living player is: under 500, 1,000, 2,000, 3,000 or 4,500 m, beyond, or nobody on the map. Observers don't
+  count as near. NPCs on a paused grid are counted apart, as they cost nothing; `npc_active_count` and the perf probe's
+  `npcs` hold both. Gauges `wg_npcs_awake{kind, nearest}` and `wg_npcs_paused{kind}`.
+- AI ships the same way, encounter ships and hulls flown by a core, with how many encounter ships are simulated and
+  what keeps each of the others real (`WGKeptReal`). Gauges `wg_ai_ships{kind, nearest}`, `wg_ai_ships_simulated` and
+  `wg_ai_ships_kept{reason}`.
+- Player ships with nobody aboard, asleep or disconnected bodies included, and no living player within
+  `wg.census.presence_ship_range` (64 m) for 5, 15 and 30 minutes, with the entities on them. One docked at a station
+  counts people within `wg.census.presence_berth_range` (10 m) only. Gauges `wg_player_ships_unused{docked, minutes}`
+  and `wg_player_ships_unused_entities{docked, minutes}`.
+- Dead mobs without a mind, by where they lie. Gauge `wg_npc_bodies{place}`.
+- Log: five `Presence census` lines every `wg.census.presence_log_every` counts (10, so every five minutes), the first
+  with the milliseconds the count took.
+- Console: `wg_presence [now]` (Debug flag).
 
 ## Idle grids
 
@@ -79,6 +106,9 @@ pause: a powered player ship, for one, might have to stay awake.
 - [`Content.Server/_WG/EntityCensus/WGIdleGridSystem.cs`](WGIdleGridSystem.cs)
 - [`Content.Server/_WG/EntityCensus/WGPhysicsCensusCommand.cs`](WGPhysicsCensusCommand.cs)
 - [`Content.Server/_WG/EntityCensus/WGPhysicsCensusSystem.cs`](WGPhysicsCensusSystem.cs)
+- [`Content.Server/_WG/EntityCensus/WGPresenceCensus.cs`](WGPresenceCensus.cs)
+- [`Content.Server/_WG/EntityCensus/WGPresenceCensusCommand.cs`](WGPresenceCensusCommand.cs)
+- [`Content.Server/_WG/EntityCensus/WGPresenceCensusSystem.cs`](WGPresenceCensusSystem.cs)
 - [`Content.Server/_WG/EntityCensus/WGPrototypeFlow.cs`](WGPrototypeFlow.cs)
 - [`Content.Server/_WG/EntityCensus/WGSolutionCensusSystem.cs`](WGSolutionCensusSystem.cs)
 
@@ -88,6 +118,7 @@ pause: a powered player ship, for one, might have to stay awake.
 - [`Content.IntegrationTests/Tests/_WG/EntityCensus/EntityCensusTest.cs`](../../../Content.IntegrationTests/Tests/_WG/EntityCensus/EntityCensusTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/EntityCensus/IdleGridTest.cs`](../../../Content.IntegrationTests/Tests/_WG/EntityCensus/IdleGridTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/EntityCensus/PhysicsCensusTest.cs`](../../../Content.IntegrationTests/Tests/_WG/EntityCensus/PhysicsCensusTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/EntityCensus/PresenceCensusTest.cs`](../../../Content.IntegrationTests/Tests/_WG/EntityCensus/PresenceCensusTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/EntityCensus/SolutionCensusTest.cs`](../../../Content.IntegrationTests/Tests/_WG/EntityCensus/SolutionCensusTest.cs)
 
 ### Localization

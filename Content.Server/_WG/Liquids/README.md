@@ -1,5 +1,7 @@
 # Liquids
 
+Water and other liquids deep enough to wade, swim and dive in, and Neris, the freshwater world built around them.
+
 Neris is a freshwater world between Aerumna and Thrascias, southwest of Kyphrus. Fly there with planet networks enabled,
 or run `wgplanet spawn WGSurfaceNeris` on a development server. Land on the central island.
 Walk north to the standard comms outpost. Repair its wrecked mass transceiver with five steel sheets,
@@ -269,9 +271,14 @@ under its own thrusters. Shallows, reefs and lakes still hold it. A ship docked 
 keeps the old water grip, since that ground has no physics body to weld it to.
 
 A sinking ship carries its occupants and cargo to the same position on the seabed and
-becomes permanently anchored. Docks, multi-level ships, nearby divers, overlapping grids
+is anchored there. Docks, multi-level ships, nearby divers, overlapping grids
 or an obstructed bottom delay the descent. A blocked hull retries every three seconds.
-Pumping a sunken ship dry leaves it on the bottom.
+
+A hull sunk this way (`WGSunkHullComponent`) rises again after three seconds with every sealed
+compartment dry, if the sea can reach less than 40% of its deck. Compartments open to the sea
+are not counted. A dock, a grid or structure overhead, a living player in the way, or anything
+but deep water above holds it down, and it retries. Fish and bodies don't. The crew are told
+each reason once. Mapped wrecks and bases never rise.
 
 Print the bilge pump board on a circuit imprinter and assemble it in a machine frame.
 The pump needs 1 kW of grid power and removes up to 500 units of floodwater per second.
@@ -473,6 +480,7 @@ The schools reuse the Fishing module's sea bass and sunfish from Paragon Moon an
 - [`Content.Server/_WG/Liquids/WGSeaSpillSystem.Temperature.cs`](WGSeaSpillSystem.Temperature.cs)
 - [`Content.Server/_WG/Liquids/WGSplashSystem.cs`](WGSplashSystem.cs)
 - [`Content.Server/_WG/Liquids/WGSplashSystem.Walls.cs`](WGSplashSystem.Walls.cs)
+- [`Content.Server/_WG/Liquids/WGSunkHullComponent.cs`](WGSunkHullComponent.cs)
 - [`Content.Server/_WG/Liquids/WGSwimThermalSystem.cs`](WGSwimThermalSystem.cs)
 
 ### Shared

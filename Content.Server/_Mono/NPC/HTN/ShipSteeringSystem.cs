@@ -66,6 +66,15 @@ public sealed partial class ShipSteeringSystem : EntitySystem
 
     private void OnSteererGetInputs(Entity<ShipSteererComponent> ent, ref GetShuttleInputsEvent args)
     {
+        // WOLFGATE(ColdStorage) START: a pilot paused with its ship keeps the helm and gives no thrust
+        if (Paused(ent))
+        {
+            ent.Comp.WGLastInput = null;
+            args.GotInput = true;
+            return;
+        }
+        // WOLFGATE END
+
         // WOLFGATE(Shuttles) START: a ship nobody may pilot takes no steering, whoever set it
         if (HasComp<PreventPilotComponent>(Transform(ent).GridUid))
         {

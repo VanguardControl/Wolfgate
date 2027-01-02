@@ -237,6 +237,7 @@ public sealed class ContractDepthTest
         {
             Assert.That(ambush.TwistFired, Is.True, "Coming near the drop-off did not spring the ambush.");
             Assert.That(ambush.TwistEncounter, Is.Not.Null, "The ambush sent no ships.");
+            Assert.That(ContractFlowTest.LeftAlone(entMan, ambush.TwistEncounter!.Value), Is.EqualTo((true, true)), "An ambush gets there with nobody near it.");
             Assert.That(contracts.View(ambush).TwistNote, Is.Not.Null, "The page did not say the complication happened.");
             Assert.That(contracts.TryAbandon(holder, ambush.Id), Is.True);
             Assert.That(ambush.TwistEncounter, Is.Null, "The ambush was not withdrawn when the contract ended.");

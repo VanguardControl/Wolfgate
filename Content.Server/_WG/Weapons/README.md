@@ -10,6 +10,14 @@ an execution, sends `WGAmmoCounterRefreshEvent` so the client redraws that gun's
 .357 revolver with extra Vagrant gun loadouts. A revolver's reload and empty treat a chamber whose round is gone, or
 hasn't reached the client yet, as empty, where it used to throw and could take the client down mid-reload.
 
+Research: Viper Group Weaponry Advanced Viper Group Weaponry, which allows for the EG-1 Taro, its ammo, to be properly added
+to the game like other firearms for other factions, and also, more unique VG guns could be added to these research nodes in the future
+With this, Taro can be printed at the VG lathe. If you somehow find a Taro as a vagrant, you can still print revolver cells in your merc
+lathe. Research costs and material costs are on par with TSF ones.
+EG-1 Taro uses its own unique revolver cells, which fires 8 shots (except overclocked which only does 4), overclocked deals about double the damage
+but has a significant slowdown on the ROF from the already pretty slow 1.5 to 0.6. Pulse shots can penetrate the first mob and hit the second.
+X-ray, contrary to what you may think, doesn't go through walls. Some of its damage is replaced with radiation damage. Woe.
+
 Hand-held lasers are the sustain choice against ballistics' burst: the retro laser and the NF laser pistol, the laser
 rifle, the energy gun and the Svalinn fire at 3 a second (the laser cannon at 2, the makeshift at 2.5), and all but the
 cell-fed Svalinn win a shot back every 4 to 6 seconds once they've been idle for 2. Their Heat burns hurt more than gunshot
@@ -41,6 +49,12 @@ fires slowly. Vagrants with the civilian veteran playtime (`MonoCivVet`) take it
 (`WGContractorSpecialGunStrix`); a mercenary techfab prints it after Advanced Mercenary Weaponry Production. The
 same special gun group also offers cased Merc POI vend guns (`WGWeaponCaseLong*Registered`), and the Vagrant
 sidearm group the vend's sidearms and knives.
+
+The greatsword (`WGGreatsword`) is a sword for both hands: 44 Slash wielded, 22 in one hand, as slow as the claymore. It turns up in
+dungeon loot beside the claymore (`SpawnDungeonLootMeleeT3`). Its pictures are LordNeo's shortsword and longsword from `CC0 Sword Icons`,
+collected by AntumDeluge (https://opengameart.org/content/cc0-sword-icons, CC0). They were mirrored, lightened, moved into the hands
+and cut around the holder; nothing was drawn. The hands need a frame of 64 x 64, so they are an RSI of their own. `GreatswordTest`
+covers it.
 
 Handheld guns have no armor-piercing rounds. The plasteel AP family, both .357 AP rounds, the 12 and 4 gauge AP slugs
 and flechettes and the plasteel crossbow bolt are gone, with their recipes and the Plasteel Core Ammunition technology;
@@ -188,6 +202,7 @@ The chips and rounds are defined in `lawbringer_upgrades.yml`.
 - [`Content.Shared/_WG/Weapons/Ranged/Systems/WGOwnHullBeamSystem.cs`](../../../Content.Shared/_WG/Weapons/Ranged/Systems/WGOwnHullBeamSystem.cs)
 - [`Content.Shared/_WG/Weapons/Ranged/Systems/WGShieldSpreadSystem.cs`](../../../Content.Shared/_WG/Weapons/Ranged/Systems/WGShieldSpreadSystem.cs)
 - [`Content.Shared/_WG/Weapons/SelectableAmmoSystem.cs`](../../../Content.Shared/_WG/Weapons/SelectableAmmoSystem.cs)
+- [`Content.Shared/_WG/Weapons/WGCellGunSystem.cs`](../../../Content.Shared/_WG/Weapons/WGCellGunSystem.cs)
 - [`Content.Shared/_WG/Weapons/WGHeldGunSpreadEvent.cs`](../../../Content.Shared/_WG/Weapons/WGHeldGunSpreadEvent.cs)
 - [`Content.Shared/_WG/Weapons/WGLawbringerModeSystem.cs`](../../../Content.Shared/_WG/Weapons/WGLawbringerModeSystem.cs)
 - [`Content.Shared/_WG/Weapons/WGLawbringerSecurityComponent.cs`](../../../Content.Shared/_WG/Weapons/WGLawbringerSecurityComponent.cs)
@@ -208,6 +223,7 @@ The chips and rounds are defined in `lawbringer_upgrades.yml`.
 - [`Content.IntegrationTests/Tests/_WG/Weapons/AttachmentWieldBonusTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/AttachmentWieldBonusTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/CatcherAmmoTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/CatcherAmmoTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/EventGridHardpointTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/EventGridHardpointTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Weapons/GreatswordTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/GreatswordTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/GunshotAudioThrottleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/GunshotAudioThrottleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/HeldGunSpreadTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/HeldGunSpreadTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Weapons/HitscanJumpShooterTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Weapons/HitscanJumpShooterTest.cs)
@@ -236,12 +252,15 @@ The chips and rounds are defined in `lawbringer_upgrades.yml`.
 ### Prototypes
 
 - [`Resources/Prototypes/_WG/Weapons/bows.yml`](../../../Resources/Prototypes/_WG/Weapons/bows.yml)
+- [`Resources/Prototypes/_WG/Weapons/greatsword.yml`](../../../Resources/Prototypes/_WG/Weapons/greatsword.yml)
 - [`Resources/Prototypes/_WG/Weapons/Guns/revolvers.yml`](../../../Resources/Prototypes/_WG/Weapons/Guns/revolvers.yml)
 - [`Resources/Prototypes/_WG/Weapons/lawbringer_upgrades.yml`](../../../Resources/Prototypes/_WG/Weapons/lawbringer_upgrades.yml)
 - [`Resources/Prototypes/_WG/Weapons/Loadouts/gun.yml`](../../../Resources/Prototypes/_WG/Weapons/Loadouts/gun.yml)
 - [`Resources/Prototypes/_WG/Weapons/ship_guns.yml`](../../../Resources/Prototypes/_WG/Weapons/ship_guns.yml)
 - [`Resources/Prototypes/_WG/Weapons/ship_impacts.yml`](../../../Resources/Prototypes/_WG/Weapons/ship_impacts.yml)
 - [`Resources/Prototypes/_WG/Weapons/SoundCollections/impacts.yml`](../../../Resources/Prototypes/_WG/Weapons/SoundCollections/impacts.yml)
+- [`Resources/Prototypes/_WG/Weapons/taro.yml`](../../../Resources/Prototypes/_WG/Weapons/taro.yml)
+- [`Resources/Prototypes/_WG/Weapons/viper_weaponry.yml`](../../../Resources/Prototypes/_WG/Weapons/viper_weaponry.yml)
 
 ### Localization
 
@@ -252,6 +271,8 @@ The chips and rounds are defined in `lawbringer_upgrades.yml`.
 ### Textures
 
 - [`Resources/Textures/_WG/Weapons/Guns/Revolvers/strix.rsi/`](../../../Resources/Textures/_WG/Weapons/Guns/Revolvers/strix.rsi/)
+- [`Resources/Textures/_WG/Weapons/Melee/greatsword.rsi/`](../../../Resources/Textures/_WG/Weapons/Melee/greatsword.rsi/)
+- [`Resources/Textures/_WG/Weapons/Melee/greatsword_inhands_64x.rsi/`](../../../Resources/Textures/_WG/Weapons/Melee/greatsword_inhands_64x.rsi/)
 
 ### Audio
 
@@ -420,6 +441,8 @@ The chips and rounds are defined in `lawbringer_upgrades.yml`.
   - the beam is done once traced; this was leaking an entity per split beam
 - [`Content.Shared/_Mono/Weapons/Hitscan/Systems/HitscanMultiRaycastSystem.cs`](../../../Content.Shared/_Mono/Weapons/Hitscan/Systems/HitscanMultiRaycastSystem.cs)
   - a ship gun's beam passes through its own ship
+  - okay the rabbit was right here too, reflections should reflect
+  - the rabbit was right, making the beams not hit and kill downed people
   - the client predicts the beam only; damage, stun and reflections stay server-side
 - [`Content.Shared/_RMC14/Random/Xoroshiro64S.cs`](../../../Content.Shared/_RMC14/Random/Xoroshiro64S.cs): Math.Abs(int.MinValue) throws, and folding negatives biased the low half of the range
 - [`Content.Shared/Blocking/BlockingSystem.User.cs`](../../../Content.Shared/Blocking/BlockingSystem.User.cs): a gun can inherit the exemption and have it switched off
@@ -477,6 +500,10 @@ The chips and rounds are defined in `lawbringer_upgrades.yml`.
   - use the railgun sound for Execute
   - different sounds would be cool
   - back to laser
+- [`Resources/Prototypes/_Goobstation/Entities/Objects/Weapons/Guns/Ammunition/Magazines/battery_cell.yml`](../../../Resources/Prototypes/_Goobstation/Entities/Objects/Weapons/Guns/Ammunition/Magazines/battery_cell.yml)
+  - adjusting the sounds a lil
+  - overclocked is Mateba-adjacent damage-wise so it gets an equally adjacent cooldown
+  - No Pulse cells in deposit boxes.
 - [`Resources/Prototypes/_Goobstation/Entities/Objects/Weapons/Guns/Ammunition/Projectiles/lawbringer.yml`](../../../Resources/Prototypes/_Goobstation/Entities/Objects/Weapons/Guns/Ammunition/Projectiles/lawbringer.yml)
   - Match mode names to voice lines.
   - Use a tinted projectile sprite.
@@ -488,7 +515,12 @@ The chips and rounds are defined in `lawbringer_upgrades.yml`.
 - [`Resources/Prototypes/_Goobstation/Entities/Objects/Weapons/Guns/Battery/battery_guns.yml`](../../../Resources/Prototypes/_Goobstation/Entities/Objects/Weapons/Guns/Battery/battery_guns.yml)
   - a bit more loreful of a description and to denote that it can do both ballistic and energy damage
   - Restrict firing and mode selection to the Bench
-- [`Resources/Prototypes/_Goobstation/Entities/Objects/Weapons/Guns/Battery/magfed_lasers.yml`](../../../Resources/Prototypes/_Goobstation/Entities/Objects/Weapons/Guns/Battery/magfed_lasers.yml): no SMG needs both hands, so all of them fire beside a shield
+- [`Resources/Prototypes/_Goobstation/Entities/Objects/Weapons/Guns/Battery/magfed_lasers.yml`](../../../Resources/Prototypes/_Goobstation/Entities/Objects/Weapons/Guns/Battery/magfed_lasers.yml)
+  - no SMG needs both hands, so all of them fire beside a shield
+  - BaseWeaponPowerCellSmall -> BaseItem, it uses a bespoke cell and stuff so we're gonna just define things here
+  - this looks good for an energy revolver
+  - reloading sounds
+  - starts with a basic revolver cell
 - [`Resources/Prototypes/_Goobstation/Entities/Objects/Weapons/Guns/Pistols/pistol.yml`](../../../Resources/Prototypes/_Goobstation/Entities/Objects/Weapons/Guns/Pistols/pistol.yml): this ballistic sidearm and its children (Hawk-4, Dragoon, registered copy) fire alongside a shield
 - [`Resources/Prototypes/_Mono/Catalogs/Fills/Backpacks/npc_loot_NT.yml`](../../../Resources/Prototypes/_Mono/Catalogs/Fills/Backpacks/npc_loot_NT.yml): armor-piercing rounds were removed
 - [`Resources/Prototypes/_Mono/Entities/Markers/Spawners/Random/Loot/weapons.yml`](../../../Resources/Prototypes/_Mono/Entities/Markers/Spawners/Random/Loot/weapons.yml): armor-piercing rounds were removed from the POI ammo tables
@@ -507,7 +539,11 @@ The chips and rounds are defined in `lawbringer_upgrades.yml`.
 - [`Resources/Prototypes/_Mono/Entities/SpaceArtillery/SpaceArtillery/Kinetic/projectiles.yml`](../../../Resources/Prototypes/_Mono/Entities/SpaceArtillery/SpaceArtillery/Kinetic/projectiles.yml)
   - a blast this small makes no explosion effect or sound, so the hit shows one
   - the wide circle is for rounds and things adrift, not for people behind a hull
-- [`Resources/Prototypes/_Mono/Entities/SpaceArtillery/SpaceArtillery/Kinetic/standardlarge_kinetic.yml`](../../../Resources/Prototypes/_Mono/Entities/SpaceArtillery/SpaceArtillery/Kinetic/standardlarge_kinetic.yml): refill from linked ammo loaders after each shot
+  - Longbow range from 1160 m to 1508 m
+  - guided Longbow round reaches about 1500 m
+- [`Resources/Prototypes/_Mono/Entities/SpaceArtillery/SpaceArtillery/Kinetic/standardlarge_kinetic.yml`](../../../Resources/Prototypes/_Mono/Entities/SpaceArtillery/SpaceArtillery/Kinetic/standardlarge_kinetic.yml)
+  - refill from linked ammo loaders after each shot
+  - reduce Longbow spread
 - [`Resources/Prototypes/_Mono/Entities/Structures/Machines/lathe.yml`](../../../Resources/Prototypes/_Mono/Entities/Structures/Machines/lathe.yml)
   - give judges attachments
   - Fabricate the Lawbringer and its chips at the Caelestinus security techfab
@@ -523,12 +559,15 @@ The chips and rounds are defined in `lawbringer_upgrades.yml`.
 - [`Resources/Prototypes/_Mono/Recipes/Lathes/Ammo/Intermediate_5.56x45mm.yml`](../../../Resources/Prototypes/_Mono/Recipes/Lathes/Ammo/Intermediate_5.56x45mm.yml): Adding Novalite mags to the mercfab.
 - [`Resources/Prototypes/_Mono/Recipes/Lathes/merc_weapons.yml`](../../../Resources/Prototypes/_Mono/Recipes/Lathes/merc_weapons.yml): Strix is craftable through research. Lee Enfield, Keyboard, Energy Gun, Viper and MK32 are craftable.
 - [`Resources/Prototypes/_Mono/Recipes/Lathes/Packs/ammo.yml`](../../../Resources/Prototypes/_Mono/Recipes/Lathes/Packs/ammo.yml): Adding Novalite mags to the mercfab.
+- [`Resources/Prototypes/_Mono/Recipes/Lathes/Packs/Factions/viper_group.yml`](../../../Resources/Prototypes/_Mono/Recipes/Lathes/Packs/Factions/viper_group.yml): 'new' VG weapons (just the EG-1 Taro and ammo for now)
 - [`Resources/Prototypes/_Mono/Research/arsenal.yml`](../../../Resources/Prototypes/_Mono/Research/arsenal.yml): Make Strix craftable through research
 - [`Resources/Prototypes/_Mono/Research/Organizations/mieyo.yml`](../../../Resources/Prototypes/_Mono/Research/Organizations/mieyo.yml): the Sakura needs its .160 smart magazine
 - [`Resources/Prototypes/_Mono/Research/Universal/explosives.yml`](../../../Resources/Prototypes/_Mono/Research/Universal/explosives.yml): the armor-piercing ammunition technology it followed was removed
 - [`Resources/Prototypes/_Mono/Research/Universal/prerequisites.yml`](../../../Resources/Prototypes/_Mono/Research/Universal/prerequisites.yml): the SKR FMJ box sat in the dynamic pack with no tech to unlock it
 - [`Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/weaponryworks.yml`](../../../Resources/Prototypes/_NF/Catalog/VendingMachines/Inventories/weaponryworks.yml): bows and crossbows, which could only be crafted or printed
+- [`Resources/Prototypes/_NF/Entities/Markers/Spawners/Random/dungeon_items_weapons.yml`](../../../Resources/Prototypes/_NF/Entities/Markers/Spawners/Random/dungeon_items_weapons.yml): the two-handed sword turns up beside the claymore
 - [`Resources/Prototypes/_NF/Entities/Mobs/NPCs/mob_hostile_rogue_ai.yml`](../../../Resources/Prototypes/_NF/Entities/Mobs/NPCs/mob_hostile_rogue_ai.yml): the catcher keeps one ammo provider, its bolas.
+- [`Resources/Prototypes/_NF/Entities/Structures/Machines/lathe.yml`](../../../Resources/Prototypes/_NF/Entities/Structures/Machines/lathe.yml): printable IR cells wow!
 - [`Resources/Prototypes/_NF/Recipes/Lathes/Packs/Deprecated/mercenary_techfab.yml`](../../../Resources/Prototypes/_NF/Recipes/Lathes/Packs/Deprecated/mercenary_techfab.yml)
   - LiberationVend weapons made craftable.
   - Make Strix and energy gun craftable through research.
@@ -564,6 +603,7 @@ The chips and rounds are defined in `lawbringer_upgrades.yml`.
 - [`Resources/Prototypes/Entities/Structures/Furniture/chairs.yml`](../../../Resources/Prototypes/Entities/Structures/Furniture/chairs.yml): material bullet impacts
 - [`Resources/Prototypes/Entities/Structures/Furniture/Tables/tables.yml`](../../../Resources/Prototypes/Entities/Structures/Furniture/Tables/tables.yml): material bullet impacts
 - [`Resources/Prototypes/Entities/Structures/Machines/Computers/base_structurecomputers.yml`](../../../Resources/Prototypes/Entities/Structures/Machines/Computers/base_structurecomputers.yml): material bullet impacts
+- [`Resources/Prototypes/Entities/Structures/Power/chargers.yml`](../../../Resources/Prototypes/Entities/Structures/Power/chargers.yml): Allow Taro cells in cell rechargers.
 - [`Resources/Prototypes/Entities/Structures/Walls/asteroid.yml`](../../../Resources/Prototypes/Entities/Structures/Walls/asteroid.yml): material bullet impacts
 - [`Resources/Prototypes/Entities/Structures/Walls/walls.yml`](../../../Resources/Prototypes/Entities/Structures/Walls/walls.yml): material bullet impacts
 - [`Resources/Prototypes/Entities/Structures/Windows/plastitanium.yml`](../../../Resources/Prototypes/Entities/Structures/Windows/plastitanium.yml): material bullet impacts

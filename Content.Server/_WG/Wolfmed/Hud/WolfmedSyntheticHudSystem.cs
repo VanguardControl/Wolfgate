@@ -2,6 +2,7 @@ using System.Linq;
 using Content.Server._EinsteinEngines.Silicon.Charge;
 using Content.Server._WG.Wolfmed.Consciousness;
 using Content.Server._WG.Wolfmed.Life;
+using Content.Server._WG.WorldBudget;
 using Content.Server.Body.Components;
 using Content.Server.Body.Systems;
 using Content.Server.Temperature.Components;
@@ -27,7 +28,8 @@ namespace Content.Server._WG.Wolfmed.Hud;
 /// <summary>
 /// Fills <see cref="WolfmedSyntheticHudComponent"/> for every mechanical wound host: the analyzer payload
 /// for one body, pushed instead of pulled, because the client can see neither the wound entities nor the
-/// bloodstream. Rebuilt twice a second and dirtied only when something actually moved.
+/// bloodstream. Rebuilt twice a second, or once while the server is busy, and dirtied only when something
+/// actually moved.
 /// </summary>
 public sealed partial class WolfmedSyntheticHudSystem : EntitySystem
 {
@@ -61,6 +63,7 @@ public sealed partial class WolfmedSyntheticHudSystem : EntitySystem
     [Dependency] private WolfmedShutdownSystem _shutdown = default!;
     [Dependency] private WolfmedSyntheticHudLineSystem _lines = default!;
     [Dependency] private WolfmedWoundTraitSystem _traits = default!;
+    [Dependency] private WGWorldBudgetSystem _worldBudget = default!;
     [Dependency] private WoundSystem _wounds = default!;
     [Dependency] private Content.Shared._WG.Wolfmed.Targeting.WoundTargetResolver _targets = default!;
     [Dependency] private Content.Server._HL.Silicons.Synths.Battery.SynthBatterySystem _synthBattery = default!; // M4
@@ -71,7 +74,7 @@ public sealed partial class WolfmedSyntheticHudSystem : EntitySystem
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
-        if (_due.Begin(_timing.CurTick, WGTickSpread.Period(_timing, (float) Interval.TotalSeconds)))
+        if (_due.Begin(_timing.CurTick, WGTickSpread.Period(_timing, (float) Interval.TotalSeconds * _worldBudget.JobPace)))
         {
             var query = EntityQueryEnumerator<WoundHostComponent>();
             while (query.MoveNext(out var host, out _))
@@ -100,14 +103,14 @@ public sealed partial class WolfmedSyntheticHudSystem : EntitySystem
 
     /// <summary>
     /// A body whose chassis is a chassis. The torso decides, because that is the part a body cannot be
-    /// without: a human wearing one cybernetic arm is still flesh and still gets the organic view.
+    /// without: a human wearing one cybernetic arm or a plated chest is still flesh and still gets the organic view.
     /// </summary>
     public bool IsMechanicalBody(EntityUid body)
     {
         foreach (var (part, bodyPart) in _body.GetBodyChildren(body))
         {
             if (bodyPart.PartType == BodyPartType.Torso)
-                return TryComp(part, out WoundableComponent? woundable) && _traits.IsMechanical((part, woundable));
+                return TryComp(part, out WoundableComponent? woundable) && _traits.IsChassis((part, woundable));
         }
 
         return false;

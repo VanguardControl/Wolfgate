@@ -5,6 +5,7 @@ using Content.Server._WG.Encounters.Components;
 using Content.Server._WG.NpcCrew.Components;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared.GameTicking;
+using Content.Shared.Item;
 using Content.Shared.Station.Components;
 using Prometheus;
 using Robust.Shared.Configuration;
@@ -69,6 +70,9 @@ public sealed class WGCensus
     public readonly int[] Kinds = new int[(int) WGCensusKind.Count];
     public readonly int[] Paused = new int[(int) WGCensusKind.Count];
 
+    /// <summary>Items lying straight on the ground or adrift: in no container and fixed to nothing.</summary>
+    public readonly int[] Loose = new int[(int) WGCensusKind.Count];
+
     /// <summary>Entities by prototype, taken from <see cref="WGPrototypeFlow.Counts"/> when the count finished.</summary>
     public readonly Dictionary<string, int> Prototypes = new();
 
@@ -132,13 +136,21 @@ public sealed partial class WGEntityCensusSystem : EntitySystem
     private readonly HashSet<EntityUid> _uncounted = new();
     private readonly List<EntityUid> _counted = new();
 
-    /// <summary>Live prototype-less entities made since the last count, not yet counted as made.</summary>
+    /// <summary>Live prototype-less entities not yet counted as made.</summary>
     private readonly HashSet<EntityUid> _pending = new();
+
+    /// <summary>How many of those are named a tick, so that thousands don't wait for the tick a count begins in.</summary>
+    private const int NamedATick = 20;
 
     private static readonly Gauge KindGauge = Metrics.CreateGauge(
         "wg_entities",
         "Entities by where they are and whether they are paused",
         new GaugeConfiguration { LabelNames = ["kind", "state"] });
+
+    private static readonly Gauge LooseGauge = Metrics.CreateGauge(
+        "wg_entities_loose",
+        "Items lying on the ground or adrift, by where they are",
+        new GaugeConfiguration { LabelNames = ["kind"] });
 
     private static readonly Gauge PrototypeGauge = Metrics.CreateGauge(
         "wg_entities_prototype",
@@ -159,6 +171,7 @@ public sealed partial class WGEntityCensusSystem : EntitySystem
 
     private EntityQuery<MetaDataComponent> _metaQuery;
     private EntityQuery<TransformComponent> _xformQuery;
+    private EntityQuery<ItemComponent> _itemQuery;
 
     private readonly System.Diagnostics.Stopwatch _watch = new();
 
@@ -211,6 +224,7 @@ public sealed partial class WGEntityCensusSystem : EntitySystem
 
         _metaQuery = GetEntityQuery<MetaDataComponent>();
         _xformQuery = GetEntityQuery<TransformComponent>();
+        _itemQuery = GetEntityQuery<ItemComponent>();
 
         Subs.CVar(_cfg, WGEntityCensusCVars.Interval, value => _interval = value, true);
         Subs.CVar(_cfg, WGEntityCensusCVars.WatchInterval, value => _watchInterval = value, true);
@@ -293,13 +307,18 @@ public sealed partial class WGEntityCensusSystem : EntitySystem
     }
 
     /// <summary>
-    /// Names the prototype-less entities made since the last count by what they turned out to be, and counts them
-    /// as made. Run before a count walks the entities, so it names each the same way.
+    /// Names up to this many of the prototype-less entities not named yet by what they turned out to be, and counts
+    /// them as made.
     /// </summary>
-    private void ResolvePending()
+    private void ResolvePending(int most = int.MaxValue)
     {
+        _counted.Clear();
         foreach (var uid in _pending)
         {
+            if (_counted.Count >= most)
+                break;
+
+            _counted.Add(uid);
             var id = NoPrototype;
             if (_metaQuery.TryComp(uid, out var meta))
             {
@@ -310,7 +329,14 @@ public sealed partial class WGEntityCensusSystem : EntitySystem
             CountMade(id);
         }
 
-        _pending.Clear();
+        foreach (var uid in _counted)
+        {
+            _pending.Remove(uid);
+        }
+
+        // An emptied set is still walked through every slot it ever filled, and a round starts with tens of thousands.
+        if (_pending.Count == 0)
+            _pending.TrimExcess();
     }
 
     /// <summary>Counts the prototype-less entities made since the last count under what they turned out to be.</summary>
@@ -405,6 +431,7 @@ public sealed partial class WGEntityCensusSystem : EntitySystem
             Flow.Mark();
         }
 
+        ResolvePending(NamedATick);
         if (_building == null)
         {
             if (_interval <= 0f)
@@ -513,6 +540,8 @@ public sealed partial class WGEntityCensusSystem : EntitySystem
 
         if ((meta.Flags & MetaDataFlags.InContainer) != 0)
             census.Contained++;
+        else if (!xform.Anchored && xform.ParentUid == (xform.GridUid ?? xform.MapUid) && _itemQuery.HasComp(uid))
+            census.Loose[(int) kind]++;
     }
 
     /// <summary>Files the entities counted in a row on one map.</summary>
@@ -542,6 +571,15 @@ public sealed partial class WGEntityCensusSystem : EntitySystem
         }
 
         return tally;
+    }
+
+    /// <summary>What sort of place an entity is in.</summary>
+    public WGCensusKind KindOf(TransformComponent xform)
+    {
+        if (xform.GridUid is { } grid)
+            return KindOf(grid);
+
+        return xform.MapID == MapId.Nullspace ? WGCensusKind.Nullspace : WGCensusKind.Space;
     }
 
     private WGCensusKind KindOf(EntityUid grid)
@@ -643,6 +681,7 @@ public sealed partial class WGEntityCensusSystem : EntitySystem
             var name = ((WGCensusKind) i).ToString();
             KindGauge.WithLabels(name, "paused").Set(census.Paused[i]);
             KindGauge.WithLabels(name, "active").Set(census.Kinds[i] - census.Paused[i]);
+            LooseGauge.WithLabels(name).Set(census.Loose[i]);
         }
 
         SetTop(PrototypeGauge, _prototypeLabels, census.Prototypes, 1.0);
@@ -654,6 +693,10 @@ public sealed partial class WGEntityCensusSystem : EntitySystem
         var kinds = string.Join(", ", Enumerable.Range(0, (int) WGCensusKind.Count)
             .Select(i => $"{(WGCensusKind) i} {census.Kinds[i]} ({census.Paused[i]} paused)"));
         Log.Info($"Entity census: {census.Total} entities, {census.Contained} in containers. {kinds}. Stasis: {census.StasisGrids} grids, {census.StasisEntities} entities.");
+        var loose = string.Join(", ", Enumerable.Range(0, (int) WGCensusKind.Count)
+            .Where(i => census.Loose[i] > 0)
+            .Select(i => $"{(WGCensusKind) i} {census.Loose[i]}"));
+        Log.Info($"Entity census, loose items: {loose}.");
         if (census.Spawned.Count > 0)
         {
             var spawned = string.Join(", ", census.Spawned.OrderByDescending(pair => pair.Value).Take(15)

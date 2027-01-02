@@ -8,3 +8,4 @@ wg-round-setup-request-sent = Your join request has been sent to the host.
 wg-round-setup-invited = You have been invited to a crew. Open Crew Setup to respond.
 wg-round-setup-error-round-mode = This round mode controls its own spawns and cannot support a crash start.
 wg-round-setup-error-xeno = Xenos belong to the hive and can't found a crew.
+wg-round-setup-error-seat = The round is full. You are in line for a seat, and the game tells you when one is free for you.

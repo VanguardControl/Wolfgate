@@ -64,6 +64,7 @@ public sealed partial class WGRemadeSiteSystem : EntitySystem
         SubscribeLocalEvent<WGEncounterStartedEvent>(OnStarted);
         SubscribeLocalEvent<WGEncounterShipSpawnedEvent>(OnShipSpawned);
         SubscribeLocalEvent<WGEncounterWeightEvent>(OnWeight);
+        SubscribeLocalEvent<WGRemadeSiteComponent, WGEncounterLeftAloneEvent>(OnLeftAlone);
         SubscribeLocalEvent<WGScionSignalComponent, EntityTerminatingEvent>(OnSignalTerminating);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(_ =>
         {
@@ -98,6 +99,12 @@ public sealed partial class WGRemadeSiteSystem : EntitySystem
 
         if (!Enabled || !CanStartWild(DefaultMinGap, DefaultGoneCooldown, out _))
             args.Weight = 0f;
+    }
+
+    /// <summary>A site waits to be found, however long its hull has slept.</summary>
+    private void OnLeftAlone(Entity<WGRemadeSiteComponent> ent, ref WGEncounterLeftAloneEvent args)
+    {
+        args.Stays = true;
     }
 
     private void OnSignalTerminating(Entity<WGScionSignalComponent> ent, ref EntityTerminatingEvent args)

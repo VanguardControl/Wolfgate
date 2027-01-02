@@ -38,7 +38,9 @@ public sealed partial class MentorHelpUIController : UIController,
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IPrototypeManager _prototypes = default!;
 
-    private static readonly SoundSpecifier AlertSound = new SoundPathSpecifier("/Audio/Effects/Cargo/ping.ogg");
+    /// <summary>The ping is a loud file and plays with no distance or slider to soften it, so it is turned well down.</summary>
+    private static readonly SoundSpecifier AlertSound =
+        new SoundPathSpecifier("/Audio/Effects/Cargo/ping.ogg", AudioParams.Default.WithVolume(-12f));
 
     [UISystemDependency] private AudioSystem? _audio = default!;
 
@@ -216,6 +218,7 @@ public sealed partial class MentorHelpUIController : UIController,
             _window.VisitAnswered += allow => _observe?.Answer(allow);
             _window.VisitsEnded += takeOutOnly => _observe?.EndVisits(takeOutOnly);
             _window.ReturnPressed += () => _observe?.Return();
+            _window.ScanPressed += () => _observe?.Scan();
             _window.VisitCancelled += ticket => _observe?.Cancel(ticket);
         }
 

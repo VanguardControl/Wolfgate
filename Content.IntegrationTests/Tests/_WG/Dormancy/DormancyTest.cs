@@ -5,6 +5,7 @@ using Content.Server._CE.ZLevels.Core;
 using Content.Server._CE.ZLevels.Core.Components;
 using Content.Server._WG.Dormancy;
 using Content.Server._WG.NpcVehicleCrew;
+using Content.Server.Administration.Managers;
 using Content.Server.Chemistry.Components;
 using Content.Shared._CE.ZLevels.Core.Components;
 using Content.Shared._WG.LivingWorld;
@@ -83,6 +84,59 @@ public sealed class DormancyTest
         }
         finally
         {
+            await Teardown(pair, layers);
+        }
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A ghost wakes neither the ground nor the sites it looks at, but still counts as someone looking.</summary>
+    [Test]
+    public async Task AGhostLeavesTheGroundDormant()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var dormancy = server.System<WGDormancySystem>();
+        var admins = server.ResolveDependency<IAdminManager>();
+        var session = pair.Player!;
+        var near = new Vector2(10f, 0.5f);
+
+        await EnableFeature(pair);
+        var layers = await BuildStandalone(pair);
+        var ground = layers[0];
+
+        try
+        {
+            await LayTiles(pair, ground, new Vector2i(-4, -4), new Vector2i(12, 4));
+
+            // The local test client is an admin otherwise.
+            await server.WaitPost(() => admins.DeAdmin(session));
+            await AttachViewer(pair, ground, new Vector2(0.5f, 0.5f), "MobObserver");
+            await server.WaitAssertion(() =>
+            {
+                dormancy.Invalidate();
+                var planet = dormancy.PlanetOf(ground)!.Value;
+                Assert.Multiple(() =>
+                {
+                    Assert.That(dormancy.IsActiveAt(ground, near), Is.False, "A ghost woke the ground beside it.");
+                    Assert.That(dormancy.IsMapActive(ground), Is.False, "A planet with only a ghost on it is active.");
+                    Assert.That(dormancy.Attendees(planet), Is.Empty, "The planet's sites wake for a ghost.");
+                    Assert.That(dormancy.Viewers(planet), Is.Not.Empty, "The ghost is missing from the viewers.");
+                    Assert.That(dormancy.IsSeenAt(ground, near), Is.True, "The ground beside a ghost counts as unseen.");
+                    Assert.That(dormancy.IsSeenAt(ground, new Vector2(400f, 0.5f)), Is.False, "Ground far from everyone counts as seen.");
+                });
+            });
+
+            await server.WaitAssertion(() =>
+            {
+                admins.ReAdmin(session);
+                dormancy.Invalidate();
+                Assert.That(dormancy.IsActiveAt(ground, near), Is.True, "The ground beside an admin's ghost is dormant.");
+            });
+        }
+        finally
+        {
+            await server.WaitPost(() => admins.ReAdmin(session));
             await Teardown(pair, layers);
         }
 

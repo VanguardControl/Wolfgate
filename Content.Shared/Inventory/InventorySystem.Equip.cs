@@ -202,6 +202,11 @@ public abstract partial class InventorySystem
 
     public bool CanAccess(EntityUid actor, EntityUid target, EntityUid itemUid)
     {
+        // WOLFGATE(PlayerPanel) START: staff change what somebody wears from anywhere, through the Player Panel
+        if (_wgFromAnywhere)
+            return true;
+        // WOLFGATE END
+
         // if the item is something like a hardsuit helmet, it may be contained within the hardsuit.
         // in that case, we check accesibility for the owner-entity instead.
         if (TryComp(itemUid, out AttachedClothingComponent? attachedComp))
@@ -575,7 +580,7 @@ public abstract partial class InventorySystem
         RaiseLocalEvent(itemUid, itemAttemptEvent, true);
         if (itemAttemptEvent.Cancelled)
         {
-            reason = attemptEvent.Reason ?? reason;
+            reason = itemAttemptEvent.Reason ?? attemptEvent.Reason ?? reason; // WOLFGATE(AdminTech): the item's own reason was dropped; upstream read the earlier event's
             return false;
         }
 

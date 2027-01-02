@@ -60,6 +60,24 @@ public sealed partial class BiomeSystem
         return true;
     }
 
+    /// <summary>
+    /// Lets go of the lists of things and decals a biome laid, for ground it will neither unload nor lay again. A saved
+    /// map would carry thousands of entries for nothing and read them in one go.
+    /// </summary>
+    public void WgForgetLaid(Entity<BiomeComponent> biome)
+    {
+        biome.Comp.LoadedEntities.Clear();
+        biome.Comp.LoadedDecals.Clear();
+    }
+
+    /// <summary>Forgets which ground a biome has laid and which was kept from it, so that it can be laid again.</summary>
+    public void WgForgetGround(Entity<BiomeComponent> biome)
+    {
+        WgForgetLaid(biome);
+        biome.Comp.LoadedChunks.Clear();
+        biome.Comp.ModifiedTiles.Clear();
+    }
+
     /// <summary>Loads and holds every chunk an area touches, so its terrain stands before anything is placed on it; returns them.</summary>
     public List<Vector2i> WgHoldArea(Entity<BiomeComponent, MapGridComponent> biome, Box2i area)
     {

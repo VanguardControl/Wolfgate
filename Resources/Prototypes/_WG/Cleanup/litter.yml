@@ -1,0 +1,137 @@
+# What litter cleanup makes of the things that lie loose on a floor (WGLitterCleanupSystem). The rules are written like the
+# tidy magnets'; Resources/Prototypes/_WG/TidyMagnet/rules.yml says what a rule can name. Read from the top; the first rule
+# that fits a thing decides, and one no rule fits stays. The actions mean:
+#
+#   Laser    Rubbish. It goes once it has lain there for wg.cleanup.litter_minutes, if nobody is near at that moment.
+#   Dispose  A cheap thing. It goes if somebody left it there, it is worth no more than wg.cleanup.litter_value, and nobody
+#            has been near for all of wg.cleanup.litter_minutes.
+#   Leave    It stays.
+#
+# Besides what no tidy magnet takes, the code keeps whatever is labelled, engraved or switched on, on a table, rack, belt or
+# sales pallet, wanted for a contract, or lay there before the round got to it.
+- type: wgTidyMagnetRules
+  id: WGFloorLitterRules
+  rules:
+  # Somebody's: identities and keys, money, deeds and vouchers, what a faction or company owns, what was bought, traded,
+  # lent or made by name, and photos. Traders clear away their own receipts.
+  - action: Leave
+    whitelist:
+      components:
+      - IdCard
+      - Pda
+      - Access
+      - VehicleKey
+      - Cash
+      - ShuttleDeed
+      - ShipyardVoucher
+      - NFShipyardVoucher
+      - EncryptionKey
+      - Contraband
+      - WGCompanyProperty
+      - VendingMachinePurchase
+      - WGTradeOrigin
+      - Cybernetics
+      - WGAugmentPaid
+      - WGContractItem
+      - WGContractLoan
+      - WGCustomItem
+      - WGMakersMark
+      - SafetyDepositBox
+      - Photo
+      - TraderLitter
+
+  # Anything with something inside.
+  - action: Leave
+    holdsItems: true
+
+  # Paper with writing or a stamp on it.
+  - action: Leave
+    whitelist:
+      components:
+      - Paper
+    usedUp: false
+
+  # What is left of an NPC once its gear has been taken out.
+  - action: Laser
+    prototypes:
+    - SojournHumanRemains
+    - WGAnimalBones
+
+  # These have the Trash tag, but get used again: crockery, foam darts and the empty cases of homemade bombs.
+  - action: Dispose
+    prototypes:
+    - FoodPlate
+    - FoodPlateSmall
+    - FoodPlatePlastic
+    - FoodPlateSmallPlastic
+    - FoodPlateTin
+    - FoodPlateMuffinTin
+    - FoodBowlBig
+    - FoodBowlFancy
+    - BulletFoam
+    - BulletFoamRPG
+    - FireBombEmpty
+    - BottleBombEmpty
+    - PyrogelBombEmpty
+
+  # Real trash, as the tidy magnets' lasers take it: empty wrappers, bottles, cans, peels, butts and spent casings.
+  - action: Laser
+    whitelist:
+      tags:
+      - Trash
+    blacklist:
+      components:
+      - Storage
+      - ItemSlots
+      - Stack
+      - Implanter
+      - Injector
+      - Hypospray
+      - LightBulb
+      - CardStack
+      - Crayon
+      - Spray
+      - Utensil
+      - BotanySwab
+      - ExaminableSolution
+    onlyKinds: Trash, Food, Weapons
+    usedUp: true
+    maxPrice: 10
+
+  # Without a price and worth nothing to anybody; maxPrice keeps everything with a price out. Blank paper first.
+  - action: Dispose
+    whitelist:
+      components:
+      - Paper
+    blacklist:
+      components:
+      - Blueprint
+      - NukeCodePaper
+      - TraitorCodePaper
+    usedUp: true
+    maxPrice: 0
+
+  # Playing cards outside a deck or hand, and floor tiles.
+  - action: Dispose
+    whitelist:
+      components:
+      - Card
+      - FloorTile
+    maxPrice: 0
+
+  # Empty magazines and ammunition boxes.
+  - action: Dispose
+    whitelist:
+      components:
+      - BallisticAmmoProvider
+    blacklist:
+      components:
+      - Gun
+      - Clothing
+    usedUp: true
+    maxPrice: 0
+
+  # Clothes, tools, food and the like with a price. What is none of these, such as medicine, electronics and toys, stays.
+  - action: Dispose
+    onlyKinds: Clothing, Trash, Tools, Weapons, Food, Papers, Materials
+    minPrice: 0.01

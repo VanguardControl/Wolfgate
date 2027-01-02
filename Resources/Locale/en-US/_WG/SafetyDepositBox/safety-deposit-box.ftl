@@ -24,6 +24,9 @@ safety-deposit-console-box-lost = Lost
 safety-deposit-console-box-small = small safety deposit box
 safety-deposit-console-box-medium = medium safety deposit box
 safety-deposit-console-box-large = large safety deposit box
+safety-deposit-console-rename = Rename this box.
+safety-deposit-console-rename-out = Deposit this box to rename it here, or use a hand labeler on it.
+safety-deposit-console-rename-placeholder = Box name
 
 # Purchase confirmation
 safety-deposit-console-confirm-title = Confirm Purchase
@@ -41,6 +44,7 @@ safety-deposit-console-error-no-character-data = Error: Could not load character
 safety-deposit-console-error-no-bank-account = Error: No bank account found.
 safety-deposit-console-error-insufficient-funds = Insufficient funds. You need { wg-currency-sign }{$cost}, but only have { wg-currency-sign }{$bank} in bank and { wg-currency-sign }{$savings} in savings.
 safety-deposit-console-error-transaction-failed = Transaction failed.
+safety-deposit-console-error-box-busy = That box is still being saved. Try again in a moment.
 safety-deposit-console-error-save-item = Couldn't save {THE($item)}. Nothing was deposited. Remove it and try again.
 safety-deposit-console-purchase-success = Safety deposit box purchased! Box ID: {$id}...
 safety-deposit-console-error-no-box-in-slot = Please insert a safety deposit box.
@@ -49,8 +53,8 @@ safety-deposit-console-error-not-owner = This box does not belong to you.
 safety-deposit-console-error-no-storage = Error: Box has no storage.
 safety-deposit-console-deposit-success = Safety deposit box contents saved. The box has been stored.
 safety-deposit-console-deposit-nested-refused = The box has been stored. {$count ->
-    [one] One item can't be stored or would go over the box's limits, and was handed back.
-   *[other] {$count} items can't be stored or would go over the box's limits, and were handed back.
+    [one] One item can't be stored or would go over the box's limits, and was handed back: {$items}.
+   *[other] {$count} items can't be stored or would go over the box's limits, and were handed back: {$items}.
 }
 safety-deposit-console-error-box-not-found = Box not found.
 safety-deposit-console-error-not-lost = This box is not lost and cannot be reclaimed.
@@ -59,13 +63,16 @@ safety-deposit-console-error-already-withdrawn = Box already withdrawn in world.
 safety-deposit-console-withdraw-success = Safety deposit box retrieved.
 safety-deposit-console-box-on-floor = No free hand could take the box, so it is at your feet.
 safety-deposit-console-withdraw-refused = Safety deposit box retrieved. {$count ->
-    [one] One item can no longer be stored in it and was left at your feet.
-   *[other] {$count} items can no longer be stored in it and were left at your feet.
+    [one] One item can no longer be stored in it and was left at your feet: {$items}.
+   *[other] {$count} items can no longer be stored in it and were left at your feet: {$items}.
 }
 safety-deposit-console-withdraw-failed = {$count ->
     [one] One item couldn't be taken out and is still stored. Please tell staff.
    *[other] {$count} items couldn't be taken out and are still stored. Please tell staff.
 }
+
+# Putting an item in the box
+safety-deposit-box-refuses-contents = You can't put {THE($item)} in that while it holds {THE($inside)}. Take that out first.
 
 # Examine text
 safety-deposit-stored-examine = [color=gray]This item has a signature on it that indicates that it was at one point stowed in a deposit box.[/color]
@@ -114,6 +121,7 @@ safety-deposit-refused-component-organ = Organs and cybernetic implants
 safety-deposit-refused-component-emag = Emags and access breakers
 
 # Guidebook names of the allow list's refusal groups and allowances
+safety-deposit-refused-materials = Plastitanium and fissile uranium
 safety-deposit-refused-launchers = Rocket and grenade launchers
 safety-deposit-refused-viper-hardsuits = Viper Group hardsuits above the BROOD mk.I
 safety-deposit-refused-elite-hardsuits = Commander, ERT leader, elite and death squad hardsuits

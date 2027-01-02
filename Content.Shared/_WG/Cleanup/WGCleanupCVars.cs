@@ -1,3 +1,4 @@
+using Content.Shared._WG.Dials;
 using Robust.Shared.Configuration;
 
 namespace Content.Shared._WG.Cleanup;
@@ -6,6 +7,9 @@ namespace Content.Shared._WG.Cleanup;
 [CVarDefs]
 public sealed class WGCleanupCVars
 {
+    /// <summary>What the dials of cleanup are listed under.</summary>
+    private const string Dials = "cleanup";
+
     /// <summary>
     /// Seconds between grid cleanup passes, and the time each pass adds to a grid's mono.grid_cleanup_duration timer.
     /// Zero or less turns the passes off.
@@ -14,11 +18,20 @@ public sealed class WGCleanupCVars
         CVarDef.Create("wg.cleanup.grid_interval", 300f, CVar.SERVERONLY);
 
     /// <summary>
-    /// Seconds a deeded ship is left once no owner is in the round, in place of mono.grid_cleanup_duration and by the
+    /// Seconds an owned ship is left once no owner is in the round, in place of mono.grid_cleanup_duration and by the
     /// clock, whatever mono.cleanup.debug does. Zero or less gives it the wait every grid has.
     /// </summary>
+    [WGDial(Dials, Min = 0, Max = 86400)]
     public static readonly CVarDef<float> OwnedShipDuration =
         CVarDef.Create("wg.cleanup.owned_ship_duration", 1800f, CVar.SERVERONLY);
+
+    /// <summary>
+    /// Minutes an owner can be a ghost before they no longer count as in the round and the wait above starts. Zero or
+    /// less counts them for as long as they watch.
+    /// </summary>
+    [WGDial(Dials, Min = 0, Max = 1440)]
+    public static readonly CVarDef<float> OwnerGhostMinutes =
+        CVarDef.Create("wg.cleanup.owner_ghost_minutes", 10f, CVar.SERVERONLY);
 
     /// <summary>Seconds between mob cleanup passes. Zero or less turns the passes off.</summary>
     public static readonly CVarDef<float> MobInterval =
@@ -51,9 +64,10 @@ public sealed class WGCleanupCVars
 
     /// <summary>
     /// Minutes a wreck or derelict must have been asleep in grid stasis with nobody near before it is deleted for good,
-    /// if it is nobody's and no player has come within reach of it. Zero or less keeps them all, and so does stasis
-    /// being off (wg.stasis.enabled, and wg.stasis.npc_ships for NPC ships).
+    /// if it is nobody's. One a player has been at waits wg.cleanup.hull_visit_minutes. Zero or less keeps them all, and so
+    /// does stasis being off (wg.stasis.enabled, and wg.stasis.npc_ships for NPC ships).
     /// </summary>
+    [WGDial(WGFloorCleanupCVars.Dials, Min = 0, Max = 1440)]
     public static readonly CVarDef<float> HullSweepAfter =
         CVarDef.Create("wg.cleanup.hull_sweep_minutes", 30f, CVar.SERVERONLY);
 
@@ -61,13 +75,15 @@ public sealed class WGCleanupCVars
     /// Whether the hull sweep only logs what it would delete: each hull once, and a total every ten minutes. Off, it
     /// deletes them.
     /// </summary>
+    [WGDial(WGFloorCleanupCVars.Dials)]
     public static readonly CVarDef<bool> HullSweepDryRun =
         CVarDef.Create("wg.cleanup.hull_sweep_dry_run", true, CVar.SERVERONLY);
 
     /// <summary>
-    /// Metres from such a hull within which anyone, ghosts and cameras too, keeps it and starts its wait again: as far as
-    /// a ship's radar shows. Zero or less keeps every hull.
+    /// Metres from such a hull within which anyone, ghosts and cameras too, keeps it and starts its wait again. Zero or
+    /// less keeps every hull.
     /// </summary>
+    [WGDial(WGFloorCleanupCVars.Dials, Min = 0, Max = 4096)]
     public static readonly CVarDef<float> HullSweepRange =
-        CVarDef.Create("wg.cleanup.hull_sweep_range", 3072f, CVar.SERVERONLY);
+        CVarDef.Create("wg.cleanup.hull_sweep_range", 512f, CVar.SERVERONLY);
 }

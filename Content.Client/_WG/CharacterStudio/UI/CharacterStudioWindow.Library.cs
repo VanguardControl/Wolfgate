@@ -1,6 +1,8 @@
 using System.Linq;
 using Content.Client._WG.CustomMarkings.UI;
+using Content.Client._WG.FontAwesome;
 using Content.Client._WG.Stylesheets;
+using Content.Client._WG.UserInterface.Controls;
 using Content.Shared._WG.BodyRig;
 using Content.Shared._WG.CustomMarkings;
 using Content.Shared._WG.InnateOrgans;
@@ -10,7 +12,7 @@ using Timer = Robust.Shared.Timing.Timer;
 
 namespace Content.Client._WG.CharacterStudio.UI;
 
-// The top bar: the player's saved bodies and markings in one list, and saving. The server takes one body every two
+// The top bar: the player's saved bodies and markings in a menu, Find a Tool, and saving. The server takes one body every two
 // seconds and one marking every second, so what is saved together goes to it one by one.
 public sealed partial class CharacterStudioWindow
 {
@@ -32,19 +34,19 @@ public sealed partial class CharacterStudioWindow
 
     private readonly List<LibraryItem> _items = new();
 
+    private StudioMenu _libraryMenu = default!;
+    private StudioMenu _saveMenu = default!;
     private OptionButton _library = default!;
     private Button _browseButton = default!;
+    private Button _importButton = default!;
     private Button _loadButton = default!;
     private Button _sharedButton = default!;
-    private Button _deleteButton = default!;
+    private WGWarnButton _deleteButton = default!;
     private Button _saveButton = default!;
     private Button _saveNewButton = default!;
     private Button _wearButton = default!;
     private CustomMarkingIconButton _undoButton = default!;
     private CustomMarkingIconButton _redoButton = default!;
-
-    /// <summary>The item whose Delete was pressed once and waits for a second press.</summary>
-    private LibraryItem? _confirmingDelete;
 
     /// <summary>What is left to save: markings by key, or the body as null. Each stays until it is answered.</summary>
     private readonly Queue<int?> _queue = new();
@@ -68,7 +70,7 @@ public sealed partial class CharacterStudioWindow
     private TimeSpan _nextMarkingSave;
 
     /// <summary>The body as it was when Save was pressed, which is what is sent and what the answer is about.</summary>
-    private (int Key, BodyRigData Body, int Entry, string? Hash, string Name, string SentName, bool Changed)? _sentBody;
+    private (int Key, BodyRigData Body, int Entry, string? Hash, string Name, string SentName, bool Changed, List<string> Notes)? _sentBody;
 
     private StudioMarking? _sentMarking;
 
@@ -83,33 +85,97 @@ public sealed partial class CharacterStudioWindow
 
     private Control BuildTopBar()
     {
-        _library = new OptionButton { MinWidth = 240 };
+        _status = new StudioText(true) { HorizontalExpand = true, VerticalAlignment = VAlignment.Center };
+        _openFolder = TextButton("wg-character-studio-open-folder", () => _res.UserData.OpenOsWindow(ExportFolder));
+        _openFolder.Visible = false;
+        _errorText = new StudioText { HorizontalExpand = true, Align = Label.AlignMode.Center };
+        _errorButton = new Button { Visible = false, HorizontalExpand = true, StyleClasses = { "Caution" }, Children = { _errorText } };
+        _errorButton.OnPressed += _ =>
+        {
+            if (_fault is { } task)
+                GoTo(task);
+        };
+        _undoButton = Command("undo", "wg-custom-marking-editor-undo", Undo);
+        _redoButton = Command("redo", "wg-custom-marking-editor-redo", Redo);
+        return Row(
+            BuildLibraryMenu(),
+            _status,
+            _openFolder,
+            _errorButton,
+            WGFontAwesome.Label("magnifying-glass"),
+            BuildFind(),
+            Mark("undo", Row(_undoButton, _redoButton)),
+            BuildSave());
+    }
+
+    /// <summary>What the player saved, and what is done to it.</summary>
+    private Control BuildLibraryMenu()
+    {
+        _libraryMenu = new StudioMenu(Loc.GetString("wg-studio-room-library")) { ToolTip = Loc.GetString("wg-studio-library-tooltip") };
+        _library = new OptionButton { MinWidth = 300 };
         _library.OnItemSelected += args =>
         {
             _library.SelectId(args.Id);
-            _confirmingDelete = null;
+            FollowDelete();
             FillTopBar();
         };
-        _browseButton = TextButton("wg-character-studio-browse", OpenBrowser);
-        _loadButton = TextButton("wg-character-studio-load", LoadSelected);
-        _sharedButton = new Button
+        _loadButton = Wide(ToolButton("library-open", LoadSelected, _libraryMenu));
+        _sharedButton = Wide(new Button
         {
-            Text = Loc.GetString("wg-custom-marking-library-all-characters"),
+            Text = Loc.GetString("wg-studio-tool-library-all"),
             ToggleMode = true,
             StyleClasses = { StyleWolfgate.StyleClassCreatorToggle },
-        };
+        });
         _sharedButton.OnToggled += args => SetScope(args.Pressed);
-        _deleteButton = TextButton("wg-character-studio-delete", DeleteSelected);
-        _undoButton = Command("undo", "wg-custom-marking-editor-undo", Undo);
-        _redoButton = Command("redo", "wg-custom-marking-editor-redo", Redo);
-        _saveButton = TextButton("wg-character-studio-save", () => Save(false, false));
-        _saveNewButton = TextButton("wg-character-studio-save-new", SaveAsNew);
-        _wearButton = TextButton("wg-character-studio-wear", () => Save(true, false));
+        _deleteButton = Wide(new WGWarnButton { Text = Loc.GetString("wg-studio-tool-library-delete"), Warning = Loc.GetString("wg-studio-library-delete-warning") });
+        _deleteButton.OnConfirmed += _ => DeleteSelected();
+        _browseButton = ToolButton("library-browse", OpenBrowser, _libraryMenu);
+        foreach (var control in new Control[]
+                 {
+                     ToolRow("library-saved", _library, _libraryMenu),
+                     Row(_loadButton, ToolRow("library-all", _sharedButton, _libraryMenu), ToolRow("library-delete", _deleteButton, _libraryMenu)),
+                     _browseButton,
+                     _importButton = ToolButton("import-body", ImportBody, _libraryMenu),
+                 })
+        {
+            _libraryMenu.Items.AddChild(control);
+        }
+
+        return _libraryMenu;
+    }
+
+    /// <summary>The one button most people need, and a menu for copies in the library.</summary>
+    private Control BuildSave()
+    {
+        _wearButton = ToolButton("wear", () => Save(true, false));
         _wearButton.AddStyleClass(StyleWolfgate.StyleClassCreatorPrimary);
-        return Row(
-            FieldLabel("wg-character-studio-library"), _library, _loadButton, _sharedButton, _deleteButton, _browseButton,
-            new Control { HorizontalExpand = true },
-            _undoButton, _redoButton, new Control { MinWidth = 8 }, _saveButton, _saveNewButton, _wearButton);
+        _saveMenu = new StudioMenu(string.Empty) { ToolTip = Loc.GetString("wg-studio-save-tooltip") };
+        _saveButton = ToolButton("save", () => Save(false, false), _saveMenu);
+        _saveNewButton = ToolButton("save-copy", SaveAsNew, _saveMenu);
+        var rules = Text(Loc.GetString("wg-character-studio-rules"), true);
+        rules.MaxWidth = 260;
+        foreach (var control in new Control[] { _saveButton, _saveNewButton, rules })
+        {
+            _saveMenu.Items.AddChild(control);
+        }
+
+        var save = Row(_wearButton, _saveMenu);
+        save.SeparationOverride = 2;
+        return save;
+    }
+
+    /// <summary>The entry that Delete is about.</summary>
+    private (int Id, bool Body)? _deletes;
+
+    /// <summary>Takes back the first press of Delete once another entry is picked, as it was about the one before.</summary>
+    private void FollowDelete()
+    {
+        (int, bool)? now = SelectedItem is { } item ? (item.Id, item.Body != null) : null;
+        if (now == _deletes)
+            return;
+
+        _deletes = now;
+        _deleteButton.Disarm();
     }
 
     private LibraryItem? SelectedItem =>
@@ -151,12 +217,13 @@ public sealed partial class CharacterStudioWindow
             _library.RemoveItem(0);
         }
 
-        if (selected is not { } before)
-            return;
-
-        var at = _items.FindIndex(item => item.Id == before.Id && item.Body == null == (before.Body == null));
+        var at = selected is { } before
+            ? _items.FindIndex(item => item.Id == before.Id && item.Body == null == (before.Body == null))
+            : -1;
         if (at >= 0)
             _library.SelectId(at);
+
+        FollowDelete();
     }
 
     private void FillTopBar()
@@ -168,19 +235,19 @@ public sealed partial class CharacterStudioWindow
         _sharedButton.Pressed = item is { Slot: null };
         Allow(_sharedButton, Loc.GetString("wg-character-studio-shared-tooltip"),
             none ?? (item!.Value.Slot == null && _slot == null ? Loc.GetString("wg-custom-marking-reason-unsaved-character") : null));
-        var confirming = item != null && _confirmingDelete == item;
-        _deleteButton.Text = Loc.GetString(confirming ? "wg-custom-marking-library-delete-confirm" : "wg-character-studio-delete");
         var busy = _saving ? Loc.GetString("wg-character-studio-saving") : null;
         Allow(_deleteButton, Loc.GetString("wg-character-studio-delete-tooltip"), none ?? busy);
 
         Allow(_browseButton, Loc.GetString("wg-character-studio-browse-tooltip"),
+            BodiesEnabled ? null : Loc.GetString("wg-body-rig-error-disabled"));
+        Allow(_importButton, Loc.GetString("wg-studio-tool-import-body-about"),
             BodiesEnabled ? null : Loc.GetString("wg-body-rig-error-disabled"));
         _undoButton.Disabled = !_doc.CanUndo;
         _redoButton.Disabled = !_doc.CanRedo;
         Allow(_saveButton, Loc.GetString("wg-character-studio-save-tooltip"), busy);
         Allow(_saveNewButton, Loc.GetString("wg-character-studio-save-new-tooltip"),
             busy ?? (PickedMarking == null && _doc.Body == null ? Loc.GetString("wg-character-studio-reason-save-new") : null));
-        Allow(_wearButton, Loc.GetString("wg-character-studio-wear-tooltip"),
+        Allow(_wearButton, $"{Loc.GetString("wg-character-studio-wear-tooltip")}\n{Loc.GetString("wg-character-studio-rules")}",
             busy ?? (_released ? Loc.GetString("wg-character-studio-reason-released") : null));
     }
 
@@ -282,6 +349,7 @@ public sealed partial class CharacterStudioWindow
             _unread = null;
             _hidden.Clear();
             _doc.OpenBody(body.Clone(), entry, hash, name, false);
+            ReadNotes(StudioNotes.KeyOf(hash), false);
             MatchEntries();
             return;
         }
@@ -291,6 +359,7 @@ public sealed partial class CharacterStudioWindow
             StopLoading();
             _hidden.Clear();
             _doc.OpenBody(body.Clone(), entry, hash, name);
+            ReadNotes(StudioNotes.KeyOf(hash), false);
             MatchEntries();
             _pick = StudioPick.Body;
             AfterEdit();
@@ -361,20 +430,12 @@ public sealed partial class CharacterStudioWindow
             _markings.SetScope(marking.Id, shared ? null : _slot);
     }
 
-    /// <summary>Deletes the saved body or marking picked. It takes two presses; what is open of it stays open.</summary>
+    /// <summary>Deletes the saved body or marking picked. What is open of it stays open.</summary>
     private void DeleteSelected()
     {
         if (SelectedItem is not { } item)
             return;
 
-        if (_confirmingDelete != item)
-        {
-            _confirmingDelete = item;
-            FillTopBar();
-            return;
-        }
-
-        _confirmingDelete = null;
         if (item.Body is { } body)
             _bodies.Delete(body.Id);
         else if (item.Marking is { } marking)
@@ -393,7 +454,7 @@ public sealed partial class CharacterStudioWindow
 
         EndStroke();
         // A body that isn't sent again was accepted when it was saved, whatever the limits are now.
-        var sendsBody = _doc.BodyChanged || _doc.BodyUnsaved && _doc.BodyEntry == 0;
+        var sendsBody = SendsBody;
         if (sendsBody && BodyRigRules.Validate(StudioDocument.Copy(_doc.Body!), _bodies.Limits) is { } error)
         {
             ShowFault(error);
@@ -429,7 +490,7 @@ public sealed partial class CharacterStudioWindow
         _freshMarking = null;
         if (_doc.BodyUnsaved)
         {
-            _sentBody = (_doc.BodyKey, _doc.Body!, _doc.BodyEntry, _doc.SourceHash, _doc.BodyName, _doc.BodyName, sendsBody);
+            _sentBody = (_doc.BodyKey, _doc.Body!, _doc.BodyEntry, _doc.SourceHash, _doc.BodyName, _doc.BodyName, sendsBody, _doc.WriteNotes(false));
             _queue.Enqueue(null);
         }
 
@@ -474,7 +535,7 @@ public sealed partial class CharacterStudioWindow
             if (_doc.BodyEntry != 0 && name == _doc.SourceName)
                 name = Loc.GetString("wg-character-studio-part-copied", ("name", name));
 
-            _sentBody = (_doc.BodyKey, body, 0, _doc.SourceHash, _doc.BodyName, name, true);
+            _sentBody = (_doc.BodyKey, body, 0, _doc.SourceHash, _doc.BodyName, name, true, _doc.WriteNotes(false));
             _queue.Enqueue(null);
         }
         else
@@ -602,8 +663,17 @@ public sealed partial class CharacterStudioWindow
             _swappedBody = (before, saved.Hash);
 
         // Another body may have been opened, or this one drawn on or renamed, since it was sent.
-        if (_doc.BodySaved(sent.Key, sent.Body, saved.Id, saved.Hash, saved.Name) && _doc.BodyName == sent.Name)
-            _doc.BodyName = saved.Name;
+        if (_doc.BodySaved(sent.Key, sent.Body, saved.Id, saved.Hash, saved.Name))
+        {
+            if (_doc.BodyName == sent.Name)
+                _doc.BodyName = saved.Name;
+        }
+
+        // What was sent has the answers it was sent with, unless it is still what is open.
+        if (_doc.BodyHash == saved.Hash)
+            KeepNotes(false);
+        else
+            WriteNotes(_cfg, StudioNotes.KeyOf(saved.Hash), sent.Notes);
 
         _queue.Dequeue();
         SaveNext();
@@ -641,6 +711,7 @@ public sealed partial class CharacterStudioWindow
             Hash = ReferenceEquals(marking.Art, sent.Art) ? saved.Hash : marking.Hash,
             Worn = marking.Worn == null ? null : worn,
         });
+        KeepNotes(true);
         _queue.Dequeue();
         SaveNext();
     }

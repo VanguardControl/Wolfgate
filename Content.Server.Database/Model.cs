@@ -75,8 +75,21 @@ namespace Content.Server.Database
 
         public DbSet<WolfgateGameScore> WolfgateGameScore { get; set; } = null!; // WOLFGATE(GameHub): best level scores
         public DbSet<WolfgateGhostHide> WolfgateGhostHide { get; set; } = null!; // WOLFGATE(GhostHide): whom players hid from their own ghost
+        public DbSet<WolfgateShard> WolfgateShard { get; set; } = null!; // WOLFGATE(Shards): zones that live on disk, and which file of each counts
+        // WOLFGATE(Dials) START: what staff changed about a server's settings
+        public DbSet<WolfgateDial> WolfgateDial { get; set; } = null!;
+        public DbSet<WolfgateDialChange> WolfgateDialChange { get; set; } = null!;
+        // WOLFGATE END
         public DbSet<WolfgateBalanceFight> WolfgateBalanceFight { get; set; } = null!; // WOLFGATE(BalanceStats): what each weapon did in each round
         public DbSet<WolfgateBankLedger> WolfgateBankLedger { get; set; } = null!; // WOLFGATE(BankLedger): each character's bank history
+        // WOLFGATE(SideServer) START: two game servers on one database
+        public DbSet<WolfgateSideServer> WolfgateSideServer { get; set; } = null!;
+        public DbSet<WolfgateAccountLease> WolfgateAccountLease { get; set; } = null!;
+        public DbSet<WolfgateCrossing> WolfgateCrossing { get; set; } = null!; // WOLFGATE(Crossing): people on their way between two servers
+        public DbSet<WolfgateSideMail> WolfgateSideMail { get; set; } = null!;
+        public DbSet<WolfgateSideTotal> WolfgateSideTotal { get; set; } = null!;
+        public DbSet<WolfgateSideWallet> WolfgateSideWallet { get; set; } = null!;
+        // WOLFGATE END
         public DbSet<WolfgateContractStanding> WolfgateContractStanding { get; set; } = null!; // WOLFGATE(Contracts): standing with contractors
         public DbSet<WolfgateContractStory> WolfgateContractStory { get; set; } = null!; // WOLFGATE(Contracts): how far each character is through each story
         public DbSet<WolfgatePhoto> WolfgatePhoto { get; set; } = null!; // WOLFGATE(Photography): photo images by hash
@@ -662,6 +675,25 @@ namespace Content.Server.Database
                 .OnDelete(DeleteBehavior.Cascade);
             // WOLFGATE END
 
+            // WOLFGATE(Shards) START: a server reads all of its own zones when it starts
+            modelBuilder.Entity<WolfgateShard>()
+                .HasIndex(s => s.ServerId);
+            // WOLFGATE END
+
+            // WOLFGATE(Crossing) START: looked up for each player who joins
+            modelBuilder.Entity<WolfgateCrossing>()
+                .HasIndex(c => c.UserId);
+            // WOLFGATE END
+
+            // WOLFGATE(Dials) START: one value for each dial of a server, and its history by server
+            modelBuilder.Entity<WolfgateDial>()
+                .HasIndex(d => new { d.ServerId, d.Dial })
+                .IsUnique();
+
+            modelBuilder.Entity<WolfgateDialChange>()
+                .HasIndex(c => new { c.ServerId, c.Dial });
+            // WOLFGATE END
+
             // WOLFGATE(GhostHide) START: a player hides another once
             modelBuilder.Entity<WolfgateGhostHide>()
                 .HasIndex(h => new { h.PlayerUserId, h.HiddenUserId })
@@ -685,6 +717,26 @@ namespace Content.Server.Database
 
             modelBuilder.Entity<WolfgateBankLedger>()
                 .HasIndex(l => new { l.ProfileId, l.Time });
+            // WOLFGATE END
+
+            // WOLFGATE(SideServer) START: money on its way, wallets and shares go with their character
+            modelBuilder.Entity<WolfgateSideMail>()
+                .HasOne(m => m.Profile)
+                .WithMany()
+                .HasForeignKey(m => m.ProfileId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<WolfgateSideTotal>()
+                .HasOne(t => t.Profile)
+                .WithMany()
+                .HasForeignKey(t => t.ProfileId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<WolfgateSideWallet>()
+                .HasOne(w => w.Profile)
+                .WithMany()
+                .HasForeignKey(w => w.ProfileId)
+                .OnDelete(DeleteBehavior.Cascade);
             // WOLFGATE END
 
             // WOLFGATE(RaceSkrell) START: a character's chronicle goes with the character, one page a round
@@ -2537,6 +2589,108 @@ namespace Content.Server.Database
 
     // WOLFGATE END
 
+    // WOLFGATE(Shards) START: zones that live on disk, and which file of each counts
+    /// <summary>One zone. What is in it is a file in the server's data folder.</summary>
+    public class WolfgateShard
+    {
+        [Key, DatabaseGenerated(DatabaseGeneratedOption.None)]
+        public Guid Id { get; set; }
+
+        /// <summary>The server's row in the server table. The files are on that server's disk.</summary>
+        public int ServerId { get; set; }
+
+        /// <summary>The wgShardKind it was made as.</summary>
+        [Required, MaxLength(128)]
+        public string Kind { get; set; } = "";
+
+        /// <summary>The number its ground was made from.</summary>
+        public int Seed { get; set; }
+
+        /// <summary>The file that counts. Every other one is an older state of the zone.</summary>
+        [Required, MaxLength(64)]
+        public string File { get; set; } = "";
+
+        /// <summary>All of its files as a JSON list. The last one counts.</summary>
+        [Required]
+        public string Files { get; set; } = "[]";
+
+        /// <summary>
+        /// The files that counted when the last rounds began, as a JSON list, oldest first. They stay on disk so that a round
+        /// rollback can go back to them.
+        /// </summary>
+        [Required]
+        public string Rounds { get; set; } = "[]";
+
+        /// <summary>Whose bodies are in each file, as a JSON object of user ids by file.</summary>
+        [Required]
+        public string People { get; set; } = "{}";
+
+        /// <summary>
+        /// What the game mode has to know of the zone while it is on disk, such as whose home it is, as a JSON object by file.
+        /// </summary>
+        [Required]
+        public string Notes { get; set; } = "{}";
+
+        /// <summary>How many things were in it when it was last saved.</summary>
+        public int Things { get; set; }
+
+        public DateTime ChangedAt { get; set; }
+
+        /// <summary>When it was deleted, or null. The row and the files go a week later.</summary>
+        public DateTime? DeletedAt { get; set; }
+    }
+    // WOLFGATE END
+
+    // WOLFGATE(Dials) START: what staff changed about a server's settings, and the history of it
+    /// <summary>What staff set one dial of one server to. A dial at its default has no row.</summary>
+    public class WolfgateDial
+    {
+        [Key]
+        public int Id { get; set; }
+
+        /// <summary>The server's row in the server table. Two servers on one database each have settings of their own.</summary>
+        public int ServerId { get; set; }
+
+        [Required, MaxLength(200)]
+        public string Dial { get; set; } = "";
+
+        [Required, MaxLength(500)]
+        public string Value { get; set; } = "";
+
+        [Required, MaxLength(128)]
+        public string ChangedBy { get; set; } = "";
+
+        public DateTime ChangedAt { get; set; }
+    }
+
+    /// <summary>One change of a dial. Null stands for the default.</summary>
+    public class WolfgateDialChange
+    {
+        [Key]
+        public int Id { get; set; }
+
+        public int ServerId { get; set; }
+
+        [Required, MaxLength(200)]
+        public string Dial { get; set; } = "";
+
+        [MaxLength(500)]
+        public string? OldValue { get; set; }
+
+        [MaxLength(500)]
+        public string? NewValue { get; set; }
+
+        [Required, MaxLength(128)]
+        public string ChangedBy { get; set; } = "";
+
+        public DateTime ChangedAt { get; set; }
+
+        /// <summary>Why, in the words of whoever changed it, or empty.</summary>
+        [Required, MaxLength(300)]
+        public string Note { get; set; } = "";
+    }
+    // WOLFGATE END
+
     // WOLFGATE(GhostHide) START: whom players hid from their own ghost
     /// <summary>One player hidden from another player's ghost until staff undo it.</summary>
     public class WolfgateGhostHide
@@ -2629,6 +2783,146 @@ namespace Content.Server.Database
     }
     // WOLFGATE END
 
+    // WOLFGATE(SideServer) START: who shares the database, who holds each account, and the money between servers
+    /// <summary>A game server that shares this database with others, and its sign of life.</summary>
+    public class WolfgateSideServer
+    {
+        /// <summary>Its row in the server table.</summary>
+        [Key, DatabaseGenerated(DatabaseGeneratedOption.None)]
+        public int ServerId { get; set; }
+
+        /// <summary>WGSideRole.</summary>
+        public int Role { get; set; }
+
+        /// <summary>The run that is or was at work.</summary>
+        public Guid Instance { get; set; }
+
+        /// <summary>Until when it counts as running. Null once it has stopped.</summary>
+        public DateTime? AliveUntil { get; set; }
+
+        // WOLFGATE(Crossing): whether there is room on it, and where it is
+        public int Players { get; set; }
+
+        /// <summary>How many it takes. 0 if nobody can come over now.</summary>
+        public int Cap { get; set; }
+
+        /// <summary>What a client connects to, such as ss14://example.com:1212.</summary>
+        [MaxLength(256)]
+        public string? Address { get; set; }
+    }
+
+    // WOLFGATE(Crossing): people on their way between two servers
+    /// <summary>Somebody who walked from one server to the other, with all they took along.</summary>
+    public class WolfgateCrossing
+    {
+        [Key, DatabaseGenerated(DatabaseGeneratedOption.None)]
+        public Guid Id { get; set; }
+
+        public Guid UserId { get; set; }
+
+        /// <summary>The character. Its profile may be deleted since.</summary>
+        public int ProfileId { get; set; }
+
+        public int FromServerId { get; set; }
+
+        /// <summary>WGSideRole of the server they are on their way to.</summary>
+        public int ToRole { get; set; }
+
+        /// <summary>The planet they left from and come out on.</summary>
+        [Required, MaxLength(64)]
+        public string Planet { get; set; } = "";
+
+        /// <summary>The number of their body. A file from before this still has that body, and it no longer counts there.</summary>
+        public Guid Body { get; set; }
+
+        /// <summary>The body and what it wears and carries, packed.</summary>
+        [Required]
+        public byte[] Data { get; set; } = Array.Empty<byte>();
+
+        public DateTime LeftAt { get; set; }
+
+        /// <summary>When they were unpacked last, where, and by which run of that server. Here again if they never got over.</summary>
+        public DateTime? ArrivedAt { get; set; }
+
+        public int? ArrivedServerId { get; set; }
+
+        public Guid? ArrivedInstance { get; set; }
+
+        /// <summary>
+        /// When the other server had them in a file of its own, or has nothing to keep of them beyond the round. Until then a
+        /// crash there would lose them, so the next run unpacks them again.
+        /// </summary>
+        public DateTime? SettledAt { get; set; }
+    }
+
+    /// <summary>The server that holds an account. Only that one writes the account's characters.</summary>
+    public class WolfgateAccountLease
+    {
+        [Key]
+        public Guid UserId { get; set; }
+
+        public int ServerId { get; set; }
+
+        /// <summary>The run of the server that took it.</summary>
+        public Guid Instance { get; set; }
+
+        public DateTime Since { get; set; }
+
+        /// <summary>When its player last asked for their characters on another server.</summary>
+        public DateTime? Wanted { get; set; }
+    }
+
+    /// <summary>Money for a character whose account another server held. It is paid into the bank once.</summary>
+    public class WolfgateSideMail
+    {
+        [Key]
+        public int Id { get; set; }
+
+        public int ProfileId { get; set; }
+        public Profile Profile { get; set; } = null!;
+
+        /// <summary>The server that sent it, whose doing the payment is.</summary>
+        public int ServerId { get; set; }
+
+        /// <summary>Whether that was a side server, which counts it among what it added to the bank.</summary>
+        public bool FromSide { get; set; }
+
+        public int Amount { get; set; }
+
+        /// <summary>WGBankLedgerKind.</summary>
+        public int Kind { get; set; }
+
+        [MaxLength(128)]
+        public string Note { get; set; } = "";
+
+        public DateTime Time { get; set; }
+    }
+
+    /// <summary>What a side server has added to a character's bank in all. A round rollback reads it.</summary>
+    [PrimaryKey(nameof(ServerId), nameof(ProfileId))]
+    public class WolfgateSideTotal
+    {
+        public int ServerId { get; set; }
+
+        public int ProfileId { get; set; }
+        public Profile Profile { get; set; } = null!;
+
+        public long Total { get; set; }
+    }
+
+    /// <summary>What a character has in a side server's own money.</summary>
+    [PrimaryKey(nameof(ServerId), nameof(ProfileId))]
+    public class WolfgateSideWallet
+    {
+        public int ServerId { get; set; }
+
+        public int ProfileId { get; set; }
+        public Profile Profile { get; set; } = null!;
+
+        public int Balance { get; set; }
+    }
+    // WOLFGATE END
+
     // WOLFGATE(BankLedger) START: one movement of credits in or out of a character's bank account
     public class WolfgateBankLedger
     {
@@ -2642,6 +2936,9 @@ namespace Content.Server.Database
 
         /// <summary>WGBankLedgerKind.</summary>
         public int Kind { get; set; }
+
+        /// <summary>The server it happened on, where several share the database.</summary>
+        public int? ServerId { get; set; } // WOLFGATE(SideServer)
 
         /// <summary>Credits in (positive) or out (negative).</summary>
         public long Amount { get; set; }

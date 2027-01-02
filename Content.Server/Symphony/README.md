@@ -20,11 +20,27 @@ The hooks for the SSymphony panel. It is the one module outside `_WG`: its files
 - Censuses: the panel reads `wolfgate_census` and `wolfgate_census_response`, lists and saves censuses through
   `/symphony/census` (GET and POST) and deletes one through `/symphony/census/delete`; opening one tells the players
   online. Laid out in the [Census module](../_WG/Census/README.md).
+- Dials (contract version 30, `SymphonyDialsSystem`): `/symphony/dials` lists the settings the game marks for staff, each with
+  name, help, range and when a change counts, and changes them; `/symphony/dials/history` lists the changes and
+  `/symphony/dials/undo` undoes one. Laid out in the [Dials module](../_WG/Dials/README.md).
+- Zones (contract version 31, `SymphonyZonesSystem`): `/symphony/zones` lists the zones a server keeps on disk and what load
+  control holds back, `/symphony/zones/load` asks for more to be held back, and `/symphony/zones/act` wakes, stores or saves a
+  zone. Laid out in the [Shards module](../_WG/Shards/README.md).
+- Boards (contract version 32, `SymphonyBoardsSystem`): `/symphony/boards` lists pages for staff that the game describes, with
+  facts, lists and actions, and `/symphony/boards/act` does one of the actions. Laid out in the
+  [Boards module](../_WG/Boards/README.md).
+- Join queue (contract version 33, `SymphonyQueueSystem`): `GET /symphony/queue` answers how full the server is and who is waiting,
+  and `POST /symphony/queue/admit` `{ "user_id", "actor" }` lets one of them in past the queue and the cap, then answers the
+  queue as it now stands. 404 `{ "error": "not_waiting" }` when they aren't connected and waiting, 400 `bad_request` for a bad body.
+  `POST /symphony/queue/skip` `{ "users": [...] }` replaces the players who join past the queue and the cap; the panel sends it
+  every 15 seconds, since a restart forgets it. Since version 34 the queue also has `seats`, the seats in the round and who waits
+  for one, and `admit` offers a seat to somebody in line for one. It answers `not_waiting` too when they have an offer already.
+  Laid out in the [JoinQueue module](../_WG/JoinQueue/README.md).
 - Server log: `/symphony/logs?after=<seq>` answers the server's latest log lines (the last 5000, what its console
   prints), each with a sequence number so the panel asks only for what is new. A line repeated straight after itself is
   counted on one entry. Kept in memory by `SymphonyLogBuffer`; the panel's own polls are left out of it.
 - Mentors (contract version 26, `SymphonyMentorsSystem`): the game owns mentor status and the panel mirrors it onto
-  one Discord role (D13). The panel reads `wolfgate_mentor` and `wolfgate_mentor_application` (laid out in the
+  one Discord role. The panel reads `wolfgate_mentor` and `wolfgate_mentor_application` (laid out in the
   [Mentors module](../_WG/Mentors/README.md)) and calls:
 
   | Path | Method | Body or query | Does |
@@ -128,10 +144,12 @@ ticket table, the feedback table, the census tables, the guidebook tables, the m
 - [`Content.Server/Connection/ConnectionManager.Symphony.cs`](../Connection/ConnectionManager.Symphony.cs)
 - [`Content.Server/GameTicking/GameTicker.Symphony.cs`](../GameTicking/GameTicker.Symphony.cs)
 - [`Content.Server/Symphony/SymphonyApi.cs`](SymphonyApi.cs)
+- [`Content.Server/Symphony/SymphonyBoardsSystem.cs`](SymphonyBoardsSystem.cs)
 - [`Content.Server/Symphony/SymphonyCensusSystem.cs`](SymphonyCensusSystem.cs)
 - [`Content.Server/Symphony/SymphonyCommandsSystem.cs`](SymphonyCommandsSystem.cs)
 - [`Content.Server/Symphony/SymphonyCompaniesSystem.cs`](SymphonyCompaniesSystem.cs)
 - [`Content.Server/Symphony/SymphonyCVarsSystem.cs`](SymphonyCVarsSystem.cs)
+- [`Content.Server/Symphony/SymphonyDialsSystem.cs`](SymphonyDialsSystem.cs)
 - [`Content.Server/Symphony/SymphonyFeedbackSystem.cs`](SymphonyFeedbackSystem.cs)
 - [`Content.Server/Symphony/SymphonyGuidebookEditsSystem.cs`](SymphonyGuidebookEditsSystem.cs)
 - [`Content.Server/Symphony/SymphonyGuidebookSystem.cs`](SymphonyGuidebookSystem.cs)
@@ -143,11 +161,13 @@ ticket table, the feedback table, the census tables, the guidebook tables, the m
 - [`Content.Server/Symphony/SymphonyMentorsSystem.cs`](SymphonyMentorsSystem.cs)
 - [`Content.Server/Symphony/SymphonyPerfSystem.cs`](SymphonyPerfSystem.cs)
 - [`Content.Server/Symphony/SymphonyPlayersSystem.cs`](SymphonyPlayersSystem.cs)
+- [`Content.Server/Symphony/SymphonyQueueSystem.cs`](SymphonyQueueSystem.cs)
 - [`Content.Server/Symphony/SymphonyRequestLog.cs`](SymphonyRequestLog.cs)
 - [`Content.Server/Symphony/SymphonyRolesSystem.cs`](SymphonyRolesSystem.cs)
 - [`Content.Server/Symphony/SymphonyStatusSystem.cs`](SymphonyStatusSystem.cs)
 - [`Content.Server/Symphony/SymphonyTestMerges.cs`](SymphonyTestMerges.cs)
 - [`Content.Server/Symphony/SymphonyUploads.cs`](SymphonyUploads.cs)
+- [`Content.Server/Symphony/SymphonyZonesSystem.cs`](SymphonyZonesSystem.cs)
 
 ### Shared
 

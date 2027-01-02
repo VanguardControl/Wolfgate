@@ -1,5 +1,7 @@
 # Moyo
 
+The Moyo, a playable species from the abyssal plains of an ocean world, with a body, blood and medicine of its own.
+
 > **Advanced species.** A Moyo breaks most of the habits other species teach, and a player who has not read the
 > guidebook page runs a real risk of dying early and easily, veterans included: a hardsuit other than the abyssal one
 > cooks them unless they wear the cold suit under it, water is
@@ -148,7 +150,7 @@ Three additions of 2026-12-09:
 Heat gear for the Hot exped tier, 2026-12-12 (Kiki's rulings: a cold suit and a cooling field, both open to every
 species, and no stronger Moyo suits; `Entities/Clothing/heat_gear.yml`, the art project's art). In 50 C air a Moyo
 in a jumpsuit passes its heat damage line within a minute; with either piece it stays under the Hot alert, running
-or not, and 200 C air (Burning) overwhelms both:
+or not, and 200 C air (Burning) overwhelms both. The warming field, for the cold, came later:
 
 - **The cold suit** (`WGClothingUniformMoyoColdSuit`, jumpsuit slot), a body glove with coolant lines, built on the
   stock greyscale jumpsuit so it fits every body that one does. It carries the hardsuit's `WGMoyoWaterFeed` from the
@@ -167,10 +169,17 @@ or not, and 200 C air (Burning) overwhelms both:
   would not keep the two apart. It lights in its third colour, its gem
   turns unshaded, and the client draws a faint rim in the field colour around the wearer
   (`WGMoyoCoolingFieldVisualsSystem`, the EnergyShield module's skin shader with no cells); an examine line says so.
+- **The warming field** (`WGClothingNeckMoyoWarmingField`), the cooling field's twin for the cold, 2026-12-31, made for
+  cold-blooded crew: the same component with `warms: true`, the same sprite in warm colours, the same cell and refusals.
+  It holds in 95 % of the heat the air takes, up to 3 kW, and warms the body to 1 K under normal, up to 2 kW. A body at or
+  over its normal temperature cools as it would without the field. Measured with nothing else on, after 90 seconds: a
+  lizard keeps 35 C in 20 C air (22 C without) and 31 C in the Cold tier's 2 C (4 C without), over the 25 C where it
+  starts to slow; in the Tundra tier's -10 C it settles near 19 C, a little slow, and a human keeps 33 C. The Frozen tier
+  overwhelms it. A cooling and a warming field do not run together.
 
-The ClothesMate sells both, and `loadouts.py` puts the cold suit in every jumpsuit group and the field (at its price,
-400) in every neck group that carries the Meridian clothing, except the hidden ones. A body wearing two fields is in the
-field while either runs.
+The ClothesMate sells all three, and `loadouts.py` puts the cold suit in every jumpsuit group and the fields (at their
+price, 400 each) in every neck group that carries the Meridian clothing, except the hidden ones. A body wearing two
+fields of a kind is in the field while either runs.
 
 Entry points: `WGMoyo` (species), `WGMobMoyo` (the mob, where every number sits), `WGDeepBlue` (the blood),
 `WGDeepBluePack` (the medic's pack for it), `WGMoyan` (the language), `WGOrganMoyoMacrochondria` and `WGOrganMoyoVent`
@@ -568,7 +577,7 @@ skips `BaseMobSpeciesOrganic` so it never gets a Respirator, and copies the orga
   (`WGPartMoyoHeadHollow`) is the Moyo head under its own name: a part spawned loose has no organs, and the patient's
   deep-core and a pair of eyes go in by surgery. No limbs (they grow back, and a bio-synthetic one serves meanwhile),
   no torso (it is the body) and no deep-core (it is the patient).
-- **The medic's page** (`Guidebook/medical.yml`, `ServerInfo/_WG/Moyo/Guidebook/Medical/TreatingAMoyo.xml`). A child
+- **The medic's page** (`Guidebook/medical.yml`, `ServerInfo/_WG/Moyo/Guidebook/Medical/TreatingAMoyo.md`). A child
   of the Medical guide, as the synthetic repair guide is, with what a medic has to know and nothing else: the purge,
   deep-blue, the wounds, heat, the five organs, regrowth, rejection, death and cloning. `GuideHelp` on the mob and on
   the deep-blue pack offers it from an examine. Keep it in step with the mechanics, as the species page is.
@@ -782,6 +791,7 @@ heat all gets out and a cool one's does not; and that both AstroVends sell it, p
 - [`Content.IntegrationTests/Tests/_WG/Moyo/MoyoSwimTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Moyo/MoyoSwimTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Moyo/MoyoTransplantTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Moyo/MoyoTransplantTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Moyo/MoyoVentTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Moyo/MoyoVentTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Moyo/WarmingFieldTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Moyo/WarmingFieldTest.cs)
 
 ### Prototypes
 

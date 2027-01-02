@@ -2,6 +2,7 @@
 using System;
 using System.Linq;
 using System.Numerics;
+using Content.Server._WG.ColdStorage;
 using Content.Server._WG.Contracts;
 using Content.Server._WG.ShipCommand;
 using Content.Server._WG.TradeGoods.Systems;
@@ -160,7 +161,50 @@ public sealed class ContractCallInTest
   standing: 100
   effect: !type:WGContractCallInPay
     amount: 5000
+
+- type: wgContractCallIn
+  id: WGTestCallInLoaner
+  contractor: {Contractor}
+  name: wg-contract-callin-loaner
+  description: wg-contract-callin-loaner-desc
+  effect: !type:WGContractCallInLoaner
+    vessel: Guppy
+    minutes: 90
 ";
+
+    /// <summary>Report 3121: the loaner arrived as "grid (on loan)", and its borrower took another ship for it.</summary>
+    [Test]
+    public async Task ALoanerIsNamedForItsHull()
+    {
+        // Dirty: the test builds a station the next test should not inherit.
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var map = await pair.CreateTestMap();
+        var entMan = server.EntMan;
+        var contracts = entMan.System<WGContractSystem>();
+
+        EntityUid mob = default;
+        await server.WaitAssertion(() =>
+        {
+            var central = ContractFlowTest.Station(server, map, Vector2.Zero, "Frontier");
+            mob = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(ContractFlowTest.Largest(server, central), 2.5f, 2.5f));
+            var minds = entMan.System<SharedMindSystem>();
+            minds.TransferTo(minds.CreateMind(pair.Player!.UserId, "Test Borrower").Owner, mob);
+            _ = contracts.LoadStanding(contracts.HolderOf(mob)!.Value);
+        });
+        await pair.RunTicksSync(10);
+
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(contracts.TryCallIn(mob, "WGTestCallInLoaner"), Is.Null);
+            var loaners = entMan.EntityQueryEnumerator<WGContractLoanerComponent, MetaDataComponent>();
+            Assert.That(loaners.MoveNext(out var loaner, out _, out var meta), Is.True, "Precondition: a loaner arrived.");
+            Assert.That(meta!.EntityName, Does.Contain("Guppy"), "The loaner doesn't say which ship it is.");
+            entMan.DeleteEntity(loaner);
+        });
+
+        await pair.CleanReturnAsync();
+    }
 
     [Test]
     public async Task CallInsCostAndDeliver()
@@ -277,7 +321,7 @@ public sealed class ContractCallInTest
             Assert.That(hands.TryPickupAnyHand(mob, chit), Is.True);
             Assert.That(services.Quote(vendor, mob, WGShipServiceKind.Vending, 1000, out var rule), Is.EqualTo(800), "A chit took nothing off.");
             Assert.That(rule, Is.EqualTo("Shop chit"));
-            Assert.That(services.Quote(vendor, mob, WGShipServiceKind.Vending, 40000), Is.EqualTo(35000), "A chit took more than its cap.");
+            Assert.That(services.Quote(vendor, mob, WGShipServiceKind.Vending, 80000), Is.EqualTo(72500), "A chit took more than its cap.");
             Assert.That(services.Quote(vendor, mob, WGShipServiceKind.Drydock, 1000), Is.EqualTo(1000), "A chit worked on a service its station doesn't price.");
             services.Record(vendor, mob, WGShipServiceKind.Vending, "test", 1000, 800, rule);
         });
@@ -511,6 +555,73 @@ public sealed class ContractCallInTest
         {
             Assert.That(pests.Status, Is.EqualTo(WGContractStatus.Completed), "Killing the vermin did not finish the job.");
         });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A body nobody plays goes ashore from an overdue loaner in stasis too.</summary>
+    [Test]
+    public async Task AnOverdueLoanerInStasisSetsItsBodiesDown()
+    {
+        // Dirty: the test builds a station the next test should not inherit.
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var stasis = entMan.System<WGGridStasisSystem>();
+        var timing = server.ResolveDependency<Robust.Shared.Timing.IGameTiming>();
+        var map = await pair.CreateTestMap();
+
+        EntityUid central = default, loaner = default, left = default;
+        WGContractLoanerComponent loan = default!;
+        await server.WaitPost(() =>
+        {
+            central = ContractFlowTest.Station(server, map, Vector2.Zero, "Frontier");
+            var maps = entMan.System<SharedMapSystem>();
+            var grid = maps.CreateGridEntity(map.MapId);
+            maps.SetTile(grid.Owner, grid.Comp, Robust.Shared.Maths.Vector2i.Zero, map.Tile.Tile);
+            loaner = grid.Owner;
+            entMan.System<SharedTransformSystem>().SetLocalPosition(loaner, new Vector2(300f, 0f));
+            loan = entMan.AddComponent<WGContractLoanerComponent>(loaner);
+            loan.Until = timing.CurTime + TimeSpan.FromHours(1);
+            loan.Station = central;
+            left = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(loaner, 0.5f, 0.5f));
+            server.CfgMan.SetCVar(WGStasisCVars.Idle, 0f);
+            server.CfgMan.SetCVar(WGStasisCVars.Budget, 1000f);
+            server.CfgMan.SetCVar(WGStasisCVars.Enabled, true);
+        });
+
+        try
+        {
+            for (var i = 0; i < 3; i++)
+            {
+                await server.WaitPost(stasis.EvaluateNow);
+                await pair.RunTicksSync(1);
+            }
+
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(stasis.IsInStasis(loaner) && entMan.GetComponent<MetaDataComponent>(left).EntityPaused, Is.True, "Precondition: the loaner sleeps.");
+                loan.Until = timing.CurTime - TimeSpan.FromMinutes(1);
+            });
+
+            for (var i = 0; i < 60 && !entMan.Deleted(loaner); i++)
+            {
+                await pair.RunTicksSync(10);
+            }
+
+            await server.WaitAssertion(() =>
+            {
+                Assert.That(entMan.Deleted(loaner), Is.True, "The overdue loaner was not taken back.");
+                Assert.That(entMan.Deleted(left), Is.False, "A body was deleted with the loaner.");
+                Assert.That(entMan.GetComponent<TransformComponent>(left).GridUid, Is.EqualTo(ContractFlowTest.Largest(server, central)),
+                    "A body was not set down at the station it was lent at.");
+                Assert.That(entMan.GetComponent<MetaDataComponent>(left).EntityPaused, Is.False, "A body was set down still paused.");
+            });
+        }
+        finally
+        {
+            await server.WaitPost(() => server.CfgMan.SetCVar(WGStasisCVars.Enabled, false));
+        }
 
         await pair.CleanReturnAsync();
     }
