@@ -183,6 +183,18 @@ public sealed class WGSeatBook
         _why.Remove(user);
     }
 
+    /// <summary>
+    /// Someone disconnected, in a round or between two. Nothing is offered to them any more, and their place in line is
+    /// held for a while.
+    /// </summary>
+    public void Leave(NetUserId user, TimeSpan now)
+    {
+        if (_offers.Remove(user))
+            _line.SetReady(user, true);
+
+        _line.Drop(user, now);
+    }
+
     /// <summary>The round is over and nobody has a seat. Those who had one come first in the next round, then the line.</summary>
     public void EndRound()
     {

@@ -207,9 +207,12 @@ public sealed partial class WGSeatSystem : EntitySystem
 
     private void OnStatusChanged(object? sender, SessionStatusEventArgs args)
     {
+        if (args.NewStatus != SessionStatus.Disconnected)
+            return;
+
         // The next client of theirs knows nothing yet.
-        if (args.NewStatus == SessionStatus.Disconnected)
-            _told.Remove(args.Session.UserId);
+        _told.Remove(args.Session.UserId);
+        _book.Leave(args.Session.UserId, _timing.CurTime);
     }
 
     private void OnRequest(WGSeatRequestEvent ev, EntitySessionEventArgs args)
