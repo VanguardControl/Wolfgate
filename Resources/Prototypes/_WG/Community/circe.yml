@@ -1,0 +1,42 @@
+# Author Info
+# Darkinite / That Fuckass Cat (IsItDarkii)
+
+- type: vessel
+  id: WGCirce
+  parent: BaseVessel
+  name: 'PDV AKN Circe'
+  description: 'A semi decent Heavy-classed fighter ship refitted for rescue and recovery. Fitted with a compressed medical suite with chemistry for on the go aide. On its side retains two standard Dravon cannons, two Vespera swarmers and two flares for intense getaways. Your prime choice for easy exfiltrations.'
+  purchasable: false # T0
+  price: 79500 # appraised at 33661
+  category: Small # 178 tiles
+  group: BlackMarket
+  access: PDV
+  shuttlePath: /SharedMaps/_WG/Community/circe.yml
+  guidebookPage: null
+  class:
+  - Fighter
+  - Patrol
+  - Chemistry
+  - Medical
+  - Escort
+  engine:
+  - Uranium
+
+- type: gameMap
+  id: WGCirce
+  mapName: 'PDV AKN Circe'
+  mapPath: /SharedMaps/_WG/Community/circe.yml
+  minPlayers: 0
+  stations:
+    WGCirce:
+      stationProto: StandardFrontierVessel
+      components:
+      - type: StationNameSetup
+        mapNameTemplate: 'Circe PDV{1}'
+        nameGenerator:
+          !type:NanotrasenNameGenerator
+          prefixCreator: '14'
+      - type: StationJobs
+        availableJobs:
+          Pirate: [ 0, 0 ]
+          PdvBorg: [ 0, 0 ]

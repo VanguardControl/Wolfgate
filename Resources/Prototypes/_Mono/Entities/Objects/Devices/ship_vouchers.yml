@@ -252,6 +252,7 @@
     companyName: PDV
     vessels:
     - Bazalt
+    - Circe # WOLFGATE: Adds Circe
     - Gadfly
     - Ontos
     - Kresta
