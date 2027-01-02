@@ -67,13 +67,18 @@ public sealed partial class WGDenHomeSystem
         return (gone, left);
     }
 
-    /// <summary>Takes somebody to the home they have in mind. False if it isn't there yet; it is woken then.</summary>
+    /// <summary>
+    /// Takes somebody to the home they have in mind. False if it isn't ready: it is woken then, or they are asked about the new
+    /// land that is due, as at the edge of the hub.
+    /// </summary>
     public bool BringHome(EntityUid who, NetUserId user)
     {
         if (HeadOf(user) is not { } home)
             return false;
         if (home is { State: WGShardState.Stored, Fault: null })
             _shards.Wake(home);
+        if (_players.TryGetSessionById(user, out var player) && MakeAnewIfDue(home, player))
+            return false;
 
         return Bring(who, home, map => new EntityCoordinates(map, Arrival));
     }
@@ -97,7 +102,7 @@ public sealed partial class WGDenHomeSystem
         if (Transform(who).MapUid != map)
             return _shards.Cross(who, shard, at);
 
-        _transform.SetCoordinates(_shards.Carrier(who, map), at);
+        _shards.Move(who, map, at);
         return true;
     }
 

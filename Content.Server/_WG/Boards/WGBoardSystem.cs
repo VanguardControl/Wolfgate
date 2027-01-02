@@ -41,7 +41,7 @@ public sealed partial class WGBoardSystem : EntitySystem
         var given = new Dictionary<string, string>();
         foreach (var field in wanted.Fields)
         {
-            var value = values.GetValueOrDefault(field.Id, "").Trim();
+            var value = (values.GetValueOrDefault(field.Id) ?? "").Trim();
             if (value.Length == 0 && field.Optional)
                 continue;
             if (!Fits(field, value))
@@ -51,7 +51,7 @@ public sealed partial class WGBoardSystem : EntitySystem
         }
 
         var answer = await act(new WGBoardWish(actor, action, wanted.OnRow ? row : "", given));
-        if (!answer.Ok || wanted.Looks)
+        if (wanted.Looks || !answer.Ok && !answer.Changed)
             return answer;
 
         var said = string.Join(", ", given.Select(one => $"{one.Key} {one.Value}"));

@@ -84,7 +84,7 @@ public sealed record WGBoardAnswer([property: JsonPropertyName("ok")] bool Ok, [
     /// <summary>What the fields were filled in with where staff left it to the game, so that the next action can use it.</summary>
     [JsonPropertyName("values")] public Dictionary<string, string>? Values { get; init; }
 
-    /// <summary>Whether anything was changed. Set by <see cref="WGBoardSystem"/>.</summary>
+    /// <summary>Whether anything was changed. A board sets it only where that is so although what was wanted wasn't done.</summary>
     [JsonPropertyName("changed")] public bool Changed { get; init; }
 }
 
