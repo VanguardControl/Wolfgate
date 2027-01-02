@@ -142,6 +142,12 @@ public sealed class DenEventTest
         var all = server.ProtoMan.EnumeratePrototypes<WGDenEventPrototype>().Where(one => one.ID != Danger).ToList();
         Assert.That(all, Has.Count.GreaterThanOrEqualTo(8));
         Assert.That(all.Select(one => one.Tone), Has.None.EqualTo(WGDenTone.Dangerous));
+        await server.WaitAssertion(() =>
+        {
+            server.CfgMan.SetCVar(WGDenCVars.Enabled, false);
+            Assert.That(events.Begin(zone, all[0]), Is.False, "nothing begins while Wolfden is off");
+            server.CfgMan.SetCVar(WGDenCVars.Enabled, true);
+        });
         foreach (var one in all)
         {
             var before = Things(pair);
@@ -166,12 +172,6 @@ public sealed class DenEventTest
         await Until(pair, () => came.All(uid => uid == taken || !server.EntMan.EntityExists(uid)), "it is all gone");
         await pair.RunTicksSync(150);
         Assert.That(server.EntMan.EntityExists(taken), Is.True, "what was picked up is still there");
-        await server.WaitAssertion(() =>
-        {
-            server.CfgMan.SetCVar(WGDenCVars.Enabled, false);
-            Assert.That(events.Begin(zone, all[0]), Is.False, "nothing begins while Wolfden is off");
-            server.CfgMan.SetCVar(WGDenCVars.Enabled, true);
-        });
         await Return(pair);
     }
 
