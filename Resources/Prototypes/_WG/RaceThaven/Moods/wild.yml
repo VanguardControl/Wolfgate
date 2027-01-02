@@ -1,0 +1,92 @@
+# Wild Moods, forced on a Thaven as an emag does. None may ask for harm, trouble with the rules or leaving the crew. Texts: Locale/en-US/_WG/RaceThaven/moods.ftl.
+- type: dataset
+  id: ThavenMoodsWildcard
+  values:
+  - Daredevil
+  - CaveDweller
+  - FolkHero
+  - WGMoodStarwalker
+  - CompulsiveLiar
+  - CompulsiveBeliever
+  - Pope
+  - Blogger
+  - GoldenThread
+  - FeyMood
+  - Borged
+  - AyeAye
+  - Immortal
+  - WGMoodWeather
+
+- type: thavenMood
+  id: Daredevil
+  moodName: wg-thaven-mood-daredevil-name
+  moodDesc: wg-thaven-mood-daredevil-desc
+
+- type: thavenMood
+  id: CaveDweller
+  moodName: wg-thaven-mood-cave-dweller-name
+  moodDesc: wg-thaven-mood-cave-dweller-desc
+  conflicts:
+  - AfraidDark
+
+- type: thavenMood
+  id: FolkHero
+  moodName: wg-thaven-mood-folk-hero-name
+  moodDesc: wg-thaven-mood-folk-hero-desc
+
+- type: thavenMood
+  id: WGMoodStarwalker
+  moodName: wg-thaven-mood-starwalker-name
+  moodDesc: wg-thaven-mood-starwalker-desc
+
+- type: thavenMood
+  id: CompulsiveLiar
+  moodName: wg-thaven-mood-tall-tales-name
+  moodDesc: wg-thaven-mood-tall-tales-desc
+  conflicts:
+  - LyingBad
+
+- type: thavenMood
+  id: CompulsiveBeliever
+  moodName: wg-thaven-mood-believer-name
+  moodDesc: wg-thaven-mood-believer-desc
+
+- type: thavenMood
+  id: Pope
+  moodName: wg-thaven-mood-grand-title-name
+  moodDesc: wg-thaven-mood-grand-title-desc
+
+- type: thavenMood
+  id: Blogger
+  moodName: wg-thaven-mood-crier-name
+  moodDesc: wg-thaven-mood-crier-desc
+
+- type: thavenMood
+  id: GoldenThread
+  moodName: wg-thaven-mood-golden-thread-name
+  moodDesc: wg-thaven-mood-golden-thread-desc
+
+- type: thavenMood
+  id: FeyMood
+  moodName: wg-thaven-mood-fey-mood-name
+  moodDesc: wg-thaven-mood-fey-mood-desc
+
+- type: thavenMood
+  id: Borged
+  moodName: wg-thaven-mood-machine-name
+  moodDesc: wg-thaven-mood-machine-desc
+
+- type: thavenMood
+  id: AyeAye
+  moodName: wg-thaven-mood-all-captains-name
+  moodDesc: wg-thaven-mood-all-captains-desc
+
+- type: thavenMood
+  id: Immortal
+  moodName: wg-thaven-mood-very-old-name
+  moodDesc: wg-thaven-mood-very-old-desc
+
+- type: thavenMood
+  id: WGMoodWeather
+  moodName: wg-thaven-mood-weather-inside-name
+  moodDesc: wg-thaven-mood-weather-inside-desc

@@ -1,0 +1,47 @@
+# Someone offers an oath stone; a click sets a mark on it.
+- type: alert
+  id: WGThavenOathOffer
+  clickEvent: !type:WGAskAlertEvent
+  icons:
+  - /Textures/_WG/FontAwesome/Solid/file-signature.svg.192dpi.png
+  name: wg-thaven-oath-alert-name
+  description: wg-thaven-oath-alert-desc
+
+# It has no price, no tag and no paper on it, so nothing can edit, copy or burn it. It can only be smashed.
+- type: entity
+  parent: BaseItem
+  id: WGThavenOathStone
+  components:
+  - type: Sprite
+    sprite: _CP14/Structures/Flora/Rocks/rocks_small.rsi
+    layers:
+    - state: rock8
+      map: [ "stone" ]
+  - type: Item
+    size: Small
+  - type: Damageable
+    damageContainer: Inorganic
+    damageModifierSet: Rock
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 30
+      behaviors:
+      - !type:PlaySoundBehavior
+        sound:
+          path: /Audio/Effects/break_stone.ogg
+          params:
+            volume: -6
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.WGOathStoneVisuals.State:
+        stone:
+          Carved: { color: "#ffffff" }
+          Sworn: { color: "#b9d4ff" }
+          Kept: { color: "#b6e89a" }
+          Broken: { color: "#e08a80" }
+  - type: WGOathStone

@@ -1,0 +1,77 @@
+# Words that fill the gap in some Moods, as Fluent IDs.
+- type: dataset
+  id: WGThavenHolidays
+  values:
+  - wg-thaven-holiday-landing-day
+  - wg-thaven-holiday-lost-luggage-day
+  - wg-thaven-holiday-old-captain-s-birthday
+  - wg-thaven-holiday-the-day-of-small-repairs
+  - wg-thaven-holiday-quiet-engine-night
+  - wg-thaven-holiday-soup-day
+  - wg-thaven-holiday-the-day-of-borrowed-tools
+  - wg-thaven-holiday-carp-sunday
+  - wg-thaven-holiday-first-airlock-day
+  - wg-thaven-holiday-the-feast-of-crumbs
+
+- type: dataset
+  id: WGThavenCollections
+  values:
+  - wg-thaven-collection-pens
+  - wg-thaven-collection-hats
+  - wg-thaven-collection-mugs
+  - wg-thaven-collection-coins
+  - wg-thaven-collection-empty-bottles
+  - wg-thaven-collection-interesting-rocks
+  - wg-thaven-collection-toy-figures
+  - wg-thaven-collection-torn-posters
+  - wg-thaven-collection-old-books
+  - wg-thaven-collection-single-gloves
+
+- type: dataset
+  id: WGThavenContests
+  values:
+  - wg-thaven-contest-a-coin-toss
+  - wg-thaven-contest-an-arm-wrestle
+  - wg-thaven-contest-a-staring-contest
+  - wg-thaven-contest-a-hand-of-cards
+  - wg-thaven-contest-a-riddle
+  - wg-thaven-contest-a-foot-race
+  - wg-thaven-contest-a-contest-of-compliments
+
+- type: dataset
+  id: WGThavenHomeFoods
+  values:
+  - wg-thaven-home-food-noodle-soup
+  - wg-thaven-home-food-pancakes
+  - wg-thaven-home-food-fried-eggs
+  - wg-thaven-home-food-fresh-bread
+  - wg-thaven-home-food-spicy-stew
+  - wg-thaven-home-food-apple-pie
+  - wg-thaven-home-food-grilled-fish
+  - wg-thaven-home-food-plain-rice
+  - wg-thaven-home-food-anything-pickled
+
+- type: dataset
+  id: WGThavenRefusedFoods
+  values:
+  - wg-thaven-refused-food-meat
+  - wg-thaven-refused-food-fish
+  - wg-thaven-refused-food-eggs
+  - wg-thaven-refused-food-cheese
+  - wg-thaven-refused-food-mushrooms
+  - wg-thaven-refused-food-bread
+  - wg-thaven-refused-food-soup
+  - wg-thaven-refused-food-anything-red
+
+- type: dataset
+  id: WGThavenUnluckyWords
+  values:
+  - wg-thaven-unlucky-word-goodbye
+  - wg-thaven-unlucky-word-lucky
+  - wg-thaven-unlucky-word-quiet
+  - wg-thaven-unlucky-word-empty
+  - wg-thaven-unlucky-word-last
+  - wg-thaven-unlucky-word-easy
+  - wg-thaven-unlucky-word-finished
+  - wg-thaven-unlucky-word-coffin
+  - wg-thaven-unlucky-word-home

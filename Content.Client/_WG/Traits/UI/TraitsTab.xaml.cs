@@ -223,6 +223,9 @@ public sealed partial class TraitsTab : BoxContainer
     private void AddCategory(string id, TraitCategoryPrototype? prototype, IEnumerable<TraitPrototype> traits)
     {
         _prototype.TryIndex<WGTraitLayoutPrototype>(id, out var layout);
+        if (layout?.Species is { } species && _profile?.Species != species)
+            return;
+
         var category = new TraitCategory(id, prototype, layout, traits);
         foreach (var entry in category.Entries)
         {

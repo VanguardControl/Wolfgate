@@ -33,6 +33,12 @@
     sprite: _Impstation/Mobs/Species/Thaven/parts.rsi # Unlike dwarves elves are NOT made of slime
     state: full
   - type: ThavenMoodsBound
+  # WOLFGATE(RaceThaven) START: what only Thaven can do
+  - type: WGRockBreaker
+  - type: WGOathCarver
+  - type: WGCairnKeeper
+  - type: WGStillTouch
+  # WOLFGATE END
   - type: Respirator
     damage:
       types:

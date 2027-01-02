@@ -5,6 +5,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later AND MIT
 
+using System.Linq; // WOLFGATE(RaceThaven)
 using Content.Server.Administration.Managers;
 using Content.Server.EUI;
 using Content.Shared.Administration;
@@ -44,7 +45,7 @@ public sealed class ThavenMoodsEui : BaseEui
 
         var moods = _thavenMoodsSystem.GetActiveMoods(player, comp, false);
         _target = player;
-        _moods = moods;
+        _moods = moods.ToList(); // WOLFGATE(RaceThaven): what the editor shows, whatever happens to the Thaven meanwhile
         StateDirty();
     }
 
@@ -58,9 +59,13 @@ public sealed class ThavenMoodsEui : BaseEui
         if (!IsAllowed())
             return;
 
-        var player = _entityManager.GetEntity(message.Target);
+        // WOLFGATE(RaceThaven) START: only the Thaven the window was opened for, and each Mood keeps its source
+        if (!_entityManager.TryGetComponent(_target, out ThavenMoodsBoundComponent? comp))
+            return;
 
-        _thavenMoodsSystem.SetMoods(player, message.Moods);
+        _thavenMoodsSystem.SaveEdited(_target, message.Moods, _moods.Select(mood => mood.Id).ToList(), Player);
+        UpdateMoods(comp, _target);
+        // WOLFGATE END
     }
 
     private bool IsAllowed()

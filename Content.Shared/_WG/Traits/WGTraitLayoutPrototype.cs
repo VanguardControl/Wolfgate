@@ -1,3 +1,4 @@
+using Content.Shared.Humanoid.Prototypes;
 using Content.Shared.Traits;
 using Robust.Shared.Prototypes;
 
@@ -20,6 +21,10 @@ public sealed partial class WGTraitLayoutPrototype : IPrototype
     /// <summary>Replaces the category's own name in the editor.</summary>
     [DataField]
     public LocId? Name;
+
+    /// <summary>The only species whose characters see the category. None shows it to everyone.</summary>
+    [DataField]
+    public ProtoId<SpeciesPrototype>? Species;
 
     /// <summary>Subgroups in display order. Traits in none of them go under a trailing "Other" group.</summary>
     [DataField]

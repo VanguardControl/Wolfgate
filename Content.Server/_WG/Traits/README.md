@@ -16,7 +16,7 @@ Entry points: `TraitPrototype.WG.cs` adds the two prototype fields, `TraitSystem
 the upstream spawn loop, and `TraitsTab`/`TraitCategory`/`TraitEntry` under `Content.Client/_WG/Traits/UI` drive the
 editor, with `TraitConditionUi` supplying condition checks and tooltip lines.
 
-The editor orders categories and splits them into subgroups (Toughness, Healing, Accents, ...) from the `wgTraitLayout` prototypes in `Resources/Prototypes/_WG/Traits/layout.yml`, keyed by category ID, so upstream trait files stay untouched. `TraitLayoutTest` fails when a trait in a grouped category is in no group. Players can sort each subgroup by name or points and hide traits they cannot take; every requirement and incompatibility is listed under the trait, in red when it blocks the current character.
+The editor orders categories and splits them into subgroups (Toughness, Healing, Accents, ...) from the `wgTraitLayout` prototypes in `Resources/Prototypes/_WG/Traits/layout.yml`, keyed by category ID, so upstream trait files stay untouched. `TraitLayoutTest` fails when a trait in a grouped category is in no group. Players can sort each subgroup by name or points and hide traits they cannot take; every requirement and incompatibility is listed under the trait, in red when it blocks the current character. A layout with a `species` hides its category from the characters of every other race.
 
 The `Clown` and `Mime` traits are ported from Wayfarer (`a7f18f6fa85`). Players pick them in the lobby under Physical
 for 2 points each, and picking one blocks the other. Their abilities are in the Clown and Mime modules; `ClownComponent`

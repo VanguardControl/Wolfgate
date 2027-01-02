@@ -44,9 +44,6 @@
   id: BirthdaySuit
   moodName: thaven-mood-birthday-suit-name
   moodDesc: thaven-mood-birthday-suit-desc
-  conflicts:
-  - HardsuitsGood
-  - HardsuitsBad
 
 # Innuendo is the pinnacle of humour, conversation, and chivalry. Make as many as possible.
 - type: thavenMood

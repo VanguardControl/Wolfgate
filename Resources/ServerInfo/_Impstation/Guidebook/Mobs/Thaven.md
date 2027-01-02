@@ -14,9 +14,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND MIT
     <GuideEntityEmbed Entity="MobThaven" Caption=""/>
   </Box>
 
-  [color=#ffa500]Caution! This species has a severely limiting game mechanic and is not recommended for new players.[/color]
-  [color=#ffa500]This mechanic makes it very difficult to form a consistent character or personality, as it can severely
-  affect the way a Thaven speaks and interacts with others.[/color]
+  Thaven live by Moods, short rules for how to behave that you play out with the people around you.
+  You can pick two in character creation, and they stay with your character every round.
 
 ## Moods
   <Box>
@@ -60,5 +59,42 @@ SPDX-License-Identifier: AGPL-3.0-or-later AND MIT
   - [color=#994444]Bad:[/color] Fuck The Police
   - [color=#994444]Bad:[/color] Live Long And Prosper
   - [color=#994444]Bad:[/color] Benry
+
+## Your Code
+  You follow one Mood that all Thaven share this round and two of your own. Use View Moods to read them.
+
+  - Pick up to two of your own under Thaven Code, in the Traits tab. Some pairs contradict each other and can't go together.
+  - Whatever you leave open is drawn when you join, one Mood that asks for something and one that holds something back.
+  - A chosen Mood can't be changed during a round. A drawn one can, at a cairn.
+  - An emag forces one wild Mood on you. It stays until someone undoes it with a cryptographic resequencer.
+  - No Mood asks you to harm someone, break the rules or leave your crew. If one gets in the way of someone else's fun, ease off.
+
+## Rocks
+  Right-click a rock face or an asteroid wall and choose Break Off a Rock. It takes 5 seconds and needs no tool.
+
+## Oath Stones
+  Hold a rock, right-click it and choose Carve an Oath. Write what you promise, up to 200 characters, and carve for 15 seconds.
+
+  - Use the stone on someone to ask for their mark. They read your words in chat and have 45 seconds to agree.
+  - With both marks on it, the oath is one of your Moods. You can keep two at a time.
+  - Either of you can right-click the stone and declare the oath kept or broken. It says which, and when, for good.
+  - It can't be edited or burned. If it is smashed, put into storage or taken into cryosleep, the oath ends.
+  - It names you both as you looked at the time. A mask stays a mask.
+
+## Cairns
+  Build a cairn from the crafting menu with 5 rocks, one in your hand and the rest beside you. It stays where you build it.
+
+  - Right-click it, pick a drawn Mood to let go, and sit still for 60 seconds. Another one that fits comes in its place, and you can't choose which.
+  - Sit and Look Back changes nothing. You note that you kept your code.
+  - Either way you wait 30 minutes before you sit again, at any cairn.
+  - Other Thaven can each lay one rock on top. A close look shows the names.
+
+## The Still Touch
+  Right-click someone within reach and choose Still Touch to quiet their pain. They have to agree.
+
+  - It takes empty hands, no gloves, and 8 seconds in which neither of you moves or is in combat mode.
+  - It holds their pain back for 2 minutes, a little less each second. It heals nothing, so they still need a medic.
+  - It doesn't add to painkillers. Only the stronger of the two counts.
+  - It costs you 30 stamina, and the same person can't have it again for 10 minutes.
 
 </Document>

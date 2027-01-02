@@ -1,0 +1,72 @@
+# One of these is drawn each round and followed by every Thaven. None may clash with a Mood that can be chosen. Texts: Locale/en-US/_WG/RaceThaven/moods.ftl.
+- type: dataset
+  id: ThavenMoodsShared
+  values:
+  - StationIsAlive
+  - ViolenceDistasteful
+  - Oathbound
+  - StarPeople
+  - FriendshipIsRank
+  - MusicGood
+  - SecretMoodsShared
+  - Holiday
+  - WGMoodGuestsEatFirst
+  - WGMoodWordForTheDead
+  - WGMoodDebtsWrittenDown
+
+- type: thavenMood
+  id: StationIsAlive
+  moodName: wg-thaven-mood-ships-alive-name
+  moodDesc: wg-thaven-mood-ships-alive-desc
+
+- type: thavenMood
+  id: ViolenceDistasteful
+  moodName: wg-thaven-mood-talk-first-name
+  moodDesc: wg-thaven-mood-talk-first-desc
+
+- type: thavenMood
+  id: Oathbound
+  moodName: wg-thaven-mood-oathbound-name
+  moodDesc: wg-thaven-mood-oathbound-desc
+
+- type: thavenMood
+  id: StarPeople
+  moodName: wg-thaven-mood-star-people-name
+  moodDesc: wg-thaven-mood-star-people-desc
+
+- type: thavenMood
+  id: FriendshipIsRank
+  moodName: wg-thaven-mood-friends-are-rank-name
+  moodDesc: wg-thaven-mood-friends-are-rank-desc
+
+- type: thavenMood
+  id: MusicGood
+  moodName: wg-thaven-mood-music-is-sacred-name
+  moodDesc: wg-thaven-mood-music-is-sacred-desc
+
+- type: thavenMood
+  id: SecretMoodsShared
+  moodName: wg-thaven-mood-secret-moods-name
+  moodDesc: wg-thaven-mood-secret-moods-desc
+
+- type: thavenMood
+  id: Holiday
+  moodName: wg-thaven-mood-holiday-name
+  moodDesc: wg-thaven-mood-holiday-desc
+  moodVars:
+    day: WGThavenHolidays
+
+- type: thavenMood
+  id: WGMoodGuestsEatFirst
+  moodName: wg-thaven-mood-guests-eat-first-name
+  moodDesc: wg-thaven-mood-guests-eat-first-desc
+
+- type: thavenMood
+  id: WGMoodWordForTheDead
+  moodName: wg-thaven-mood-word-for-the-dead-name
+  moodDesc: wg-thaven-mood-word-for-the-dead-desc
+
+- type: thavenMood
+  id: WGMoodDebtsWrittenDown
+  moodName: wg-thaven-mood-debts-written-down-name
+  moodDesc: wg-thaven-mood-debts-written-down-desc

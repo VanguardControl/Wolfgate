@@ -24,10 +24,20 @@ public sealed class ThavenMoodsEui : BaseEui
 
         _thavenMoodUi = new ThavenMoodUi();
         _thavenMoodUi.SaveButton.OnPressed += _ => SaveMoods();
+        _thavenMoodUi.OnClose += () => SendMessage(new CloseEuiMessage()); // WOLFGATE(RaceThaven)
     }
+
+    // WOLFGATE(RaceThaven) START: the window goes when the server ends the edit
+    public override void Closed()
+    {
+        base.Closed();
+        _thavenMoodUi.Close();
+    }
+    // WOLFGATE END
 
     private void SaveMoods()
     {
+        _thavenMoodUi.SaveButton.Disabled = true; // WOLFGATE(RaceThaven): until the server has sent back what came of it
         var newMoods = _thavenMoodUi.GetMoods();
         SendMessage(new ThavenMoodsSaveMessage(newMoods, _target));
         _thavenMoodUi.SetMoods(newMoods);
@@ -45,5 +55,6 @@ public sealed class ThavenMoodsEui : BaseEui
 
         _target = s.Target;
         _thavenMoodUi.SetMoods(s.Moods);
+        _thavenMoodUi.SaveButton.Disabled = false; // WOLFGATE(RaceThaven)
     }
 }

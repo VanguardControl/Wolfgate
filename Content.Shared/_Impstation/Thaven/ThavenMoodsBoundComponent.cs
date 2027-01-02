@@ -5,6 +5,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later AND MIT
 
+using Content.Shared._NF.Cloning; // WOLFGATE(RaceThaven)
 using Content.Shared.Actions;
 using Robust.Shared.Audio;
 using Robust.Shared.GameStates;
@@ -14,12 +15,12 @@ namespace Content.Shared._Impstation.Thaven.Components;
 
 [RegisterComponent, NetworkedComponent, AutoGenerateComponentState]
 [Access(typeof(SharedThavenMoodSystem))]
-public sealed partial class ThavenMoodsBoundComponent : Component
+public sealed partial class ThavenMoodsBoundComponent : Component, ITransferredByCloning // WOLFGATE(RaceThaven): a clone keeps its Moods
 {
     [DataField, ViewVariables(VVAccess.ReadWrite), AutoNetworkedField]
     public bool FollowsSharedMoods = true;
 
-    [DataField, ViewVariables, AutoNetworkedField]
+    [DataField, ViewVariables] // WOLFGATE(RaceThaven): not networked; only the owner's window is told
     public List<ThavenMood> Moods = new();
 
     [DataField, ViewVariables(VVAccess.ReadWrite), AutoNetworkedField]
