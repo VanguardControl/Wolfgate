@@ -10,8 +10,11 @@ using Content.Server._WG.Encounters.Components;
 using Content.Server.Storage.EntitySystems;
 using Content.Shared._Shitmed.Cybernetics;
 using Content.Shared._WG.Cleanup;
+using Content.Shared.Body.Part;
 using Content.Shared.Body.Systems;
+using Content.Shared.Buckle;
 using Content.Shared.CCVar;
+using Content.Shared.Containers.ItemSlots;
 using Content.Shared.Inventory;
 using Content.Shared.Item;
 using Content.Shared.Mind;
@@ -62,8 +65,9 @@ public sealed class BodyCleanupTest
 ";
 
     /// <summary>
-    /// A person's body becomes remains with all it wore inside, one without looks of its own too. An animal's becomes bones,
-    /// and what was stuck in a body falls off. Searching the remains drops everything. A dry run does none of it.
+    /// A person's body becomes remains with all it wore inside, one without looks of its own too, and one that died in its
+    /// chair and slid off. An animal's becomes bones, and what was stuck in a body falls off. Searching the remains drops
+    /// everything. A dry run does none of it.
     /// </summary>
     [Test]
     public async Task OldBodiesBecomeRemainsWithTheirGearInside()
@@ -74,8 +78,9 @@ public sealed class BodyCleanupTest
         var bodies = server.System<WGBodyCleanupSystem>();
         var map = await pair.CreateTestMap();
         var floor = map.Grid.Owner;
-        EntityUid dressed = default, bare = default, animal = default, mercenary = default;
+        EntityUid dressed = default, bare = default, animal = default, mercenary = default, seated = default, chair = default;
         EntityUid clothes = default, pen = default, bag = default, bagged = default, spear = default;
+        var all = Array.Empty<EntityUid>();
 
         await SetUp(pair, floor);
         await server.WaitAssertion(() =>
@@ -84,6 +89,9 @@ public sealed class BodyCleanupTest
             bare = entMan.SpawnAttachedTo(Person, At(floor, 8));
             animal = entMan.SpawnAttachedTo(Beast, At(floor, 14));
             mercenary = entMan.SpawnAttachedTo("MobMercenarySoldierPistol", At(floor, 20));
+            seated = entMan.SpawnAttachedTo(Person, At(floor, 26));
+            chair = entMan.SpawnAttachedTo("Chair", At(floor, 26));
+            all = new[] { dressed, bare, animal, mercenary, seated };
 
             clothes = Wear("ClothingUniformJumpsuitColorGrey", "jumpsuit");
             pen = Wear("Pen", "pocket1");
@@ -98,14 +106,19 @@ public sealed class BodyCleanupTest
             spear = entMan.SpawnAttachedTo("Spear", At(floor, 2));
             entMan.EventBus.RaiseLocalEvent(spear, new ThrowDoHitEvent(spear, dressed, new ThrownItemComponent()));
             Assert.That(entMan.GetComponent<TransformComponent>(spear).ParentUid, Is.EqualTo(dressed), "Precondition: the spear is stuck in the body.");
-            Kill(pair, dressed, bare, animal, mercenary);
+
+            var buckle = server.System<SharedBuckleSystem>();
+            Assert.That(buckle.TryBuckle(seated, seated, chair, popup: false), Is.True, "Precondition: it sits down.");
+            Kill(pair, all);
+            Assert.That(entMan.GetComponent<TransformComponent>(seated).ParentUid, Is.EqualTo(chair), "Precondition: it died in its chair.");
+            buckle.Unbuckle(seated, seated);
         });
 
         var taken = bodies.Taken;
         await Pass(pair, Wait + 0.5f);
         await server.WaitAssertion(() =>
         {
-            foreach (var body in new[] { dressed, bare, animal, mercenary })
+            foreach (var body in all)
             {
                 Assert.That(entMan.Deleted(body), Is.False, "A dry run took a body.");
                 Assert.That(entMan.GetComponent<WGNpcBodyComponent>(body).Counted, Is.True,
@@ -120,8 +133,8 @@ public sealed class BodyCleanupTest
         EntityUid remains = default;
         await server.WaitAssertion(() =>
         {
-            Assert.That(new[] { dressed, bare, animal, mercenary }.Count(body => entMan.Deleted(body)), Is.EqualTo(4), "An old body is still there.");
-            Assert.That(bodies.Taken, Is.EqualTo(taken + 4));
+            Assert.That(all.Where(body => !entMan.Deleted(body)), Is.Empty, "An old body is still there.");
+            Assert.That(bodies.Taken, Is.EqualTo(taken + all.Length));
 
             remains = Only("WGRemains", 2);
             Only("SojournHumanRemains", 8);
@@ -129,6 +142,7 @@ public sealed class BodyCleanupTest
 
             // It comes with its gear.
             Only("WGRemains", 20);
+            Only("SojournHumanRemains", 26);
 
             var inside = server.System<SharedContainerSystem>().GetContainer(remains, WGRemainsComponent.GearContainer);
             Assert.That(inside.ContainedEntities, Is.EquivalentTo(new[] { clothes, pen, bag }), "The remains don't hold what the body wore.");
@@ -179,8 +193,8 @@ public sealed class BodyCleanupTest
     }
 
     /// <summary>
-    /// A body a player was in, dragged or stored, one that is wanted, holds something of somebody's or has somebody near,
-    /// and one at a protected site all stay. So does one that got up again or was put there dead.
+    /// A body a player was in, dragged or stored, even if it only died then, one that is wanted, holds something of somebody's
+    /// or has somebody near, and one at a protected site all stay. So does one that got up again or was put there dead.
     /// </summary>
     [Test]
     public async Task BodiesSomebodyHasAUseForStay()
@@ -205,13 +219,17 @@ public sealed class BodyCleanupTest
         await PlanetFixture.LayTiles(pair, site, Vector2i.Zero, new Vector2i(4, 4));
         await server.WaitPost(() =>
         {
-            foreach (var name in new[] { "alone", "played", "dragged", "stored", "revived", "wanted", "laden", "augmented" })
+            foreach (var name in new[]
+                     {
+                         "alone", "played", "dragged", "stored", "revived", "wanted", "laden", "augmented", "died dragged", "died stored",
+                         "with a knife sewn in",
+                     })
             {
                 bodies[name] = entMan.SpawnAttachedTo(Person, At(floor, bodies.Count * 4));
             }
 
             // Out of reach of the others, as a body with a mind counts as somebody near.
-            bodies["asleep"] = entMan.SpawnAttachedTo(Person, At(floor, 72));
+            bodies["asleep"] = entMan.SpawnAttachedTo(Person, At(floor, 76));
             bodies["attended"] = entMan.SpawnAttachedTo(Person, At(floor, 96));
             bodies["sheltered"] = entMan.SpawnAttachedTo(Person, At(site, 2));
 
@@ -227,23 +245,53 @@ public sealed class BodyCleanupTest
         await server.WaitAssertion(() =>
         {
             bodies["put there dead"] = entMan.SpawnAttachedTo(Person, At(floor, 60));
+            var pulling = server.System<PullingSystem>();
+            var storage = server.System<EntityStorageSystem>();
+            Drag("died dragged");
+            var stored = Store("died stored");
             Kill(pair, bodies.Values.ToArray());
 
-            var pulling = server.System<PullingSystem>();
-            Assert.That(pulling.TryStartPull(player, bodies["dragged"]), Is.True, "Precondition: the pull did not start.");
-            pulling.TryStopPull(bodies["dragged"], entMan.GetComponent<PullableComponent>(bodies["dragged"]));
+            LetGo("died dragged");
+            Open("died stored", stored);
+            Drag("dragged");
+            LetGo("dragged");
+            Open("stored", Store("stored"));
             xforms.SetCoordinates(player, At(floor, 100));
 
-            var bag = entMan.SpawnAttachedTo("BodyBag", entMan.GetComponent<TransformComponent>(bodies["stored"]).Coordinates);
-            var storage = server.System<EntityStorageSystem>();
-            Assert.That(storage.Insert(bodies["stored"], bag), Is.True, "Precondition: it didn't go into the bag.");
-            storage.OpenStorage(bag);
-            Assert.That(entMan.GetComponent<TransformComponent>(bodies["stored"]).ParentUid, Is.EqualTo(floor), "Precondition: it is out of the bag again.");
+            var parts = server.System<SharedBodySystem>();
+            var torso = parts.GetBodyChildrenOfType(bodies["with a knife sewn in"], BodyPartType.Torso).First();
+            var knife = entMan.SpawnAttachedTo("CombatKnife", At(floor, 50));
+            Assert.That(server.System<ItemSlotsSystem>().TryInsert(torso.Id, torso.Component.ItemInsertionSlot, knife, null), Is.True,
+                "Precondition: the knife went in.");
 
             server.System<MobStateSystem>().ChangeMobState(bodies["revived"], MobState.Alive);
             entMan.AddComponent<WGEncounterBountyTargetComponent>(bodies["wanted"]);
             entMan.SpawnAttachedTo("SheetSteel1", new EntityCoordinates(bodies["laden"], Vector2.Zero));
-            entMan.AddComponent<CyberneticsComponent>(server.System<SharedBodySystem>().GetBodyChildren(bodies["augmented"]).Last().Id);
+            entMan.AddComponent<CyberneticsComponent>(parts.GetBodyChildren(bodies["augmented"]).Last().Id);
+            return;
+
+            void Drag(string name)
+            {
+                Assert.That(pulling.TryStartPull(player, bodies[name]), Is.True, $"Precondition: the pull did not start: {name}.");
+            }
+
+            void LetGo(string name)
+            {
+                Assert.That(pulling.TryStopPull(bodies[name], entMan.GetComponent<PullableComponent>(bodies[name])), Is.True);
+            }
+
+            EntityUid Store(string name)
+            {
+                var bag = entMan.SpawnAttachedTo("BodyBag", entMan.GetComponent<TransformComponent>(bodies[name]).Coordinates);
+                Assert.That(storage.Insert(bodies[name], bag), Is.True, $"Precondition: it didn't go into the bag: {name}.");
+                return bag;
+            }
+
+            void Open(string name, EntityUid bag)
+            {
+                storage.OpenStorage(bag);
+                Assert.That(entMan.GetComponent<TransformComponent>(bodies[name]).ParentUid, Is.EqualTo(floor), $"Precondition: it is out of the bag again: {name}.");
+            }
         });
 
         await Pass(pair, Wait + 0.5f);
@@ -257,7 +305,7 @@ public sealed class BodyCleanupTest
                 }
 
                 // No longer watched, or never were.
-                foreach (var name in new[] { "played", "asleep", "dragged", "stored", "revived", "put there dead" })
+                foreach (var name in new[] { "played", "asleep", "dragged", "stored", "died dragged", "died stored", "revived", "put there dead" })
                 {
                     Assert.That(entMan.HasComponent<WGNpcBodyComponent>(bodies[name]), Is.False, $"Still watched: {name}.");
                 }
@@ -268,6 +316,8 @@ public sealed class BodyCleanupTest
                     .ToList();
                 Assert.That(reasons, Has.None.Null);
                 Assert.That(reasons, Is.Unique);
+                Assert.That(entMan.GetComponentOrNull<WGNpcBodyComponent>(bodies["with a knife sewn in"])?.Kept,
+                    Is.EqualTo(entMan.GetComponentOrNull<WGNpcBodyComponent>(bodies["laden"])?.Kept));
             });
 
             minds.TransferTo(mind, null, createGhost: false);

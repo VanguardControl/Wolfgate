@@ -2,12 +2,14 @@ using System.Linq;
 using Content.Server._Mono.Cleanup;
 using Content.Server.Administration.Logs;
 using Content.Shared._WG.Cleanup;
+using Content.Shared.Buckle.Components;
 using Content.Shared.Database;
 using Content.Shared.GameTicking;
 using Content.Shared.Interaction.Components;
 using Content.Shared.Inventory;
 using Content.Shared.Inventory.VirtualItem;
 using Content.Shared.Mobs;
+using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Movement.Pulling.Events;
 using Content.Shared.Projectiles;
 using Robust.Shared.Configuration;
@@ -72,7 +74,7 @@ public sealed partial class WGBodyCleanupSystem : EntitySystem
         base.Initialize();
         Subs.CVar(_cfg, WGFloorCleanupCVars.BodyMinutes, value => _minutes = value, true);
         Subs.CVar(_cfg, WGFloorCleanupCVars.BodyRange, value => _range = value, true);
-        Subs.CVar(_cfg, WGFloorCleanupCVars.BodyDryRun, value => _dryRun = value, true);
+        Subs.CVar(_cfg, WGFloorCleanupCVars.BodyDryRun, OnDryRun, true);
         SubscribeLocalEvent<MobStateChangedEvent>(OnMobState);
         SubscribeLocalEvent<WGNpcBodyComponent, PullStartedMessage>(OnPulled);
         SubscribeLocalEvent<WGNpcBodyComponent, EntParentChangedMessage>(OnParentChanged);
@@ -97,6 +99,15 @@ public sealed partial class WGBodyCleanupSystem : EntitySystem
         _tally.Clear();
     }
 
+    /// <summary>What was counted until now is logged for what it was.</summary>
+    private void OnDryRun(bool dryRun)
+    {
+        if (dryRun != _dryRun)
+            ReportTaken();
+
+        _dryRun = dryRun;
+    }
+
     private void OnMobState(MobStateChangedEvent args)
     {
         var body = args.Target;
@@ -108,10 +119,30 @@ public sealed partial class WGBodyCleanupSystem : EntitySystem
 
         if (TerminatingOrDeleted(body)
             || !IsNpc(body)
+            || IsInHand(body)
             || _timing.CurTick.Value - MetaData(body).CreationTick.Value <= MadeDeadTicks)
             return;
 
         EnsureComp<WGNpcBodyComponent>(body).Died = _timing.CurTime;
+    }
+
+    /// <summary>
+    /// Whether somebody has a body the moment it dies: stored, carried, or dragged by a player. Strapped down doesn't count,
+    /// as crews die in their own chairs and only then slide off them.
+    /// </summary>
+    private bool IsInHand(EntityUid body)
+    {
+        var parent = Transform(body).ParentUid;
+        if (IsHeldBy(parent) && CompOrNull<BuckleComponent>(body)?.BuckledTo != parent)
+            return true;
+
+        return TryComp<PullableComponent>(body, out var pullable) && HasComp<ActorComponent>(pullable.Puller);
+    }
+
+    /// <summary>Whether what something is attached to is more than a floor or open space.</summary>
+    private bool IsHeldBy(EntityUid parent)
+    {
+        return parent.IsValid() && !HasComp<MapGridComponent>(parent) && !HasComp<MapComponent>(parent);
     }
 
     /// <summary>A body a player drags is theirs from then on. One an NPC drags isn't.</summary>
@@ -124,8 +155,7 @@ public sealed partial class WGBodyCleanupSystem : EntitySystem
     /// <summary>Carried, strapped down or stored, it is somebody's. It may drift onto another hull or into space by itself.</summary>
     private void OnParentChanged(Entity<WGNpcBodyComponent> ent, ref EntParentChangedMessage args)
     {
-        var parent = args.Transform.ParentUid;
-        if (parent.IsValid() && !HasComp<MapGridComponent>(parent) && !HasComp<MapComponent>(parent))
+        if (IsHeldBy(args.Transform.ParentUid))
             RemCompDeferred<WGNpcBodyComponent>(ent);
     }
 
@@ -260,10 +290,7 @@ public sealed partial class WGBodyCleanupSystem : EntitySystem
             return;
 
         _nextReport = now + ReportEvery;
-        if (_tally.Total > 0)
-            Log.Info($"{(_dryRun ? "Dry run: would have turned" : "Turned")} {_tally.Total} bodies into remains since the last report: {_tally}.");
-
-        _tally.Clear();
+        ReportTaken();
         var kept = new Dictionary<string, int>();
         var bodies = AllEntityQuery<WGNpcBodyComponent>();
         while (bodies.MoveNext(out var uid, out var body))
@@ -278,5 +305,13 @@ public sealed partial class WGBodyCleanupSystem : EntitySystem
 
         if (kept.Count > 0)
             Log.Info("Bodies of NPCs dead for long that had to stay: " + string.Join("; ", kept.Select(pair => $"{pair.Value} {pair.Key}")));
+    }
+
+    private void ReportTaken()
+    {
+        if (_tally.Total > 0)
+            Log.Info($"{(_dryRun ? "Dry run: would have turned" : "Turned")} {_tally.Total} bodies into remains since the last report: {_tally}.");
+
+        _tally.Clear();
     }
 }

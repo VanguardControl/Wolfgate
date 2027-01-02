@@ -6,6 +6,7 @@ using Content.IntegrationTests.Pair;
 using Content.IntegrationTests.Tests._WG.CargoLoad;
 using Content.IntegrationTests.Tests._WG.TractorBeam;
 using Content.Server._Mono.Cleanup;
+using Content.Server._Mono.ShipRepair;
 using Content.Server._NF.StationEvents.Components;
 using Content.Server._WG.Administration.Systems;
 using Content.Server._WG.Cleanup;
@@ -15,8 +16,11 @@ using Content.Server._WG.Contracts;
 using Content.Server._WG.Encounters.Components;
 using Content.Server._WG.EngineCompat;
 using Content.Server._WG.TractorBeam;
+using Content.Server.Construction;
 using Content.Server.Shuttles.Components;
 using Content.Server.Shuttles.Systems;
+using Content.Shared._Goobstation.Construction;
+using Content.Shared._Mono.ShipRepair.Components;
 using Content.Shared._Mono.VendingMachine;
 using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._NF.Shipyard.Prototypes;
@@ -25,10 +29,14 @@ using Content.Shared._WG.Cleanup;
 using Content.Shared._WG.Companies;
 using Content.Shared._WG.Drydock;
 using Content.Shared._WG.TractorBeam;
-using Content.Shared._WG.Wolfden;
 using Content.Shared.CCVar;
 using Content.Shared.Construction.Components;
+using Content.Shared.Damage.Systems;
 using Content.Shared.GameTicking.Components;
+using Content.Shared.Interaction;
+using Content.Shared.RCD;
+using Content.Shared.RCD.Components;
+using Content.Shared.RCD.Systems;
 using Content.Shared.Shuttles.Events;
 using Robust.Shared;
 using Robust.Shared.Console;
@@ -53,6 +61,7 @@ public sealed class HullSweepTest
         var entMan = server.EntMan;
         var stasis = server.System<WGGridStasisSystem>();
         var sweep = server.System<WGHullSweepSystem>();
+        EntityUid played = default;
         var map = await pair.CreateTestMap();
         var swept = sweep.Swept;
         EntityUid nobodys = default, touched = default, deeded = default, bought = default, docked = default, dockedTo = default;
@@ -68,6 +77,8 @@ public sealed class HullSweepTest
             entMan.EnsureComponent<ShuttleDeedComponent>(deeded);
             bought = BuildHull(pair, map.MapId, new Vector2(1200f, 0f), out var item);
             entMan.EnsureComponent<VendingMachinePurchaseComponent>(item);
+            played = BuildHull(pair, map.MapId, new Vector2(2100f, 0f), out var body);
+            entMan.EnsureComponent<WGPlayedBodyComponent>(body);
 
             // Two wrecks docked to each other, which nobody brought together.
             docked = BuildHull(pair, map.MapId, new Vector2(1500f, 0f), out _);
@@ -127,6 +138,7 @@ public sealed class HullSweepTest
                     Assert.That(entMan.Deleted(touched), Is.False, "A hull a player had been at was deleted.");
                     Assert.That(entMan.Deleted(deeded), Is.False, "A deeded hull was deleted.");
                     Assert.That(entMan.Deleted(bought), Is.False, "A hull with something bought aboard was deleted.");
+                    Assert.That(entMan.Deleted(played), Is.False, "A hull with a body aboard that a player had been in was deleted.");
                     Assert.That(entMan.Deleted(docked) || entMan.Deleted(dockedTo), Is.False, "A docked hull was deleted.");
                 });
             });
@@ -342,8 +354,8 @@ public sealed class HullSweepTest
     }
 
     /// <summary>
-    /// A hull a player builds on, bolts something down on, unpacks a flatpack on or comes into the round on is kept for
-    /// good. Nothing an NPC does counts, nor does building that wasn't allowed.
+    /// A hull a player bolts something down on, unpacks a flatpack on or comes into the round on is kept for good. Nothing an
+    /// NPC does counts, nor does an item a player makes there.
     /// </summary>
     [Test]
     public async Task AHullAPlayerMadeTheirsIsKeptForGood()
@@ -358,12 +370,13 @@ public sealed class HullSweepTest
 
         await server.WaitAssertion(() =>
         {
-            var built = BuildHull(pair, map.MapId, new Vector2(600f, 0f), out _);
-            Build(player, built, null);
-            var refused = BuildHull(pair, map.MapId, new Vector2(900f, 0f), out _);
-            Build(player, refused, "no");
-            var npcs = BuildHull(pair, map.MapId, new Vector2(1200f, 0f), out _);
-            Build(entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(npcs, new Vector2(1.5f, 1.5f))), npcs, null);
+            var npcs = BuildHull(pair, map.MapId, new Vector2(600f, 0f), out _);
+            var built = new WGBuiltOnEvent(entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(npcs, new Vector2(1.5f, 1.5f))));
+            entMan.EventBus.RaiseLocalEvent(npcs, ref built);
+
+            var workshop = BuildHull(pair, map.MapId, new Vector2(900f, 0f), out var item);
+            var crafted = new ConstructedEvent(item);
+            entMan.EventBus.RaiseLocalEvent(player, ref crafted);
 
             var bolted = BuildHull(pair, map.MapId, new Vector2(1500f, 0f), out var machine);
             entMan.EnsureComponent<AnchorableComponent>(machine);
@@ -377,21 +390,115 @@ public sealed class HullSweepTest
             Assert.Multiple(() =>
             {
                 Assert.That(IsLasting(entMan, home), Is.True, "The hull a player came into the round on isn't kept.");
-                Assert.That(IsLasting(entMan, built), Is.True, "A hull a player built on isn't kept.");
                 Assert.That(IsLasting(entMan, bolted), Is.True, "A hull a player bolted something down on isn't kept.");
                 Assert.That(IsLasting(entMan, unpacked), Is.True, "A hull a flatpack was unpacked on isn't kept.");
-                Assert.That(IsLasting(entMan, refused), Is.Null, "Building that wasn't allowed marked a hull.");
                 Assert.That(IsLasting(entMan, npcs), Is.Null, "An NPC's building marked a hull.");
+                Assert.That(IsLasting(entMan, workshop), Is.Null, "An item a player made marked a hull.");
             });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// A hull is kept for good once something a player puts up stands on it, whether by hand, with an RCD, with a ship repair
+    /// tool or from the construction menu. Where it is refused they have only been there.
+    /// </summary>
+    [Test]
+    public async Task WhatAPlayerPutsUpKeepsAHull()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var hulls = 0;
+        EntityUid home = default;
+        await server.WaitPost(() => home = BuildHull(pair, map.MapId, new Vector2(300f, 0f), out _));
+        var player = await Planets.PlanetFixture.AttachViewer(pair, home, new Vector2(1.5f, 1.5f));
+        await server.WaitPost(() => server.System<SharedGodmodeSystem>().EnableGodmode(player));
+
+        // Where a wall stands, and where nothing does.
+        var taken = new Vector2(4.5f, 4.5f);
+        var free = new Vector2(3.5f, 4.5f);
+        var kept = new Dictionary<string, bool?>
+        {
+            { "a floor tile", await On(hull => Use("FloorTileItemSteel", hull)) },
+            { "a cable", await On(hull => Use("CableApcStack1", hull)) },
+            { "a carpet", await On(hull => Use("FloorCarpetItemRed", hull)) },
+            { "a floor tile with an RCD", await On(hull => UseRcd("FloorSteel", hull)) },
+            { "the hull's own wall with a repair tool", await On(Repair) },
+            { "a girder", await On(hull => StartGirder(hull, free)) },
+        };
+        var refused = new Dictionary<string, bool?>
+        {
+            { "a second cable", await On(hull =>
+                {
+                    entMan.SpawnAttachedTo("CableApcExtension", new EntityCoordinates(hull, free));
+                    Use("CableApcStack1", hull);
+                }) },
+            { "the same tile with an RCD", await On(hull => UseRcd("Plating", hull)) },
+            { "a girder in a wall", await On(hull => StartGirder(hull, taken)) },
+        };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(kept.Where(entry => entry.Value != true).Select(entry => entry.Key), Is.Empty, "The hull isn't kept after putting up");
+            Assert.That(refused.Where(entry => entry.Value == true).Select(entry => entry.Key), Is.Empty, "The hull is kept though it was refused");
         });
 
         await pair.CleanReturnAsync();
         return;
 
-        void Build(EntityUid who, EntityUid hull, string? refused)
+        // Has the player stand on a hull of its own and do something there. Whether that hull is kept for good after.
+        async Task<bool?> On(Action<EntityUid> act)
         {
-            var attempt = new WGBuildHereAttemptEvent(who, new EntityCoordinates(hull, new Vector2(2.5f, 1.5f))) { Refused = refused };
-            entMan.EventBus.RaiseEvent(EventSource.Local, ref attempt);
+            EntityUid hull = default;
+            await server.WaitPost(() =>
+            {
+                hull = BuildHull(pair, map.MapId, new Vector2(600f + 300f * hulls++, 0f), out _);
+                server.System<SharedTransformSystem>().SetCoordinates(player, new EntityCoordinates(hull, new Vector2(3.5f, 3.5f)));
+                act(hull);
+            });
+            await pair.RunTicksSync(pair.SecondsToTicks(1.5f));
+            return IsLasting(entMan, hull);
+        }
+
+        void Use(string proto, EntityUid hull)
+        {
+            var item = entMan.SpawnAttachedTo(proto, new EntityCoordinates(hull, new Vector2(3.5f, 3.5f)));
+            entMan.EventBus.RaiseLocalEvent(item, new AfterInteractEvent(player, item, null, new EntityCoordinates(hull, free), true));
+        }
+
+        void UseRcd(ProtoId<RCDPrototype> build, EntityUid hull)
+        {
+            var rcd = entMan.SpawnAttachedTo("RCD", new EntityCoordinates(hull, new Vector2(3.5f, 3.5f)));
+            var comp = entMan.GetComponent<RCDComponent>(rcd);
+
+            // Write-protected outside RCDSystem; a player sets it from the menu.
+            typeof(RCDComponent).GetProperty(nameof(RCDComponent.ProtoId))!.SetValue(comp, build);
+            server.System<RCDSystem>().UpdateCachedPrototype(rcd, comp);
+            entMan.EventBus.RaiseLocalEvent(rcd, new AfterInteractEvent(player, rcd, null, new EntityCoordinates(hull, free), true));
+        }
+
+        // Puts back the wall the hull had.
+        void Repair(EntityUid hull)
+        {
+            server.System<ShipRepairSystem>().GenerateRepairData(hull);
+            var grid = entMan.GetComponent<MapGridComponent>(hull);
+            foreach (var wall in server.System<SharedMapSystem>().GetAnchoredEntities(hull, grid, taken.Floored()).ToList())
+            {
+                entMan.DeleteEntity(wall);
+            }
+
+            var tool = entMan.SpawnAttachedTo("ShipRepairDevice", new EntityCoordinates(hull, new Vector2(3.5f, 3.5f)));
+            entMan.GetComponent<ShipRepairToolComponent>(tool).RepairTimeMultiplier = 0.03f;
+            entMan.EventBus.RaiseLocalEvent(tool, new AfterInteractEvent(player, tool, null, new EntityCoordinates(hull, taken), true));
+        }
+
+        void StartGirder(EntityUid hull, Vector2 where)
+        {
+            entMan.SpawnAttachedTo("SheetSteel10", new EntityCoordinates(hull, new Vector2(3.5f, 3.5f)));
+            _ = server.System<ConstructionSystem>().TryStartStructureConstruction(player, "Girder", new EntityCoordinates(hull, where), Angle.Zero);
         }
     }
 

@@ -33,8 +33,9 @@ Keeps Mono's cleanup systems (`Content.Server/_Mono/Cleanup`) safe and cheap at 
   round. It takes only a hull that is nobody's: never one staff or a player worked on, nor one with a deed, a
   banner, a dock in use, a living NPC crew, a body someone played, a cryo pod, a ghost role, a warp point, or anything
   bought, traded, lent or deeded aboard, nor a station, a point of interest, a world chunk's own wreck or part of a
-  running encounter, contract, event or game rule. When somebody is in range as it looks, the hull's whole wait starts
-  again; a hull kept for another reason is looked at again after ten minutes.
+  running encounter, contract, event or game rule. Loose gear without such a mark, such as what somebody came into the round
+  with, doesn't keep a hull and goes with it. When somebody is in range as it looks, the hull's whole wait starts again; a
+  hull kept for another reason is looked at again after ten minutes.
 - An encounter's ship is free once its encounter is gone, an event's once its rule has `EndedGameRuleComponent`, and a
   contract's wreck once the contract takes `CleanupImmuneComponent` off it. What a game rule loaded for itself stays.
 - The sweep and its dry run need grid stasis, which finds the sleeping hulls: `wg.stasis.enabled`, and
@@ -54,16 +55,21 @@ Keeps Mono's cleanup systems (`Content.Server/_Mono/Cleanup`) safe and cheap at 
   tools or use something on it as a ghost; a player builds, unpacks a flatpack or bolts something down on it, or is in their
   body for the first time there; it breaks off an owned ship or a station. A piece of any other hull gets the mark that hull
   has. Code that makes a hull for somebody calls `MarkTouched` with `lasting: true`.
+- Building counts once it has worked. The construction menu raises `ConstructedEvent`; an RCD, a ship repair tool, floor
+  tiles, cables and what goes up straight from the hand (turrets, traps, inflatable walls, carpets) raise `WGBuiltOnEvent`.
+  Code that puts something up in another way raises that too. Taking things apart is only a visit, and so is finishing a
+  girder that was there already.
 
 - `WGBodyCleanupSystem` turns an NPC's body into remains when it has been dead for `wg.cleanup.body_minutes` with nobody,
   ghosts too, within `wg.cleanup.body_range`. A body is about fifty entities with its organs, and it rots for as long as it
   lies there. What it wore and held goes into `WGRemains` (`WGRemainsAnimal` if it was no person); what was stuck in it falls
   off. Clicking those, or their Search verb, drops the gear and leaves `SojournHumanRemains` or `WGAnimalBones`, which a body
   with nothing on it becomes at once. It takes two bodies a second at most.
-- It watches bodies with `WGNpcBodyComponent`, which a mob with `HTN` or `WGCrew` gets when it dies. Four kinds never get
+- It watches bodies with `WGNpcBodyComponent`, which a mob with `HTN` or `WGCrew` gets when it dies. Five kinds never get
   it: one that neither rots nor can be butchered, such as a robot; a trader; a planet's wildlife, which `Planets` clears
-  away itself; and one that died within 30 ticks of being spawned, so was put there dead. A body loses it when a player
-  drags it, when it is carried, strapped down or stored, and when it gets up.
+  away itself; one that died within 30 ticks of being spawned, so was put there dead; and one that died while it was stored,
+  carried or dragged by a player. A body loses it when a player drags it, when it is carried, strapped down or stored, and
+  when it gets up. One of a crew that dies strapped to its chair does get it, as the chair lets go of it only after that.
 - It leaves a body a player has ever been in (`WGPlayedBodyComponent`) or that has a mind or a bank account; one that is
   wanted for a bounty, warrant or contract, may get up again or be played, or has cyberware or an item in it that it wasn't
   spawned with; and any body in space, on a colony's map, on a `CleanupImmune` grid or where a Monolith stands.
@@ -74,7 +80,8 @@ Keeps Mono's cleanup systems (`Content.Server/_Mono/Cleanup`) safe and cheap at 
   things a tick.
 - What lay on a floor at its first look is part of the place and never goes. What was made there later, such as a casing, a
   wrapper or a drop, goes if it is rubbish. What somebody left there goes as rubbish, or as a cheap thing if it is worth up to
-  `wg.cleanup.litter_value` and no player has been near for the whole wait. Moving a thing starts its wait again.
+  `wg.cleanup.litter_value` and no player has been near for the whole wait. That is seen at the look once a minute, so a
+  player who comes and goes between two looks doesn't count. Moving a thing starts its wait again.
 - `Resources/Prototypes/_WG/Cleanup/litter.yml` says what is rubbish and what is a cheap thing, in the tidy magnets' format
   (`WGTidyMagnetSystem.JudgeBy`). It leaves identities, money, deeds, papers with writing on them, containers with something
   inside, and whatever was bought, traded, lent or made by name. The code also leaves what is labelled, engraved or switched
@@ -83,9 +90,9 @@ Keeps Mono's cleanup systems (`Content.Server/_Mono/Cleanup`) safe and cheap at 
 - It takes nothing off a hull that is owned, claimed, `CleanupImmune` or has a lasting mark, nor in a colony or an
   expedition. Once such a hull is nobody's again, what lies on it then counts as part of it.
 - Both start with a dry run (`wg.cleanup.body_dry_run`, `wg.cleanup.litter_dry_run`) that counts each body or thing once and
-  changes nothing. Every ten minutes the log names the commonest prototypes taken, or that would have been. For bodies it
-  counts the reasons the others stayed, and for litter it names what no rule lets go. Read two rounds of that before turning
-  one off.
+  changes nothing. Every ten minutes, and when a dry run is turned on or off, the log names the commonest prototypes taken,
+  or that would have been. Every ten minutes it also counts the reasons the other bodies stayed, and names the litter no rule
+  lets go. Read two rounds of that before turning one off.
 
 `CleanupRadiusTest`, `CleanupPlayerSnapshotTest`, `GridCleanupOwnerTest`, `GridCleanupFieldTest`, `HullSweepTest`,
 `BodyCleanupTest`, `LitterCleanupTest`, `CleanupCVarTest` and, for litter on a planet, `PlanetLitterTest` cover it.
@@ -167,6 +174,7 @@ the ramming was, wherever the ship is by then.
 
 ### Shared
 
+- [`Content.Shared/_WG/Cleanup/WGBuiltOnEvent.cs`](../../../Content.Shared/_WG/Cleanup/WGBuiltOnEvent.cs)
 - [`Content.Shared/_WG/Cleanup/WGCleanupCVars.cs`](../../../Content.Shared/_WG/Cleanup/WGCleanupCVars.cs)
 - [`Content.Shared/_WG/Cleanup/WGFloorCleanupCVars.cs`](../../../Content.Shared/_WG/Cleanup/WGFloorCleanupCVars.cs)
 
@@ -234,7 +242,12 @@ the ramming was, wherever the ship is by then.
   - only a wall or window counts, not a door, machine or table, and only with the centre well inside it
   - compiled call instead of a boxing reflection Invoke per contact
   - the caller passes a delay, which read as a time on the clock ran every sweep at once
+- [`Content.Server/Engineering/EntitySystems/SpawnAfterInteractSystem.cs`](../../Engineering/EntitySystems/SpawnAfterInteractSystem.cs): the hull sweep leaves alone what a player built on
+- [`Content.Server/Power/EntitySystems/CableSystem.Placer.cs`](../../Power/EntitySystems/CableSystem.Placer.cs): the hull sweep leaves alone what a player built on
 - [`Content.Server/Shuttles/Systems/DockingSystem.cs`](../../Shuttles/Systems/DockingSystem.cs): the hull sweep leaves alone what a player docked to
 - [`Content.Server/Shuttles/Systems/ShuttleSystem.Impact.cs`](../../Shuttles/Systems/ShuttleSystem.Impact.cs): a delay that isn't a number threw in every impact
+- [`Content.Shared/_Mono/ShipRepair/SharedShipRepairSystem.Tool.cs`](../../../Content.Shared/_Mono/ShipRepair/SharedShipRepairSystem.Tool.cs): the hull sweep leaves alone what a player built on
+- [`Content.Shared/RCD/Systems/RCDSystem.cs`](../../../Content.Shared/RCD/Systems/RCDSystem.cs): the hull sweep leaves alone what a player built on
+- [`Content.Shared/Tiles/FloorTileSystem.cs`](../../../Content.Shared/Tiles/FloorTileSystem.cs): the hull sweep leaves alone what a player built on
 
 <!-- WOLFGATE-GENERATED END -->

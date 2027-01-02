@@ -18,8 +18,8 @@ namespace Content.Server._WG.Cleanup;
 /// </summary>
 /// <remarks>
 /// Once a minute it looks over every floor, a little a tick, and notes what lies where and since when. What was there at
-/// the first look is part of the place and never goes. By default it only logs what it would delete
-/// (<see cref="WGFloorCleanupCVars.LitterDryRun"/>).
+/// the first look is part of the place and never goes. A player who comes and goes between two looks isn't noticed. By
+/// default it only logs what it would delete (<see cref="WGFloorCleanupCVars.LitterDryRun"/>).
 /// </remarks>
 public sealed partial class WGLitterCleanupSystem : EntitySystem
 {
@@ -107,7 +107,7 @@ public sealed partial class WGLitterCleanupSystem : EntitySystem
         Subs.CVar(_cfg, WGFloorCleanupCVars.LitterRange, value => _range = value, true);
         Subs.CVar(_cfg, WGFloorCleanupCVars.LitterValue, value => _value = value, true);
         Subs.CVar(_cfg, WGFloorCleanupCVars.LitterBudgetMs, value => _budget = value, true);
-        Subs.CVar(_cfg, WGFloorCleanupCVars.LitterDryRun, value => _dryRun = value, true);
+        Subs.CVar(_cfg, WGFloorCleanupCVars.LitterDryRun, OnDryRun, true);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnRoundRestart);
     }
 
@@ -122,6 +122,15 @@ public sealed partial class WGLitterCleanupSystem : EntitySystem
         Forget();
         _taken.Clear();
         _left.Clear();
+    }
+
+    /// <summary>What was counted until now is logged for what it was.</summary>
+    private void OnDryRun(bool dryRun)
+    {
+        if (dryRun != _dryRun)
+            ReportTaken();
+
+        _dryRun = dryRun;
     }
 
     private void Forget()
@@ -267,7 +276,7 @@ public sealed partial class WGLitterCleanupSystem : EntitySystem
             return;
         }
 
-        if (Vector2.DistanceSquared(item.Spot, spot) > MovedBy * MovedBy)
+        if (HasMoved(item, spot))
         {
             // What is part of the place may just have been knocked about.
             if (item.Origin == Origin.Made)
@@ -284,8 +293,19 @@ public sealed partial class WGLitterCleanupSystem : EntitySystem
         if (item.Origin == Origin.Dropped && _cleanup.WGNearestPlayerDistance(xform.Coordinates) <= _range)
             item.Alone = now;
 
-        if ((now - item.Since).TotalMinutes >= _minutes && now >= item.NotBefore)
+        if (HasLain(item, now) && now >= item.NotBefore)
             _due.Enqueue(uid);
+    }
+
+    /// <summary>Whether a thing has lain in its spot for long enough.</summary>
+    private bool HasLain(in Lying item, TimeSpan now)
+    {
+        return (now - item.Since).TotalMinutes >= _minutes;
+    }
+
+    private static bool HasMoved(in Lying item, Vector2 spot)
+    {
+        return Vector2.DistanceSquared(item.Spot, spot) > MovedBy * MovedBy;
     }
 
     private Origin OriginOf(EntityUid uid)
@@ -309,12 +329,14 @@ public sealed partial class WGLitterCleanupSystem : EntitySystem
     /// <summary>Deletes a thing that has lain for long enough, unless it has to stay. Whether it did.</summary>
     private bool Judge(EntityUid uid, TimeSpan now)
     {
-        // It may have been picked up, or its floor may have become somebody's, since it was listed.
+        // Since it was listed it may have been picked up or moved, its floor may have become somebody's, or the wait longer.
         if (TerminatingOrDeleted(uid)
             || Paused(uid)
             || !_lying.TryGetValue(uid, out var item)
+            || !HasLain(item, now)
             || !IsPublic(item.Floor)
             || !LiesLoose(uid, item.Floor)
+            || HasMoved(item, Transform(uid).LocalPosition)
             || _cleanup.WGIsAnyoneNear(Transform(uid).Coordinates, _range))
             return false;
 
@@ -355,16 +377,21 @@ public sealed partial class WGLitterCleanupSystem : EntitySystem
             return;
 
         _nextReport = now + ReportEvery;
+        ReportTaken();
+        if (_left.Total > 0)
+            Log.Info($"Left lying, as no rule lets them go: {_left}.");
+
+        _left.Clear();
+    }
+
+    private void ReportTaken()
+    {
         if (_taken.Total > 0)
         {
             Log.Info($"{(_dryRun ? "Dry run: would have deleted" : "Deleted")} {_taken.Total} of the {_lying.Count} things lying " +
                      $"on {_lookedAt.Count} floors since the last report: {_taken}.");
         }
 
-        if (_left.Total > 0)
-            Log.Info($"Left lying, as no rule lets them go: {_left}.");
-
         _taken.Clear();
-        _left.Clear();
     }
 }

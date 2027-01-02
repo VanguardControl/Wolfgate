@@ -189,13 +189,14 @@ public sealed partial class WGBodyCleanupSystem
     /// </summary>
     private bool HoldsForeign(EntityUid uid, List<EntityUid> gear, uint born)
     {
+        var stuck = CompOrNull<EmbeddedContainerComponent>(uid)?.EmbeddedObjects;
         var children = Transform(uid).ChildEnumerator;
         while (children.MoveNext(out var child))
         {
             if (gear.Contains(child)
                 || HasComp<VirtualItemComponent>(child)
                 || HasComp<UnremoveableComponent>(child)
-                || HasComp<EmbeddableProjectileComponent>(child))
+                || stuck?.Contains(child) == true)
                 continue;
 
             var made = MetaData(child).CreationTick.Value;

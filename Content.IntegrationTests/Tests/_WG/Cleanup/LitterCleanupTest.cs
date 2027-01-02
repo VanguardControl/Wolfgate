@@ -263,6 +263,49 @@ public sealed class LitterCleanupTest
         await pair.CleanReturnAsync();
     }
 
+    /// <summary>What is due is judged as it is then: a wait made longer since counts for it, and moved it stays.</summary>
+    [Test]
+    public async Task WhatChangedSinceItWasListedCounts()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        var floor = map.Grid.Owner;
+        EntityUid left = default, moved = default;
+
+        await PlanetFixture.LayTiles(pair, floor, Vector2i.Zero, new Vector2i(10, 3));
+        await SetUp(pair, 1f, dryRun: false);
+        await Pass(pair);
+        await server.WaitPost(() =>
+        {
+            left = entMan.SpawnAttachedTo(Rubbish, At(floor, 2));
+            moved = entMan.SpawnAttachedTo(Rubbish, At(floor, 5));
+        });
+        await Pass(pair);
+
+        // One tick begins a look, the next one lists what is due, and the one after that judges it.
+        await Pass(pair, 2);
+        await server.WaitPost(() => server.CfgMan.SetCVar(WGFloorCleanupCVars.LitterMinutes, 10f));
+        await Run(pair, 30);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.Deleted(left) || entMan.Deleted(moved), Is.False, "Litter went before the longer wait was over.");
+            server.CfgMan.SetCVar(WGFloorCleanupCVars.LitterMinutes, 1f / 60f);
+        });
+
+        await Pass(pair, 2);
+        await server.WaitPost(() => server.System<SharedTransformSystem>().SetCoordinates(moved, At(floor, 8)));
+        await Run(pair, 30);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(entMan.Deleted(left), Is.True, "Precondition: what was listed is judged by now.");
+            Assert.That(entMan.Deleted(moved), Is.False, "Litter went though it had just been moved.");
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
     /// <summary>
     /// Nothing goes off a hull that is owned, claimed, protected or that somebody built on. What lies on one when it becomes
     /// nobody's is part of it from then on.

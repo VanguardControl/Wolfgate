@@ -58,8 +58,8 @@ namespace Content.Server._WG.Cleanup;
 /// <remarks>
 /// By default it only logs what it would delete (<see cref="WGCleanupCVars.HullSweepDryRun"/>).
 /// A hull a player has been at waits longer (<see cref="WGFloorCleanupCVars.HullVisitMinutes"/>). One staff made, a player
-/// built on or came into the round on, or with anything of a player's aboard stays. What is kept is counted by reason in
-/// the log.
+/// built on or came into the round on, or with anything of a player's aboard stays: a body they were in or something bought
+/// or traded, but not loose gear without such a mark. What is kept is counted by reason in the log.
 /// </remarks>
 public sealed partial class WGHullSweepSystem : EntitySystem
 {
@@ -386,6 +386,7 @@ public sealed partial class WGHullSweepSystem : EntitySystem
     private bool IsSomebodys(EntityUid uid)
     {
         return HasComp<ActorComponent>(uid)
+               || HasComp<WGPlayedBodyComponent>(uid)
                || TryComp<MindContainerComponent>(uid, out var mind) && mind.HasMind
                || HasComp<BankAccountComponent>(uid)
                || HasComp<CryoSleepComponent>(uid)

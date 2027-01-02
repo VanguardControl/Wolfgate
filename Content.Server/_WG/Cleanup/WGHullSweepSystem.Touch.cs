@@ -3,9 +3,10 @@ using Content.Server._WG.Encounters.Components;
 using Content.Server._WG.NpcCrew.Components;
 using Content.Server.NPC.HTN;
 using Content.Server.Shuttles.Events;
+using Content.Shared._Goobstation.Construction;
 using Content.Shared._NF.Shipyard.Components;
+using Content.Shared._WG.Cleanup;
 using Content.Shared._WG.Drydock;
-using Content.Shared._WG.Wolfden;
 using Content.Shared.Construction.Components;
 using Content.Shared.Ghost;
 using Content.Shared.Interaction.Events;
@@ -52,7 +53,8 @@ public sealed partial class WGHullSweepSystem
         SubscribeLocalEvent<GhostComponent, ContactInteractionEvent>(OnGhostContact);
         SubscribeLocalEvent<EntParentChangedMessage>(OnParentChanged);
         SubscribeLocalEvent<DockEvent>(OnDock);
-        SubscribeLocalEvent<WGBuildHereAttemptEvent>(OnBuild);
+        SubscribeLocalEvent<MapGridComponent, WGBuiltOnEvent>(OnBuiltOn);
+        SubscribeLocalEvent<ActorComponent, ConstructedEvent>(OnConstructed);
         SubscribeLocalEvent<FlatpackComponent, WGFlatpackUnpackedEvent>(OnUnpacked);
         SubscribeLocalEvent<AnchorableComponent, UserAnchoredEvent>(OnAnchored);
         _console.AnyCommandExecuted += OnCommand;
@@ -80,11 +82,18 @@ public sealed partial class WGHullSweepSystem
             EnsureComp<WGHullTouchedComponent>(grid).Lasting = lasting;
     }
 
-    /// <summary>Marks the hull a player is putting something up on, from the construction menu or with an RCD.</summary>
-    private void OnBuild(ref WGBuildHereAttemptEvent args)
+    /// <summary>Marks the hull a player put something up on by hand, with an RCD or with a ship repair tool.</summary>
+    private void OnBuiltOn(Entity<MapGridComponent> ent, ref WGBuiltOnEvent args)
     {
-        if (args.Refused == null && HasComp<ActorComponent>(args.User))
-            MarkBuilt(args.Where);
+        if (HasComp<ActorComponent>(args.User))
+            MarkTouched(ent, lasting: true);
+    }
+
+    /// <summary>Marks the hull a player put a structure up on from the construction menu. An item made there isn't one.</summary>
+    private void OnConstructed(Entity<ActorComponent> ent, ref ConstructedEvent args)
+    {
+        if (!HasComp<ItemComponent>(args.Entity) && _xformQuery.TryComp(args.Entity, out var xform) && xform.GridUid is { } grid)
+            MarkTouched(grid, lasting: true);
     }
 
     /// <summary>Marks the hull a flatpack was unpacked on. Only players unpack them.</summary>
