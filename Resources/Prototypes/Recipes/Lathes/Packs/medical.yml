@@ -36,6 +36,7 @@
   - Drill
   - Saw
   - Hemostat
+  - WGOperatingComputerCircuitboard # WOLFGATE(Surgery): the operating computer board prints beside the basic surgical tools
 
 - type: latheRecipePack
   id: MedicalStatic
@@ -89,6 +90,7 @@
   - ThermobathMachineCircuitboard
   - OperatingTableCircuitboard # Shitmed Change
   - OrganHarvesterMachineCircuitboard # :)
+  - WGOperatingComputerCircuitboard # WOLFGATE(Surgery): the operating computer board prints with the other medical boards
   # - WGAutodocMachineCircuitboard # WOLFGATE(Wolfmed): AUTODOC: researched now, in NFMedicalBoards
 
 # Shitmed

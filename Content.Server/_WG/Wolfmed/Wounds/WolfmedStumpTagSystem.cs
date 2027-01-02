@@ -29,19 +29,31 @@ public sealed partial class WolfmedStumpTagSystem : EntitySystem
 
         // The stump wound is a separate instance per amputation and the newest untagged one on the parent is this one.
         EntityUid? newest = null;
+        EntityUid? newestConsequence = null;
         foreach (var wound in _wounds.GetWounds(args.Parent))
         {
             if (wound.Comp.Prototype == host.DismembermentWound && !HasComp<WolfmedStumpComponent>(wound))
                 newest = wound;
+            else if (wound.Comp.Prototype == host.AmputationConsequenceWound &&
+                     !HasComp<WolfmedStumpConsequenceComponent>(wound))
+                newestConsequence = wound;
         }
 
-        if (newest is not { } stump)
-            return;
+        if (newest is { } stump)
+        {
+            var tag = EnsureComp<WolfmedStumpComponent>(stump);
+            tag.PartType = part.PartType;
+            tag.Symmetry = part.Symmetry;
+            tag.Slot = args.Slot;
+        }
 
-        var tag = EnsureComp<WolfmedStumpComponent>(stump);
-        tag.PartType = part.PartType;
-        tag.Symmetry = part.Symmetry;
-        tag.Slot = args.Slot;
+        if (newestConsequence is { } consequence)
+        {
+            var tag = EnsureComp<WolfmedStumpConsequenceComponent>(consequence);
+            tag.PartType = part.PartType;
+            tag.Symmetry = part.Symmetry;
+            tag.Slot = args.Slot;
+        }
     }
 
     /// <summary>

@@ -2,6 +2,8 @@
 using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Pair;
+using Content.IntegrationTests.Tests._WG.Wolfmed.Scenarios;
+using Content.Server.Atmos.EntitySystems;
 using Content.Server.Cloning.Components;
 using Content.Server.Materials;
 using Content.Server.NPC.HTN;
@@ -121,6 +123,8 @@ public sealed class WGCrewSurgeonTest
         Scene scene = default!;
         await server.WaitPost(() =>
         {
+            // The pair's test map is vacuum; pressure damage would bury the patient in wounds to tend.
+            server.System<AtmosphereSystem>().SetMapAtmosphere(map.MapUid, false, WolfmedScenario.Air());
             var maps = entMan.System<SharedMapSystem>();
             foreach (var tile in new[] { new Vector2i(1, 0), new Vector2i(0, 1), new Vector2i(1, 1) })
                 maps.SetTile(map.Grid.Owner, map.Grid.Comp, tile, map.Tile.Tile);

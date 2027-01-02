@@ -1,0 +1,54 @@
+# Research that unlocks surgical operations. The technology itself is an ordinary node; the operation mapping
+# lives in the surgicalResearch prototype beside it, so no generic unlock event is needed.
+
+- type: technology
+  id: WGImprovedWoundTending
+  name: research-technology-wg-improved-wound-tending
+  entityIcon: Scalpel
+  discipline: CivilianServices
+  tier: 1
+  cost: 5000
+  position: 7, 24
+  technologyPrerequisites:
+  - Hydroponics
+
+- type: technology
+  id: WGAdvancedSurgery
+  name: research-technology-wg-advanced-surgery
+  entityIcon: Scalpel
+  discipline: CivilianServices
+  tier: 2
+  cost: 15000
+  position: 8, 24
+  technologyPrerequisites:
+  - WGImprovedWoundTending
+
+- type: technology
+  id: WGExperimentalSurgery
+  name: research-technology-wg-experimental-surgery
+  entityIcon: Scalpel
+  discipline: CivilianServices
+  tier: 3
+  cost: 35000
+  position: 8, 25
+  technologyPrerequisites:
+  - WGAdvancedSurgery
+
+- type: surgicalResearch
+  id: WGImprovedWoundTending
+  operations:
+  - WGImprovedTendWoundsBrute
+  - WGImprovedTendWoundsBurn
+
+- type: surgicalResearch
+  id: WGAdvancedSurgery
+  operations:
+  - WGImplantRemoval
+  - WGAdvancedTendWoundsBrute
+  - WGAdvancedTendWoundsBurn
+
+- type: surgicalResearch
+  id: WGExperimentalSurgery
+  operations:
+  - WGExperimentalTendWoundsBrute
+  - WGExperimentalTendWoundsBurn

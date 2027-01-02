@@ -124,6 +124,14 @@ namespace Content.Shared.Containers.ItemSlots
         [DataField, ViewVariables(VVAccess.ReadWrite)]
         public bool DisableEject = false;
 
+        // WOLFGATE(Surgery) START: the torso cavity is filled through surgery, not generic item insertion
+        /// <summary>
+        ///     Prevents generic insert interactions and verbs; explicit API insertion still works.
+        /// </summary>
+        [DataField, ViewVariables(VVAccess.ReadWrite)]
+        public bool DisableInsert = false;
+        // WOLFGATE END
+
         /// <summary>
         ///     Whether the item slots system will attempt to insert item from the user's hands into this slot when interacted with.
         ///     It doesn't block other insertion methods, like verbs.
@@ -251,6 +259,7 @@ namespace Content.Shared.Containers.ItemSlots
 
             Name = other.Name;
             Locked = other.Locked;
+            DisableInsert = other.DisableInsert; // WOLFGATE(Surgery): the torso cavity is surgery-only
             InsertOnInteract = other.InsertOnInteract;
             EjectOnInteract = other.EjectOnInteract;
             EjectOnUse = other.EjectOnUse;

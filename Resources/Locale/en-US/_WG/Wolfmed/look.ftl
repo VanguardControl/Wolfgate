@@ -362,6 +362,8 @@ wolfmed-look-evisceration = [color=crimson]their abdomen laid open, organs expos
 wolfmed-look-evisceration-short = abdomen laid open
 wolfmed-look-chassis-breach = [color=orange]their torso plating peeled back, internals exposed[/color]
 wolfmed-look-chassis-breach-short = torso torn open
+wolfmed-look-sawed-bone-self = the cut bone aches deeply
+wolfmed-look-sawed-bone-self-short = cut bone aches
 
 # ARREST: what anyone can see from across the room once the heart has stopped.
 wolfmed-look-appears-dead-self = You do not look alive.

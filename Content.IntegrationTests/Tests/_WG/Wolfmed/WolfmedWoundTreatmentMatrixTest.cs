@@ -232,6 +232,11 @@ public sealed class WolfmedWoundTreatmentMatrixTest : WolfmedGameTest
             "the same hit on a chassis",
             "coolant that never clots, and the components on the deck",
             "WGSurgeryWeldChassisBreach"),
+        // Surgery: sawing or prying bones open leaves this until the bone is mended.
+        ["WGWolfmedSawedBoneWound"] = new(Nothing, Exit.Surgery,
+            "a bone sawed open during surgery",
+            "the bone stays open even if the skin is closed over it",
+            "WGSurgeryFixBones"),
     };
 
     /// <summary>

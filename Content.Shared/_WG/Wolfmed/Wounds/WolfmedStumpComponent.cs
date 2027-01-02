@@ -19,3 +19,20 @@ public sealed partial class WolfmedStumpComponent : Component
     [DataField]
     public string? Slot;
 }
+
+/// <summary>
+/// On an amputation-consequence wound: which stump it belongs to. Kept separate from
+/// <see cref="WolfmedStumpComponent"/> so existing stump consumers only see the dismemberment wound.
+/// </summary>
+[RegisterComponent]
+public sealed partial class WolfmedStumpConsequenceComponent : Component
+{
+    [DataField]
+    public BodyPartType PartType = BodyPartType.Other;
+
+    [DataField]
+    public BodyPartSymmetry Symmetry = BodyPartSymmetry.None;
+
+    [DataField]
+    public string? Slot;
+}

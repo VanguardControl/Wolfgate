@@ -477,6 +477,12 @@ wolfmed-treatment-step-wolfmed-chassis-breach-wound-3 = Run Weld Chassis Breach.
 wolfmed-treatment-step-wolfmed-chassis-breach-wound-4 = Then weld the seam shut. It leaves an ordinary hole in the casing, which a welder closes normally.
 wolfmed-treatment-avoid-wolfmed-chassis-breach-wound-1 = Do not just weld at it. A breach this size refuses the tool outright until the plating has been seated on the table.
 
+# Surgery: a bone left sawed open after the skin has been closed.
+wolfmed-treatment-short-wolfmed-sawed-bone-wound = A bone sawed open during surgery. Closing the skin does not mend it; it stays until treated with bone gel.
+wolfmed-treatment-step-wolfmed-sawed-bone-wound-1 = Get the patient to an operating table and open the site.
+wolfmed-treatment-step-wolfmed-sawed-bone-wound-2 = Mend the bone with bone gel, then close the incision.
+wolfmed-treatment-avoid-wolfmed-sawed-bone-wound-1 = Closing the skin alone leaves the injury on the patient, and no topical reaches it.
+
 # BRAIN: the two body-level findings that outrank everything else on the tab.
 wolfmed-treatment-short-cond-cardiac-arrest = The heart has stopped. The brain has a few minutes of oxygen left and then the patient is dead.
 wolfmed-treatment-step-cond-cardiac-arrest-1 = Start CPR and keep it going. It does not restart the heart; it buys the brain time.

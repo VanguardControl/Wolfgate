@@ -9,9 +9,13 @@ using Content.Server.Mech.Systems;
 using Content.Server.Station.Systems;
 using Content.Shared._Goobstation.DoAfter;
 using Content.Shared._Onyx.Wounds;
+using Content.Shared._Shitmed.Body.Events;
+using Content.Shared._Shitmed.Medical.Surgery;
+using Content.Shared._Shitmed.Medical.Surgery.Steps.Parts;
 using Content.Shared._Starlight.Movement.Components;
 using Content.Shared._WG.Biotype;
 using Content.Shared._WG.BodyRig;
+using Content.Shared._WG.Surgery;
 using Content.Shared._WG.Synthetics;
 using Content.Shared._WG.Wolfmed.Wounds;
 using Content.Shared.Body.Components;
@@ -31,6 +35,7 @@ using Content.Shared.Movement.Components;
 using Content.Shared.Movement.Systems;
 using Content.Shared.Preferences;
 using Content.Shared.Rejuvenate;
+using Content.Shared.Standing;
 using Robust.Client.GameObjects;
 using Robust.Shared.GameObjects;
 using ClientBodyRigSystem = Content.Client._WG.BodyRig.BodyRigSystem;
@@ -568,6 +573,102 @@ public sealed class BodyRigExtremeBodiesTest : InteractionTest
             Assert.That(Stumps(), Is.EqualTo(new[] { slots[0] }));
             SEntMan.System<WolfmedStumpTagSystem>().CloseStumps(SPlayer, arms[1]);
             Assert.That(Stumps(), Is.EqualTo(new[] { slots[0] }), "With no stump of its own it closes none.");
+        });
+    }
+
+    /// <summary>A replacement limb in a reshaped slot still clears its own amputation consequence.</summary>
+    [Test]
+    public async Task ReshapedArmSlotClosesConsequence()
+    {
+        await Server.WaitAssertion(() =>
+        {
+            Fit(Make(Extreme.LeftArms));
+            var wounds = SEntMan.System<WoundSystem>();
+            var amputation = SEntMan.System<AmputationSystem>();
+            var arms = _bodies.GetBodyChildrenOfType(SPlayer, BodyPartType.Arm).Select(arm => arm.Id).ToList();
+            Assert.That(arms, Has.Count.EqualTo(2));
+            var on = _bodies.GetParentPartOrNull(arms[0])!.Value;
+            var slots = arms.ConvertAll(arm => _bodies.GetParentPartAndSlotOrNull(arm)!.Value.Slot);
+            foreach (var arm in arms)
+                Assert.That(amputation.TryAmputate(SPlayer, arm), Is.True);
+
+            List<EntityUid> Consequences() => wounds.GetWounds(on)
+                .Where(wound => SEntMan.HasComponent<WolfmedStumpConsequenceComponent>(wound))
+                .Select(wound => wound.Owner)
+                .ToList();
+
+            Assert.That(Consequences(), Has.Count.EqualTo(2));
+            _bodies.WgRemoveSlot((on, SEntMan.GetComponent<BodyPartComponent>(on)), slots[1]);
+            Assert.That(_bodies.TryCreatePartSlotAndAttach(on, "reshaped left arm", arms[1], BodyPartType.Arm),
+                Is.True, "the replacement arm did not attach to the reshaped slot.");
+            var attached = new BodyPartAttachedEvent((arms[1], SEntMan.GetComponent<BodyPartComponent>(arms[1])));
+            SEntMan.EventBus.RaiseLocalEvent(SPlayer, ref attached);
+
+            var remaining = Consequences();
+            Assert.Multiple(() =>
+            {
+                Assert.That(remaining, Has.Count.EqualTo(1),
+                    "the consequence for the retired slot was not cleared.");
+                Assert.That(SEntMan.GetComponent<WolfmedStumpConsequenceComponent>(remaining[0]).Slot,
+                    Is.EqualTo(slots[0]), "the consequence for the still-existing slot was cleared instead.");
+            });
+
+            Assert.That(_bodies.AttachPart(on, slots[0], arms[0]), Is.True);
+            var restored = new BodyPartAttachedEvent((arms[0], SEntMan.GetComponent<BodyPartComponent>(arms[0])));
+            SEntMan.EventBus.RaiseLocalEvent(SPlayer, ref restored);
+            Assert.That(Consequences(), Is.Empty, "attaching at the recorded slot did not clear its consequence.");
+        });
+    }
+
+    /// <summary>A legacy step request keeps the exact part it named when a body has two parts of the same zone.</summary>
+    [Test]
+    public async Task LegacyMendClosesTheRequestedSecondArm()
+    {
+        EntityUid surgeon = default, first = default, second = default, cautery = default;
+        await Server.WaitAssertion(() =>
+        {
+            Fit(Make(Extreme.LeftArms));
+            SEntMan.System<StandingStateSystem>().Down(SPlayer, playSound: false, dropHeldItems: false);
+            var arms = _bodies.GetBodyChildrenOfType(SPlayer, BodyPartType.Arm).Select(arm => arm.Id).ToList();
+            Assert.That(arms, Has.Count.EqualTo(2));
+            first = arms[0];
+            second = arms[1];
+            foreach (var arm in arms)
+            {
+                SEntMan.EnsureComponent<IncisionOpenComponent>(arm);
+                SEntMan.EnsureComponent<SkinRetractedComponent>(arm);
+                SEntMan.EnsureComponent<BleedersClampedComponent>(arm);
+                SEntMan.System<SurgicalSiteSystem>().Recalculate(arm);
+            }
+
+            var at = SEntMan.GetComponent<TransformComponent>(SPlayer).Coordinates;
+            surgeon = SEntMan.SpawnAttachedTo("MobHuman", at);
+            cautery = SEntMan.SpawnAttachedTo("Cautery", at);
+            Assert.That(SEntMan.System<SharedHandsSystem>().TryPickupAnyHand(surgeon, cautery, checkActionBlocker: false),
+                Is.True, "the surgeon could not hold the cautery.");
+
+            var chosen = new SurgeryStepChosenBuiMsg(SEntMan.GetNetEntity(second), "WGSurgeryMendSkin",
+                "SurgeryStepCloseIncision", false)
+            {
+                UiKey = SurgeryUIKey.Key,
+                Actor = surgeon,
+                Entity = SEntMan.GetNetEntity(SPlayer),
+            };
+            SEntMan.EventBus.RaiseLocalEvent(SPlayer, chosen);
+        });
+
+        await RunSeconds(4);
+
+        await Server.WaitAssertion(() =>
+        {
+            var sites = SEntMan.System<SurgicalSiteSystem>();
+            Assert.Multiple(() =>
+            {
+                Assert.That(sites.GetState(second), Is.EqualTo(SurgeryState.None),
+                    "the requested second arm was not mended.");
+                Assert.That(sites.GetState(first), Is.Not.EqualTo(SurgeryState.None),
+                    "the first arm was mended instead of the requested second arm.");
+            });
         });
     }
 

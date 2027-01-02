@@ -8,6 +8,7 @@ using Content.Shared._Shitmed.Medical.Surgery.Effects.Step;
 using Content.Shared._Shitmed.Medical.Surgery.Steps;
 using Content.Shared._Shitmed.Targeting;
 using Content.Shared._WG.BodyRig;
+using Content.Shared._WG.Surgery;
 using Content.Shared._WG.Wolfmed.Autodoc;
 using Content.Shared._WG.Wolfmed.Body;
 using Content.Shared._WG.Wolfmed.Reagents;
@@ -557,6 +558,14 @@ public sealed partial class AutodocSystem
             return;
         }
 
+        // Cavity insertion has no tool component to trigger MissingTool, so gate it on the tray explicitly.
+        if (TryComp(stepEnt, out SurgeryStepCavityEffectComponent? cavity) && cavity.Action == "Insert" &&
+            queued.Requirements.Any(req => req.Kind == AutodocRequirementKind.Item && !req.Satisfied))
+        {
+            EnterWaiting(ent, queued);
+            return;
+        }
+
         if (!_surgery.WolfmedCanPerformStep(ent.Owner, body, part, stepEnt, out var reason))
         {
             switch (reason)
@@ -637,11 +646,20 @@ public sealed partial class AutodocSystem
             if (performed)
                 queued.StepsDone++;
 
+            // Cavity insertion ends the procedure so the item stays in the cavity; removal is its own action
+            // when the cavity is full.
+            var cavityInserted = performed && surgeryId == queued.Surgery &&
+                                 _surgery.GetSingleton(stepId) is { } performedStep &&
+                                 TryComp(performedStep, out SurgeryStepCavityEffectComponent? cavity) &&
+                                 cavity.Action == "Insert" &&
+                                 _surgery.WolfmedIsStepComplete(body, part, stepId, surgeryId);
+
             // Two ways a procedure ends. Its own last step reads as done - the closing step usually removes
             // the incision its requirement opened, so GetNextStep would otherwise send the pod back to
             // re-open it forever. Or the surgery stops being valid at all, which is what a surgeon sees as
             // the entry leaving the menu once the fracture is mended.
-            if (surgeryId == queued.Surgery && IsFinalStep(queued.Surgery, stepId) &&
+            if (cavityInserted ||
+                surgeryId == queued.Surgery && IsFinalStep(queued.Surgery, stepId) &&
                 _surgery.WolfmedIsStepComplete(body, part, stepId, surgeryId) ||
                 !performed && queued.StepsDone > 0)
             {
@@ -1415,7 +1433,7 @@ public sealed partial class AutodocSystem
                        EntityManager.ComponentFactory.TryGetRegistration(requirement.Component, out var registration) &&
                        HasComp(item, registration.Type);
             case AutodocRequirementKind.Item:
-                return true;
+                return SurgicalCavityHelper.IsInsertable(EntityManager, null, item);
             default:
                 return false;
         }

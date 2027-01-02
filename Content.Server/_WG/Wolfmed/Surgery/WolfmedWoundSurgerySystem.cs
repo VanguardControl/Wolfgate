@@ -44,6 +44,7 @@ public sealed partial class WolfmedWoundSurgerySystem : EntitySystem
         SubscribeLocalEvent<WolfmedSurgeryBrainRepairEffectComponent, SurgeryStepEvent>(OnRepairBrain);
         SubscribeLocalEvent<WolfmedSurgeryPainEffectComponent, SurgeryStepEvent>(OnSurgeryPain);
         SubscribeLocalEvent<WolfmedSurgeryIncisionWoundEffectComponent, SurgeryStepEvent>(OnOpenIncision);
+        SubscribeLocalEvent<WolfmedSurgeryBoneInjuryEffectComponent, SurgeryStepEvent>(OnBoneInjury);
         SubscribeLocalEvent<WolfmedSurgeryIncisionTreatmentEffectComponent, SurgeryStepEvent>(OnTreatIncision);
         SubscribeLocalEvent<WolfmedSurgeryExtractEmbeddedEffectComponent, SurgeryStepEvent>(OnExtractEmbedded);
         SubscribeLocalEvent<WolfmedSurgeryRelocateJointEffectComponent, SurgeryStepEvent>(OnRelocateJoint);
@@ -135,6 +136,29 @@ public sealed partial class WolfmedWoundSurgerySystem : EntitySystem
             _wounds.CreateOrMergeWound(args.Part, ent.Comp.Wound, ent.Comp.Severity);
     }
 
+    private void OnBoneInjury(Entity<WolfmedSurgeryBoneInjuryEffectComponent> ent, ref SurgeryStepEvent args)
+    {
+        if (ent.Comp.Remove)
+        {
+            if (!TryComp(args.Part, out WoundableComponent? woundable))
+                return;
+
+            foreach (var wound in _wounds.GetWounds((args.Part, woundable)).ToArray())
+            {
+                if (wound.Comp.Prototype == ent.Comp.Wound)
+                    _wounds.RemoveWound(wound.Owner);
+            }
+
+            return;
+        }
+
+        if (!HasComp<WoundHostComponent>(args.Body) ||
+            _conditions.FindWound(args.Part, ent.Comp.Wound) != null)
+            return;
+
+        _wounds.CreateOrMergeWound(args.Part, ent.Comp.Wound, ent.Comp.Severity);
+    }
+
     private void OnTreatIncision(Entity<WolfmedSurgeryIncisionTreatmentEffectComponent> ent, ref SurgeryStepEvent args)
     {
         if (ent.Comp.Treatment == WolfmedIncisionTreatment.Clamp)
@@ -145,6 +169,20 @@ public sealed partial class WolfmedWoundSurgerySystem : EntitySystem
 
         if (!TryComp(args.Part, out WoundableComponent? woundable))
             return;
+
+        if (ent.Comp.Treatment == WolfmedIncisionTreatment.Unclamp)
+        {
+            foreach (var wound in _wounds.GetWounds((args.Part, woundable)).ToArray())
+            {
+                if (wound.Comp.Prototype == ent.Comp.Wound &&
+                    TryComp(wound, out WoundBleedingComponent? bleeding) &&
+                    bleeding.Treatment == BleedingTreatment.Clamped)
+                {
+                    _bleeding.SetTreatment(wound.Owner, BleedingTreatment.None);
+                }
+            }
+            return;
+        }
 
         var chance = Math.Clamp(_cfg.GetCVar(CCVars.SurgeryScarChance), 0f, 1f);
         foreach (var wound in _wounds.GetWounds((args.Part, woundable)).ToArray())

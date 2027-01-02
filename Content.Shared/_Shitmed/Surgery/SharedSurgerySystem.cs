@@ -275,13 +275,7 @@ public abstract partial class SharedSurgerySystem : EntitySystem
             return;
         }
 
-        // WOLFGATE(Wolfmed) START: HOOK 25 - P4-D18 untreated amputation consequence
-        if (WolfmedStumpBlocksAttachment(args.Part))
-        {
-            args.Cancelled = true;
-            return;
-        }
-        // WOLFGATE END
+        // WOLFGATE(Wolfmed): HOOK 25 - P4-D18; reattaching clears the stump wound, matching tg.
 
         // WOLFGATE(BodyRig) START: a custom body's part takes only the limbs it lost
         if (WgHasNoPlaceFor(args.Body, args.Part, ent.Comp))

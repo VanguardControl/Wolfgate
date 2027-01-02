@@ -1,0 +1,5 @@
+- files: ["base.png", "chest.png", "eyes.png", "groin.png", "head.png", "l_arm.png", "l_foot.png",
+          "l_hand.png", "l_leg.png", "mouth.png", "r_arm.png", "r_foot.png", "r_hand.png", "r_leg.png"]
+  license: "CC-BY-SA-3.0"
+  copyright: "Taken from /tg/station (zone_sel and per-zone states)"
+  source: "https://github.com/tgstation/tgstation"

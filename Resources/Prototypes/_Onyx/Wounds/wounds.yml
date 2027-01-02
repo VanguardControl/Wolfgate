@@ -51,6 +51,8 @@
     - WGWolfmedNecrosisWound
     # WOLFGATE(Wolfmed): EVISC: the torso laid open. Created only by WolfmedEviscerationSystem, never by a rule.
     - WGWolfmedEviscerationWound
+    # WOLFGATE(Surgery): a bone sawed open during surgery, removed only by mending it.
+    - WGWolfmedSawedBoneWound
   organDamage:
     chances:
       Head: 0.05

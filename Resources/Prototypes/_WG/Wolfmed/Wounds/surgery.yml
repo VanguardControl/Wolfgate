@@ -1,0 +1,16 @@
+# Surgery: a bone cut open on the operating table. It is not a damage wound: topicals do not reach
+# it and it never heals from damage removal. Only mending the bone removes it, so closing the skin
+# over an unfixed bone leaves this injury on the patient for the health analyzer to find.
+
+- type: wound
+  id: WGWolfmedSawedBoneWound
+  name: wolfmed-wound-name-sawed-bone
+  analyzerCategory: Internal
+  ruleOnly: true
+  damageTypes: {}
+  maximumSeverity: 100
+  healingMultiplier: 0
+  behaviors:
+  - !type:WoundPainBehavior
+    painPerSeverity: 0.5
+    minSeverity: 1

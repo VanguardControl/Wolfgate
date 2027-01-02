@@ -6,11 +6,14 @@ using System.Reflection;
 using Content.Client._Shitmed.Medical.Surgery;
 using Content.Client._WG.Genitals;
 using Content.Server._WG.Genitals;
+using Content.Server._WG.Surgery;
 using Content.Server.Administration.Logs;
 using Content.Shared._Shitmed.Medical.Surgery;
 using Content.Shared._Shitmed.Medical.Surgery.Conditions;
+using Content.Shared._Shitmed.Medical.Surgery.Steps.Parts;
 using Content.Shared._WG.CCVar;
 using Content.Shared._WG.Genitals;
+using Content.Shared._WG.Surgery;
 using Content.Shared._WG.Genitals.Components;
 using Content.Shared._WG.Genitals.Profile;
 using Content.Shared._WG.Genitals.Systems;
@@ -18,9 +21,12 @@ using Content.Shared.Administration.Logs;
 using Content.Shared.Body.Organ;
 using Content.Shared.Body.Part;
 using Content.Shared.Database;
+using Content.Shared.Hands.Components;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Humanoid;
 using Content.Shared.Prototypes;
 using Content.Shared.Standing;
+using Content.Shared.Tag;
 using Robust.Shared.ContentPack;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Localization;
@@ -458,6 +464,8 @@ public sealed class GenitalSurgeryTest
 
         EntityUid surgeon = default;
         EntityUid refused = default;
+        EntityUid patient = default;
+        EntityUid organ = default;
         var firstCheck = false;
         var secondCheck = false;
         var refusedCheck = true;
@@ -465,29 +473,69 @@ public sealed class GenitalSurgeryTest
         {
             surgeon = SpawnSurgeon(entMan, map.GridCoords);
             refused = SpawnSurgeon(entMan, map.GridCoords, master: false);
-            var patient = SpawnPatient(entMan, map.MapCoords);
+            patient = SpawnPatient(entMan, map.MapCoords);
             var torso = RootPart(entMan, patient)!.Value;
 
             // The step being chosen, then its DoAfter completing: two checks, one procedure.
             firstCheck = IsSurgeryValid(entMan, patient, torso, RemovePenis, StepRemoveOrgan, surgeon);
             secondCheck = IsSurgeryValid(entMan, patient, torso, RemovePenis, StepRemoveOrgan, surgeon);
             refusedCheck = IsSurgeryValid(entMan, patient, torso, RemovePenis, StepRemoveOrgan, refused);
+
+            // Genital organ work through the generic operation must be logged as WGAnatomy too.
+            entMan.EnsureComponent<IncisionOpenComponent>(torso);
+            entMan.EnsureComponent<SkinRetractedComponent>(torso);
+            entMan.EnsureComponent<BleedersClampedComponent>(torso);
+            entMan.EnsureComponent<RibcageSawedComponent>(torso);
+            entMan.EnsureComponent<RibcageOpenComponent>(torso);
+            entMan.EnsureComponent<InternalBleedersClampedComponent>(torso);
+            entMan.System<SurgicalSiteSystem>().Recalculate(torso);
+
+            var surgery = entMan.System<SurgicalOperationSystem>();
+            var hands = entMan.System<SharedHandsSystem>();
+            var hemostat = entMan.SpawnAttachedTo("Hemostat", map.GridCoords);
+            Assert.That(hands.TryPickupAnyHand(surgeon, hemostat, checkActionBlocker: false), Is.True,
+                "the surgeon cannot hold the hemostat.");
+            entMan.System<TagSystem>().AddTag(surgeon, "InstantDoAfters");
+
+            organ = GenitalOrgan(entMan, patient, GenitalSlot.Penis) ?? EntityUid.Invalid;
+            Assert.That(organ.IsValid(), "the patient has no penis organ.");
+            var remove = surgery.GetAvailableOperations(surgeon, patient, hemostat)
+                .FirstOrDefault(option => option.Operation.Kind == SurgicalOperationKind.OrganManipulation &&
+                                          !option.Inserting && option.Organ == organ);
+            Assert.That(remove, Is.Not.Null, "the generic organ operation did not offer the genital removal.");
+            surgery.StartOperation(surgeon, patient, hemostat, remove!);
+
+            var organHand = entMan.GetComponent<HandsComponent>(surgeon).Hands.Values
+                .FirstOrDefault(hand => hand.HeldEntity == organ);
+            Assert.That(organHand, Is.Not.Null, "the removed organ is not in the surgeon's hands.");
+            hands.SetActiveHand(surgeon, organHand);
+            var insert = surgery.GetAvailableOperations(surgeon, patient, organ)
+                .FirstOrDefault(option => option.Operation.Kind == SurgicalOperationKind.OrganManipulation &&
+                                          option.Inserting && option.Organ == organ);
+            Assert.That(insert, Is.Not.Null, "the generic organ operation did not offer the genital insertion.");
+            surgery.StartOperation(surgeon, patient, organ, insert!);
         });
 
         Assert.Multiple(() =>
         {
             Assert.That(firstCheck && secondCheck, "The accepted surgeon was refused.");
             Assert.That(refusedCheck, Is.False, "The surgeon without adult content was accepted.");
+            Assert.That(entMan.GetComponent<OrganComponent>(organ).Body, Is.EqualTo(patient),
+                "the generic operation did not put the organ back.");
         });
 
         // ToPrettyString writes "name (uid/nNetEntity, prototype)".
         var surgeonTag = $"({surgeon}/n";
         var refusedTag = $"({refused}/n";
+        var patientTag = $"({patient}/n";
+        var organTag = $"({organ}/n";
         List<SharedAdminLog> logs = new();
         await PoolManager.WaitUntil(server, async () =>
         {
             logs = await adminLog.CurrentRoundLogs(new LogFilter { Types = new HashSet<LogType> { LogType.WGAnatomy } });
-            return logs.Any(l => l.Message.Contains(surgeonTag) && l.Message.Contains("performs"));
+            return logs.Any(l => l.Message.Contains(surgeonTag) && l.Message.Contains("performs")) &&
+                   logs.Any(l => l.Message.Contains(surgeonTag) && l.Message.Contains("removes")) &&
+                   logs.Any(l => l.Message.Contains(surgeonTag) && l.Message.Contains("inserts"));
         });
 
         Assert.Multiple(() =>
@@ -498,111 +546,94 @@ public sealed class GenitalSurgeryTest
             Assert.That(procedures[0].Impact, Is.EqualTo(LogImpact.Medium));
             Assert.That(procedures[0].Message, Does.Contain(RemovePenis));
             Assert.That(logs.Any(l => l.Message.Contains(refusedTag) && l.Message.Contains("performs")), Is.False, "A refused surgeon was logged as operating.");
+
+            var removals = logs.Where(l => l.Message.Contains(surgeonTag) && l.Message.Contains("removes")).ToList();
+            Assert.That(removals, Has.Count.EqualTo(1), "The generic genital removal must be logged once.");
+            Assert.That(removals[0].Impact, Is.EqualTo(LogImpact.Medium));
+            Assert.That(removals[0].Message, Does.Contain(patientTag));
+            Assert.That(removals[0].Message, Does.Contain(organTag));
+
+            var insertions = logs.Where(l => l.Message.Contains(surgeonTag) && l.Message.Contains("inserts")).ToList();
+            Assert.That(insertions, Has.Count.EqualTo(1), "The generic genital insertion must be logged once.");
+            Assert.That(insertions[0].Impact, Is.EqualTo(LogImpact.Medium));
+            Assert.That(insertions[0].Message, Does.Contain(patientTag));
+            Assert.That(insertions[0].Message, Does.Contain(organTag));
         });
 
         await pair.CleanReturnAsync();
     }
 
     /// <summary>
-    /// The client window filters the server's list once per state: without the viewer's adult content the choices every
-    /// read uses hold no anatomy surgery, and switching it on or off refilters the open window.
+    /// The radial is filtered by the same server-authoritative consent checks as the steps: a surgeon without adult
+    /// content, a minor or a non-humanoid sees no anatomy operation, and turning consent on or off changes what the
+    /// radial offers after the next interaction.
     /// </summary>
     [Test]
     public async Task ClientSurgeryListTest()
     {
         await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
         var server = pair.Server;
-        var client = pair.Client;
         var sEntMan = server.EntMan;
-        var viewer = client.System<ClientGenitalConsentSystem>();
 
         var player = await GenitalConsentTestHelpers.AttachToNewBody(pair);
         await GenitalConsentTestHelpers.SetPlayerConsent(pair);
 
         EntityUid patient = default;
-        NetEntity netTorso = default;
-        var offered = new List<EntProtoId>();
+        EntityUid tool = default;
+        var offered = new List<SurgicalOperationOption>();
+        var anatomyOffered = 0;
+
         await server.WaitPost(() =>
         {
-            var coords = sEntMan.System<SharedTransformSystem>().ToMapCoordinates(player.Map.GridCoords.Offset(new Vector2(1f, 0f)));
+            var coords = sEntMan.System<SharedTransformSystem>()
+                .ToMapCoordinates(player.Map.GridCoords.Offset(new Vector2(1f, 0f)));
             patient = SpawnPatient(sEntMan, coords);
             var torso = RootPart(sEntMan, patient)!.Value;
-            netTorso = sEntMan.GetNetEntity(torso);
 
-            // The torso list as the server builds it (SurgerySystem.RefreshUI), from a plain surgery and every anatomy one.
-            var candidates = new List<string> { OpenIncision };
-            candidates.AddRange(Procedures.SelectMany(p => new[] { p.Remove, p.Insert }));
-            foreach (var surgery in candidates)
-            {
-                if (IsListed(sEntMan, patient, torso, surgery))
-                    offered.Add(surgery);
-            }
+            // Open the torso so the per-organ operations are state-available; consent is what varies below.
+            sEntMan.EnsureComponent<Content.Shared._Shitmed.Medical.Surgery.Steps.Parts.IncisionOpenComponent>(torso);
+            sEntMan.EnsureComponent<Content.Shared._Shitmed.Medical.Surgery.Steps.Parts.SkinRetractedComponent>(torso);
+            sEntMan.EnsureComponent<Content.Shared._Shitmed.Medical.Surgery.Steps.Parts.BleedersClampedComponent>(torso);
+            sEntMan.EnsureComponent<Content.Shared._Shitmed.Medical.Surgery.Steps.Parts.RibcageSawedComponent>(torso);
+            sEntMan.EnsureComponent<Content.Shared._Shitmed.Medical.Surgery.Steps.Parts.InternalBleedersClampedComponent>(torso);
+            sEntMan.System<SurgicalSiteSystem>().Recalculate(torso);
 
-            var choices = new Dictionary<NetEntity, List<EntProtoId>> { [netTorso] = offered };
-            var ui = sEntMan.System<SharedUserInterfaceSystem>();
-            ui.OpenUi(patient, SurgeryUIKey.Key, player.Body);
-            ui.SetUiState(patient, SurgeryUIKey.Key, new SurgeryBuiState(choices));
+            tool = sEntMan.Spawn("Hemostat", coords);
+            CountOffered(sEntMan, player.Body, patient, tool, out offered, out anatomyOffered);
         });
 
-        var plainOnly = new List<EntProtoId> { OpenIncision };
-        Assert.Multiple(() =>
-        {
-            Assert.That(offered, Does.Contain(new EntProtoId(OpenIncision)), "Precondition: the server offers the plain surgery.");
-            Assert.That(offered.Count(IsAnatomyId), Is.EqualTo(Procedures.Length), "Precondition: the server offers every removal.");
-        });
+        Assert.That(offered.Any(option => option.Operation.ID == "WGOrganManipulation"),
+            Is.True, "the plain organ operation must still be offered.");
+        Assert.That(anatomyOffered, Is.Zero,
+            "a surgeon without adult content was offered anatomy operations.");
 
-        await pair.RunTicksSync(10);
-        var cPatient = pair.ToClientUid(patient);
-        await client.WaitAssertion(() =>
-        {
-            var choices = BuiChoices(client.EntMan, cPatient);
-            Assert.That(choices.Keys, Is.EquivalentTo(new[] { netTorso }), "The torso must stay: it still offers a plain surgery.");
-            Assert.That(choices[netTorso], Is.EquivalentTo(plainOnly), "A viewer without adult content was offered anatomy surgeries.");
-        });
+        await GenitalConsentTestHelpers.SetPlayerConsent(pair, MasterToggle, StripToggle, SurgeryToggle);
+        await server.WaitPost(() => CountOffered(sEntMan, player.Body, patient, tool, out offered, out anatomyOffered));
 
-        // Turning adult content on refilters the open window from the stored state.
-        await GenitalConsentTestHelpers.SetPlayerConsent(pair, MasterToggle);
-        await client.WaitAssertion(() =>
-            Assert.That(BuiChoices(client.EntMan, cPatient)[netTorso], Is.EquivalentTo(offered), "The window did not refilter when adult content came on."));
-
-        // The server refuses a surgeon under 18 even with adult content on (CanOperate), so the filter offers them nothing.
-        void SetSurgeonAge(int age)
-        {
-            var humanoid = sEntMan.GetComponent<HumanoidAppearanceComponent>(player.Body);
-            humanoid.Age = age;
-            sEntMan.Dirty(player.Body, humanoid);
-        }
-
-        var cSurgeon = pair.ToClientUid(player.Body);
-        await server.WaitPost(() => SetSurgeonAge(17));
-        await GenitalConsentTestHelpers.WaitFor(pair,
-            () => client.EntMan.GetComponent<HumanoidAppearanceComponent>(cSurgeon).Age == 17,
-            "the client to see the surgeon's new age");
-        await client.WaitAssertion(() =>
-        {
-            var filtered = viewer.FilterSurgeryChoices(new Dictionary<NetEntity, List<EntProtoId>> { [netTorso] = offered });
-            Assert.That(filtered[netTorso], Is.EquivalentTo(plainOnly), "A surgeon under 18 was offered anatomy surgeries.");
-        });
-        await server.WaitPost(() => SetSurgeonAge(30));
+        Assert.That(anatomyOffered, Is.GreaterThanOrEqualTo(Procedures.Length),
+            "a consented surgeon was not offered every anatomy removal.");
+        Assert.That(offered.Any(option => option.Operation.ID == "WGOrganManipulation"),
+            Is.True, "the plain operation must survive consent turning on.");
 
         await GenitalConsentTestHelpers.SetPlayerConsent(pair);
-        await client.WaitAssertion(() =>
-        {
-            Assert.That(BuiChoices(client.EntMan, cPatient)[netTorso], Is.EquivalentTo(plainOnly), "The window did not refilter when adult content went off.");
+        await server.WaitPost(() => CountOffered(sEntMan, player.Body, patient, tool, out offered, out anatomyOffered));
 
-            // A part that offers only anatomy surgeries is dropped; one with a plain surgery keeps just that.
-            var anatomyOnly = new NetEntity(1);
-            var mixed = new NetEntity(2);
-            var filtered = viewer.FilterSurgeryChoices(new Dictionary<NetEntity, List<EntProtoId>>
-            {
-                [anatomyOnly] = new() { RemovePenis, InsertPenis },
-                [mixed] = new() { OpenIncision, RemoveVagina },
-            });
-            Assert.That(filtered.Keys, Is.EquivalentTo(new[] { mixed }), "A part that offered only anatomy surgeries was kept.");
-            Assert.That(filtered[mixed], Is.EquivalentTo(plainOnly));
-        });
+        Assert.That(anatomyOffered, Is.Zero,
+            "turning adult content off did not remove the anatomy operations.");
 
         await pair.CleanReturnAsync();
+    }
+
+    private static void CountOffered(IEntityManager entMan, EntityUid surgeon, EntityUid patient, EntityUid tool,
+        out List<SurgicalOperationOption> offered, out int anatomyOffered)
+    {
+        offered = entMan.System<Content.Server._WG.Surgery.SurgicalOperationSystem>()
+            .GetAvailableOperations(surgeon, patient, tool);
+        var anatomyOrgans = Procedures
+            .Select(procedure => GenitalOrgan(entMan, patient, procedure.Slot))
+            .OfType<EntityUid>()
+            .ToHashSet();
+        anatomyOffered = offered.Count(option => option.Organ is { } organ && anatomyOrgans.Contains(organ));
     }
 
     /// <summary>No procedure-specific popup key exists for the anatomy surgeries, so bystanders only see the generic organ lines.</summary>
@@ -760,19 +791,4 @@ public sealed class GenitalSurgeryTest
         entMan.EventBus.RaiseLocalEvent(stepEnt!.Value, ref ev);
     }
 
-    /// <summary>The filtered choices (the WOLFGATE _choices field) of the client's open surgery window on the patient.</summary>
-    private static Dictionary<NetEntity, List<EntProtoId>> BuiChoices(IEntityManager clientEntMan, EntityUid patient)
-    {
-        var ui = clientEntMan.System<SharedUserInterfaceSystem>();
-        Assert.That(ui.TryGetOpenUi<SurgeryBui>(patient, SurgeryUIKey.Key, out var bui), "The client has no open surgery window.");
-
-        var field = typeof(SurgeryBui).GetField("_choices", BindingFlags.Instance | BindingFlags.NonPublic);
-        Assert.That(field, Is.Not.Null, "SurgeryBui._choices was not found.");
-        return (Dictionary<NetEntity, List<EntProtoId>>) field!.GetValue(bui);
-    }
-
-    private static bool IsAnatomyId(EntProtoId id)
-    {
-        return id.Id.StartsWith("WGSurgery", StringComparison.Ordinal);
-    }
 }

@@ -61,6 +61,8 @@
     WGMedkitSyntheticFilled: 3
     WGWolfmedIvDripFlatpack: 3
     WGWolfmedVentilatorFlatpack: 3
+    # The operating computer as a flatpack, for a ship without a medical techfab or circuit imprinter.
+    WGOperatingComputerFlatpack: 1
     # The autodoc as a flatpack, for a ship without a medical lathe (its board is printed there), and its consumables.
     WGMachineAutodocFlatpack: 1
     WGAutodocProgramDiskTransplant: 1

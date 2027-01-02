@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Content.IntegrationTests.Fixtures;
 using Content.Server._Shitmed.Medical.Surgery;
+using Content.Server._WG.Surgery;
 using Content.Server._WG.Wolfmed.Autodoc;
 using Content.Server._WG.Wolfmed.Wounds;
 using Content.Server.Atmos.Components;
@@ -34,11 +35,11 @@ public sealed class WolfmedNecrosisSurgeryTest : WolfmedGameTest
     private const string Surgery = "WGSurgeryRemoveNecroticFlesh";
     private const string DeadTissue = "WGWolfmedNecrosisWound";
 
-    private static readonly (string Surgery, string Step, string Tool)[] OpenIncision =
+    private static readonly (string Operation, string Tool)[] OpenIncision =
     {
-        ("SurgeryOpenIncision", "SurgeryStepOpenIncisionScalpel", "Scalpel"),
-        ("SurgeryOpenIncision", "SurgeryStepRetractSkin", "Retractor"),
-        ("SurgeryOpenIncision", "SurgeryStepClampBleeders", "Hemostat"),
+        ("WGInciseSkin", "Scalpel"),
+        ("WGRetractSkin", "Retractor"),
+        ("WGClampBleeders", "Hemostat"),
     };
 
     [Test]
@@ -58,14 +59,16 @@ public sealed class WolfmedNecrosisSurgeryTest : WolfmedGameTest
             Assert.That(Valid(body, part), Is.True, "a necrotic part does not offer the surgery.");
         });
 
-        foreach (var (surgery, step, tool) in OpenIncision)
-            await Perform(body, part, surgeon, surgery, step, tool);
-        await Perform(body, part, surgeon, Surgery, "WGSurgeryStepRemoveNecroticFlesh", "Scalpel");
+        foreach (var (operation, tool) in OpenIncision)
+            await Perform(body, part, surgeon, operation, tool);
+        await Perform(body, part, surgeon,
+            "WGOpWGSurgeryRemoveNecroticFlesh_WGSurgeryStepRemoveNecroticFlesh", "Scalpel");
 
         await Server.WaitAssertion(() =>
             Assert.That(SEntMan.System<WolfmedNecrosisSystem>().IsNecrotic(part), Is.True, "the cut alone cured the part, with no graft."));
 
-        await Perform(body, part, surgeon, Surgery, "WGSurgeryStepGraftNecroticFlesh", "WGWolfmedSkinGraft");
+        await Perform(body, part, surgeon,
+            "WGOpWGSurgeryRemoveNecroticFlesh_WGSurgeryStepGraftNecroticFlesh", "WGWolfmedSkinGraft");
 
         await Server.WaitAssertion(() =>
         {
@@ -74,11 +77,12 @@ public sealed class WolfmedNecrosisSurgeryTest : WolfmedGameTest
                 Assert.That(SEntMan.System<WolfmedNecrosisSystem>().IsNecrotic(part), Is.False, "the part is still necrotic.");
                 Assert.That(Wound(part, DeadTissue), Is.False, "the necrosis wound is still there.");
                 Assert.That(SEntMan.HasComponent<WolfmedNecrosisComponent>(part), Is.False, "the part is still on a necrosis clock.");
-                Assert.That(Valid(body, part), Is.True, "the surgery cannot be sealed once the dead tissue is out.");
+                Assert.That(Valid(body, part), Is.False,
+                    "the graft is complete once it removed the necrosis; the generic close seals the incision.");
             });
         });
 
-        await Perform(body, part, surgeon, Surgery, "SurgeryStepSealTendWound", "Cautery");
+        await Perform(body, part, surgeon, "WGMendSkin", "Cautery");
 
         await Server.WaitAssertion(() =>
         {
@@ -177,34 +181,25 @@ public sealed class WolfmedNecrosisSurgeryTest : WolfmedGameTest
     private EntityUid Part(EntityUid body, BodyPartType type) =>
         SEntMan.System<SharedBodySystem>().GetBodyChildrenOfType(body, type).Single().Id;
 
-    /// <summary>One step as the surgery window sends it, with the tool in hand, then the do-after run out.</summary>
-    private async Task Perform(EntityUid body, EntityUid part, EntityUid surgeon, string surgery, string step, string tool)
+    /// <summary>One operation as the radial sends it, with the tool in hand, then the do-after run out.</summary>
+    private async Task Perform(EntityUid body, EntityUid part, EntityUid surgeon, string operationId, string tool)
     {
         await Server.WaitAssertion(() =>
         {
             var hands = SEntMan.System<SharedHandsSystem>();
+            var surgery = SEntMan.System<SurgicalOperationSystem>();
             foreach (var held in hands.EnumerateHeld(surgeon).ToList())
                 SEntMan.DeleteEntity(held);
             var item = SEntMan.SpawnAttachedTo(tool, SEntMan.GetComponent<TransformComponent>(surgeon).Coordinates);
             Assert.That(hands.TryPickupAnyHand(surgeon, item, checkActionBlocker: false), Is.True, $"the surgeon cannot hold the {tool}.");
 
-            var chosen = new SurgeryStepChosenBuiMsg(SEntMan.GetNetEntity(part), surgery, step, false)
-            {
-                UiKey = SurgeryUIKey.Key,
-                Actor = surgeon,
-                Entity = SEntMan.GetNetEntity(body),
-            };
-            SEntMan.EventBus.RaiseLocalEvent(body, chosen);
+            var option = surgery.GetAvailableOperations(surgeon, body, item, requestedPart: part)
+                .FirstOrDefault(option => option.Operation.ID == operationId);
+            Assert.That(option, Is.Not.Null, $"{operationId} is not available with a {tool}.");
+            surgery.StartOperation(surgeon, body, item, option!);
         });
 
-        await RunSeconds(8);
-
-        await Server.WaitAssertion(() =>
-        {
-            var surgerySystem = SEntMan.System<SurgerySystem>();
-            Assert.That(surgerySystem.IsStepComplete(body, part, step, surgerySystem.GetSingleton(surgery)!.Value), Is.True,
-                $"{step} of {surgery} did not complete when chosen from the surgery window.");
-        });
+        await RunSeconds(15);
     }
 
     private bool Valid(EntityUid body, EntityUid part) =>
