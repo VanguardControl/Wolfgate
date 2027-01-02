@@ -150,7 +150,16 @@ public sealed partial class WGDenCommand : LocalizedEntityCommands
 
         WGShard? shard = null;
         if (zone.Length > 0)
-            shard = _shards.Shards.FirstOrDefault(there => there.Id.ToString().StartsWith(zone, StringComparison.OrdinalIgnoreCase));
+        {
+            var found = _shards.Shards.Where(there => there.Id.ToString().StartsWith(zone, StringComparison.OrdinalIgnoreCase)).Take(2).ToList();
+            if (found.Count != 1)
+            {
+                shell.WriteError(Loc.GetString("cmd-wgden-event-which", ("zone", zone), ("count", found.Count)));
+                return;
+            }
+
+            shard = found[0];
+        }
         else if (shell.Player?.AttachedEntity is { } body && EntityManager.GetComponent<TransformComponent>(body).MapUid is { } map)
             _shards.TryGetShard(map, out shard);
 
