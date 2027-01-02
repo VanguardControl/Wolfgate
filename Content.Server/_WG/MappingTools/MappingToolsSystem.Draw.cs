@@ -96,6 +96,9 @@ public sealed partial class MappingToolsSystem
             case MappingDrawOp.PipeDevice:
                 PlacePipeDevice(session, grid, map, ev);
                 break;
+            case MappingDrawOp.PipeDeviceChange:
+                ChangePipeDevice(session, grid, map, ev);
+                break;
         }
     }
 

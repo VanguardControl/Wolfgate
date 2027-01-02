@@ -34,6 +34,8 @@ public sealed partial class WGMappingPropertiesPanel : BoxContainer
     private readonly MappingZLevelsSystem _zLevels = default!;
     private readonly WGMappingPaletteIcons _icons = new();
     private readonly Dictionary<string, Button> _deviceButtons = new();
+    private readonly List<string> _shownVariants = new();
+    private string? _variantsOf;
     private readonly List<int> _shownDepths = new();
     private int? _shownCurrent;
 
@@ -129,7 +131,14 @@ public sealed partial class WGMappingPropertiesPanel : BoxContainer
         PipeJoinButton.OnToggled += args => _modes.SetPipeAutoJoin(args.Pressed);
         PipeReplaceButton.OnToggled += args => _modes.SetPipeReplace(args.Pressed);
         PipePaintButton.OnToggled += args => _modes.SetPipePainting(args.Pressed);
+        PipeChangeButton.OnToggled += args => _modes.SetPipeChanging(args.Pressed);
         BuildPipeDevices();
+        PipeDeviceSearch.OnTextChanged += args => FilterPipeDevices(args.Text);
+        PipeVariantMenu.OnItemSelected += args =>
+        {
+            PipeVariantMenu.SelectId(args.Id);
+            _modes.SetPipeDevice(_shownVariants[args.Id]);
+        };
 
         var linkGroup = new ButtonGroup();
         LinkSignalsButton.Group = linkGroup;
@@ -319,16 +328,61 @@ public sealed partial class WGMappingPropertiesPanel : BoxContainer
         PipeJoinButton.Pressed = _modes.PipeAutoJoin;
         PipeReplaceButton.Pressed = _modes.PipeReplace;
         PipePaintButton.Pressed = _modes.PipePainting;
+        PipeChangeButton.Pressed = _modes.PipeChanging;
         PipeFacingLabel.Text = Loc.GetString("wg-mapping-screen-pipe-facing", ("facing", _modes.PipeFacingName()));
 
+        var armed = MappingToolsPipeDevices.DeviceOf(_modes.PipeDevice);
         foreach (var (id, button) in _deviceButtons)
         {
-            button.Pressed = _modes.PipeDevice == id;
+            button.Pressed = armed == id;
         }
 
+        UpdateVariants(armed);
         PipeDeviceLabel.Text = _modes.PipeDevice is { } device
-            ? DeviceName(device)
+            ? _modes.PipeDeviceName(device)
             : Loc.GetString("wg-mapping-screen-pipe-devices-hint");
+    }
+
+    /// <summary>Fills the Variant menu for the armed device, and hides it when the device has only one version.</summary>
+    private void UpdateVariants(string? device)
+    {
+        if (_variantsOf != device)
+        {
+            _variantsOf = device;
+            _shownVariants.Clear();
+            PipeVariantMenu.Clear();
+            if (device != null)
+            {
+                foreach (var variant in MappingToolsPipeDevices.VariantsOf(device))
+                {
+                    if (!_prototypes.HasIndex<EntityPrototype>(variant.Id))
+                        continue;
+
+                    PipeVariantMenu.AddItem(Loc.GetString(variant.Name), _shownVariants.Count);
+                    _shownVariants.Add(variant.Id);
+                }
+            }
+        }
+
+        PipeVariantRow.Visible = _shownVariants.Count > 1;
+        if (_modes.PipeDevice is { } armed)
+            PipeVariantMenu.TrySelectId(_shownVariants.IndexOf(armed));
+    }
+
+    /// <summary>Shows the devices whose name, or a variant's, holds the search text.</summary>
+    private void FilterPipeDevices(string text)
+    {
+        var search = text.Trim();
+        foreach (var (id, button) in _deviceButtons)
+        {
+            var found = _modes.PipeDeviceName(id).Contains(search, StringComparison.CurrentCultureIgnoreCase);
+            foreach (var variant in MappingToolsPipeDevices.VariantsOf(id))
+            {
+                found |= Loc.GetString(variant.Name).Contains(search, StringComparison.CurrentCultureIgnoreCase);
+            }
+
+            button.Visible = found;
+        }
     }
 
     /// <summary>One icon button per atmos device that exists and shows in the spawn menu.</summary>
@@ -343,7 +397,7 @@ public sealed partial class WGMappingPropertiesPanel : BoxContainer
             {
                 ToggleMode = true,
                 SetSize = new Vector2(36, 36),
-                ToolTip = DeviceName(id),
+                ToolTip = _modes.PipeDeviceName(id),
                 TooltipDelay = 0f,
             };
             button.AddChild(new WGEntityIconRect
@@ -354,21 +408,16 @@ public sealed partial class WGMappingPropertiesPanel : BoxContainer
                 VerticalAlignment = VAlignment.Center,
                 MouseFilter = MouseFilterMode.Ignore,
             });
-            button.OnToggled += args => _modes.SetPipeDevice(args.Pressed ? id : null);
+            button.OnToggled += args =>
+            {
+                if (args.Pressed)
+                    _modes.ArmPipeDevice(id);
+                else
+                    _modes.SetPipeDevice(null);
+            };
             PipeDeviceGrid.AddChild(button);
             _deviceButtons[id] = button;
         }
-    }
-
-    /// <summary>A device's name, with its suffix when it has one.</summary>
-    private string DeviceName(string id)
-    {
-        if (!_prototypes.TryIndex<EntityPrototype>(id, out var prototype))
-            return id;
-
-        return prototype.EditorSuffix is { } suffix
-            ? Loc.GetString("wg-mapping-screen-pipe-device-tooltip-suffix", ("name", prototype.Name), ("suffix", suffix))
-            : prototype.Name;
     }
 
     private (Button Button, WGMappingTool Tool)[] ToolButtons()

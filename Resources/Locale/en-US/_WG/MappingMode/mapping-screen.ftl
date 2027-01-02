@@ -96,6 +96,7 @@ wg-mapping-screen-readout-pipe = Piping: {$colour}, layer {$layer}, lone halves 
    *[no] {""}
 }
 wg-mapping-screen-readout-pipe-paint = Painting: click a pipe to paint its network {$colour}
+wg-mapping-screen-readout-pipe-change = Changing: click a device to put it on layer {$layer} in {$colour}
 wg-mapping-screen-readout-pipe-device = Placing: {$device}, {$colour}, layer {$layer}, facing {$facing}{$join ->
     [yes] , turns to meet pipes
    *[no] {""}
@@ -118,12 +119,30 @@ wg-mapping-screen-pipe-join = Auto-join
 wg-mapping-screen-pipe-join-tooltip = Connect to pipes pointing at the path, and turn a pipe past either end into a T or a four-way.
 wg-mapping-screen-pipe-replace = Replace
 wg-mapping-screen-pipe-replace-tooltip = Rebuild a plain pipe on the path with the new connections added. Off: leave it as it is.
-wg-mapping-screen-pipe-paint = Paint a network
+wg-mapping-screen-pipe-paint = Paint a Network
 wg-mapping-screen-pipe-paint-tooltip = The next left click paints the clicked pipe and everything connected to it. Middle click does it too.
 wg-mapping-screen-pipe-paint-needs-color = Pick a colour to paint with first.
-wg-mapping-screen-pipe-devices = Atmos devices
+wg-mapping-screen-pipe-change = Change a Placed Device
+wg-mapping-screen-pipe-change-tooltip = Left click a vent, pump or other device to put it on the layer and in the colour chosen above. Its links and settings stay. Right click stops.
+wg-mapping-screen-pipe-devices = Atmos Devices
+wg-mapping-screen-pipe-devices-search = Search, such as vent or nitrogen
+wg-mapping-screen-pipe-variant = Variant
 wg-mapping-screen-pipe-devices-hint = Pick one, then left click to place it. Right click goes back to drawing pipes.
 wg-mapping-screen-pipe-device-tooltip-suffix = {$name} ({$suffix})
+wg-mapping-pipe-variant-standard = Standard
+wg-mapping-pipe-variant-vox = Vox Air
+wg-mapping-pipe-variant-cold-room = Cold Room
+wg-mapping-pipe-variant-closed = Starts Closed
+wg-mapping-pipe-variant-on = Switched On
+wg-mapping-pipe-variant-on-max = Switched On, Full Pressure
+wg-mapping-pipe-variant-on-air = Switched On, Air (Oxygen in Side)
+wg-mapping-pipe-variant-on-oxygen = Switched On, Oxygen
+wg-mapping-pipe-variant-on-nitrogen = Switched On, Nitrogen
+wg-mapping-pipe-variant-on-carbon-dioxide = Switched On, Carbon Dioxide
+wg-mapping-pipe-variant-on-plasma = Switched On, Plasma
+wg-mapping-pipe-variant-on-tritium = Switched On, Tritium
+wg-mapping-pipe-variant-on-water-vapor = Switched On, Water Vapor
+wg-mapping-pipe-variant-on-nitrous-oxide = Switched On, Nitrous Oxide
 wg-mapping-screen-pipe-facing = Facing: {$facing} (R or Ctrl+wheel turns it)
 wg-mapping-screen-pipe-facing-north = north
 wg-mapping-screen-pipe-facing-east = east

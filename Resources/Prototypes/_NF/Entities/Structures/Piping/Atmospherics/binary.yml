@@ -22,6 +22,12 @@
   components:
   - type: GasPressurePump
     targetPressure: 4500
+  # WOLFGATE(MappingTools): keeps the pressure on the other pipe layers
+  - type: AtmosPipeLayers
+    alternativePrototypes:
+      Primary: GasPressurePumpOnMax
+      Secondary: WGGasPressurePumpOnMaxAlt1
+      Tertiary: WGGasPressurePumpOnMaxAlt2
 
 - type: entity
   parent: GasVolumePump

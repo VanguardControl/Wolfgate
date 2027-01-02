@@ -98,6 +98,11 @@ public sealed partial class MappingToolsSystem
                 SetPipeColor(change.Entity.Uid, forward ? change.New : change.Old);
             }
 
+            foreach (var change in edit.PipeLayers)
+            {
+                SetPipeDeviceLayer(change.Entity.Uid, forward ? change.New : change.Old);
+            }
+
             ApplySettings(edit, forward);
         }
         finally

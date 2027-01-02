@@ -31,7 +31,7 @@ public sealed partial class MappingToolsSystem
         }
 
         if (ev.Prototype is not { } requestedId ||
-            !MappingToolsPipeDevices.Contains(requestedId) ||
+            MappingToolsPipeDevices.DeviceOf(requestedId) is not { } deviceId ||
             !_prototypes.TryIndex<EntityPrototype>(requestedId, out var prototype) ||
             DevicePorts(prototype) == PipeDirection.None)
         {
@@ -132,7 +132,8 @@ public sealed partial class MappingToolsSystem
         var color = spec.Color ?? (spec.AutoColor ? auto : null);
         var spawnCells = new List<Vector2i> { cell };
         spawnCells.AddRange(upgrades.Select(u => u.Cell));
-        var prototypes = new List<string> { prototype.ID };
+        // Some variants are hidden from the spawn menu, which the prototype check refuses; their device stands for them.
+        var prototypes = new List<string> { prototype.HideSpawnMenu ? deviceId : prototype.ID };
         prototypes.AddRange(upgrades.Select(u => MappingToolsPipes.PrototypeFor(u.Shape)).Distinct());
 
         var check = new WGMappingCanEditEvent(session, map, WGMappingEditKind.Paste)

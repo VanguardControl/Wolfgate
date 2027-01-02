@@ -1,0 +1,170 @@
+# Versions of atmos devices for the mapping server's device box (MappingToolsPipeDevices), beside those in _NF.
+
+# Filters, switched on at map init with a gas set
+- type: entity
+  parent: GasFilter
+  id: WGGasFilterCarbonDioxideOn
+  suffix: On, Carbon Dioxide
+  components:
+  - type: GasFilter
+    startOnMapInit: true
+    filteredGas: CarbonDioxide
+
+- type: entity
+  parent: [GasFilterFlipped, WGGasFilterCarbonDioxideOn]
+  id: WGGasFilterCarbonDioxideOnFlipped
+  suffix: On, Carbon Dioxide, Flipped
+
+- type: entity
+  parent: GasFilter
+  id: WGGasFilterPlasmaOn
+  suffix: On, Plasma
+  components:
+  - type: GasFilter
+    startOnMapInit: true
+    filteredGas: Plasma
+
+- type: entity
+  parent: [GasFilterFlipped, WGGasFilterPlasmaOn]
+  id: WGGasFilterPlasmaOnFlipped
+  suffix: On, Plasma, Flipped
+
+- type: entity
+  parent: GasFilter
+  id: WGGasFilterTritiumOn
+  suffix: On, Tritium
+  components:
+  - type: GasFilter
+    startOnMapInit: true
+    filteredGas: Tritium
+
+- type: entity
+  parent: [GasFilterFlipped, WGGasFilterTritiumOn]
+  id: WGGasFilterTritiumOnFlipped
+  suffix: On, Tritium, Flipped
+
+- type: entity
+  parent: GasFilter
+  id: WGGasFilterWaterVaporOn
+  suffix: On, Water Vapor
+  components:
+  - type: GasFilter
+    startOnMapInit: true
+    filteredGas: WaterVapor
+
+- type: entity
+  parent: [GasFilterFlipped, WGGasFilterWaterVaporOn]
+  id: WGGasFilterWaterVaporOnFlipped
+  suffix: On, Water Vapor, Flipped
+
+- type: entity
+  parent: GasFilter
+  id: WGGasFilterNitrousOxideOn
+  suffix: On, Nitrous Oxide
+  components:
+  - type: GasFilter
+    startOnMapInit: true
+    filteredGas: NitrousOxide
+
+- type: entity
+  parent: [GasFilterFlipped, WGGasFilterNitrousOxideOn]
+  id: WGGasFilterNitrousOxideOnFlipped
+  suffix: On, Nitrous Oxide, Flipped
+
+# Mixers, switched on at map init and set to air: nitrogen through the straight inlet, oxygen through the side
+- type: entity
+  parent: GasMixer
+  id: WGGasMixerAirOn
+  suffix: On, Air, Oxygen in Side
+  components:
+  - type: GasMixer
+    startOnMapInit: true
+    inletOneConcentration: 0.79
+    inletTwoConcentration: 0.21
+
+- type: entity
+  parent: [GasMixerFlipped, WGGasMixerAirOn]
+  id: WGGasMixerAirOnFlipped
+  suffix: On, Air, Oxygen in Side, Flipped
+
+# Full-pressure pumps on the other pipe layers
+- type: entity
+  parent: GasPressurePumpAlt1On
+  id: WGGasPressurePumpOnMaxAlt1
+  suffix: On, Max
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: GasPressurePump
+    targetPressure: 4500
+
+- type: entity
+  parent: GasPressurePumpAlt2On
+  id: WGGasPressurePumpOnMaxAlt2
+  suffix: On, Max
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: GasPressurePump
+    targetPressure: 4500
+
+# Valves that start closed
+- type: entity
+  parent: GasValve
+  id: WGGasValveClosed
+  suffix: Closed
+  components:
+  - type: GasValve
+    open: false
+  - type: AtmosPipeLayers
+    alternativePrototypes:
+      Primary: WGGasValveClosed
+      Secondary: WGGasValveClosedAlt1
+      Tertiary: WGGasValveClosedAlt2
+
+- type: entity
+  parent: GasValveAlt1
+  id: WGGasValveClosedAlt1
+  suffix: Closed
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: GasValve
+    open: false
+
+- type: entity
+  parent: GasValveAlt2
+  id: WGGasValveClosedAlt2
+  suffix: Closed
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: GasValve
+    open: false
+
+- type: entity
+  parent: SignalControlledValve
+  id: WGSignalControlledValveClosed
+  suffix: Closed
+  components:
+  - type: GasValve
+    open: false
+  - type: AtmosPipeLayers
+    alternativePrototypes:
+      Primary: WGSignalControlledValveClosed
+      Secondary: WGSignalControlledValveClosedAlt1
+      Tertiary: WGSignalControlledValveClosedAlt2
+
+- type: entity
+  parent: SignalControlledValveAlt1
+  id: WGSignalControlledValveClosedAlt1
+  suffix: Closed
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: GasValve
+    open: false
+
+- type: entity
+  parent: SignalControlledValveAlt2
+  id: WGSignalControlledValveClosedAlt2
+  suffix: Closed
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: GasValve
+    open: false

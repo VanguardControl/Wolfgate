@@ -154,6 +154,11 @@ public sealed partial class MappingToolsSystem
             Add(change.Entity.Uid);
         }
 
+        foreach (var change in edit.PipeLayers)
+        {
+            Add(change.Entity.Uid);
+        }
+
         foreach (var change in edit.Links)
         {
             Add(change.Source.Uid);

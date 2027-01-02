@@ -138,9 +138,15 @@ public enum MappingDrawOp : byte
     EraseEntities,
     /// <summary>
     /// Places the atmos device <see cref="MappingToolsDrawEvent.Prototype"/>, one of
-    /// <see cref="MappingToolsPipeDevices.Ids"/>, on the one cell as <see cref="MappingToolsDrawEvent.Pipes"/> says.
+    /// <see cref="MappingToolsPipeDevices.Ids"/> or a variant of one, on the one cell as
+    /// <see cref="MappingToolsDrawEvent.Pipes"/> says.
     /// </summary>
     PipeDevice,
+
+    /// <summary>
+    /// Moves the atmos device on the one cell to the layer in <see cref="MappingToolsDrawEvent.Pipes"/> and paints it.
+    /// </summary>
+    PipeDeviceChange,
 }
 
 /// <summary>

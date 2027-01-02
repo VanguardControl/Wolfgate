@@ -379,7 +379,10 @@ public sealed partial class WGMappingBuildModeSystem : EntitySystem
 
         PipePainting = painting;
         if (painting)
+        {
             PipeDevice = null;
+            PipeChanging = false;
+        }
 
         SettingsChanged?.Invoke();
     }
@@ -398,8 +401,11 @@ public sealed partial class WGMappingBuildModeSystem : EntitySystem
                 ("fill", Loc.GetString($"wg-mapping-screen-shape-fill-{ShapeFill.ToString().ToLowerInvariant()}"))),
             WGMappingBuildMode.Pipe when PipePainting => Loc.GetString("wg-mapping-screen-readout-pipe-paint",
                 ("colour", PipePresetName())),
+            WGMappingBuildMode.Pipe when PipeChanging => Loc.GetString("wg-mapping-screen-readout-pipe-change",
+                ("colour", PipePresetName()),
+                ("layer", (int) PipeLayer + 1)),
             WGMappingBuildMode.Pipe when PipeDevice is { } device => Loc.GetString("wg-mapping-screen-readout-pipe-device",
-                ("device", _prototypes.TryIndex<EntityPrototype>(device, out var proto) ? proto.Name : device),
+                ("device", PipeDeviceName(device)),
                 ("colour", PipePresetName()),
                 ("layer", (int) PipeLayer + 1),
                 ("facing", PipeFacingName()),

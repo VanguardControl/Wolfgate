@@ -80,9 +80,12 @@ rotation maths).
   added, or kept when Replace is off; a device is never rebuilt. Rebuilt pipes go in the edit's deleted group and new
   ones in its created group. Paint changes `AtmosPipeColorComponent` in place, as `MappingEdit.PipeColors`.
 - A device placement (`MappingDrawOp.PipeDevice`, `MappingToolsSystem.PipeDevices.cs`) takes one id from
-  `MappingToolsPipeDevices.Ids` and nothing else. The layer's prototype is the device's `AtmosPipeLayers` alternative,
-  or the device moved to the layer before it anchors; `MappingToolsPipes.DeviceTurns` picks the turn that meets the
+  `MappingToolsPipeDevices.Ids`, or a variant listed there, and nothing else. The layer's prototype is the device's
+  `AtmosPipeLayers` alternative, or the device moved to the layer before it anchors; `MappingToolsPipes.DeviceTurns` picks the turn that meets the
   most pipes. The edit check names the primary id, so the hidden `...Alt` prototypes pass MappingMode's prototype check.
+- A device change (`MappingDrawOp.PipeDeviceChange`, `MappingToolsSystem.PipeDeviceChange.cs`) sets the layer and
+  colour of a placed device on the entity itself, as `MappingEdit.PipeLayers` and `PipeColors`, so links and settings
+  stay. With devices on several layers of a cell it takes one that has room on the wanted layer first.
 - A pipe network is found by a flood over anchored pipe nodes whose sides face each other on one layer, the rule
   `PipeNode` joins nets by, so it doesn't depend on node groups having formed on a paused map.
 - Grid splitting is paused while an edit applies, so moving tiles away from the hull leaves one grid.
@@ -112,6 +115,7 @@ rotation maths).
 - [`Content.Server/_WG/MappingTools/MappingToolsSystem.History.cs`](MappingToolsSystem.History.cs)
 - [`Content.Server/_WG/MappingTools/MappingToolsSystem.Links.cs`](MappingToolsSystem.Links.cs)
 - [`Content.Server/_WG/MappingTools/MappingToolsSystem.Mirror.cs`](MappingToolsSystem.Mirror.cs)
+- [`Content.Server/_WG/MappingTools/MappingToolsSystem.PipeDeviceChange.cs`](MappingToolsSystem.PipeDeviceChange.cs)
 - [`Content.Server/_WG/MappingTools/MappingToolsSystem.PipeDevices.cs`](MappingToolsSystem.PipeDevices.cs)
 - [`Content.Server/_WG/MappingTools/MappingToolsSystem.Pipes.cs`](MappingToolsSystem.Pipes.cs)
 - [`Content.Server/_WG/MappingTools/MappingToolsSystem.Thresholds.cs`](MappingToolsSystem.Thresholds.cs)
@@ -169,6 +173,10 @@ rotation maths).
 - [`Content.Tests/_WG/MappingTools/MappingToolsPipesTest.cs`](../../../Content.Tests/_WG/MappingTools/MappingToolsPipesTest.cs)
 - [`Content.Tests/_WG/MappingTools/MappingToolsShapesTest.cs`](../../../Content.Tests/_WG/MappingTools/MappingToolsShapesTest.cs)
 
+### Prototypes
+
+- [`Resources/Prototypes/_WG/MappingTools/atmos_devices.yml`](../../../Resources/Prototypes/_WG/MappingTools/atmos_devices.yml)
+
 ### Localization
 
 - [`Resources/Locale/en-US/_WG/MappingTools/mapping-tools.ftl`](../../../Resources/Locale/en-US/_WG/MappingTools/mapping-tools.ftl)
@@ -182,6 +190,7 @@ rotation maths).
 - [`Resources/keybinds.yml`](../../../Resources/keybinds.yml): Select tool, clipboard, undo and z-level keys for the mapping tools
 - [`Resources/mapping_actions.yml`](../../../Resources/mapping_actions.yml): button next to the eraser that opens or closes the mapping tools
 - [`Resources/Prototypes/_Mono/Entities/Structures/walls.yml`](../../../Resources/Prototypes/_Mono/Entities/Structures/walls.yml): a wall like every other diagonal, so Hide Walls finds it
+- [`Resources/Prototypes/_NF/Entities/Structures/Piping/Atmospherics/binary.yml`](../../../Resources/Prototypes/_NF/Entities/Structures/Piping/Atmospherics/binary.yml): keeps the pressure on the other pipe layers
 - [`Resources/Prototypes/Entities/Structures/Walls/walls.yml`](../../../Resources/Prototypes/Entities/Structures/Walls/walls.yml): a wall like every other diagonal, so Hide Walls finds it
 
 <!-- WOLFGATE-GENERATED END -->

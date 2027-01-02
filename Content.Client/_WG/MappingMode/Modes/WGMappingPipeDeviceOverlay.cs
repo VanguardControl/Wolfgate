@@ -37,6 +37,7 @@ public sealed partial class WGMappingPipeDeviceOverlay : Overlay
         if (!_modes.Active ||
             _modes.Mode != WGMappingBuildMode.Pipe ||
             _modes.PipePainting ||
+            _modes.PipeChanging ||
             _mode.Pressing ||
             !_modes.TryGetGridCell(_modes.MouseMapPosition, out var grid, out var cell) ||
             _entities.GetComponent<TransformComponent>(grid).MapID != args.MapId)

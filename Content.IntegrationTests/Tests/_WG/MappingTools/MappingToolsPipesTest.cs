@@ -1,19 +1,25 @@
 #nullable enable
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.Server._WG.MappingMode;
 using Content.Server._WG.MappingTools;
+using Content.Server.Atmos.Piping.Binary.Components;
 using Content.Server.Atmos.Piping.Components;
+using Content.Server.Atmos.Piping.Trinary.Components;
 using Content.Server.NodeContainer.Nodes;
+using Content.Server.Power.Components;
 using Content.Shared._WG.MappingMode;
 using Content.Shared._WG.MappingTools;
 using Content.Shared.Atmos;
 using Content.Shared.Atmos.Components;
+using Content.Shared.Atmos.Piping.Unary.Components;
 using Content.Shared.Maps;
 using Content.Shared.NodeContainer;
 using Robust.Server.GameObjects;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Localization;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
@@ -329,6 +335,176 @@ public sealed class MappingToolsPipesTest
                     Assert.That(nodes!.Nodes.Values.OfType<PipeNode>().Any(), Is.True, $"{id} has pipe ports.");
                 }
             });
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>
+    /// Every variant exists, has its device's ports, and starts as its name says: on, set to its gas, or closed.
+    /// </summary>
+    [Test]
+    public async Task VariantsStartAsNamed()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var tileDefs = server.ResolveDependency<ITileDefinitionManager>();
+        var testMap = await pair.CreateTestMap();
+        var mapSys = entMan.System<MapSystem>();
+        var tools = entMan.System<MappingToolsSystem>();
+        var session = pair.Player!;
+        var grid = testMap.Grid;
+        var net = entMan.GetNetEntity(grid.Owner);
+
+        EntityUid Placed(Vector2i cell)
+        {
+            var anchored = new List<EntityUid>();
+            mapSys.GetAnchoredEntities(grid, cell, anchored);
+            return anchored.Single();
+        }
+
+        await server.WaitAssertion(() =>
+        {
+            var plating = new Tile(tileDefs["Plating"].TileId);
+            mapSys.SetTiles(grid, grid.Comp, Enumerable.Range(0, 60)
+                .SelectMany(x => Enumerable.Range(0, 3).Select(y => (new Vector2i(x, y), plating)))
+                .ToList());
+
+            var loc = server.ResolveDependency<ILocalizationManager>();
+            var x = 0;
+            foreach (var device in MappingToolsPipeDevices.Ids)
+            {
+                var variants = MappingToolsPipeDevices.VariantsOf(device);
+                Assert.That(variants[0].Id, Is.EqualTo(device));
+                if (variants.Count == 1)
+                    continue;
+
+                foreach (var variant in variants)
+                {
+                    Assert.Multiple(() =>
+                    {
+                        Assert.That(MappingToolsPipeDevices.DeviceOf(variant.Id), Is.EqualTo(device));
+                        Assert.That(loc.HasString(variant.Name), Is.True, variant.Name);
+                    });
+
+                    foreach (var layer in Enum.GetValues<AtmosPipeLayer>())
+                    {
+                        var cell = new Vector2i(x, (int) layer);
+                        var spec = new WGMappingPipeSpec(layer, Distro, false, false, true);
+                        tools.Draw(session, Device(net, cell, device, spec));
+                        var standard = PipeAt(entMan, grid, cell, layer);
+                        tools.StepHistory(session, redo: false);
+
+                        tools.Draw(session, Device(net, cell, variant.Id, spec));
+                        Assert.That(tools.LastPipeReport, Is.Null, $"{variant.Id} on {layer}");
+                        Assert.That(PipeAt(entMan, grid, cell, layer) with { Id = null },
+                            Is.EqualTo(standard with { Id = null }), $"{variant.Id} on {layer}");
+
+                        var uid = Placed(cell);
+                        var on = variant.Name.Contains("-on");
+                        var what = $"{variant.Id} on {layer}";
+                        Assert.Multiple(() =>
+                        {
+                            if (entMan.TryGetComponent(uid, out GasPressurePumpComponent? pump))
+                            {
+                                Assert.That(pump.Enabled, Is.EqualTo(on), what);
+                                if (variant.Name.EndsWith("-max"))
+                                    Assert.That(pump.TargetPressure, Is.EqualTo(4500f), what);
+                            }
+
+                            if (entMan.TryGetComponent(uid, out GasVolumePumpComponent? volume))
+                                Assert.That(volume.Enabled, Is.EqualTo(on), what);
+
+                            if (entMan.TryGetComponent(uid, out GasValveComponent? valve))
+                                Assert.That(valve.Open, Is.EqualTo(!variant.Name.EndsWith("-closed")), what);
+
+                            if (entMan.TryGetComponent(uid, out GasFilterComponent? filter))
+                            {
+                                Assert.That(filter.Enabled, Is.EqualTo(on), what);
+                                var gas = variant.Name.Split("-on-");
+                                Assert.That(filter.FilteredGas?.ToString().ToLowerInvariant(),
+                                    Is.EqualTo(gas.Length > 1 ? gas[1].Replace("-", "") : null), what);
+                            }
+
+                            if (entMan.TryGetComponent(uid, out GasMixerComponent? mixer))
+                            {
+                                Assert.That(mixer.Enabled, Is.EqualTo(on), what);
+                                Assert.That(mixer.InletTwoConcentration,
+                                    Is.EqualTo(variant.Name.EndsWith("-air") ? 0.21f : 0.5f).Within(0.001f), what);
+                            }
+
+                            if (entMan.HasComponent<GasThermoMachineComponent>(uid))
+                            {
+                                Assert.That(entMan.GetComponent<ApcPowerReceiverComponent>(uid).PowerDisabled,
+                                    Is.EqualTo(!on), what);
+                            }
+                        });
+                    }
+
+                    x++;
+                }
+            }
+        });
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A placed device moves to another layer and colour as the same entity, and undoes as one edit.</summary>
+    [Test]
+    public async Task ChangesAPlacedDevice()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var tileDefs = server.ResolveDependency<ITileDefinitionManager>();
+        var testMap = await pair.CreateTestMap();
+        var mapSys = entMan.System<MapSystem>();
+        var tools = entMan.System<MappingToolsSystem>();
+        var session = pair.Player!;
+        var grid = testMap.Grid;
+        var net = entMan.GetNetEntity(grid.Owner);
+        var distro = new WGMappingPipeSpec(AtmosPipeLayer.Primary, Distro, false, true, true);
+        var second = new WGMappingPipeSpec(AtmosPipeLayer.Secondary, Waste, false, true, true);
+
+        PipeInfo At(int x, AtmosPipeLayer layer) => PipeAt(entMan, grid, new Vector2i(x, 0), layer);
+        void Change(int x, WGMappingPipeSpec spec) => tools.Draw(session,
+            Pipes(net, new List<Vector2i> { new(x, 0) }, spec, MappingDrawOp.PipeDeviceChange));
+
+        await server.WaitAssertion(() =>
+        {
+            var plating = new Tile(tileDefs["Plating"].TileId);
+            mapSys.SetTiles(grid, grid.Comp, Run(0, 9, 0).Select(c => (c, plating)).ToList());
+
+            // A vent, and a pump placed from its layer 2 prototype.
+            tools.Draw(session, Device(net, new Vector2i(0, 0), "GasVentPump", distro));
+            var before = At(0, AtmosPipeLayer.Primary);
+            Change(0, second);
+            Assert.Multiple(() =>
+            {
+                Assert.That(tools.LastPipeReport, Is.Null);
+                Assert.That(At(0, AtmosPipeLayer.Primary).Count, Is.Zero);
+                Assert.That(At(0, AtmosPipeLayer.Secondary), Is.EqualTo(before with { Color = Waste }));
+            });
+
+            Change(0, second);
+            Assert.That(tools.LastPipeReport, Is.EqualTo("wg-mapping-tools-pipes-change-nothing"));
+
+            tools.StepHistory(session, redo: false);
+            Assert.That(At(0, AtmosPipeLayer.Primary), Is.EqualTo(before), "Undo puts the layer and colour back.");
+
+            tools.Draw(session, Device(net, new Vector2i(3, 0), "GasPressurePump", second));
+            Change(3, distro);
+            Assert.That(At(3, AtmosPipeLayer.Primary).Id, Is.EqualTo("GasPressurePumpAlt1"), tools.LastPipeReport);
+
+            // A pipe on the wanted layer is in the way; a plain pipe and a bare floor aren't devices.
+            tools.Draw(session, Device(net, new Vector2i(5, 0), "GasVentPump", distro with { AutoJoin = false }));
+            tools.Draw(session, Pipes(net, new List<Vector2i> { new(5, 0) }, second));
+            Change(5, second);
+            Assert.That(tools.LastPipeReport, Is.EqualTo("wg-mapping-tools-pipes-change-blocked"));
+
+            Change(8, second);
+            Assert.That(tools.LastPipeReport, Is.EqualTo("wg-mapping-tools-pipes-change-none"));
         });
 
         await pair.CleanReturnAsync();
