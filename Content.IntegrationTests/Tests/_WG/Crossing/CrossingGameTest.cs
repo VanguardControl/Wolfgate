@@ -1,11 +1,17 @@
 #nullable enable
 using System.Linq;
 using Content.IntegrationTests.Pair;
+using Content.IntegrationTests.Tests._WG.Shards;
 using Content.IntegrationTests.Tests._WG.SideServer;
 using Content.Server._WG.Crossing;
+using Content.Server._WG.Shards;
+using Content.Server._WG.Shards.Gates;
 using Content.Server._WG.SideServer;
+using Content.Server._WG.Wolfden.Landings;
 using Content.Server.Database;
 using Content.Shared._WG.Crossing;
+using Content.Shared._WG.Shards;
+using Content.Shared._WG.Wolfden.Landings;
 using Content.Shared.Cargo.Components;
 using Content.Shared.GameTicking;
 using Content.Shared.Inventory;
@@ -151,6 +157,76 @@ public sealed class CrossingGameTest
             await role.AsOther(async () => Assert.That(await role.Db.WGFindArrival(pair.Player!.UserId), Is.Null, "and nobody waits for them over there"));
             Assert.That(await AskToJoin(pair), Is.False);
             await Close(pair);
+        }
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>An arch in the wild leads to Wolfgate while there is room, and into the wild while there is none.</summary>
+    [Test]
+    public async Task AnArchLeadsToWolfgateWhileThereIsRoom()
+    {
+        var (pair, body) = await Player();
+        await using (var role = await SideGameTest.InRole.Begin(pair, WGSideRole.Side))
+        {
+            var server = pair.Server;
+            var ents = server.EntMan;
+            var shards = server.System<WGShardSystem>();
+            var away = server.System<WGDenAwaySystem>();
+            await server.WaitPost(() =>
+            {
+                var cfg = server.CfgMan;
+                ShardLoadTest.NoLimits(cfg);
+                cfg.SetCVar(WGShardCVars.PracticeTrips, 0);
+                cfg.SetCVar(WGShardCVars.SliceMs, 50f);
+                cfg.SetCVar(WGShardCVars.HalfSize, 32);
+                cfg.SetCVar(WGShardCVars.EmptySeconds, 100000f);
+                cfg.SetCVar(WGShardCVars.BlinkMinutes, 0f);
+                cfg.SetCVar(WGShardCVars.Enabled, true);
+            });
+            await Until(pair, () => shards is { Listed: true, Ready: true }, "zones can be made");
+            var crossing = await Open(pair, role);
+
+            var number = Enumerable.Range(1, 1000).First(seed => WGDenAwaySystem.LeadsAway(seed, 0, 0));
+            WGShard zone = default!;
+            await server.WaitPost(() => zone = shards.Create("WGShardWildMerak", number));
+            await Until(pair, () => shards.IsOpen(zone), "the zone is there");
+            Entity<WGGateComponent> gate = default;
+            void Stand(float inward) => server.System<SharedTransformSystem>().SetCoordinates(body, new EntityCoordinates(zone.Map!.Value, ents.GetComponent<TransformComponent>(gate).LocalPosition * inward));
+            await server.WaitAssertion(() =>
+            {
+                var gates = ents.AllEntityQueryEnumerator<WGGateComponent, TransformComponent>();
+                while (gates.MoveNext(out var uid, out var comp, out var xform))
+                {
+                    if (xform.MapUid == zone.Map && comp is { Index: 0, Marked: false })
+                        gate = (uid, comp);
+                }
+
+                Assert.That(gate.Owner.IsValid(), Is.True);
+                Assert.That(away.LandingBehind(zone, 0)?.Planet.Id, Is.EqualTo(Planet));
+                Stand(0.8f);
+            });
+            await Until(pair, () => gate.Comp.State == WGGateState.Away, "it leads to Wolfgate");
+
+            await role.AsOther(() => role.Db.WGSetRoom(80, 80, "ss14://example.com:1212"));
+            await server.WaitPost(crossing.AskNow);
+            await Until(pair, () => gate.Comp.State is WGGateState.Stirring or WGGateState.Open, "Wolfgate is full, so it leads into the wild");
+            await role.AsOther(() => role.Db.WGSetRoom(3, 80, "ss14://example.com:1212"));
+            await server.WaitPost(crossing.AskNow);
+            await Until(pair, () => gate.Comp.State == WGGateState.Away, "there is room again");
+
+            await server.WaitPost(() => Stand(1f));
+            await Until(pair, () => away.QuestionFor(pair.Player!.UserId) != null, "they are asked");
+            await pair.RunTicksSync(30);
+            Assert.That(ents.GetComponent<TransformComponent>(body).MapUid, Is.EqualTo(zone.Map), "nobody goes unasked");
+            await server.WaitPost(() => away.QuestionFor(pair.Player!.UserId)!.HandleMessage(new WGDenAwayMessage(true)));
+            await Until(pair, () => ents.Deleted(body), "they have left");
+            await role.AsOther(async () => Assert.That((await role.Db.WGFindArrival(pair.Player!.UserId))?.Planet, Is.EqualTo(Planet)));
+
+            await Close(pair);
+            await server.WaitPost(() => shards.Shards.ToList().ForEach(shards.Delete));
+            await Until(pair, () => shards.Shards.Count == 0, "the zones are deleted");
+            await server.WaitPost(() => server.CfgMan.SetCVar(WGShardCVars.Enabled, false));
         }
 
         await pair.CleanReturnAsync();
