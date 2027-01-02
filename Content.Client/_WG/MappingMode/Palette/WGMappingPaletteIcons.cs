@@ -1,3 +1,4 @@
+using Content.Client._WG.Spawning;
 using Content.Shared.Decals;
 using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
@@ -24,22 +25,26 @@ public sealed partial class WGMappingPaletteIcons
         IoCManager.InjectDependencies(this);
     }
 
-    public Texture? Get(WGMappingPaletteEntry entry)
+    /// <summary>Puts an entry's icon in a rect.</summary>
+    public void Show(WGEntityIconRect rect, WGMappingPaletteEntry entry)
     {
-        return entry.Kind switch
+        switch (entry.Kind)
         {
-            WGMappingPaletteKind.Tile => Tile(entry.Id),
-            WGMappingPaletteKind.Decal => Decal(entry.Id),
-            _ => Entity(entry.Id),
-        };
+            case WGMappingPaletteKind.Tile:
+                rect.Texture = Tile(entry.Id);
+                break;
+            case WGMappingPaletteKind.Decal:
+                rect.Texture = Decal(entry.Id);
+                break;
+            default:
+                rect.Icon = Entity(entry.Id);
+                break;
+        }
     }
 
-    public Texture? Entity(string id)
+    public WGEntityIcon? Entity(string id)
     {
-        if (!_prototypes.HasIndex<EntityPrototype>(id) || !_entities.TrySystem<SpriteSystem>(out var sprite))
-            return null;
-
-        return sprite.GetPrototypeIcon(id).Default;
+        return _entities.TrySystem<WGEntityIconSystem>(out var icons) ? icons.Get(id) : null;
     }
 
     /// <summary>The first variant of a tile's sprite.</summary>

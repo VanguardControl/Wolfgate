@@ -48,7 +48,7 @@
 
   - **Click**: removes one thing. Big sprites, such as a 2x2 machine, can be clicked anywhere on them.
   - **Drag**: removes everything of that kind in the box, up to 4096 tiles. A drag can start in space to clear loose things floating off a grid.
-  - **Right click**: opens **Delete under cursor**, a list of everything under the cursor by name and prototype. Pick one to remove it. Where sprites overlap and the click hits none exactly, the list opens by itself.
+  - **Right click**: opens **Delete under cursor**, a list of the entities, decals and floor under the cursor. Pick one to remove it. Where sprites overlap and the click hits none exactly, the list opens by itself.
 
   Everything removes its entities, decals and floor as separate steps, so undo brings them back one at a time.
 

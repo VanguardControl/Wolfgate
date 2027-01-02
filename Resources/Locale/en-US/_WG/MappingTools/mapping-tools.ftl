@@ -140,6 +140,10 @@ wg-mapping-tools-redid = Redid {$edit}
 wg-mapping-tools-edit-move = move
 wg-mapping-tools-edit-rotate = rotate
 wg-mapping-tools-edit-mirror = mirror
+wg-mapping-tools-mirror-unmatched = No mirror image exists for {$names}{$more ->
+        [0] {""}
+       *[other] {" "}and {$more} more
+    }. Check how they face.
 wg-mapping-tools-edit-paste = paste
 wg-mapping-tools-edit-cut = cut
 wg-mapping-tools-edit-delete = delete
@@ -154,6 +158,7 @@ wg-mapping-tools-edit-erase-entities = entity erase
 wg-mapping-tools-edit-draw-pipes = pipe laying
 wg-mapping-tools-edit-paint-pipes = pipe painting
 wg-mapping-tools-edit-place-pipe-device = atmos device placement
+wg-mapping-tools-edit-change-pipe-device = atmos device change
 
 wg-mapping-tools-draw-too-many = That covers too many tiles; the most is {$max}.
 wg-mapping-tools-draw-bad = That shape can't be drawn.
@@ -219,5 +224,9 @@ wg-mapping-tools-pipes-device-no-layer = The {$device} only goes on layer 1, not
 wg-mapping-tools-pipes-device-no-floor = Devices need a floor. Draw tiles there first.
 wg-mapping-tools-pipes-device-blocked = A device or a stack of pipes is already there.
 wg-mapping-tools-pipes-device-occupied = A pipe is already there. Turn on Replace to swap it for the device.
+wg-mapping-tools-pipes-change-none = There's no atmos device there.
+wg-mapping-tools-pipes-change-nothing = That device is already on that layer and in that colour.
+wg-mapping-tools-pipes-change-blocked = A pipe or device on layer {$layer} is in the way.
+wg-mapping-tools-pipes-change-no-layer = That device can't go on layer {$layer}.
 wg-mapping-tools-pipes-needs-color = Pick a colour to paint with first.
 wg-mapping-tools-pipes-no-pipe = There's no pipe there.

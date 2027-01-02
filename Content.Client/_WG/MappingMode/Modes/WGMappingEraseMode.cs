@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Client._WG.MappingTools;
 using Content.Shared._WG.MappingMode;
 using Content.Shared._WG.MappingTools;
 using Content.Shared.Decals;
@@ -21,7 +22,7 @@ namespace Content.Client._WG.MappingMode.Modes;
 /// Erase: a click removes the entity, tile or decal under the cursor, as the sub-choice says; a drag removes them
 /// over a rectangle, on a grid or off every grid. Everything removes entities, decals and tiles; its click takes the
 /// entity under the cursor, or the tile and its decals when there is none. Where several entities overlap and none is
-/// hit exactly, and on a right click, a list of everything under the cursor lets the mapper pick one.
+/// hit exactly, a list of them lets the mapper pick one; a right click lists the decals and the tile as well.
 /// </summary>
 public sealed partial class WGMappingEraseMode(WGMappingBuildModeSystem modes) : WGMappingDragModeBase(modes)
 {
@@ -56,10 +57,10 @@ public sealed partial class WGMappingEraseMode(WGMappingBuildModeSystem modes) :
         if (Pressing || !IsDown(args))
             return base.Secondary(args);
 
-        var under = EntitiesUnder(Modes.ToMap(args.Coordinates));
-        if (under.Count > 0)
-            OpenList(under);
-
+        var position = Modes.ToMap(args.Coordinates);
+        OpenList(EntitiesUnder(position), Modes.TryGetGridCell(position, out var grid, out var cell)
+            ? (grid.Owner, cell)
+            : null);
         return true;
     }
 
@@ -119,11 +120,8 @@ public sealed partial class WGMappingEraseMode(WGMappingBuildModeSystem modes) :
 
             if (grid is { } tileGrid && HasTile(tileGrid, cell))
             {
-                var cells = new List<Vector2i> { cell };
-                var net = _entities.GetNetEntity(tileGrid);
-                Modes.SendDraw(new MappingToolsDrawEvent(net, MappingDrawOp.EraseDecals, cells, null, 0, null, Angle.Zero));
-                Modes.SendDraw(new MappingToolsDrawEvent(net, MappingDrawOp.SetTiles, new List<Vector2i> { cell },
-                    ContentTileDefinition.SpaceID, 0, null, Angle.Zero));
+                SendEraseDecals(tileGrid, cell, null);
+                SendEraseTile(tileGrid, cell);
             }
 
             return;
@@ -136,10 +134,7 @@ public sealed partial class WGMappingEraseMode(WGMappingBuildModeSystem modes) :
                 break;
             case WGMappingEraseTarget.Tile:
                 if (grid is { } gridUid && HasTile(gridUid, cell))
-                {
-                    Modes.SendDraw(new MappingToolsDrawEvent(_entities.GetNetEntity(gridUid), MappingDrawOp.SetTiles,
-                        new List<Vector2i> { cell }, ContentTileDefinition.SpaceID, 0, null, Angle.Zero));
-                }
+                    SendEraseTile(gridUid, cell);
 
                 break;
             case WGMappingEraseTarget.Decal:
@@ -172,7 +167,7 @@ public sealed partial class WGMappingEraseMode(WGMappingBuildModeSystem modes) :
                 SendErase(under[0]);
                 return true;
             default:
-                OpenList(under);
+                OpenList(under, null);
                 return true;
         }
     }
@@ -183,6 +178,19 @@ public sealed partial class WGMappingEraseMode(WGMappingBuildModeSystem modes) :
         {
             Entity = _entities.GetNetEntity(target),
         });
+    }
+
+    /// <summary>Asks to remove a cell's decals, or only those of one id.</summary>
+    private void SendEraseDecals(EntityUid grid, Vector2i cell, string? id)
+    {
+        Modes.SendDraw(new MappingToolsDrawEvent(_entities.GetNetEntity(grid), MappingDrawOp.EraseDecals,
+            new List<Vector2i> { cell }, null, 0, id, Angle.Zero));
+    }
+
+    private void SendEraseTile(EntityUid grid, Vector2i cell)
+    {
+        Modes.SendDraw(new MappingToolsDrawEvent(_entities.GetNetEntity(grid), MappingDrawOp.SetTiles,
+            new List<Vector2i> { cell }, ContentTileDefinition.SpaceID, 0, null, Angle.Zero));
     }
 
     /// <summary>
@@ -217,9 +225,23 @@ public sealed partial class WGMappingEraseMode(WGMappingBuildModeSystem modes) :
                !_entities.HasComponent<WGMappingObserverComponent>(uid);
     }
 
-    /// <summary>A list at the mouse of the entities under the cursor, by name and prototype; a pick erases it.</summary>
-    private void OpenList(List<EntityUid> entities)
+    /// <summary>
+    /// A list at the mouse of the entities under the cursor, by name and prototype, and of a <paramref name="floor"/>
+    /// cell's decals and tile; a pick erases it. Nothing opens when there is nothing to list.
+    /// </summary>
+    private void OpenList(List<EntityUid> entities, (EntityUid Grid, Vector2i Cell)? floor)
     {
+        var decals = new List<string>();
+        var tile = false;
+        if (floor is { } at)
+        {
+            decals = _entities.System<MappingToolsSystem>().DecalsInCell(at.Grid, at.Cell);
+            tile = HasTile(at.Grid, at.Cell);
+        }
+
+        if (entities.Count == 0 && decals.Count == 0 && !tile)
+            return;
+
         var popup = new Popup();
         var panel = new PanelContainer
         {
@@ -239,23 +261,28 @@ public sealed partial class WGMappingEraseMode(WGMappingBuildModeSystem modes) :
         };
         list.AddChild(new Label { Text = Loc.GetString("wg-mapping-screen-erase-under-title") });
 
-        foreach (var uid in entities.Take(MaxListed))
+        void Add(string text, Action erase)
         {
-            var meta = _entities.GetComponent<MetaDataComponent>(uid);
-            var button = new Button
-            {
-                Text = Loc.GetString("wg-mapping-screen-erase-under-entry", ("name", meta.EntityName),
-                    ("prototype", meta.EntityPrototype?.ID ?? "-")),
-                ClipText = true,
-            };
-            var target = uid;
+            var button = new Button { Text = text, ClipText = true };
             button.OnPressed += _ =>
             {
                 popup.Close();
-                if (_entities.EntityExists(target))
-                    SendErase(target);
+                erase();
             };
             list.AddChild(button);
+        }
+
+        foreach (var uid in entities.Take(MaxListed))
+        {
+            var meta = _entities.GetComponent<MetaDataComponent>(uid);
+            var target = uid;
+            Add(Loc.GetString("wg-mapping-screen-erase-under-entry", ("name", meta.EntityName),
+                    ("prototype", meta.EntityPrototype?.ID ?? "-")),
+                () =>
+                {
+                    if (_entities.EntityExists(target))
+                        SendErase(target);
+                });
         }
 
         if (entities.Count > MaxListed)
@@ -264,6 +291,21 @@ public sealed partial class WGMappingEraseMode(WGMappingBuildModeSystem modes) :
             {
                 Text = Loc.GetString("wg-mapping-screen-erase-under-more", ("count", entities.Count - MaxListed)),
             });
+        }
+
+        if (floor is { } erased)
+        {
+            foreach (var id in decals)
+            {
+                Add(Loc.GetString("wg-mapping-screen-kind-decal", ("id", id)),
+                    () => SendEraseDecals(erased.Grid, erased.Cell, id));
+            }
+
+            if (tile)
+            {
+                Add(Loc.GetString("wg-mapping-screen-kind-tile", ("id", Modes.TileIdAt(erased.Grid, erased.Cell))),
+                    () => SendEraseTile(erased.Grid, erased.Cell));
+            }
         }
 
         panel.AddChild(list);

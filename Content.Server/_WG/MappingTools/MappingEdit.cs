@@ -4,6 +4,7 @@ using Content.Server.Atmos.Monitor.Components;
 using Content.Shared._WG.MappingTools;
 using Content.Shared.Access;
 using Content.Shared.Atmos;
+using Content.Shared.Atmos.Components;
 using Content.Shared.Atmos.Monitor;
 using Content.Shared.Decals;
 using Robust.Shared.Map;
@@ -77,6 +78,9 @@ public record struct MappingEntityMove(MappingEntityRef Entity, MappingPose Old,
 
 /// <summary>A pipe painted another colour, which stays the same entity.</summary>
 public record struct MappingPipeColorChange(MappingEntityRef Entity, Color Old, Color New);
+
+/// <summary>An atmos device moved to another pipe layer, which stays the same entity.</summary>
+public record struct MappingPipeLayerChange(MappingEntityRef Entity, AtmosPipeLayer Old, AtmosPipeLayer New);
 
 /// <summary>A Tool mode state flipped on an entity that stays the same entity.</summary>
 public record struct MappingToggleChange(MappingEntityRef Entity, MappingToggle Toggle, bool Old, bool New);
@@ -193,6 +197,7 @@ public sealed class MappingEdit(string name)
     public readonly List<MappingDecal> DecalsRemoved = new();
     public readonly List<MappingDecal> DecalsAdded = new();
     public readonly List<MappingPipeColorChange> PipeColors = new();
+    public readonly List<MappingPipeLayerChange> PipeLayers = new();
     public readonly List<MappingLinkChange> Links = new();
     public readonly List<MappingDeviceListChange> DeviceLists = new();
     public readonly List<MappingAccessChange> Access = new();
@@ -201,11 +206,12 @@ public sealed class MappingEdit(string name)
 
     public bool IsEmpty => Tiles.Count == 0 && Moves.Count == 0 && Created.Count == 0 && Deleted.Count == 0 &&
                            DecalsRemoved.Count == 0 && DecalsAdded.Count == 0 && PipeColors.Count == 0 &&
+                           PipeLayers.Count == 0 &&
                            Links.Count == 0 && DeviceLists.Count == 0 && Access.Count == 0 && Thresholds.Count == 0 &&
                            Toggles.Count == 0;
 
-    /// <summary>Entities whose settings (colour, links, device list, access, thresholds, toggles) change without moving.</summary>
-    public int SettingChanges => PipeColors.Count + 2 * Links.Count + DeviceLists.Count + Access.Count +
+    /// <summary>Entities whose settings (colour, pipe layer, links, device list, access, thresholds, toggles) change without moving.</summary>
+    public int SettingChanges => PipeColors.Count + PipeLayers.Count + 2 * Links.Count + DeviceLists.Count + Access.Count +
                                  Thresholds.Count + Toggles.Count;
 
     /// <summary>
@@ -220,6 +226,7 @@ public sealed class MappingEdit(string name)
         DecalsRemoved.AddRange(other.DecalsRemoved);
         DecalsAdded.AddRange(other.DecalsAdded);
         PipeColors.AddRange(other.PipeColors);
+        PipeLayers.AddRange(other.PipeLayers);
         Links.AddRange(other.Links);
         DeviceLists.AddRange(other.DeviceLists);
         Access.AddRange(other.Access);

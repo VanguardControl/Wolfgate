@@ -1,6 +1,6 @@
 using System.Numerics;
+using Content.Client._WG.Spawning;
 using Content.Shared._WG.MappingTools;
-using Robust.Client.GameObjects;
 using Robust.Client.Graphics;
 using Robust.Shared.Enums;
 
@@ -19,7 +19,7 @@ public sealed partial class WGMappingPipeDeviceOverlay : Overlay
     private readonly WGMappingBuildModeSystem _modes;
     private readonly WGMappingPipeMode _mode;
     private readonly SharedTransformSystem _transform;
-    private readonly SpriteSystem _sprite;
+    private readonly WGEntityIconSystem _icons;
 
     public override OverlaySpace Space => OverlaySpace.WorldSpace;
 
@@ -29,7 +29,7 @@ public sealed partial class WGMappingPipeDeviceOverlay : Overlay
         _modes = modes;
         _mode = mode;
         _transform = _entities.System<SharedTransformSystem>();
-        _sprite = _entities.System<SpriteSystem>();
+        _icons = _entities.System<WGEntityIconSystem>();
     }
 
     protected override void Draw(in OverlayDrawArgs args)
@@ -37,6 +37,7 @@ public sealed partial class WGMappingPipeDeviceOverlay : Overlay
         if (!_modes.Active ||
             _modes.Mode != WGMappingBuildMode.Pipe ||
             _modes.PipePainting ||
+            _modes.PipeChanging ||
             _mode.Pressing ||
             !_modes.TryGetGridCell(_modes.MouseMapPosition, out var grid, out var cell) ||
             _entities.GetComponent<TransformComponent>(grid).MapID != args.MapId)
@@ -51,8 +52,7 @@ public sealed partial class WGMappingPipeDeviceOverlay : Overlay
         if (_modes.PipeDevice is { } device)
         {
             var angle = MappingToolsPipes.QuarterTurns(MappingToolsPipes.TurnsToFace(_modes.PipeFacing));
-            var texture = _sprite.GetPrototypeIcon(device).Default;
-            handle.DrawTextureRect(texture, new Box2Rotated(box, angle, box.Center), Color.White.WithAlpha(0.75f));
+            _icons.Get(device)?.Draw(handle, box.Center, angle, Color.White.WithAlpha(0.75f));
         }
 
         var step = MappingToolsPipes.Step(Vector2i.Zero, _modes.PipeFacing);

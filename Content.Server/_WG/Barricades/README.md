@@ -16,6 +16,8 @@ anchored barricade can hit the barricade instead of whoever is behind it, more o
 - Sandbags: an unfolded entrenching tool digs natural ground (dirt, sand, grass, snow) to fill empty sandbags next
   to you; five full sandbags build a sandbag barricade. The tool takes sandbag barricades back apart.
 - Spawn-only: snow, HESCO and stacked barricades, the medical turnstile and the map handrail variants.
+- `RotationDrawDepth` sets how deep a directional sprite is drawn by its facing: a south barricade over mobs, and a
+  railing on the far edge of its tile (`behind`) under what stands on the tile.
 - A barricade draws its body on its damage layer, so `DamageVisuals` gets `showZeroState` (a marked client edit) to keep
   that layer showing its `_0` state after a repair to full health.
 
@@ -132,5 +134,6 @@ Entry points: `BarricadeSystem` (placement, sandbags, entrenching tool), `Shared
 - [`Content.Shared/Weapons/Melee/SharedMeleeWeaponSystem.cs`](../../../Content.Shared/Weapons/Melee/SharedMeleeWeaponSystem.cs)
   - melee hits on barricades in the way
   - a barricade facing the attacker can take the hit instead of the target behind it
+- [`Resources/Prototypes/Entities/Structures/Walls/railing.yml`](../../../Resources/Prototypes/Entities/Structures/Walls/railing.yml): a railing on the far edge of its tile is drawn under what stands on the tile
 
 <!-- WOLFGATE-GENERATED END -->

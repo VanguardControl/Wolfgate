@@ -119,7 +119,10 @@ public enum MappingDrawOp : byte
     /// <summary>Spawns <see cref="MappingToolsDrawEvent.Prototype"/> at every cell's centre.</summary>
     SpawnEntities,
 
-    /// <summary>Removes the decals whose centre falls in a cell.</summary>
+    /// <summary>
+    /// Removes the decals whose centre falls in a cell; only those with the id
+    /// <see cref="MappingToolsDrawEvent.Prototype"/>, when it is set.
+    /// </summary>
     EraseDecals,
 
     /// <summary>Lays a pipe along the cells, a path in order, as <see cref="MappingToolsDrawEvent.Pipes"/> says.</summary>
@@ -135,9 +138,15 @@ public enum MappingDrawOp : byte
     EraseEntities,
     /// <summary>
     /// Places the atmos device <see cref="MappingToolsDrawEvent.Prototype"/>, one of
-    /// <see cref="MappingToolsPipeDevices.Ids"/>, on the one cell as <see cref="MappingToolsDrawEvent.Pipes"/> says.
+    /// <see cref="MappingToolsPipeDevices.Ids"/> or a variant of one, on the one cell as
+    /// <see cref="MappingToolsDrawEvent.Pipes"/> says.
     /// </summary>
     PipeDevice,
+
+    /// <summary>
+    /// Moves the atmos device on the one cell to the layer in <see cref="MappingToolsDrawEvent.Pipes"/> and paints it.
+    /// </summary>
+    PipeDeviceChange,
 }
 
 /// <summary>

@@ -96,6 +96,9 @@ public sealed partial class MappingToolsSystem
             case MappingDrawOp.PipeDevice:
                 PlacePipeDevice(session, grid, map, ev);
                 break;
+            case MappingDrawOp.PipeDeviceChange:
+                ChangePipeDevice(session, grid, map, ev);
+                break;
         }
     }
 
@@ -391,6 +394,9 @@ public sealed partial class MappingToolsSystem
         var bounds = new Box2(box.Left - 1, box.Bottom - 1, box.Right + 1, box.Top + 1);
         foreach (var (_, decal) in _decals.GetDecalsIntersecting(grid.Owner, bounds))
         {
+            if (ev.Prototype != null && decal.Id != ev.Prototype)
+                continue;
+
             if (cells.Contains(MappingToolsMath.CellOf(decal.Coordinates + new Vector2(0.5f))))
                 edit.DecalsRemoved.Add(new MappingDecal(grid.Owner, decal));
         }

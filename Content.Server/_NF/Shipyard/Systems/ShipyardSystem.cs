@@ -215,6 +215,14 @@ public sealed partial class ShipyardSystem : SharedShipyardSystem
         }
         // WOLFGATE END
 
+        // WOLFGATE(MappingMode) START: a live test's ship is a copy of someone's map, and nobody bought it
+        if (HasComp<Content.Server._WG.MappingMode.WGMappingSessionMapComponent>(Transform(shuttleUid).MapUid))
+        {
+            result.Error = ShipyardSaleError.InvalidShip;
+            return result;
+        }
+        // WOLFGATE END
+
         if (!TryComp<StationDataComponent>(stationUid, out var stationGrid)
             || !HasComp<ShuttleComponent>(shuttleUid)
             || !TryComp(shuttleUid, out TransformComponent? xform)

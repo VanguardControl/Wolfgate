@@ -43,11 +43,11 @@
 
   ## Painting a Network
 
-  Middle click a pipe, or press **Paint a network** and left click one. That pipe and everything connected to it on its layer takes the current colour. Auto can't paint; pick a colour. Pumps, valves and filters split networks, so paint stops at them.
+  Middle click a pipe, or press **Paint a Network** and left click one. That pipe and everything connected to it on its layer takes the current colour. Auto can't paint; pick a colour. Pumps, valves and filters split networks, so paint stops at them.
 
   ## Atmos Devices
 
-  The **Atmos devices** box in Properties has vents, scrubbers, ports, injectors, pumps, valves, filters, mixers, thermomachines, heat exchangers, pipe sensors and the half pipe, which works as a cap.
+  The **Atmos Devices** box in Properties has vents, scrubbers, ports, injectors, pumps, valves, filters, mixers, thermomachines, heat exchangers, pipe sensors and the half pipe, which works as a cap.
 
   - Pick one, then left click a cell. It goes on the current layer in the current colour.
   - With Auto-join on it turns so its ports meet the pipes around it. Off, it faces the facing.
@@ -55,6 +55,10 @@
   - With Replace on it swaps out a plain pipe on that cell.
   - Right click or Escape goes back to drawing pipes.
 
-  Some devices only fit layer 1; the popup says so. Other variants are in the Entities tab.
+  Some devices only fit layer 1; the popup says so.
+
+  **Variant** shows under the icons when a device comes in more than one version: pumps, filters, mixers, heaters and freezers that start switched on, valves that start closed, filters set to a gas, a mixer set to air, and vents and scrubbers for Vox air and cold rooms. Vents, injectors, regulators and valves start working without a variant.
+
+  To fix a device you already placed, pick a layer and colour and press **Change a Placed Device**, then left click the device. It keeps its links and settings.
 
   Every draw, paint or device is one undo step. Pipes are subfloor; the Layers tab hides or shows them.

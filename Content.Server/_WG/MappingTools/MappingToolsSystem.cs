@@ -4,15 +4,12 @@ using System.Numerics;
 using Content.Server.Administration.Logs;
 using Content.Server.Administration.Managers;
 using Content.Server.Decals;
-using Content.Server.NodeContainer.Nodes;
 using Content.Server.Popups;
 using Content.Shared._WG.MappingTools;
 using Content.Shared.Administration;
-using Content.Shared.Atmos;
 using Content.Shared.Database;
 using Content.Shared.Decals;
 using Content.Shared.Maps;
-using Content.Shared.NodeContainer;
 using Robust.Server.GameObjects;
 using Robust.Shared.EntitySerialization;
 using Robust.Shared.EntitySerialization.Systems;
@@ -353,8 +350,11 @@ public sealed partial class MappingToolsSystem : EntitySystem
         var edit = TransformEdit(sel,
             turns == 0 ? "wg-mapping-tools-edit-move" : "wg-mapping-tools-edit-rotate",
             cell => MappingToolsMath.TransformCell(cell, sel.Extent, offset, turns),
-            point => MappingToolsMath.TransformPoint(point, sel.Extent, offset, turns),
-            (_, rotation) => rotation + MappingToolsMath.RotationDelta(turns),
+            (_, pose) => pose with
+            {
+                Position = MappingToolsMath.TransformPoint(pose.Position, sel.Extent, offset, turns),
+                Rotation = pose.Rotation + MappingToolsMath.RotationDelta(turns),
+            },
             tile => RotateTile(tile, turns),
             decal => MapDecal(decal, p => MappingToolsMath.TransformPoint(p, sel.Extent, offset, turns),
                 decal.Angle + MappingToolsMath.RotationDelta(turns)));
@@ -369,22 +369,23 @@ public sealed partial class MappingToolsSystem : EntitySystem
     /// </summary>
     public void Mirror(ICommonSession session, MappingSelection selection, bool vertical)
     {
-        if (!TryResolve(selection, out var sel) ||
-            !CanEdit(session, sel, WGMappingEditKind.Edit, sel.Extent,
-                LandingCells(sel, p => MappingToolsMath.MirrorPoint(p, sel.Extent, vertical))))
-        {
+        if (!TryResolve(selection, out var sel))
             return;
-        }
+
+        var poses = MirrorPoses(sel, vertical, out var unmatched);
+        var landing = sel.Entities.Select(uid => MappingToolsMath.CellOf(poses[uid].Position)).ToList();
+        if (!CanEdit(session, sel, WGMappingEditKind.Edit, sel.Extent, landing))
+            return;
 
         var edit = TransformEdit(sel, "wg-mapping-tools-edit-mirror",
             cell => MappingToolsMath.MirrorCell(cell, sel.Extent, vertical),
-            point => MappingToolsMath.MirrorPoint(point, sel.Extent, vertical),
-            (uid, rotation) => MirrorRotation(uid, rotation, vertical),
+            (uid, _) => poses[uid],
             tile => MirrorTile(tile, vertical),
             decal => MapDecal(decal, p => MappingToolsMath.MirrorPoint(p, sel.Extent, vertical),
                 MappingToolsMath.MirrorAngle(decal.Angle, vertical), MirrorDecalId(decal.Id, vertical)));
 
         Commit(session, edit);
+        TellUnmatched(session, unmatched);
         _adminLog.Add(LogType.Action, LogImpact.Medium,
             $"{session:player} used mapping tools to mirror {sel.Entities.Count} entities and {sel.Tiles.Count} tiles on {ToPrettyString(sel.Grid.Owner):grid}");
     }
@@ -410,8 +411,7 @@ public sealed partial class MappingToolsSystem : EntitySystem
         Resolved sel,
         string name,
         Func<Vector2i, Vector2i> cellMap,
-        Func<Vector2, Vector2> pointMap,
-        Func<EntityUid, Angle, Angle> rotationMap,
+        Func<EntityUid, MappingPose, MappingPose> poseMap,
         Func<Tile, Tile> tileMap,
         Func<Decal, Decal> decalMap)
     {
@@ -438,12 +438,7 @@ public sealed partial class MappingToolsSystem : EntitySystem
         foreach (var uid in sel.Entities)
         {
             var old = PoseOf(uid);
-            var pose = old with
-            {
-                Position = pointMap(old.Position),
-                Rotation = rotationMap(uid, old.Rotation),
-            };
-            edit.Moves.Add(new MappingEntityMove(GetRef(uid), old, pose));
+            edit.Moves.Add(new MappingEntityMove(GetRef(uid), old, poseMap(uid, old)));
         }
 
         foreach (var decal in sel.Decals)
@@ -791,67 +786,6 @@ public sealed partial class MappingToolsSystem : EntitySystem
     private Tile TileAt(Entity<MapGridComponent> grid, Vector2i cell)
     {
         return _map.TryGetTileRef(grid, grid, cell, out var tileRef) ? tileRef.Tile : Tile.Empty;
-    }
-
-    /// <summary>
-    /// Turns a rotatable tile with its selection.
-    /// </summary>
-    private Tile RotateTile(Tile tile, int turns)
-    {
-        if (turns == 0 || tile.IsEmpty || !_tileDefs[tile.TypeId].AllowRotationMirror)
-            return tile;
-
-        return new Tile(tile.TypeId, tile.Flags, tile.Variant, MappingToolsMath.RotateTileState(tile.RotationMirroring, turns));
-    }
-
-    /// <summary>
-    /// Mirrors a rotatable tile with its selection.
-    /// </summary>
-    private Tile MirrorTile(Tile tile, bool vertical)
-    {
-        if (tile.IsEmpty || !_tileDefs[tile.TypeId].AllowRotationMirror)
-            return tile;
-
-        return new Tile(tile.TypeId, tile.Flags, tile.Variant, MappingToolsMath.MirrorTileState(tile.RotationMirroring, vertical));
-    }
-
-    /// <summary>
-    /// The facing a mirrored entity takes. Lopsided pipe fittings (bends, T-junctions, mixers) take whichever quarter
-    /// turn gives them the mirrored connections.
-    /// </summary>
-    private Angle MirrorRotation(EntityUid uid, Angle rotation, bool vertical)
-    {
-        var mirrored = MappingToolsMath.MirrorAngle(rotation, vertical);
-        if (!TryComp(uid, out NodeContainerComponent? nodes))
-            return mirrored;
-
-        var pipes = nodes.Nodes.Values.OfType<PipeNode>().ToList();
-        if (pipes.Count == 0)
-            return mirrored;
-
-        // The plain mirror goes first, so symmetric fittings keep the expected facing.
-        foreach (var candidate in new[] { mirrored, mirrored + Math.PI / 2, mirrored + Math.PI, mirrored - Math.PI / 2 })
-        {
-            if (pipes.All(pipe => pipe.OriginalPipeDirection.RotatePipeDirection(candidate) ==
-                                  MirrorPipeDirection(pipe.OriginalPipeDirection.RotatePipeDirection(rotation), vertical)))
-            {
-                return candidate.Reduced();
-            }
-        }
-
-        return mirrored;
-    }
-
-    private static PipeDirection MirrorPipeDirection(PipeDirection direction, bool vertical)
-    {
-        var (a, b) = vertical ? (PipeDirection.North, PipeDirection.South) : (PipeDirection.East, PipeDirection.West);
-        var result = direction & ~(a | b);
-        if (direction.HasFlag(a))
-            result |= b;
-        if (direction.HasFlag(b))
-            result |= a;
-
-        return result;
     }
 
     private static readonly (string From, string To)[] HorizontalDecalSuffixes =

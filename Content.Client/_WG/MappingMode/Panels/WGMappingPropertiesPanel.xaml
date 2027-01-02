@@ -1,5 +1,6 @@
 <panels:WGMappingPropertiesPanel xmlns="https://spacestation14.io"
                                  xmlns:panels="clr-namespace:Content.Client._WG.MappingMode.Panels"
+                                 xmlns:spawning="clr-namespace:Content.Client._WG.Spawning"
                                  Orientation="Vertical"
                                  HorizontalExpand="True"
                                  VerticalExpand="True">
@@ -7,7 +8,7 @@
         <BoxContainer Orientation="Vertical" SeparationOverride="4" Margin="6">
             <Label Text="{Loc 'wg-mapping-screen-section-selected'}" StyleClasses="LabelHeading" />
             <BoxContainer Orientation="Horizontal" SeparationOverride="6">
-                <TextureRect Name="EntryIcon" SetSize="32 32" Stretch="KeepAspectCentered" VerticalAlignment="Center" />
+                <spawning:WGEntityIconRect Name="EntryIcon" SetSize="32 32" VerticalAlignment="Center" />
                 <BoxContainer Orientation="Vertical" HorizontalExpand="True" VerticalAlignment="Center">
                     <Label Name="EntryName" ClipText="True" />
                     <Label Name="EntryId" ClipText="True" StyleClasses="LabelSubText" />
@@ -71,10 +72,18 @@
                 </BoxContainer>
                 <Button Name="PipePaintButton" ToggleMode="True" Text="{Loc 'wg-mapping-screen-pipe-paint'}"
                         ToolTip="{Loc 'wg-mapping-screen-pipe-paint-tooltip'}" />
+                <Button Name="PipeChangeButton" ToggleMode="True" Text="{Loc 'wg-mapping-screen-pipe-change'}"
+                        ToolTip="{Loc 'wg-mapping-screen-pipe-change-tooltip'}" />
                 <Label Name="PipeFacingLabel" StyleClasses="LabelSubText" />
-                <Label Text="{Loc 'wg-mapping-screen-pipe-devices'}" Margin="0 4 0 0"
+                <Label Text="{Loc 'wg-mapping-screen-pipe-devices'}" StyleClasses="LabelHeading" Margin="0 8 0 0"
                        ToolTip="{Loc 'wg-mapping-screen-pipe-devices-hint'}" />
+                <LineEdit Name="PipeDeviceSearch" HorizontalExpand="True"
+                          PlaceHolder="{Loc 'wg-mapping-screen-pipe-devices-search'}" />
                 <GridContainer Name="PipeDeviceGrid" Columns="6" HSeparationOverride="2" VSeparationOverride="2" />
+                <BoxContainer Name="PipeVariantRow" Orientation="Horizontal" SeparationOverride="4" Visible="False">
+                    <Label Text="{Loc 'wg-mapping-screen-pipe-variant'}" />
+                    <OptionButton Name="PipeVariantMenu" HorizontalExpand="True" />
+                </BoxContainer>
                 <Label Name="PipeDeviceLabel" ClipText="True" StyleClasses="LabelSubText" />
             </BoxContainer>
             <BoxContainer Name="LinkBox" Orientation="Vertical" SeparationOverride="4">

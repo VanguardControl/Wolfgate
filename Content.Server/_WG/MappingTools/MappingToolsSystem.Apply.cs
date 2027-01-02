@@ -61,7 +61,27 @@ public sealed partial class MappingToolsSystem
                     MoveEntity(uid, pose);
             }
 
+            // Some things come loose when what they stand on moves first, such as a ship gun off its hardpoint.
+            foreach (var move in edit.Moves)
+            {
+                var uid = move.Entity.Uid;
+                var pose = forward ? move.New : move.Old;
+                if (pose.Anchored && !TerminatingOrDeleted(uid) && !Transform(uid).Anchored &&
+                    !TerminatingOrDeleted(pose.Parent) && _protection.CanTouch(uid))
+                {
+                    MoveEntity(uid, pose);
+                }
+            }
+
             SetTiles(tiles, filled: false);
+
+            // A client that sees the old floor go first drops what stood on it off the grid, and a partial state
+            // wouldn't name the parent to put it back on.
+            foreach (var move in edit.Moves)
+            {
+                if (!TerminatingOrDeleted(move.Entity.Uid))
+                    Dirty(move.Entity.Uid, Transform(move.Entity.Uid));
+            }
 
             foreach (var group in forward ? edit.Created : edit.Deleted)
             {
@@ -76,6 +96,11 @@ public sealed partial class MappingToolsSystem
             foreach (var change in edit.PipeColors)
             {
                 SetPipeColor(change.Entity.Uid, forward ? change.New : change.Old);
+            }
+
+            foreach (var change in edit.PipeLayers)
+            {
+                SetPipeDeviceLayer(change.Entity.Uid, forward ? change.New : change.Old);
             }
 
             ApplySettings(edit, forward);

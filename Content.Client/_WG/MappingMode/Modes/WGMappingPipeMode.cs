@@ -9,7 +9,8 @@ namespace Content.Client._WG.MappingMode.Modes;
 /// <summary>
 /// Pipe: drag a path of cells on a grid and the server lays plain gas pipes along it, joined to the pipes around it.
 /// Middle click, or a left click after Properties' paint button, paints the clicked pipe's whole network. With a
-/// device armed from Properties' device box, a left click places that device instead.
+/// device armed from Properties' device box, a left click places that device instead; with Change a Placed Device on,
+/// it moves the clicked device to the chosen layer and paints it.
 /// </summary>
 public sealed partial class WGMappingPipeMode(WGMappingBuildModeSystem modes)
     : WGMappingModeHandlerBase(modes), IWGMappingPreviewSource, IWGMappingFrameHandler
@@ -56,6 +57,7 @@ public sealed partial class WGMappingPipeMode(WGMappingBuildModeSystem modes)
     {
         Drop();
         Modes.SetPipePainting(false);
+        Modes.SetPipeChanging(false);
         _overlays.RemoveOverlay<WGMappingPipeDeviceOverlay>();
     }
 
@@ -74,6 +76,14 @@ public sealed partial class WGMappingPipeMode(WGMappingBuildModeSystem modes)
             {
                 Modes.SetPipePainting(false);
                 Paint(grid.Owner, cell);
+                return true;
+            }
+
+            if (Modes.PipeChanging)
+            {
+                Modes.SendDraw(new MappingToolsDrawEvent(_entities.GetNetEntity(grid.Owner),
+                    MappingDrawOp.PipeDeviceChange, new List<Vector2i> { cell }, null, 0, null, Angle.Zero)
+                    { Pipes = Modes.PipeSpec });
                 return true;
             }
 
@@ -104,6 +114,7 @@ public sealed partial class WGMappingPipeMode(WGMappingBuildModeSystem modes)
         if (IsDown(args) && !_pressing)
         {
             Modes.SetPipePainting(false);
+            Modes.SetPipeChanging(false);
             Modes.SetPipeDevice(null);
         }
 
@@ -141,9 +152,10 @@ public sealed partial class WGMappingPipeMode(WGMappingBuildModeSystem modes)
             return true;
         }
 
-        if (Modes.PipeDevice != null)
+        if (Modes.PipeDevice != null || Modes.PipeChanging)
         {
             Modes.SetPipeDevice(null);
+            Modes.SetPipeChanging(false);
             return true;
         }
 

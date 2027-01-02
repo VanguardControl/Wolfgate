@@ -174,7 +174,7 @@ public sealed partial class WGMappingQuickBar : PanelContainer
         {
             if (page[i] is not { } slot)
             {
-                _slots[i].Set(null, Loc.GetString("wg-mapping-quickselect-slot-empty"), false, true, false);
+                _slots[i].Set(_icons, null, Loc.GetString("wg-mapping-quickselect-slot-empty"), false, true, false);
                 continue;
             }
 
@@ -183,7 +183,7 @@ public sealed partial class WGMappingQuickBar : PanelContainer
             var tooltip = known
                 ? Loc.GetString("wg-mapping-quickselect-slot-tooltip", ("name", name), ("id", slot.Entry.Id))
                 : Loc.GetString("wg-mapping-quickselect-slot-missing", ("id", slot.Entry.Id));
-            _slots[i].Set(known ? _icons.Get(slot.Entry) : null, tooltip, true, known, selected == slot.Entry);
+            _slots[i].Set(_icons, known ? slot.Entry : null, tooltip, true, known, selected == slot.Entry);
         }
     }
 
