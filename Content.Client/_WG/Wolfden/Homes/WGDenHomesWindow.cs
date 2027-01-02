@@ -5,6 +5,7 @@ using Content.Shared._WG.Wolfden.Homes;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.CustomControls;
+using Robust.Shared.Timing;
 using static Robust.Client.UserInterface.Controls.BoxContainer;
 
 namespace Content.Client._WG.Wolfden.Homes;
@@ -18,6 +19,13 @@ public sealed class WGDenHomesWindow : DefaultWindow
 
     /// <summary>What was typed, by field, so that it is still there after the list has been drawn again.</summary>
     private readonly Dictionary<string, string> _typed = new();
+    private readonly Dictionary<string, LineEdit> _fields = new();
+    private readonly Label _refused = new() { StyleClasses = { "LabelSubText" }, Visible = false };
+
+    /// <summary>What the server hasn't answered yet, and the field it was typed in.</summary>
+    private readonly Queue<(WGDenHomeAction Action, string? Field)> _sent = new();
+    private readonly List<WGWarnButton> _warned = new();
+    private WGDenHomesEuiState? _late;
 
     public event Action<WGDenHomesMessage>? OnWish;
 
@@ -26,12 +34,71 @@ public sealed class WGDenHomesWindow : DefaultWindow
         Title = Loc.GetString("wg-den-homes-title");
         MinSize = new Vector2(520, 320);
         SetSize = new Vector2(580, 560);
-        Contents.AddChild(new ScrollContainer { HScrollEnabled = false, HorizontalExpand = true, VerticalExpand = true, Children = { _list } });
+        Contents.AddChild(new BoxContainer
+        {
+            Orientation = LayoutOrientation.Vertical,
+            Children = { _refused, new ScrollContainer { HScrollEnabled = false, HorizontalExpand = true, VerticalExpand = true, Children = { _list } } },
+        });
     }
 
-    public void Show(WGDenHomesEuiState state)
+    /// <summary>Somebody else can change something at any time. That waits while this player is asked whether they are sure.</summary>
+    protected override void FrameUpdate(FrameEventArgs args)
     {
+        base.FrameUpdate(args);
+        if (_late is { } state && !_warned.Exists(button => button.IsArmed))
+            Draw(state);
+    }
+
+    public void Show(WGDenHomesEuiState state) => _late = state;
+
+    /// <summary>What was typed goes once it was of use. Otherwise it stays to be put right.</summary>
+    public void Answer(bool done)
+    {
+        if (!_sent.TryDequeue(out var sent))
+            return;
+
+        _refused.Visible = !done;
+        if (!done)
+        {
+            _refused.Text = Loc.GetString(sent.Action switch
+            {
+                WGDenHomeAction.Found => "wg-den-homes-refused-found",
+                WGDenHomeAction.JoinByCode => "wg-den-homes-refused-code",
+                WGDenHomeAction.Invite => "wg-den-homes-refused-guest",
+                _ => "wg-den-homes-refused",
+            });
+        }
+        else if (sent.Field is { } key)
+        {
+            if (_fields.TryGetValue(key, out var field))
+                field.Text = "";
+            _typed.Remove(key);
+        }
+    }
+
+    private void Wish(WGDenHomesMessage wish, string? field = null)
+    {
+        _sent.Enqueue((wish.Action, field));
+        OnWish?.Invoke(wish);
+    }
+
+    private void Draw(WGDenHomesEuiState state)
+    {
+        _late = null;
+        var (focus, cursor) = _fields.Where(one => one.Value.HasKeyboardFocus()).Select(one => (one.Key, one.Value.CursorPosition)).FirstOrDefault();
+        _fields.Clear();
+        _warned.Clear();
         _list.RemoveAllChildren();
+        Fill(state);
+        if (focus == null || !_fields.TryGetValue(focus, out var field))
+            return;
+
+        field.GrabKeyboardFocus();
+        field.CursorPosition = cursor;
+    }
+
+    private void Fill(WGDenHomesEuiState state)
+    {
         if (state.Homes.All(home => !home.LivesIn))
             _list.AddChild(Line("wg-den-homes-none"));
 
@@ -44,7 +111,7 @@ public sealed class WGDenHomesWindow : DefaultWindow
             return;
 
         _list.AddChild(new Label { Text = Loc.GetString("wg-den-homes-share"), StyleClasses = { "LabelHeading" } });
-        _list.AddChild(Typed("found", "wg-den-homes-name", "wg-den-homes-found", LongestName, text => new WGDenHomesMessage(WGDenHomeAction.Found, default, text: text)));
+        _list.AddChild(Typed("found", "wg-den-homes-name", "wg-den-homes-found", LongestName, text => new WGDenHomesMessage(WGDenHomeAction.Found, default, text: text), "wg-den-homes-found-warning"));
         _list.AddChild(Typed("code", "wg-den-homes-code-here", "wg-den-homes-join", 12, text => new WGDenHomesMessage(WGDenHomeAction.JoinByCode, default, text: text)));
     }
 
@@ -96,7 +163,7 @@ public sealed class WGDenHomesWindow : DefaultWindow
         }
 
         door.SelectId((int) home.Door);
-        door.OnItemSelected += args => OnWish?.Invoke(new WGDenHomesMessage(WGDenHomeAction.Door, home.Id, number: (byte) args.Id));
+        door.OnItemSelected += args => Wish(new WGDenHomesMessage(WGDenHomeAction.Door, home.Id, number: (byte) args.Id));
         var row = Row();
         row.AddChild(new Label { Text = Loc.GetString("wg-den-homes-door") });
         row.AddChild(door);
@@ -112,7 +179,7 @@ public sealed class WGDenHomesWindow : DefaultWindow
             var row = Row();
             row.AddChild(new Label { Text = Loc.GetString("wg-den-homes-code", ("code", home.Code)) });
             if (home.IsOwner)
-                row.AddChild(Press("wg-den-homes-code-new", new WGDenHomesMessage(WGDenHomeAction.NewCode, home.Id)));
+                row.AddChild(Warn("wg-den-homes-code-new", "wg-den-homes-code-new-warning", new WGDenHomesMessage(WGDenHomeAction.NewCode, home.Id)));
             rows.AddChild(row);
         }
 
@@ -169,37 +236,45 @@ public sealed class WGDenHomesWindow : DefaultWindow
     private Button Press(string text, WGDenHomesMessage wish)
     {
         var button = new Button { Text = Loc.GetString(text) };
-        button.OnPressed += _ => OnWish?.Invoke(wish);
+        button.OnPressed += _ => Wish(wish);
         return button;
     }
 
     private WGWarnButton Warn(string text, string warning, WGDenHomesMessage wish)
     {
         var button = new WGWarnButton { Text = Loc.GetString(text), Warning = Loc.GetString(warning) };
-        button.OnConfirmed += _ => OnWish?.Invoke(wish);
+        button.OnConfirmed += _ => Wish(wish);
+        _warned.Add(button);
         return button;
     }
 
-    /// <summary>A field and a button that sends what was typed.</summary>
-    private BoxContainer Typed(string key, string hint, string button, int longest, Func<string, WGDenHomesMessage> wish)
+    /// <summary>A field and a button that sends what was typed. With a warning, only the button does, and it asks first.</summary>
+    private BoxContainer Typed(string key, string hint, string button, int longest, Func<string, WGDenHomesMessage> wish, string? warning = null)
     {
         var field = new LineEdit { PlaceHolder = Loc.GetString(hint), HorizontalExpand = true, Text = _typed.GetValueOrDefault(key, ""), IsValid = text => text.Length <= longest };
-        var send = new Button { Text = Loc.GetString(button) };
+        _fields[key] = field;
         field.OnTextChanged += args => _typed[key] = args.Text;
-        field.OnTextEntered += _ => Send();
-        send.OnPressed += _ => Send();
         var row = Row();
         row.AddChild(field);
+        if (warning != null)
+        {
+            var sure = new WGWarnButton { Text = Loc.GetString(button), Warning = Loc.GetString(warning) };
+            sure.OnConfirmed += _ => Send();
+            _warned.Add(sure);
+            row.AddChild(sure);
+            return row;
+        }
+
+        var send = new Button { Text = Loc.GetString(button) };
+        field.OnTextEntered += _ => Send();
+        send.OnPressed += _ => Send();
         row.AddChild(send);
         return row;
 
         void Send()
         {
-            if (field.Text.Trim().Length == 0)
-                return;
-
-            _typed.Remove(key);
-            OnWish?.Invoke(wish(field.Text));
+            if (field.Text.Trim().Length > 0)
+                Wish(wish(field.Text), key);
         }
     }
 }

@@ -17,6 +17,7 @@ using Content.Shared._WG.Wolfden;
 using Content.Shared._WG.Wolfden.Homes;
 using Content.Shared.Humanoid;
 using Content.Shared.Mind;
+using Content.Shared.Parallax.Biomes;
 using Robust.Shared;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Log;
@@ -231,7 +232,7 @@ public sealed class DenHomeTest
     }
 
     /// <summary>A home on an island, with a hut's corner and a crate in the core, and another crate and a sleeper outside of it.</summary>
-    private static async Task<(WGShard Home, EntityUid Sleeper)> Furnished(TestPair pair)
+    private static async Task<(WGShard Home, EntityUid Sleeper)> Furnished(TestPair pair, NetUserId? who = null)
     {
         var server = pair.Server;
         var ents = server.EntMan;
@@ -251,7 +252,7 @@ public sealed class DenHomeTest
             ents.SpawnAtPosition("CrateWood", new EntityCoordinates(map, new Vector2(20.5f, 0.5f)));
             sleeper = ents.SpawnAtPosition("MobHuman", new EntityCoordinates(map, new Vector2(20.5f, 2.5f)));
             var minds = server.System<SharedMindSystem>();
-            minds.TransferTo(minds.CreateMind(null, "Somebody"), sleeper);
+            minds.TransferTo(minds.CreateMind(who, "Somebody"), sleeper);
         });
         await pair.RunTicksSync(5);
         return (home, sleeper);
@@ -345,6 +346,7 @@ public sealed class DenHomeTest
         await Until(pair, () => home.State == WGShardState.Building, "the land is being taken away");
         await pair.RunTicksSync(30);
         Assert.That(home.State, Is.EqualTo(WGShardState.Building));
+        Assert.That(ents.GetComponent<BiomeComponent>(home.Map!.Value).Enabled, Is.False, "nothing grows by itself meanwhile");
         await server.WaitPost(() =>
         {
             shards.Killed();
@@ -366,6 +368,46 @@ public sealed class DenHomeTest
             }
 
             Assert.That(sleepers, Is.EqualTo(1));
+        });
+        await Return(pair);
+    }
+
+    /// <summary>Something goes wrong while the land is in pieces. Whoever sleeps there is in the home that is loaded again.</summary>
+    [Test]
+    public async Task AResetThatFailsKeepsWhoSleepsThere()
+    {
+        var pair = await Pair();
+        var server = pair.Server;
+        var ents = server.EntMan;
+        var shards = server.System<WGShardSystem>();
+        var left = await server.AddDummySession();
+        var who = left.UserId;
+        var (home, _) = await Furnished(pair, who);
+        await server.RemoveDummySession(left);
+        var failure = pair.ServerLogHandler.FailureLevel;
+        await server.WaitAssertion(() =>
+        {
+            pair.ServerLogHandler.FailureLevel = LogLevel.Fatal;
+            Assert.That(shards.Renew(home, 1, _ => throw new InvalidOperationException("For testing")), Is.True);
+        });
+        await Until(pair, () => home is { State: WGShardState.Stored, Busy: false }, "it is given up");
+        pair.ServerLogHandler.FailureLevel = failure;
+        Assert.That(home.Fault, Is.Not.Null);
+        await server.WaitPost(() => shards.Wake(home));
+        await Until(pair, () => home is { State: WGShardState.Awake, Busy: false }, "it is back");
+        await server.WaitAssertion(() =>
+        {
+            var bodies = new List<(EntityUid, EntityUid?)>();
+            var query = ents.AllEntityQueryEnumerator<HumanoidAppearanceComponent, TransformComponent>();
+            while (query.MoveNext(out var uid, out _, out var xform))
+            {
+                bodies.Add((uid, xform.MapUid));
+            }
+
+            Assert.That(bodies, Has.Count.EqualTo(1), "one body");
+            Assert.That(bodies[0].Item2, Is.EqualTo(home.Map), "and it is at home");
+            Assert.That(server.System<SharedMindSystem>().TryGetMind(who, out _, out var mind) ? mind.OwnedEntity : null, Is.EqualTo(bodies[0].Item1), "its player comes back to it");
+            Assert.That(Crates(ents, home.Map!.Value), Is.EqualTo(2));
         });
         await Return(pair);
     }
@@ -403,6 +445,16 @@ public sealed class DenHomeTest
         await Until(pair, () => ents.GetComponent<TransformComponent>(body).MapUid == home.Map, "they are at home");
         Assert.That(homes.TryGetHome(home, out var now) ? (now.Shape, now.Resets) : default, Is.EqualTo(("WGLandGlade", 1)));
         Assert.That(now!.Due, Is.GreaterThan(DateTime.UtcNow.AddHours(11)));
+
+        // A home from a time without resets gets a time of its own once there are some.
+        await server.WaitPost(() =>
+        {
+            server.System<WGShardSystem>().SetNote(home, (now with { Due = DateTime.MaxValue }).Write());
+            server.System<SharedTransformSystem>().SetCoordinates(body, new EntityCoordinates(den.HubMap!.Value, new Vector2(102.5f, 0.5f)));
+        });
+        await Until(pair, () => ents.GetComponent<TransformComponent>(body).MapUid == home.Map, "they are at home again");
+        Assert.That(homes.TryGetHome(home, out now), Is.True);
+        Assert.That(now!.Due, Is.InRange(DateTime.UtcNow.AddHours(11), DateTime.UtcNow.AddDays(30)));
         await Return(pair);
     }
 
@@ -473,8 +525,37 @@ public sealed class DenHomeTest
             Assert.That(homes.HeadOf(friend.UserId), Is.Null);
             Assert.That(Act(friend, WGDenHomeAction.Head, mill.Id), Is.True);
             Assert.That(homes.HeadOf(friend.UserId), Is.EqualTo(mill));
-            Assert.That(Act(owner, WGDenHomeAction.Remove, mill.Id, friend.UserId), Is.True);
+        });
+
+        // The edge of the hub takes them there, and to a home of their own once they may no longer enter.
+        var den = server.System<WGDenSystem>();
+        var minds = server.System<SharedMindSystem>();
+        var place = homes.SharedHomeOf(owner.UserId)!;
+        await Until(pair, () => den.HubMap != null && place is { State: WGShardState.Awake, Busy: false }, "the hub and the home are there");
+        EntityUid body = default;
+        EntityUid? MapOf(EntityUid who) => server.EntMan.GetComponent<TransformComponent>(who).MapUid;
+        await server.WaitPost(() =>
+        {
+            body = server.EntMan.SpawnAtPosition("MobHuman", new EntityCoordinates(den.HubMap!.Value, new Vector2(102.5f, 0.5f)));
+            minds.TransferTo(minds.GetOrCreateMind(friend.UserId), body, ghostCheckOverride: true, createGhost: false);
+        });
+        await Until(pair, () => MapOf(body) == place.Map, "they are in the home they think of");
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(Act(owner, WGDenHomeAction.Remove, place.Id, friend.UserId), Is.True);
             Assert.That(homes.HeadOf(friend.UserId), Is.Null, "nobody is led where they may not go");
+            server.System<SharedTransformSystem>().SetCoordinates(body, new EntityCoordinates(den.HubMap!.Value, new Vector2(102.5f, 0.5f)));
+        });
+        await Until(pair, () => homes.HomeOf(friend.UserId) is { Map: { } own } && MapOf(body) == own, "they are in a home of their own");
+
+        // Somebody who is invited in one place and types the code of another joins the other. A name that is missing comes back.
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(homes.TryGetHome(place, out var known), Is.True);
+            shards.SetNote(place, (known! with { OwnerName = "", Invited = new() { [friend.UserId] = friend.Name } }).Write());
+            Assert.That(homes.Seen(friend.UserId).Homes.Single(home => home.Id == place.Id).Owner, Is.EqualTo(owner.Name));
+            Assert.That(Act(friend, WGDenHomeAction.JoinByCode, text: "wrong"), Is.False, "an invitation isn't a code");
+            Assert.That(homes.SharedHomeOf(friend.UserId), Is.Null);
         });
         await server.RemoveAllDummySessions();
         await Until(pair, () => shards.Shards.All(shard => shard is { State: WGShardState.Awake, Busy: false }), "the home is there");

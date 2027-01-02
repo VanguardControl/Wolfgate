@@ -84,7 +84,6 @@ public sealed partial class WGDenHomeSource : WGShardSource
 
         biomes.WgForgetGround((map, ground.Comp1));
         biomes.SetSeed(map, ground.Comp1, Numbered(seed, number));
-        biomes.SetEnabled((map, ground.Comp1), true);
         foreach (var made in Lay(entMan, ground, kind, shape, seed, half, number, keepCore: true))
         {
             yield return made;
@@ -187,7 +186,9 @@ public sealed partial class WGDenHomeSource : WGShardSource
     private IEnumerable<EntityUid> Lay(IEntityManager entMan, Entity<BiomeComponent, MapGridComponent> ground, WGShardKindPrototype kind, WGLandShapePrototype shape,
         int seed, int half, int number, bool keepCore)
     {
+        // Off from the start. A ghost that looks on would have the planet grow where nothing is laid yet, and in the core.
         var biomes = entMan.System<BiomeSystem>();
+        biomes.SetEnabled((ground, ground.Comp1), false);
         var outside = IoCManager.Resolve<IPrototypeManager>().EnumeratePrototypes<WGDenOutsidePrototype>().First(one => one.Outside == shape.Outside);
 
         // The arches come to stand where the same numbers put them, and all of them can be reached.
@@ -215,7 +216,6 @@ public sealed partial class WGDenHomeSource : WGShardSource
             yield return ground;
         }
 
-        biomes.SetEnabled((ground, ground.Comp1), false);
         biomes.WgForgetLaid((ground, ground.Comp1));
         foreach (var (id, tile) in things)
         {
