@@ -43,7 +43,9 @@ within 128 m of for five minutes.
 `wg.stasis.stations` (stations and points of interest) and `wg.stasis.npc_ships`. Ships somebody owns sleep as well unless
 `wg.stasis.player_ships` is turned off; its numbers are on the Dials page under Empty Player Ships. Keep each stage for a
 busy shift and compare with the one before: the p99 tick should be no worse, `wg_stasis_worst_tick_ms` under 20 (it
-counts wakes other systems ask for too), and no grid should still be asleep when a player can see it.
+counts wakes other systems ask for too), and no grid without an owner should still be asleep when a player can see it. A
+ship somebody owns can be: it wakes once someone is within `wg.stasis.player_range`, or `wg.stasis.berthed_range` if it is
+docked at a station.
 
 Turning `wg.stasis.enabled` off wakes everything over the next ticks (`wg.stasis.drain_ms`, 5); `wg_stasis wakeall` does
 it at once. `wg_stasis` (Debug flag) counts grids by state, lists the largest asleep, and wakes, pins or unpins one.
@@ -100,7 +102,9 @@ asleep with its power on therefore stays, asleep, to the end of the round.
 
 - [`Content.Server/_CorvaxNext/Silicons/Borgs/AiRemoteControlSystem.cs`](../../_CorvaxNext/Silicons/Borgs/AiRemoteControlSystem.cs): a borg on a ship in stasis is listed too
 - [`Content.Server/_Crescent/DroneControl/DroneControlSystem.cs`](../../_Crescent/DroneControl/DroneControlSystem.cs): a drone in stasis wakes to carry out its order
-- [`Content.Server/_Mono/Detection/ThermalSignatureSystem.cs`](../../_Mono/Detection/ThermalSignatureSystem.cs): a grid in stasis keeps the heat it went in with, as its parts are paused and not off
+- [`Content.Server/_Mono/Detection/ThermalSignatureSystem.cs`](../../_Mono/Detection/ThermalSignatureSystem.cs)
+  - a grid's heat isn't totalled from the parts that woke in time for their turn
+  - a grid in stasis keeps the heat it went in with, until all its parts have had a turn again
 - [`Content.Server/_Mono/FireControl/FireControlSystem.cs`](../../_Mono/FireControl/FireControlSystem.cs): paused guns of a grid in stasis still count
 - [`Content.Server/_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs`](../../_NF/Shipyard/Systems/ShipyardSystem.Consoles.cs): the sale prechecks look at the hull's items, which are paused in stasis
 - [`Content.Server/_NF/Shipyard/Systems/ShipyardSystem.cs`](../../_NF/Shipyard/Systems/ShipyardSystem.cs): the organics check, appraisal and clean-up need the hull awake
