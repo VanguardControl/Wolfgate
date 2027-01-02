@@ -6,7 +6,7 @@ ent-WGSealedOrdersUN = sealed orders
 wg-reckoning-id-un = Mustered { $year }, United Nations Trans-Solar Federation.
 wg-reckoning-id-dynasty = Entered in the rolls in the Year { $year } of the landing.
 wg-reckoning-id-union = Issued at Freeport Camelot, { $year }.
-wg-reckoning-id-asf = Issued by the Astraeus Star Federation, { $year }.
+wg-reckoning-id-asf = Issued by the Astraeus Solar Federation, { $year }.
 
 wg-reckoning-stamp-un-command = UN Command
 wg-reckoning-orders-un-envelope = UN COMMAND. SEALED ORDERS. To be opened on arrival.

@@ -35,7 +35,7 @@
 
   ## Who Else Is Here
 
-  - The [Astraeus Star Federation](WGAsf) keeps an envoy post on the sector's edge, watching and taking notes. It tells a different story about the United Nations than its own marines do.
+  - The [Astraeus Solar Federation](WGAsf) keeps an envoy post on the sector's edge, watching and taking notes. It tells a different story about the United Nations than its own marines do.
   - The judges of [the Bench](WGLoreJudges) fly patrol around the station, and further out than anyone else is allowed to.
   - The United Nations' [reinforcements](WGLoreReinforcements) keep arriving, and nobody can say from where.
 

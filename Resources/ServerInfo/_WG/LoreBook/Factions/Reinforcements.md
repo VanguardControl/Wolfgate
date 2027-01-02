@@ -1,6 +1,6 @@
   # The Reinforcements
 
-  *Report from the envoy at Lantern Post to the council of the Astraeus Star Federation, held until it can be sent. A copy was filed with the Bench.*
+  *Report from the envoy at Lantern Post to the council of the Astraeus Solar Federation, held until it can be sent. A copy was filed with the Bench.*
 
   To the council:
 

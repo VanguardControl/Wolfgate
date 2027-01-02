@@ -16,7 +16,7 @@ Words and short forms you will meet on this server. On other pages, the first ti
 - **AHelp / Admin Help**: The in-game channel for reporting rule breaks and problems to admins, or asking how something works. Abusing it, threatening to ahelp someone, and leaving or ignoring an ahelp are against the rules.
 - **Arterial bleed**: A deep cut or puncture into an artery. It bleeds several times faster than an ordinary wound and never clots on its own; a tourniquet on the limb stops it.
 - **Ashfall Reavers**: Raiders who hold strongholds in the sector. Both navies shoot them on sight.
-- **ASF / Astraeus Star Federation**: A non-combat faction of envoys and researchers based at Lantern Post.
+- **ASF / Astraeus Solar Federation**: A non-combat faction of envoys and researchers based at Lantern Post.
 - **ATM**: A Galactic Bank terminal that deposits and withdraws cash, unless it is marked withdraw-only. Deposit your thalers before you leave the round.
 - **Autodoc**: A one-tile surgical pod that performs real surgeries. Its PLAN button queues the treatments a patient needs in order.
 

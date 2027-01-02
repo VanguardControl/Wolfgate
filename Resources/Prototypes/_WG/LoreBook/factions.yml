@@ -1,5 +1,5 @@
-# Faction lore pages: the Sultan and her Prince, the Caelestinus Accord, the reinforcements and the civilians. Their places in the book are set
-# by the faction entries that list them as children, in Resources/Prototypes/_Mono/Guidebook/factions.yml.
+# Faction lore pages: the Sultan and her Prince, the Caelestinus Accord, the reinforcements, the civilians and the ASF. Their places in the book
+# are set by the faction entries that list them as children, in Resources/Prototypes/_Mono/Guidebook/factions.yml and _WG/Asf/guidebook.yml.
 
 - type: guideEntry
   id: WGLoreSultan
@@ -27,3 +27,27 @@
   id: WGLoreAccord
   name: wg-lore-entry-accord
   text: "/ServerInfo/_WG/LoreBook/Factions/Accord.md"
+
+- type: guideEntry
+  id: WGLoreAsfHistory
+  name: wg-lore-entry-asf-history
+  text: "/ServerInfo/_WG/LoreBook/Factions/AsfHistory.md"
+  priority: 0
+
+- type: guideEntry
+  id: WGLoreAsfCharter
+  name: wg-lore-entry-asf-charter
+  text: "/ServerInfo/_WG/LoreBook/Factions/AsfCharter.md"
+  priority: 1
+
+- type: guideEntry
+  id: WGLoreAsfLanternPost
+  name: wg-lore-entry-asf-lantern-post
+  text: "/ServerInfo/_WG/LoreBook/Factions/AsfLanternPost.md"
+  priority: 2
+
+- type: guideEntry
+  id: WGLoreAsfVow
+  name: wg-lore-entry-asf-vow
+  text: "/ServerInfo/_WG/LoreBook/Factions/AsfVow.md"
+  priority: 3

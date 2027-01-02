@@ -59,7 +59,7 @@
   Once the Lattice stood, neither side could bear the thought of the other holding it after spilling so much blood. The United Nations and the Dynasty agreed to give the anchors and the station to a third party, sworn to neither of them. The station's jurists became [the Bench](WGLoreJudges), and their [Common Writ](WGCommonWrit) became the law of the sector. The war was set aside [until reality is safe](WGLoreAccord).
 
   ## Of late: Lantern Post
-  More recently, envoys of the [Astraeus Star Federation](WGAsf) have settled at the sector's edge. By their reckoning, far more time has passed outside than anyone here has lived through. They say they are looking for something.
+  More recently, envoys of the [Astraeus Solar Federation](WGAsf) have settled at the sector's edge. By their reckoning, far more time has passed outside than anyone here has lived through. They say they are looking for something.
 
   ## Now
   [Ships still wander in](WGLoreReinforcements) from the dark and head for the *Halcyon*. The people aboard all left the same Earth, yet they cannot agree on when.

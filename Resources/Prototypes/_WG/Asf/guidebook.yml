@@ -3,6 +3,11 @@
   name: guide-entry-wg-asf
   text: "/ServerInfo/_WG/Asf/Guidebook/Factions/Asf.md"
   priority: 13
+  children:
+  - WGLoreAsfHistory
+  - WGLoreAsfCharter
+  - WGLoreAsfLanternPost
+  - WGLoreAsfVow
 
 - type: guideEntry
   id: WGShipyardAsfRevelation

@@ -37,7 +37,7 @@ under Records), so examining one says to surrender it to the Bench, as the lore 
 bounty (Asf module) takes any three records, by the `WGLostWorldsRecord` tag, for 40 ARG. A crew chooses who gets
 its finds.
 
-**Fallowstone** is not one of the Dynasty's lost worlds. It is a colony of the Astraeus Star Federation that went dark
+**Fallowstone** is not one of the Dynasty's lost worlds. It is a colony of the Astraeus Solar Federation that went dark
 near the sector, and the envoys' unadvertised errand is to find it. Its records are a founding notice, a school
 register, a child's exercise, the landing ground's last log, an unsent letter, a kitchen note, a council minute and
 the slate of an earlier search. They carry the `WGFallowstoneRecord` tag as well, and the `WGAsfBountyFallowstone`

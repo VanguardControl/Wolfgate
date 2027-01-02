@@ -647,7 +647,7 @@ wg-contract-colony-beacon-brief = The beacon that guides settler shuttles home h
 
 wg-contractor-asf-research = ASF Field Research Office
 wg-contractor-asf-research-desc = The Lantern Post's researchers, who pay in thalers and reward grants for anything worth studying.
-wg-contractor-asf-research-employer = the Astraeus Star Federation (ASF members only)
+wg-contractor-asf-research-employer = the Astraeus Solar Federation (ASF members only)
 
 wg-contract-asf-anomaly-survey = Field anomaly survey
 wg-contract-asf-anomaly-survey-brief = The Lantern Post's sensors flagged {$count ->

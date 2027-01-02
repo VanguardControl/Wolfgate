@@ -81,6 +81,10 @@ in the upstream `_Mono` lore, factions and star system pages.
 
 - [`Resources/ServerInfo/_WG/LoreBook/Factions/Accord.md`](../../../Resources/ServerInfo/_WG/LoreBook/Factions/Accord.md)
 - [`Resources/ServerInfo/_WG/LoreBook/Factions/Ads.md`](../../../Resources/ServerInfo/_WG/LoreBook/Factions/Ads.md)
+- [`Resources/ServerInfo/_WG/LoreBook/Factions/AsfCharter.md`](../../../Resources/ServerInfo/_WG/LoreBook/Factions/AsfCharter.md)
+- [`Resources/ServerInfo/_WG/LoreBook/Factions/AsfHistory.md`](../../../Resources/ServerInfo/_WG/LoreBook/Factions/AsfHistory.md)
+- [`Resources/ServerInfo/_WG/LoreBook/Factions/AsfLanternPost.md`](../../../Resources/ServerInfo/_WG/LoreBook/Factions/AsfLanternPost.md)
+- [`Resources/ServerInfo/_WG/LoreBook/Factions/AsfVow.md`](../../../Resources/ServerInfo/_WG/LoreBook/Factions/AsfVow.md)
 - [`Resources/ServerInfo/_WG/LoreBook/Factions/Civilians.md`](../../../Resources/ServerInfo/_WG/LoreBook/Factions/Civilians.md)
 - [`Resources/ServerInfo/_WG/LoreBook/Factions/Judges.md`](../../../Resources/ServerInfo/_WG/LoreBook/Factions/Judges.md)
 - [`Resources/ServerInfo/_WG/LoreBook/Factions/Prince.md`](../../../Resources/ServerInfo/_WG/LoreBook/Factions/Prince.md)

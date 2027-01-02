@@ -1,24 +1,44 @@
-  # Astraeus Star Federation
+  # Astraeus Solar Federation
 
   <Box>
     <GuideEntityEmbed Entity="WGAsfBanner" Caption="ASF"/>
   </Box>
 
-  The [color=#A66BE0]Astraeus Star Federation[/color] (ASF) is a union of many species, Sol among them. The moth fleet ended humanity's last great war and offered the survivors a seat on the Federation council. Humans now sit there as one member of many.
+  If you've come to Lantern Post looking for a way home, I'm afraid you're going to be rather disappointed.
 
-  The ASF keeps only a small presence in the Colossus sector: a handful of envoys, researchers, and colonists working out of [color=#A66BE0]Lantern Post[/color]. It is not a combat faction, but its people are trained to defend themselves.
+  They are still looking for a way for themselves.
 
-  The ASF's archives tell a different story from the one the marines believe. By the Federation's account, the [color=cyan]United Nations[/color] ended centuries ago, and humanity has thrived without it. The envoys told the Colonel, who does not believe them. Nobody can settle the matter from inside the sector. Relations are cordial, if a little awkward given the subject. See [The Reinforcements](WGLoreReinforcements).
+  If on the other hand, you've lost half your crew somewhere on Verda to a strange anomaly and you need a helping-hand finding them? You've come to the right place.
 
-  The envoys also have a second errand that they do not advertise. A colony called Fallowstone went dark somewhere near here, and its people were never found.
+  ## The Federation
 
-  The Federation council asks three things of its people in the sector:
+  The [color=#A66BE0]Astraeus Solar Federation[/color] (ASF) is a voluntary union of hundreds of worlds in a small part of the Orion Arm of the Milky Way. The expedition at [Lantern Post](WGLoreAsfLanternPost) is all that most people in the Colossus sector will ever see of it.
 
-  > **[color=#A66BE0]Try to establish a more permanent presence, including colonisation.[/color]**
+  Their [Charter](WGLoreAsfCharter) is signed independently by many sovereign worlds. Who signed on behalf of humanity? Nobody. Mars signed for Mars. The governments of Luna and Earth, Manhattan, Thames and New Tokyo could each speak for their own people.
+
+  A member government signs for the worlds and settlements it represents. So no species speaks with a singular voice. The liveship Va Lumia has a place in the Federation too. Some citizens spend their entire lives aboard her.
+
+  Interestingly, humanity was not even the first signatory species to form the Federation. It was [the moths and the Nerites](WGLoreAsfHistory) who first joined appendages.
+
+  ## The Colossus Expedition
+
+  The Federation Council provided the expedition with three instructions upon its departure.
+
+  > **[color=#A66BE0]Try to establish a more permanent presence, including peaceful colonisation.[/color]**
 
   > **[color=#A66BE0]Study the sector and its artifacts, and bring the data home.[/color]**
 
   > **[color=#A66BE0]Help whoever docks at Lantern Post, whatever their flag, within reason.[/color]**
+
+  It's the matter of bringing the data home that is proving a little difficult.
+
+  Lantern Post has received no word from the Council since entering Colossus. Its calendar agrees with nobody else's. According to Federation records, Earth is a memorial, the [color=cyan]United Nations[/color] has long since ceased to exist and the *Halcyon* expedition was lost with all hands.
+
+  And yet, the *Halcyon* is here. She's still receiving [reinforcements](WGLoreReinforcements).
+
+  The Envoy raised this matter with the Colonel once. The Colonel thanked them and immediately dismissed the account as enemy disinformation. The Envoy did not ask who or why. Relations remain cordial.
+
+  Some of the researchers aboard Lantern Post have since raised a rather uncomfortable question. "How do we know it was the *Halcyon* that arrived out of time?"
 
   ## Roles
 

@@ -87,7 +87,7 @@ wg-story-ussp-debrief-3 = Before contact was lost, the Commission Board gave the
 wg-story-ussp-debrief-4 = Your instruments logged nothing from the lost convoys. Camelot has run short-handed since the Collapse, and there has been no word from the Commission Board. Few Commissars are left, and they are the last reminder of the Board's will. They still send crews out to listen.
 wg-story-ussp-debrief-5 = Lyonesse's beacon now stands at its place at the table. The cup there is still turned down, because a cup is set upright only when its Freeport is taken back. None has been yet. The cups are washed every day all the same.
 
-## The Astraeus Star Federation: Lantern Post.
+## The Astraeus Solar Federation: Lantern Post.
 
 wg-story-asf = Lantern Post
 wg-story-asf-desc = Lantern Post works to three requests from the Federation council. A new arrival learns them one at a time, and hears of a fourth errand that is not advertised.
@@ -109,7 +109,7 @@ wg-contract-asf-story-presence-brief = The council wants a more permanent presen
 wg-contract-asf-story-fallowstone = A faint signal
 wg-contract-asf-story-fallowstone-brief = The Envoy has asked for a sweep far out from Lantern Post, past where its probes reach. Fly to each marked point and log what is heard there. The Envoy will not say what you are listening for.
 
-wg-story-asf-debrief-1 = The Astraeus Star Federation is a union of many species, Sol among them. The moth fleet ended humanity's last great war and offered the survivors a seat on the Federation council. Humans now sit there as one member of many.
+wg-story-asf-debrief-1 = The Astraeus Solar Federation is a voluntary union of hundreds of worlds. Their Charter is signed independently by many sovereign worlds.
 wg-story-asf-debrief-2 = The council asks three things of its people in the sector. Establish a more permanent presence, including colonisation. Study the sector and its artifacts, and bring the data home. Help whoever docks at Lantern Post, whatever their flag, within reason.
 wg-story-asf-debrief-3 = The ASF's archives tell a different story from the one the marines believe. By the Federation's account, the United Nations ended long ago, and humanity has thrived without it. The envoys told the Colonel, who does not believe them. Relations are cordial, if a little awkward.
 wg-story-asf-debrief-4 = All ASF crew answer to the Envoy, and the Envoy answers to the Federation council. Enforcers keep the post and its people safe. Colonists keep it running and look for places to expand.

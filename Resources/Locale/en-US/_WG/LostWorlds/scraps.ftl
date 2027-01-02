@@ -43,7 +43,7 @@ wg-lost-worlds-scrap-survey = [italic]United Nations survey abstract, Luna probe
 
     {"["}italic]Every other world on the probe's list was found where the probe said it would be, and found already spoken for. This one is on no chart of Colossus. The marines say the probe was mistaken. The probe's own log says it was in orbit when it wrote this.[/italic]
 
-wg-lost-worlds-scrap-envoy = [italic]Working notes of an envoy at Lantern Post, Astraeus Star Federation.[/italic]
+wg-lost-worlds-scrap-envoy = [italic]Working notes of an envoy at Lantern Post, Astraeus Solar Federation.[/italic]
 
     Our charts of Colossus were drawn from outside, a long time ago. They show more worlds than the sector has now. I asked the Bench what became of the rest, and I was told that the question had no standing.
 
@@ -409,7 +409,7 @@ wg-lost-worlds-scrap-vallum-paper-two = [italic]Trench newspaper, The Duckboard.
 
     WANTED: the name of whoever sends the shells. REWARD: the shells.
 
-wg-lost-worlds-scrap-fallowstone-charter = [italic]Founding notice of Fallowstone colony, Astraeus Star Federation. Printed, and nailed to a door.[/italic]
+wg-lost-worlds-scrap-fallowstone-charter = [italic]Founding notice of Fallowstone colony, Astraeus Solar Federation. Printed, and nailed to a door.[/italic]
 
     The council grants this ground to the settlers named in the colony roll, and to their children after them. The soil is thin, and the survey said so plainly. They chose it all the same, because nobody else had.
 
@@ -451,7 +451,7 @@ wg-lost-worlds-scrap-fallowstone-minute = [italic]Minute of the Fallowstone colo
 
     The motion carried, and nobody voted against it. The clerk records that the hall was full, and that every lamp in Fallowstone was burning when the meeting closed.
 
-wg-lost-worlds-scrap-fallowstone-search = [italic]Survey slate, Astraeus Star Federation. Left on a doorstep by an earlier search.[/italic]
+wg-lost-worlds-scrap-fallowstone-search = [italic]Survey slate, Astraeus Solar Federation. Left on a doorstep by an earlier search.[/italic]
 
     We have found one piece of Fallowstone: a few buildings, and the ground they stand on, with nothing else of the colony within a day's flying. The tables are laid. There is no dust on anything.
 

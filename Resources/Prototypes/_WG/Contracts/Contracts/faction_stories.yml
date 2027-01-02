@@ -281,7 +281,7 @@
     - /Maps/Salvage/medium-crashed-shuttle.yml
     - /Maps/Salvage/security-chunk.yml
 
-# The Astraeus Star Federation: Lantern Post, from the Field Research Office. Paid in thalers and reward grants.
+# The Astraeus Solar Federation: Lantern Post, from the Field Research Office. Paid in thalers and reward grants.
 
 - type: wgContract
   id: WGContractAsfStoryDock
