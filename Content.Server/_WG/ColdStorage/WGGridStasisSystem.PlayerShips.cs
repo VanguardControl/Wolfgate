@@ -58,6 +58,9 @@ public sealed partial class WGGridStasisSystem
         Subs.CVar(_cfg, WGStasisCVars.PlayerIdle, value => _playerIdle = value, true);
     }
 
+    /// <summary>Seconds nobody has to have been near an owned ship before it sleeps, fewer while the server is busy.</summary>
+    private float PlayerIdle => _playerIdle * _worldBudget.ShipShare;
+
     /// <summary>Metres within which someone keeps an owned ship awake or wakes it.</summary>
     private float PlayerRangeOf(EntityUid grid)
     {
@@ -105,7 +108,7 @@ public sealed partial class WGGridStasisSystem
                 break;
             case WGGridStasisState.Awake:
                 rec.IdleSince ??= now;
-                if ((now - rec.IdleSince.Value).TotalSeconds < _playerIdle)
+                if ((now - rec.IdleSince.Value).TotalSeconds < PlayerIdle)
                     break;
 
                 // The policy is from the last registry refresh; it may have landed or been given up since.
@@ -175,7 +178,7 @@ public sealed partial class WGGridStasisSystem
         }
 
         _told[grid] = now;
-        var message = Loc.GetString("wg-player-ship-asleep", ("ship", Name(grid)), ("minutes", MathF.Ceiling(_playerIdle / 60f)));
+        var message = Loc.GetString("wg-player-ship-asleep", ("ship", Name(grid)), ("minutes", MathF.Ceiling(PlayerIdle / 60f)));
         foreach (var user in _ships.OwnerAccounts(grid))
         {
             if (_players.TryGetSessionById(user, out var session) && session.Status == SessionStatus.InGame)

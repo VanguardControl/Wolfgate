@@ -19,6 +19,16 @@ public sealed class WGWorldBudgetCVars
     public static readonly CVarDef<float> WaitShare =
         CVarDef.Create("wg.world_budget.wait_share", 0.5f, CVar.SERVERONLY);
 
+    /// <summary>Milliseconds of work in a tick, on average, from which on the empty ships of players sleep sooner. 0 is never.</summary>
+    [WGDial(Dials, Min = 0, Max = 50)]
+    public static readonly CVarDef<float> ShipsMs =
+        CVarDef.Create("wg.world_budget.ships_ms", 26f, CVar.SERVERONLY);
+
+    /// <summary>The share of their usual wait that is left then, at least a tenth. 0 shortens nothing.</summary>
+    [WGDial(Dials, Min = 0.1, Max = 1)]
+    public static readonly CVarDef<float> ShipShare =
+        CVarDef.Create("wg.world_budget.ship_share", 0.33f, CVar.SERVERONLY);
+
     /// <summary>Milliseconds of work in a tick, on average, from which on background jobs run half as often. 0 is never.</summary>
     [WGDial(Dials, Min = 0, Max = 50)]
     public static readonly CVarDef<float> JobsMs =

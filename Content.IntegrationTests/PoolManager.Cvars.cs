@@ -68,7 +68,8 @@ public static partial class PoolManager
         ("wg.unstuck.auto_seconds", "0"), // WOLFGATE(Unstuck): tests put players in walls; the unstuck test turns it on
         ("wg.speech.vacuum_whisper", "false"), // WOLFGATE(Speech): test maps have no air; the vacuum speech test turns it on
         ("wg.faction_lock.record", "false"), // WOLFGATE(FactionLock): a faction spawn would lock the pooled character for later tests
-        ("wg.world_budget.waits_ms", "0"), // WOLFGATE(WorldBudget): how slow a test machine is shouldn't shorten a wait; the module's own test turns both on
+        ("wg.world_budget.waits_ms", "0"), // WOLFGATE(WorldBudget): how slow a test machine is shouldn't shorten a wait; the module's own test turns all three on
+        ("wg.world_budget.ships_ms", "0"), // WOLFGATE(WorldBudget): the same for the empty ships of players
         ("wg.world_budget.jobs_ms", "0"), // WOLFGATE(WorldBudget): the same for background jobs
         ("wg.body_rig.frames_ahead", "false"), // WOLFGATE(BodyRig): tests count ticks until a frame shows, which another thread doesn't keep to; its own tests turn it on
         (CCVars.StorageLimit.Name, "1")// Frontier: test failures with multiple storage

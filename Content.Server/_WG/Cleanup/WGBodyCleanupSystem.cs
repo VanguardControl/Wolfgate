@@ -1,5 +1,6 @@
 using System.Linq;
 using Content.Server._Mono.Cleanup;
+using Content.Server._WG.WorldBudget;
 using Content.Server.Administration.Logs;
 using Content.Shared._WG.Cleanup;
 using Content.Shared.Buckle.Components;
@@ -35,6 +36,7 @@ public sealed partial class WGBodyCleanupSystem : EntitySystem
     [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private SharedContainerSystem _container = default!;
     [Dependency] private SharedProjectileSystem _projectile = default!;
+    [Dependency] private WGWorldBudgetSystem _worldBudget = default!;
 
     /// <summary>What a person's body becomes, with gear on it and without.</summary>
     public static readonly EntProtoId PersonWithGear = "WGRemains";
@@ -198,9 +200,12 @@ public sealed partial class WGBodyCleanupSystem : EntitySystem
         }
     }
 
-    private bool IsDue(WGNpcBodyComponent body, TimeSpan now)
+    private bool IsDue(WGNpcBodyComponent body, TimeSpan now) => IsOld(body, now) && now >= body.NotBefore;
+
+    /// <summary>Whether a body has lain for long enough, which takes less time while the server is busy.</summary>
+    private bool IsOld(WGNpcBodyComponent body, TimeSpan now)
     {
-        return (now - body.Died).TotalMinutes >= _minutes && now >= body.NotBefore;
+        return (now - body.Died).TotalMinutes >= _minutes * _worldBudget.WaitShare;
     }
 
     private void Judge(Entity<WGNpcBodyComponent> ent, TimeSpan now)
@@ -227,11 +232,11 @@ public sealed partial class WGBodyCleanupSystem : EntitySystem
         _nextTake = now + TakeEvery;
         _tally.Add(Prototype(ent)?.ID);
         Taken++;
-        Take(ent, gear);
+        Take(ent, gear, now - ent.Comp.Died);
     }
 
     /// <summary>Puts remains in a body's place, with everything it wore and held inside.</summary>
-    private void Take(EntityUid body, List<EntityUid> gear)
+    private void Take(EntityUid body, List<EntityUid> gear, TimeSpan lain)
     {
         var where = Transform(body).Coordinates;
         if (TryComp<EmbeddedContainerComponent>(body, out var stuck))
@@ -262,7 +267,7 @@ public sealed partial class WGBodyCleanupSystem : EntitySystem
         }
 
         _adminLog.Add(LogType.EntityDelete, LogImpact.Low,
-            $"{ToPrettyString(body):body} lay dead for {_minutes:0} minutes and became {ToPrettyString(left):remains} with {gear.Count} things inside");
+            $"{ToPrettyString(body):body} lay dead for {lain.TotalMinutes:0} minutes and became {ToPrettyString(left):remains} with {gear.Count} things inside");
         QueueDel(body);
     }
 
@@ -295,7 +300,7 @@ public sealed partial class WGBodyCleanupSystem : EntitySystem
         var bodies = AllEntityQuery<WGNpcBodyComponent>();
         while (bodies.MoveNext(out var uid, out var body))
         {
-            if ((now - body.Died).TotalMinutes < _minutes)
+            if (!IsOld(body, now))
                 continue;
 
             var reason = Paused(uid) ? "asleep with what they lie on" : body.Kept;
