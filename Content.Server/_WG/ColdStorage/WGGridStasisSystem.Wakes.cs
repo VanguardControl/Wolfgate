@@ -78,10 +78,10 @@ public sealed partial class WGGridStasisSystem
             Wake(args.Grid);
     }
 
-    /// <summary>Wakes a body its player takes at once, and queues the rest of its grid ahead of the budget.</summary>
+    /// <summary>Wakes a body its player takes at once, and queues the rest of its grid ahead of the budget; a ghost wakes nothing.</summary>
     private void OnPlayerAttached(PlayerAttachedEvent args)
     {
-        if (!_enabled || !_xformQuery.TryComp(args.Entity, out var xform) || xform.GridUid is not { } grid)
+        if (!_enabled || _dormancy.OnlyWatches(args.Entity) || !_xformQuery.TryComp(args.Entity, out var xform) || xform.GridUid is not { } grid)
             return;
 
         // The body answers its player at once; the rest of the grid follows over the next ticks.

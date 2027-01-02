@@ -8,8 +8,9 @@ Somebody walks from Wolfgate to Wolfden or back, with all they wear and carry. B
 - **Nobody is lost or doubled.** Until the record is written nothing has happened. From then on a file of the server they left no longer
   counts for that body (`WGInNoFile`), by its last journey and not by any clock. If the other server dies before it has them in a file, its next run unpacks them again. Whoever never
   gets over is unpacked where they left.
-- **Room:** each server writes how many players it has, how many it takes and its address beside its sign of life. Whoever is on their way keeps
-  their place for two minutes (`WGLookOver`).
+- **Room:** each server writes how many players it has, how many it takes and its address beside its sign of life. While the round has
+  seats (module `JoinQueue`) those are the seats taken and the seats there are. Whoever is on their way keeps their place for two minutes
+  (`WGLookOver`).
 - Rollback: the record is part of the panel's round snapshot, as it holds belongings.
 
 - **Walking over** (`WGCrossingSystem`): `Leave` puts what can't come on the ground, packs the body and writes the record. The body waits out of reach until the

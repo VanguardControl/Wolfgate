@@ -11,6 +11,10 @@ when a player attaches. `IsMapActive(map)` says whether anyone is on that planet
 work on planet ground nobody is near, not to stop timers: a skipped entity should simply pick up again when a player
 comes.
 
+A ghost is no player here unless a signed-in admin is in it (`OnlyWatches(body)`), so people who only watch cost a world
+nothing. `Viewers` and `IsSeenAt` do count ghosts. They are for work that takes things out of sight, such as puddles,
+wild weeds and wild slimes, so nothing vanishes in front of someone.
+
 Off a planet, a body with no mind skips its life upkeep (breath, blood, metabolism, warmth) once it has been well for
 `wolfmed.well_body_rest_seconds` (30; 0 turns it off). Well means unhurt, conscious, with full blood and no drugs in it,
 dry, off internals, and in air of 80 to 140 kPa and 10 to 35 °C that hasn't changed. Its NPC has to be asleep and no
@@ -46,9 +50,10 @@ paused where it stands: everything in it and all it holds, mobs last, but not an
 cables, which do nothing a tick anyway. A paused entity keeps all its state (an NPC's wounds, inventory, dialogue,
 grudges, a trader's stock and cash; a looted chest stays looted, an open door open) and costs nothing a tick. When
 anyone comes within `wg.planet_site_restore_range` (64 m, past what PVS shows) it is woken, nearest first, within
-`wg.planet_site_stash_budget` (2 ms) a tick; a region someone is about to see is woken whole that tick. Viewers are
-`WGDormancySystem.Viewers`: bodies (a vehicle's, for someone in its cabin), ghosts and camera eyes, on any layer of
-the planet, so a pilot overhead wakes the ground below. A city block never sleeps within 16 m of a spawn point on its
+`wg.planet_site_stash_budget` (2 ms) a tick; a region someone is about to see is woken whole that tick. Who counts is
+`WGDormancySystem.Attendees`: bodies (a vehicle's, for someone in its cabin), admins' ghosts and camera eyes, on any
+layer of the planet, so a pilot overhead wakes the ground below. Any other ghost sees a sleeping region standing still.
+A city block never sleeps within 16 m of a spawn point on its
 own level or the level above, which sees down into it. A player, a body with a mind and a vehicle with a cabin are never paused, nor anything they
 are in. A sleeping region is swept once a minute for anything that turned up since, such as an event's spawn.
 `NPCRetaliationSystem.WGPause` moves an NPC's attack memories on by however long it was paused, so a grudge outlasts

@@ -2,6 +2,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Content.Server._NF.CryoSleep;
+using Content.Server._WG.JoinQueue;
 using Content.Server._WG.Shards;
 using Content.Server._WG.SideServer;
 using Content.Server.Administration.Logs;
@@ -11,7 +12,6 @@ using Content.Server.GameTicking;
 using Content.Server.Preferences.Managers;
 using Content.Shared._WG.Crossing;
 using Content.Shared._WG.SideServer;
-using Content.Shared.CCVar;
 using Content.Shared.Database;
 using Content.Shared.GameTicking;
 using Content.Shared.Ghost;
@@ -51,6 +51,7 @@ public sealed partial class WGCrossingSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private UserDbDataManager _userDb = default!;
+    [Dependency] private WGSeatSystem _seats = default!;
     [Dependency] private WGShardSystem _shards = default!;
     [Dependency] private WGSideServerManager _side = default!;
 
@@ -134,7 +135,9 @@ public sealed partial class WGCrossingSystem : EntitySystem
         try
         {
             var address = _cfg.GetCVar(WGCrossingCVars.Address).Trim();
-            await _db.SetRoom(_players.PlayerCount, _enabled ? _cfg.GetCVar(CCVars.SoftMaxPlayers) : 0, address.Length == 0 ? null : address);
+            // Whoever comes over has a body and needs a seat. Those who wait in the lobby or watch need none.
+            var players = _seats.Running ? _seats.Used : _players.PlayerCount;
+            await _db.SetRoom(players, _enabled ? _seats.Seats : 0, address.Length == 0 ? null : address);
             There = await _db.LookOver();
         }
         catch (Exception e)

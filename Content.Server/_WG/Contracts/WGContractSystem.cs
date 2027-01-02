@@ -3,6 +3,7 @@ using Content.Server._NF.Bank;
 using Content.Server._WG.BankLedger;
 using Content.Server._WG.Encounters;
 using Content.Server._WG.Encounters.Systems;
+using Content.Server._WG.JoinQueue;
 using Content.Server._WG.NpcCrew.Systems;
 using Content.Server.Administration.Logs;
 using Content.Server.Cargo.Systems;
@@ -56,6 +57,7 @@ public sealed partial class WGContractSystem : EntitySystem
     [Dependency] private WGCrewObjectiveSystem _crewObjectives = default!;
     [Dependency] private Content.Server.Materials.MaterialStorageSystem _materials = default!;
     [Dependency] private Content.Server._WG.Companies.WGCompanySystem _companies = default!;
+    [Dependency] private WGSeatSystem _seats = default!;
 
     /// <summary>What a faction station keeps delivered goods its silo won't take in.</summary>
     private static readonly EntProtoId ReceivingCrate = "WGContractReceivingCrate";
@@ -854,7 +856,7 @@ public sealed partial class WGContractSystem : EntitySystem
         if (posted >= contractor.Offers)
             return;
 
-        if (RollOffer(contractor, homes, board, _players.PlayerCount, now) is not { } offer)
+        if (RollOffer(contractor, homes, board, _seats.InPlay, now) is not { } offer)
         {
             // Each failed roll searched the sector for a site, so it isn't repeated every pass.
             _offerRetry[contractor.ID] = now + OfferRetry;
