@@ -19835,3 +19835,10 @@ Entries:
   id: 110255
   time: '2027-01-02T16:25:04.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1604
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: Added the greatsword, a two-handed sword that turns up in dungeons.
+  id: 110256
+  time: '2027-01-02T16:52:39.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1605
