@@ -119,6 +119,23 @@ public sealed class DenServerTest
             Assert.That(spots.Count(spot => spot.Length() > 9), Is.GreaterThan(10), "they wake up all over town");
         });
 
+        // While the hub is being saved nobody can wake up in it, so whoever joins waits for that moment.
+        var hub = shards.Shards.Single(shard => shard.Map == den.HubMap);
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(shards.SpawnsWait, Is.False);
+            Assert.That(shards.Blink(hub), Is.True);
+        });
+        var waited = false;
+        for (var i = 0; i < 6000 && (!waited || hub.Busy); i++)
+        {
+            await pair.RunTicksSync(1);
+            Assert.That(shards.SpawnsWait, Is.EqualTo(den.HubMap == null));
+            waited |= shards.SpawnsWait;
+        }
+
+        Assert.That((waited, shards.SpawnsWait), Is.EqualTo((true, false)));
+
         await server.WaitPost(() =>
         {
             server.CfgMan.SetCVar(WGDenCVars.Enabled, false);

@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Numerics;
+using Content.Server._WG.RoundSetup;
 using Content.Server._WG.Shards;
 using Content.Server._WG.Wolfden.Homes;
 using Content.Server.GameTicking;
@@ -30,6 +31,7 @@ public sealed partial class WGDenRuleSystem : GameRuleSystem<WGDenRuleComponent>
     [Dependency] private TurfSystem _turf = default!;
     [Dependency] private WGDenHomeSystem _homes = default!;
     [Dependency] private WGDenSystem _den = default!;
+    [Dependency] private WGRoundSetupSystem _setup = default!;
     [Dependency] private WGShardSystem _shards = default!;
 
     /// <summary>Tiles from the stone at which the new wake up.</summary>
@@ -42,6 +44,7 @@ public sealed partial class WGDenRuleSystem : GameRuleSystem<WGDenRuleComponent>
         base.Initialize();
         SubscribeLocalEvent<PlayerSpawnCompleteEvent>(OnSpawned);
         SubscribeLocalEvent<WGDenHubReadyEvent>(OnHubReady);
+        SubscribeLocalEvent<WGShardStateChangedEvent>(OnShard);
     }
 
     protected override void Added(EntityUid uid, WGDenRuleComponent component, GameRuleComponent gameRule, GameRuleAddedEvent args)
@@ -64,9 +67,19 @@ public sealed partial class WGDenRuleSystem : GameRuleSystem<WGDenRuleComponent>
 
     private void OnHubReady(ref WGDenHubReadyEvent args) => _shards.SpawnsWait = false;
 
+    /// <summary>Nobody can wake up in a hub that is being saved either. That takes a moment, every few minutes.</summary>
+    private void OnShard(ref WGShardStateChangedEvent args)
+    {
+        if (args.Shard.Kind == WGDenSystem.HubKind && IsActive())
+            _shards.SpawnsWait = _den.HubMap == null;
+    }
+
+    private bool IsActive() => QueryActiveRules().MoveNext(out _, out _, out _, out _);
+
     private void OnSpawned(PlayerSpawnCompleteEvent args)
     {
-        if (!QueryActiveRules().MoveNext(out _, out _, out _, out _))
+        // The crew of a scenario belongs on its ship.
+        if (!IsActive() || _setup.IsSpawning(args.Player))
             return;
 
         if (WakeSpot(args.Player.UserId) is { } place)
