@@ -112,7 +112,7 @@ public sealed class WGMappingIssuesTest
                 Is.EqualTo(new[] { WGMappingIssueCatalog.MapLevelEmpty }));
 
             // A mapper's camera on another level is no part of the map.
-            var eye = entMan.SpawnEntity("CEZLevelEye", new EntityCoordinates(session.RootMap, 0f, 0f));
+            var eye = entMan.SpawnAttachedTo("CEZLevelEye", new EntityCoordinates(session.RootMap, 0f, 0f));
             Assert.That(Ids(issues.Check(session, WGMappingIssueScope.Map)),
                 Is.EqualTo(new[] { WGMappingIssueCatalog.MapLevelEmpty }));
             entMan.DeleteEntity(eye);
