@@ -150,7 +150,7 @@ public sealed class WGDenServerPage : ScrollContainer
             if (!open)
                 continue;
 
-            var goods = WGDenPanelDesk.Lines();
+            var goods = WGDenPanelDesk.Lines(300);
             goods.Margin = new Thickness(12, 0, 0, 6);
             foreach (var one in _server.Goods)
             {

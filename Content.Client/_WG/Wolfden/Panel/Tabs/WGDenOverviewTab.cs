@@ -55,7 +55,7 @@ public sealed class WGDenOverviewTab : WGDenZoneTab
         }
 
         lines.Add((Loc.GetString("wg-den-panel-line-saved"), WGDenPanelText.Ago(zone.SavedAt)));
-        lines.Add((Loc.GetString("wg-den-panel-line-size"), Loc.GetString("wg-den-panel-size", ("size", zone.Size), ("things", zone.Things))));
+        lines.Add((Loc.GetString("wg-den-panel-line-size"), Loc.GetString(zone.SavedAt == null ? "wg-den-panel-size-unsaved" : "wg-den-panel-size", ("size", zone.Size), ("things", zone.Things))));
         lines.Add((Loc.GetString("wg-den-panel-line-seed"), zone.Seed.ToString()));
         lines.Add((Loc.GetString("wg-den-panel-line-id"), zone.Id.ToString()));
         if (zone.Fault.Length > 0)

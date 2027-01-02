@@ -54,6 +54,7 @@ public sealed class WGDenPanelDesk(Control window)
         }, icon);
         var gated = new Gated(button, action, toolTip == null ? null : Loc.GetString(toolTip), blocked, hub);
         _buttons.Add(gated);
+        WGPanelToolTip.Use(button, false);
         Gate(gated);
         return button;
     }
@@ -140,7 +141,8 @@ public sealed class WGDenPanelDesk(Control window)
 
     public static WGPanelBlock Block(string title, params Control[] actions) => new(Loc.GetString(title), 0, actions);
 
-    public static WGPanelLines Lines() => new(2);
+    /// <param name="widest">How wide the names may get before they are cut.</param>
+    public static WGPanelLines Lines(float widest = 200) => new(2, 0, widest);
 
     /// <summary>Secondary text that wraps.</summary>
     public static RichTextLabel Note(string text) => WGPlayerPanelParts.Rich(Loc.GetString(text), WGPanelStyle.Muted);

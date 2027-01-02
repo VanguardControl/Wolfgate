@@ -13,7 +13,7 @@ public sealed class WGDenStoneTab : WGDenZoneTab
     private readonly BoxContainer _causes = WGPlayerPanelParts.Stack(4);
     private readonly LineEdit _cause = WGDenPanelDesk.Field("wg-den-panel-cause-hint", 260, WGDenLimits.LongestText);
     private readonly LineEdit _strength = WGDenPanelDesk.Field("wg-den-board-strength", 90, 6, "1");
-    private readonly LineEdit _minutes = WGDenPanelDesk.Field("wg-den-panel-stir-minutes-hint", 200, 6);
+    private readonly LineEdit _minutes = WGDenPanelDesk.Field("wg-den-panel-stir-minutes-hint", 260, 6);
 
     public WGDenStoneTab(WGDenPanelDesk desk) : base(desk, "wg-den-board-mood")
     {

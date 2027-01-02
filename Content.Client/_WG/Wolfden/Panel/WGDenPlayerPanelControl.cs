@@ -25,7 +25,7 @@ public sealed class WGDenPlayerPanelControl : WGPlayerPanelSectionControl
         var where = Block(Loc.GetString("wg-den-panel-person-where"),
             Gated(WGDenPlayerPanelIds.OpenZone, "eye", data => data.Zone == null && data.AsleepIn == null ? "wg-den-panel-nowhere" : null),
             ActionButton(WGDenPlayerPanelIds.ToHub, "gem", toolTip: Loc.GetString("wg-den-board-to-hub-help")),
-            ActionButton(WGDenPlayerPanelIds.ToHome, "house", toolTip: Loc.GetString("wg-den-board-to-home-help")));
+            Gated(WGDenPlayerPanelIds.ToHome, "house", data => data.Head == null ? "wg-den-panel-no-home" : null, "wg-den-board-to-home-help"));
         where.AddChild(_where);
         var own = Block(Loc.GetString("wg-den-panel-own-home"),
             Gated(WGDenPlayerPanelIds.OpenHome, "eye", data => data.Home == null ? "wg-den-panel-no-home" : null),

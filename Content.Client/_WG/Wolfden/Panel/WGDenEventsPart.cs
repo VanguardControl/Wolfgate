@@ -14,9 +14,9 @@ public sealed class WGDenEventsPart : BoxContainer
     private readonly WGDenPanelDesk _desk;
     private readonly WGDenPicker _event = WGDenPanelDesk.Picker(300);
     private readonly WGDenPicker _weather = WGDenPanelDesk.Picker(300);
-    private readonly LineEdit _after = WGDenPanelDesk.Field("wg-den-panel-after-hint", 220, 6);
-    private readonly LineEdit _lasts = WGDenPanelDesk.Field("wg-den-board-lasts", 220, 6, "15");
-    private readonly LineEdit _words = WGDenPanelDesk.Field("wg-den-board-words", 524, WGDenLimits.LongestText);
+    private readonly LineEdit _after = WGDenPanelDesk.Field("wg-den-panel-after-hint", 270, 6);
+    private readonly LineEdit _lasts = WGDenPanelDesk.Field("wg-den-board-lasts", 270, 6, "15");
+    private readonly LineEdit _words = WGDenPanelDesk.Field("wg-den-board-words", 574, WGDenLimits.LongestText);
     private readonly BoxContainer _planned = WGPlayerPanelParts.Stack(4);
     private readonly WGPanelBlock _plan;
 
