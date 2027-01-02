@@ -83,6 +83,9 @@ public sealed class WGSeatBook
     /// <summary>Everyone in line who is connected, with those who let others go first or were offered a seat.</summary>
     public int InLine => _line.Present;
 
+    /// <summary>Everyone in line who takes the next seat and is connected.</summary>
+    public int ReadyInLine => _line.ReadyPresent;
+
     /// <summary>The connected players in line, in order, with those who let others go first.</summary>
     public IEnumerable<NetUserId> Line => _line.PresentUsers;
 
