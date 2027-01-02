@@ -19770,3 +19770,21 @@ Entries:
   id: 110250
   time: '2027-01-02T05:13:20.0000000+00:00'
   url: https://github.com/VanguardControl/Wolfgate/pull/1639
+- author: ImogenOC
+  changes:
+    - type: Add
+      message: >-
+        When the round is full you now wait in the lobby or watch as a ghost.
+        You see your place in line, and have two minutes to take a seat when one
+        is free.
+    - type: Add
+      message: You can let others go first and keep your place in line.
+    - type: Tweak
+      message: >-
+        While others are waiting, a ghost's place in the round goes to the next
+        player after 10 minutes. The ghost goes to the front of the line.
+    - type: Tweak
+      message: Ghosts no longer wake sleeping ships and planet sites.
+  id: 110251
+  time: '2027-01-02T16:18:07.0000000+00:00'
+  url: https://github.com/VanguardControl/Wolfgate/pull/1638
