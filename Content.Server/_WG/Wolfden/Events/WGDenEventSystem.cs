@@ -5,6 +5,7 @@ using Content.Server._WG.Shards.Load;
 using Content.Server._WG.Wolfmed.Life;
 using Content.Server.EUI;
 using Content.Server.Popups;
+using Content.Shared._WG.Birds;
 using Content.Shared._WG.Wolfden;
 using Content.Shared._WG.Wolfmed.Life;
 using Content.Shared.Ghost;
@@ -63,6 +64,7 @@ public sealed partial class WGDenEventSystem : EntitySystem
     {
         base.Initialize();
         Subs.CVar(_cfg, WGDenCVars.Enabled, value => _enabled = value, true);
+        SubscribeLocalEvent<WGDenEventThingComponent, EntParentChangedMessage>(OnThingMoved);
     }
 
     /// <summary>The events that could begin in a zone by themselves now.</summary>
@@ -82,7 +84,7 @@ public sealed partial class WGDenEventSystem : EntitySystem
     /// </summary>
     public bool Begin(WGShard shard, WGDenEventPrototype one)
     {
-        if (!_shards.IsOpen(shard) || !CanBe(one, shard) || Players(shard) is not { Count: > 0 } players)
+        if (!_enabled || !_shards.IsOpen(shard) || !CanBe(one, shard) || Players(shard) is not { Count: > 0 } players)
             return false;
         if (one.Tone != WGDenTone.Dangerous)
             return Start(shard, one);
@@ -123,7 +125,7 @@ public sealed partial class WGDenEventSystem : EntitySystem
         var scene = new WGDenEventScene(map, people, TimeSpan.FromMinutes(one.Minutes), new Random(_random.Next()));
         foreach (var part in one.Parts)
         {
-            foreach (var thing in part.Begin(EntityManager, scene).ToList())
+            foreach (var thing in WithFlocks(part.Begin(EntityManager, scene).ToList()))
             {
                 // A spawner leaves something else in its place.
                 if (!TerminatingOrDeleted(thing))
@@ -141,6 +143,30 @@ public sealed partial class WGDenEventSystem : EntitySystem
 
         Log.Info($"{one.ID} begins in {shard}, with {people.Count} there.");
         return true;
+    }
+
+    /// <summary>Adds the birds that came with those that lead a flock.</summary>
+    private List<EntityUid> WithFlocks(List<EntityUid> came)
+    {
+        if (!came.Exists(HasComp<WGBirdComponent>))
+            return came;
+
+        var all = new List<EntityUid>(came);
+        var birds = AllEntityQuery<WGBirdComponent>();
+        while (birds.MoveNext(out var uid, out var bird))
+        {
+            if (bird.Leader is { } leader && came.Contains(leader))
+                all.Add(uid);
+        }
+
+        return all;
+    }
+
+    /// <summary>What somebody picks up or puts away is theirs from then on.</summary>
+    private void OnThingMoved(Entity<WGDenEventThingComponent> ent, ref EntParentChangedMessage args)
+    {
+        if (!TerminatingOrDeleted(ent) && args.Transform.ParentUid.IsValid() && args.Transform.ParentUid != args.Transform.MapUid)
+            RemCompDeferred<WGDenEventThingComponent>(ent);
     }
 
     /// <summary>The players in a zone who are alive and no ghosts.</summary>
@@ -251,13 +277,6 @@ public sealed partial class WGDenEventSystem : EntitySystem
         var query = EntityQueryEnumerator<WGDenEventThingComponent, TransformComponent>();
         while (query.MoveNext(out var uid, out var thing, out var xform))
         {
-            // Somebody has taken it, so it is theirs.
-            if (xform.ParentUid != xform.MapUid)
-            {
-                RemCompDeferred<WGDenEventThingComponent>(uid);
-                continue;
-            }
-
             if (_timing.CurTime >= thing.Until && !SomebodyNear(xform))
                 QueueDel(uid);
         }
