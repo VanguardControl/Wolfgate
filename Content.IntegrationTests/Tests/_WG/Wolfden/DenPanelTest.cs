@@ -209,7 +209,7 @@ public sealed class DenPanelTest
         await server.WaitAssertion(() =>
         {
             var hours = server.CfgMan.GetCVar(WGDenCVars.ResetHours);
-            server.CfgMan.SetCVar(WGDenCVars.ResetHours, 0);
+            server.CfgMan.SetCVar(WGDenCVars.ResetHours, 0f);
             Assert.That((panels.Home(Now()).Due, panels.Home(Now()).CanRenew), Is.EqualTo(((DateTime?) null, false)));
             server.CfgMan.SetCVar(WGDenCVars.ResetHours, hours);
             Assert.That(panels.Home(Now() with { Due = DateTime.MaxValue }), Has.Property("Due").Null.And.Property("CanRenew").True);
