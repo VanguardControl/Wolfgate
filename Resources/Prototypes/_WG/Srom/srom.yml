@@ -1,0 +1,278 @@
+- type: ambientSpaceBiome
+  id: WGBiomeSrom
+  name: wg-srom-title
+  description: wg-srom-subtitle
+
+- type: entity
+  id: WGSromReef
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: Sprite
+    drawdepth: FloorObjects
+    sprite: _WG/Srom/reef.rsi
+    layers:
+    - state: reef
+      shader: unshaded
+
+- type: entity
+  parent: BaseMob
+  id: WGSromAvatar
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: WGSromAvatar
+  - type: Sprite
+    sprite: _WG/Srom/souls.rsi
+    layers:
+    - state: ray
+      shader: unshaded
+  - type: Speech
+  - type: LanguageKnowledge
+    speaks:
+    - TauCetiBasic
+    understands:
+    - TauCetiBasic
+  - type: Pacified
+    disallowAllCombat: true
+  - type: Tag
+    tags: [ CannotSuicide ]
+  - type: MovementSpeedModifier
+    baseWalkSpeed: 2.5
+    baseSprintSpeed: 4.0
+
+- type: tile
+  id: WGSromLagoon
+  name: wg-srom-water
+  sprite: /Textures/_WG/Srom/lagoon.png
+  variants: 8
+  placementVariants: [1, 1, 1, 1, 1, 1, 1, 1]
+  baseTurf: Plating
+  heatCapacity: 10000
+
+- type: tile
+  id: WGSromDusk
+  name: wg-srom-water
+  sprite: /Textures/_WG/Srom/dusk.png
+  variants: 8
+  placementVariants: [1, 1, 1, 1, 1, 1, 1, 1]
+  baseTurf: Plating
+  heatCapacity: 10000
+
+- type: tile
+  id: WGSromDawn
+  name: wg-srom-water
+  sprite: /Textures/_WG/Srom/dawn.png
+  variants: 8
+  placementVariants: [1, 1, 1, 1, 1, 1, 1, 1]
+  baseTurf: Plating
+  heatCapacity: 10000
+
+- type: entity
+  id: WGSromMoon
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: Sprite
+    drawdepth: FloorObjects
+    sprite: _WG/Srom/moon.rsi
+    layers:
+    - state: moon
+      shader: unshaded
+
+- type: entity
+  id: WGSromWillow
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: Sprite
+    drawdepth: FloorObjects
+    sprite: _WG/Srom/willow.rsi
+    layers:
+    - state: willow
+      shader: unshaded
+
+- type: entity
+  id: WGSromLotus
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: Sprite
+    drawdepth: FloorObjects
+    sprite: _WG/Srom/lotus.rsi
+    layers:
+    - state: lotus
+      shader: unshaded
+
+- type: entity
+  id: WGSromLantern
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: Sprite
+    drawdepth: FloorObjects
+    sprite: _WG/Srom/lantern.rsi
+    layers:
+    - state: lantern
+      shader: unshaded
+
+- type: entity
+  id: WGSromGlint
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: Sprite
+    drawdepth: FloorObjects
+    sprite: _WG/Srom/glint.rsi
+    layers:
+    - state: glint
+      shader: unshaded
+
+- type: entity
+  id: WGActionSromChange
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    autoPopulate: true
+    checkCanInteract: false
+    useDelay: 0.5
+    icon: _WG/FontAwesome/Solid/masks-theater.svg.192dpi.png
+    event: !type:WGSromChangeEvent
+
+- type: entity
+  id: WGActionSromLotus
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WorldTargetAction
+    range: 7
+    checkCanAccess: false
+    repeat: true
+    autoPopulate: true
+    checkCanInteract: false
+    useDelay: 0.5
+    icon:
+      sprite: _WG/Srom/icons.rsi
+      state: lotus
+    event: !type:WGSromShapeEvent
+      brush: Lotus
+
+- type: entity
+  id: WGActionSromWillow
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WorldTargetAction
+    range: 7
+    checkCanAccess: false
+    repeat: true
+    autoPopulate: true
+    checkCanInteract: false
+    useDelay: 0.5
+    icon:
+      sprite: _WG/Srom/icons.rsi
+      state: willow
+    event: !type:WGSromShapeEvent
+      brush: Willow
+
+- type: entity
+  id: WGActionSromLantern
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WorldTargetAction
+    range: 7
+    checkCanAccess: false
+    repeat: true
+    autoPopulate: true
+    checkCanInteract: false
+    useDelay: 0.5
+    icon:
+      sprite: _WG/Srom/icons.rsi
+      state: lantern
+    event: !type:WGSromShapeEvent
+      brush: Lantern
+
+- type: entity
+  id: WGActionSromErase
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WorldTargetAction
+    range: 7
+    checkCanAccess: false
+    repeat: true
+    autoPopulate: true
+    checkCanInteract: false
+    useDelay: 0.5
+    icon: _WG/FontAwesome/Solid/xmark.svg.192dpi.png
+    event: !type:WGSromShapeEvent
+      brush: Erase
+
+- type: entity
+  id: WGActionSromTide
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    autoPopulate: true
+    checkCanInteract: false
+    useDelay: 4
+    icon: _WG/FontAwesome/Solid/sun.svg.192dpi.png
+    event: !type:WGSromTideEvent
+
+- type: entity
+  id: WGActionSromWake
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: InstantAction
+    autoPopulate: true
+    checkCanInteract: false
+    useDelay: 0.5
+    icon: Interface/Actions/eyeopen.png
+    event: !type:WGSromWakeEvent
+
+- type: entity
+  id: WGSromPearl
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: WGSromKeepsake
+  - type: Appearance
+  - type: Sprite
+    drawdepth: FloorObjects
+    sprite: _WG/Srom/keepsakes.rsi
+    layers:
+    - state: pearl
+      shader: unshaded
+
+- type: entity
+  id: WGSromBloom
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: WGSromKeepsake
+  - type: Appearance
+  - type: Sprite
+    drawdepth: FloorObjects
+    sprite: _WG/Srom/keepsakes.rsi
+    layers:
+    - state: pads
+      shader: unshaded
+    - state: petals
+      shader: unshaded
+    - state: heart
+      shader: unshaded
+    - state: dew
+      shader: unshaded
+
+- type: entity
+  id: WGActionSromKeep
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: WorldTargetAction
+    range: 7
+    checkCanAccess: false
+    autoPopulate: true
+    checkCanInteract: false
+    useDelay: 0.5
+    icon:
+      sprite: _WG/Srom/keepsakes.rsi
+      state: pearl
+    event: !type:WGSromShapeEvent
+      brush: Place
