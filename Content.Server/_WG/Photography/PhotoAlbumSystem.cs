@@ -18,7 +18,7 @@ using Robust.Shared.Timing;
 namespace Content.Server._WG.Photography;
 
 /// <summary>
-/// Saves personal photo albums through the round, wherever they are, and gives them back when their character spawns.
+/// Saves personal photo albums through the round, wherever they are, on a grid in stasis too, and gives them back when their character spawns.
 /// </summary>
 public sealed partial class PhotoAlbumSystem : EntitySystem
 {
@@ -70,7 +70,7 @@ public sealed partial class PhotoAlbumSystem : EntitySystem
         if (id.Length == 0)
             return;
 
-        var query = EntityQueryEnumerator<PhotoAlbumOwnerComponent>();
+        var query = AllEntityQuery<PhotoAlbumOwnerComponent>();
         while (query.MoveNext(out var uid, out var owner))
         {
             if (uid == ent.Owner || owner.AlbumId != id || TerminatingOrDeleted(uid))
@@ -113,7 +113,7 @@ public sealed partial class PhotoAlbumSystem : EntitySystem
     /// <summary>Queues every changed album that isn't queued yet.</summary>
     private void QueueChanged()
     {
-        var query = EntityQueryEnumerator<PhotoAlbumOwnerComponent>();
+        var query = AllEntityQuery<PhotoAlbumOwnerComponent>();
         while (query.MoveNext(out var uid, out var owner))
         {
             if (owner.Changed && _queuedSaves.Add(uid))
@@ -140,7 +140,7 @@ public sealed partial class PhotoAlbumSystem : EntitySystem
     {
         _saveQueue.Clear();
         _queuedSaves.Clear();
-        var query = EntityQueryEnumerator<PhotoAlbumOwnerComponent>();
+        var query = AllEntityQuery<PhotoAlbumOwnerComponent>();
         while (query.MoveNext(out var uid, out var owner))
         {
             if (owner.Changed)
@@ -317,7 +317,7 @@ public sealed partial class PhotoAlbumSystem : EntitySystem
     /// <summary>Whether any owned album in the world matches.</summary>
     private bool InWorld(Predicate<PhotoAlbumOwnerComponent> match)
     {
-        var query = EntityQueryEnumerator<PhotoAlbumOwnerComponent>();
+        var query = AllEntityQuery<PhotoAlbumOwnerComponent>();
         while (query.MoveNext(out _, out var owner))
         {
             if (match(owner))

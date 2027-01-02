@@ -1,3 +1,4 @@
+using Content.Shared._WG.Dials;
 using Robust.Shared.Configuration;
 
 namespace Content.Server._WG.ColdStorage;
@@ -36,9 +37,30 @@ public sealed class WGStasisCVars
     public static readonly CVarDef<float> Budget =
         CVarDef.Create("wg.stasis.budget_ms", 2f, CVar.SERVERONLY);
 
-    /// <summary>Whether deeded player ships may enter stasis; one with power running never does.</summary>
+    private const string PlayerDials = "player-ships";
+
+    /// <summary>
+    /// Whether a ship somebody owns may enter stasis, its power on or off, once nobody has been near it for
+    /// <see cref="PlayerIdle"/>. One with an NPC crew, or a machine aboard that earns by itself, stays awake.
+    /// </summary>
+    [WGDial(PlayerDials)]
     public static readonly CVarDef<bool> PlayerShips =
-        CVarDef.Create("wg.stasis.player_ships", false, CVar.SERVERONLY);
+        CVarDef.Create("wg.stasis.player_ships", true, CVar.SERVERONLY);
+
+    /// <summary>Metres from such a ship's bounds within which a viewer keeps it awake, or wakes it; counts as <see cref="Range"/> at most.</summary>
+    [WGDial(PlayerDials, Min = 0, Max = 128)]
+    public static readonly CVarDef<float> PlayerRange =
+        CVarDef.Create("wg.stasis.player_range", 64f, CVar.SERVERONLY);
+
+    /// <summary>The same for one berthed at a station, where people pass by all the time; counts as <see cref="PlayerRange"/> at most.</summary>
+    [WGDial(PlayerDials, Min = 0, Max = 128)]
+    public static readonly CVarDef<float> BerthedRange =
+        CVarDef.Create("wg.stasis.berthed_range", 10f, CVar.SERVERONLY);
+
+    /// <summary>Seconds nobody must have been that near before such a ship is put in stasis.</summary>
+    [WGDial(PlayerDials, Min = 60, Max = 86400)]
+    public static readonly CVarDef<float> PlayerIdle =
+        CVarDef.Create("wg.stasis.player_idle", 900f, CVar.SERVERONLY);
 
     /// <summary>
     /// Whether stations and points of interest may enter stasis while nobody is near or aboard. One with a player,

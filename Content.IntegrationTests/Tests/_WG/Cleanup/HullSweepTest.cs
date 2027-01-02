@@ -98,6 +98,9 @@ public sealed class HullSweepTest
                 Assert.That(stasis.IsInStasis(nobodys), Is.True, "Precondition: the wreck is asleep.");
                 Assert.That(stasis.IsInStasis(registered), Is.True, "Precondition: the registered hull is asleep.");
                 Assert.That(stasis.IsInStasis(docked) && stasis.IsInStasis(dockedTo), Is.True, "Precondition: the docked wrecks are asleep.");
+                Assert.That(stasis.IsInStasis(touched), Is.True, "Precondition: the hull a player had been at is asleep.");
+                Assert.That(stasis.IsInStasis(deeded), Is.True, "Precondition: the deeded hull is asleep.");
+                Assert.That(stasis.IsInStasis(bought), Is.True, "Precondition: the hull with something bought aboard is asleep.");
                 Assert.That(entMan.HasComponent<WGHullTouchedComponent>(docked), Is.False, "Two wrecks docking marked one of them.");
             });
 
@@ -864,6 +867,8 @@ public sealed class HullSweepTest
         var cfg = pair.Server.CfgMan;
         cfg.SetCVar(CCVars.NPCEnabled, false);
         cfg.SetCVar(WGStasisCVars.Idle, 0f);
+        cfg.SetCVar(WGStasisCVars.PlayerShips, true);
+        cfg.SetCVar(WGStasisCVars.PlayerIdle, 0f);
         cfg.SetCVar(WGStasisCVars.Budget, 1000f);
         cfg.SetCVar(WGCleanupCVars.HullSweepAfter, 0f);
         cfg.SetCVar(WGCleanupCVars.HullSweepDryRun, false);

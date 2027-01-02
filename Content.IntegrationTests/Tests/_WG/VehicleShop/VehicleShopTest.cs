@@ -12,6 +12,7 @@ using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
+using Robust.Shared.Network;
 using Robust.Shared.Prototypes;
 
 namespace Content.IntegrationTests.Tests._WG.VehicleShop;
@@ -26,6 +27,26 @@ public sealed class VehicleShopTest
 {
     private const string Terminal = "WGComputerVehicleShopExpeditionary";
     private const string Catalog = "WGVehicleCatalogExpeditionary";
+
+    /// <summary>A vehicle left on a ship in stasis is still its buyer's to sell at the end of the shift.</summary>
+    [Test]
+    public async Task AVehicleOnAShipInStasisIsStillListed()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        var server = pair.Server;
+        var entMan = server.EntMan;
+        var map = await pair.CreateTestMap();
+        await server.WaitAssertion(() =>
+        {
+            var buyer = new NetUserId(System.Guid.NewGuid());
+            var vehicle = entMan.SpawnAttachedTo(null, map.GridCoords);
+            entMan.AddComponent<WGVehicleBuyerComponent>(vehicle).Buyer = buyer;
+            server.System<MetaDataSystem>().SetEntityPaused(vehicle, true);
+            Assert.That(server.System<WGVehicleShopSystem>().VehiclesBoughtBy(buyer), Is.EqualTo(new[] { vehicle }));
+        });
+
+        await pair.CleanReturnAsync();
+    }
 
     [Test]
     public async Task BuyOntoThePadAndSellBack()

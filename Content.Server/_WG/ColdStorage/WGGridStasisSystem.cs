@@ -147,6 +147,7 @@ public sealed partial class WGGridStasisSystem : EntitySystem
         Subs.CVar(_cfg, CVars.NetMaxUpdateRange, value => _pvsRange = value, true);
         Subs.CVar(_cfg, WGStasisCVars.DrainBudget, value => _drainBudget = MathF.Max(value, 0.1f), true);
 
+        InitializePlayerShips();
         InitializeAttendance();
         InitializeWakes();
     }
@@ -481,6 +482,12 @@ public sealed partial class WGGridStasisSystem : EntitySystem
                        || _pins.ContainsKey(grid)
                        || _ftlQuery.HasComp(grid);
 
+            if (rec.Policy == WGStasisPolicy.PlayerShip)
+            {
+                EvaluatePlayerShip(rec, xform, busy);
+                continue;
+            }
+
             switch (rec.State)
             {
                 case WGGridStasisState.Awake:
@@ -495,8 +502,8 @@ public sealed partial class WGGridStasisSystem : EntitySystem
                         rec.Policy = PolicyOf(grid, xform);
                         if (!Allowed(rec.Policy))
                             rec.IdleSince = null;
-                        else if (rec.Policy == WGStasisPolicy.PlayerShip && IsWorking(grid))
-                            rec.IdleSince = now;
+                        else if (rec.Policy == WGStasisPolicy.PlayerShip)
+                            rec.IdleSince = now; // bought or claimed since, and a player's ship waits longer
                         else
                             BeginPausing(rec);
                     }
@@ -831,6 +838,7 @@ public sealed partial class WGGridStasisSystem : EntitySystem
         GridsGauge.WithLabels("waking").Set(_stateCounts[(int) WGGridStasisState.Waking]);
         GridsGauge.WithLabels("excluded").Set(_stateCounts[4]);
         EntitiesGauge.Set(paused);
+        SamplePlayerShips();
         var cycles = 0;
         foreach (var rec in _grids.Values)
         {
