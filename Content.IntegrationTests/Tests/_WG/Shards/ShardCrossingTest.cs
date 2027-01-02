@@ -380,8 +380,8 @@ public sealed class ShardCrossingTest
             Assert.That(query.MoveNext(out var back, out _, out var comp), Is.True);
             var listed = comp!.Actions;
             Assert.That(listed, Has.Count.GreaterThanOrEqualTo(left));
-            var held = server.System<SharedHandsSystem>().EnumerateHeld(back).Select(item => ents.GetComponent<MetaDataComponent>(item).EntityPrototype?.ID).ToList();
-            Assert.That(held, Has.Count.EqualTo(1).And.None.EqualTo(Carried), "the steel is still in their other hand");
+            var held = server.System<SharedHandsSystem>().EnumerateHeld(back).Single();
+            Assert.That(ents.TryGetComponent(held, out StackComponent? stack) && stack.StackTypeId == "Steel", Is.True, "the steel is still in their other hand");
             foreach (var action in listed)
             {
                 Assert.That(ents.EntityExists(action), Is.True);
