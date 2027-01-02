@@ -33,9 +33,10 @@ good with its stock, the level prices see and the crates it's owed. Roles (`wgTr
 `economyInterval` a station uses goods, its industries make theirs at a share of the sector rate scaled by their input, and stock
 over target goes into a sector pool that's owed out to stations under target. Only a freighter turns what's owed into stock. A
 station's vendors sell from its shelf (`vendorStock` at most), a sold-out good drops off the Market app and contraband never runs
-out. The round opens by running `openingHours` of this with assumed freight. A grid with no role stands outside it all: it trades,
-and its stock settles back to target. `wg_trade ledger [station]` prints the ledgers, and `wg_trade status` each station's supply,
-which the server also logs hourly (`WGTradeSupplySystem`).
+out. The round opens by running `openingHours` of this with assumed freight, for everyone connected, up to the number of
+seats in the round. A grid with no role stands outside it all: it trades, and its stock settles back to target.
+`wg_trade ledger [station]` prints the ledgers, and `wg_trade status` each station's supply, which the server also logs
+hourly (`WGTradeSupplySystem`).
 
 Cargo markets open with `supplyMaterials` at the target. A freighter stop unloads what the station is owed of what its hold carries,
 up to its share of the hold along the route, at `freightCrateStock` owed crates per crate aboard, brings `freightRestock` of the

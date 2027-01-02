@@ -84,6 +84,12 @@ public sealed partial class JoinQueueManager
         ? Math.Min(_cfg.GetCVar(JoinQueueCVars.Seats), _cfg.GetCVar(CCVars.SoftMaxPlayers))
         : _cfg.GetCVar(CCVars.SoftMaxPlayers);
 
+    /// <summary>
+    /// The players there are seats for: everyone connected, up to the number of seats. What is decided before people have
+    /// spawned goes by this, as <see cref="WGSeatSystem.InPlay"/> leaves out everyone who joins after the start.
+    /// </summary>
+    public int ExpectedPlayers => Math.Min(_players.PlayerCount, Seats);
+
     /// <summary>How many players may be connected, apart from those on the queue screen.</summary>
     public int Cap => SeatsOn ? Seats + Math.Max(0, _cfg.GetCVar(JoinQueueCVars.WaitingRoom)) : Seats;
 

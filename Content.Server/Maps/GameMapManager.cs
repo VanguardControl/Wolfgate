@@ -1,10 +1,10 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using Content.Server._WG.JoinQueue; // WOLFGATE(JoinQueue)
 using Content.Server.GameTicking;
 using Content.Shared.CCVar;
 using Content.Shared.Maps;
-using Robust.Server.Player;
 using Robust.Shared.Configuration;
 using Robust.Shared.ContentPack;
 using Robust.Shared.Prototypes;
@@ -18,9 +18,9 @@ public sealed partial class GameMapManager : IGameMapManager
     [Dependency] private IEntityManager _entityManager = default!;
     [Dependency] private IPrototypeManager _prototypeManager = default!;
     [Dependency] private IConfigurationManager _configurationManager = default!;
-    [Dependency] private IPlayerManager _playerManager = default!;
     [Dependency] private IResourceManager _resMan = default!;
     [Dependency] private IRobustRandom _random = default!;
+    [Dependency] private JoinQueueManager _joinQueue = default!; // WOLFGATE(JoinQueue)
 
     [ViewVariables(VVAccess.ReadOnly)]
     private readonly Queue<string> _previousMaps = new();
@@ -191,8 +191,9 @@ public sealed partial class GameMapManager : IGameMapManager
 
     private bool IsMapEligible(GameMapPrototype map)
     {
-        return map.MaxPlayers >= _playerManager.PlayerCount &&
-               map.MinPlayers <= _playerManager.PlayerCount &&
+        var players = _joinQueue.ExpectedPlayers; // WOLFGATE(JoinQueue): players the round has no seat for don't count
+        return map.MaxPlayers >= players &&
+               map.MinPlayers <= players &&
                map.Conditions.All(x => x.Check(map)) &&
                _entityManager.System<GameTicker>().IsMapEligible(map);
     }

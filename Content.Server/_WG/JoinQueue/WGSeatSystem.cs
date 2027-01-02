@@ -63,7 +63,8 @@ public sealed partial class WGSeatSystem : EntitySystem
 
     /// <summary>
     /// Connected players who have a body. Use it instead of the player count for anything that grows with the crew: most of
-    /// those in the lobby and the ghosts only wait or watch.
+    /// those in the lobby and the ghosts only wait or watch. Until people have spawned, go by
+    /// <see cref="JoinQueueManager.ExpectedPlayers"/>.
     /// </summary>
     public int InPlay
     {
