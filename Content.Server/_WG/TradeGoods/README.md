@@ -21,7 +21,7 @@ full state goes to the viewers alone (`WGMarketPrivateStateEvent`, kept by the c
 naming a hidden market go only to those with market access (`WGTradeMarketSystem.Announce`), and a low sale's "best now"
 hint never names one.
 A chute offered something it doesn't buy says so instead of only buzzing.
-`stations.yml` adds the chutes and vendors Monolith's maps lack: chutes at MMC Hokkaido and Anvilhold Drydock, and
+`stations.yml` adds the chutes and vendors Monolith's maps lack: chutes at MMC Hokkaido and both Anvilholds, and
 vendors at TSFMC Halcyon, Zvezda and MMC Hokkaido that sell what their station's chute doesn't buy.
 
 Drag a loose trade crate onto a turn-in chute to sell it, including as a borg. The chute applies the same checks and prices as a hand delivery.

@@ -50,7 +50,7 @@ PDV Helios and the Underground work this way, which keeps their prices as they w
 | MMC Hokkaido | 1 | Luxury goods, Refining | Supplies, Medical, Volatile Chemicals, Equipment, Fusion Fuel |
 | Cargo Depot | 0.5 | Agriculture, Munitions | Supplies, Medical, Ship Components |
 | Cargo Depot (alt) | 0.5 | Food, Pharmaceuticals, Refining | Medical, Equipment, Ship Components |
-| Anvilhold Drydock | 0.5 | None | Ship Components, Metals, Supplies |
+| Anvilhold Drydock (two yards) | 0.25 each | None | Ship Components, Metals, Supplies |
 
 Every good but Fission Fuel has a maker at a station that always spawns, so a round whose four depots all roll one way loses no good.
 

@@ -109,17 +109,26 @@ public sealed partial class WGDrydockSystem
             TryComp<WGDrydockJobComponent>(jobConsole, out var job))
         {
             var minutes = (int) Math.Max(1d, Math.Ceiling((job.EstimatedEnd - _timing.CurTime).TotalMinutes));
-            args.Lines.Add(Loc.GetString("drydock-hail-working", ("berth", BerthLabel(jobConsole, jobComp)), ("minutes", minutes)));
+            args.Lines.Add(Loc.GetString("drydock-hail-working", ("berth", BerthLabelFrom(uid, jobConsole, jobComp)), ("minutes", minutes)));
             return;
         }
 
         if (TryFindBooking(ship, out var bookedConsole) && TryComp<WGDrydockConsoleComponent>(bookedConsole, out var bookedComp))
         {
-            args.Lines.Add(Loc.GetString("drydock-hail-booked", ("berth", BerthLabel(bookedConsole, bookedComp))));
+            args.Lines.Add(Loc.GetString("drydock-hail-booked", ("berth", BerthLabelFrom(uid, bookedConsole, bookedComp))));
             return;
         }
 
         args.Lines.Add(Loc.GetString("drydock-hail-offer"));
+    }
+
+    /// <summary>A berth's label as an operator says it: with the yard's name when the berth is at another yard.</summary>
+    private string BerthLabelFrom(EntityUid op, EntityUid console, WGDrydockConsoleComponent comp)
+    {
+        var label = BerthLabel(console, comp);
+        return Transform(console).GridUid is { } yard && yard != Transform(op).GridUid
+            ? Loc.GetString("drydock-berth-elsewhere", ("berth", label), ("yard", Name(yard)))
+            : label;
     }
 
     /// <summary>Finds the caller's ship: the helm's grid for a relayed window.</summary>
@@ -242,17 +251,19 @@ public sealed partial class WGDrydockSystem
     /// Builds the booking window state for a caller's ship, with its booking and any running job, priced for the one
     /// who called.
     /// </summary>
-    private WGDrydockConsoleState BuildOperatorState(EntityUid op, EntityUid? ship, EntityUid? actor)
+    public WGDrydockConsoleState BuildOperatorState(EntityUid op, EntityUid? ship, EntityUid? actor)
     {
         var eval = Evaluate(ship, GetBerths(op));
 
         // Prefer the berth working on or booked for the ship over the one a booking would take. It shows even when
-        // locked, which leaves it out of the berths to book, so the booking can still be seen and cancelled.
+        // locked, which leaves it out of the berths to book, so the booking can still be seen and cancelled. A booking at
+        // another yard doesn't show: ordering here moves it to this yard, at this yard's price.
         EntityUid console;
         WGDrydockConsoleComponent comp;
         WGDrydockJobComponent? job = null;
         if (ship is { } caller &&
-            (TryFindJob(caller, out var shown) || TryFindBooking(caller, out shown)) &&
+            (TryFindJob(caller, out var shown) ||
+             TryFindBooking(caller, out shown) && Transform(shown).GridUid == Transform(op).GridUid) &&
             TryComp<WGDrydockConsoleComponent>(shown, out var shownComp))
         {
             console = shown;
@@ -272,6 +283,8 @@ public sealed partial class WGDrydockSystem
         var state = BuildState(console, ship, comp, job);
         state.Booking = true;
         state.Notice = eval.Notice;
+        if (job != null && state.BerthLabel != null)
+            state.BerthLabel = BerthLabelFrom(op, console, comp);
         if (actor is { } viewer)
             state.Quote = QuoteFor(console, viewer, state);
 
@@ -279,7 +292,7 @@ public sealed partial class WGDrydockSystem
             TryComp<WGDrydockBookingComponent>(bookedConsole, out var booking) &&
             TryComp<WGDrydockConsoleComponent>(bookedConsole, out var bookedComp))
         {
-            state.BookedBerth = BerthLabel(bookedConsole, bookedComp);
+            state.BookedBerth = BerthLabelFrom(op, bookedConsole, bookedComp);
             state.BookingSeconds = (float) Math.Max(0d, (booking.Expires - _timing.CurTime).TotalSeconds);
         }
 

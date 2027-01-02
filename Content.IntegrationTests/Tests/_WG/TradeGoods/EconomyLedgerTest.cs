@@ -34,8 +34,8 @@ public sealed class EconomyLedgerTest
     private const string Scrap = "TradeGoodScrap";
     private const string ShipComponents = "TradeGoodShipComponents";
 
-    /// <summary>The always-spawned stations, one depot of each kind and the yard, as in a normal round.</summary>
-    private static readonly string[] RoundStations = { "Frontier", "USSPCamelot", "TSFMCHalcyon", "Zvezda", "CargoDepot", "CargoDepotAlt", "WGDrydock", "Hokkaido" };
+    /// <summary>The always-spawned stations, one depot of each kind and both yards, as in a normal round.</summary>
+    private static readonly string[] RoundStations = { "Frontier", "USSPCamelot", "TSFMCHalcyon", "Zvezda", "CargoDepot", "CargoDepotAlt", "WGDrydock", "WGDrydockSecond", "Hokkaido" };
 
     /// <summary>A station grid of a role.</summary>
     private static EntityUid Station(IEntityManager entMan, TestMapData map, string id, float offset = 0f)

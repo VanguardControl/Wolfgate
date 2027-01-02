@@ -16,3 +16,8 @@ drydock-dockmaster-prompt-hail = Do I have to come in person?
 drydock-dockmaster-response-hail = Save yourself the walk. Hail me from the helm and pick Drydock services.
 drydock-dockmaster-prompt-who = Who are you?
 drydock-dockmaster-response-who = Hammer Ironstrike. I've been running cranes at Anvilhold for forty years. Still like to take a shift when the desk's quiet.
+drydock-dockmaster-prompt-other = Is there another Anvilhold?
+drydock-dockmaster-response-other = Aye, Anvilhold Drydock II, right across the sector. My sister Brenna runs it. A berth ye book here is no good there.
+
+drydock-dockmaster-second-response-who = Brenna Ironstrike. My brother Hammer has the first Anvilhold, and this one's mine.
+drydock-dockmaster-second-response-other = Aye, Anvilhold Drydock, right across the sector. My brother Hammer runs it. A berth ye book here is no good there.

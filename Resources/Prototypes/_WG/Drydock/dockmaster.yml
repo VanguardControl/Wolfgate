@@ -37,6 +37,8 @@
     response: drydock-dockmaster-response-hail
   - prompt: drydock-dockmaster-prompt-who
     response: drydock-dockmaster-response-who
+  - prompt: drydock-dockmaster-prompt-other
+    response: drydock-dockmaster-response-other
 
 - type: entity
   abstract: true
@@ -83,3 +85,57 @@
     name: drydock-hail-service
     key: enum.WGDrydockConsoleUiKey.Key
     perCaller: true
+
+# Brenna Ironstrike, the dockmaster at the second Anvilhold. The POI swaps her in for Hammer.
+- type: humanoidProfile
+  id: WGDrydockDockmasterSecondProfile
+  profile:
+    name: Brenna Ironstrike
+    species: Dwarf
+    age: 88
+    sex: Female
+    gender: Female
+    appearance:
+      hair: HumanHairBraid
+      hairColor: "#8A3B1C"
+      eyeColor: "#4A5D7A"
+      skinColor: "#C9926B"
+
+- type: startingGear
+  id: WGDrydockDockmasterSecondGear
+  equipment:
+    jumpsuit: ClothingUniformJumpsuitChiefEngineer
+    outerClothing: ClothingOuterVestHazard
+    head: ClothingHeadHatHardhatWhite
+    ears: ClothingHeadsetEngineering
+    shoes: ClothingShoesBootsWork
+    gloves: ClothingHandsGlovesColorBlack
+
+- type: traderDialogue
+  id: WGDrydockDockmasterSecondDialogue
+  greeting: drydock-dockmaster-greeting
+  farewell: drydock-dockmaster-farewell
+  options:
+  - prompt: drydock-dockmaster-prompt-how
+    response: drydock-dockmaster-response-how
+  - prompt: drydock-dockmaster-prompt-hail
+    response: drydock-dockmaster-response-hail
+  - prompt: drydock-dockmaster-prompt-who
+    response: drydock-dockmaster-second-response-who
+  - prompt: drydock-dockmaster-prompt-other
+    response: drydock-dockmaster-second-response-other
+
+- type: entity
+  id: WGDrydockDockmasterSecond
+  parent: WGDrydockDockmaster
+  name: Brenna Ironstrike
+  description: The second Anvilhold's dwarf dockmaster, her braid tucked into her hazard vest.
+  suffix: Drydock, Dockmaster, Second
+  components:
+  - type: HumanoidAppearance
+    species: Dwarf
+    initial: WGDrydockDockmasterSecondProfile
+  - type: Loadout
+    prototypes: [ WGDrydockDockmasterSecondGear ]
+  - type: Trader
+    dialogue: WGDrydockDockmasterSecondDialogue

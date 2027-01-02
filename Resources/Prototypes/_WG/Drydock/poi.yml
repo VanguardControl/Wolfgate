@@ -23,6 +23,24 @@
   - type: WGVisitorDocks
   # Loaded from a bare grid path, it has no station, so the drydocks can't tell it from a ship.
   - type: WGDrydockUnbreakable
+  # Can't be damaged, like Caelestinus: what stands here at round start takes no damage, doors and vendors can't be
+  # hacked or taken apart, and the plating stays. Ships in its berths are grids of their own and aren't covered.
+  - type: GridGodMode
+  - type: GridRaider
+  - type: ProtectedGrid
+    preventFloorRemoval: true
+  - type: WGBlastproofFloors
+  # A blueprint, so a ship repair device can put back what was cut or taken apart.
+  - type: InitRepairSnapshot
+
+# The second Anvilhold: the same map and settings across the sector from the first, with a dockmaster of its own.
+- type: pointOfInterest
+  id: WGDrydockSecond
+  parent: WGDrydock
+  name: 'Anvilhold Drydock II'
+  oppositeOf: WGDrydock
+  swaps:
+    WGDrydockDockmaster: WGDrydockDockmasterSecond
 
 # Illegal drydock on Anvilhold's layout: break-only berths and a fence instead of a dockmaster. See chopshop.yml.
 - type: pointOfInterest
