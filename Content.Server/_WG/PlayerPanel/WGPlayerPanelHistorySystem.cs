@@ -11,6 +11,7 @@ using Robust.Shared.Enums;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
+using Robust.Shared.Timing;
 
 namespace Content.Server._WG.PlayerPanel;
 
@@ -24,12 +25,19 @@ public sealed record WGPlayerPanelHandover(string Text, string By);
 public sealed partial class WGPlayerPanelHistorySystem : EntitySystem
 {
     [Dependency] private IAdminManager _admin = default!;
+    [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private GameTicker _ticker = default!;
     [Dependency] private WGPlayerPanelSystem _panels = default!;
 
     /// <summary>Entries kept for each player; the oldest go first.</summary>
     public const int MaxEntries = 80;
+
+    /// <summary>How long after a staff member's action the same one again counts as the same work.</summary>
+    internal TimeSpan SameWork = TimeSpan.FromMinutes(2);
+
+    /// <summary>When staff last did something to each player, by the clock: the round's time stands still in the lobby.</summary>
+    private readonly Dictionary<NetUserId, TimeSpan> _lastWork = new();
 
     /// <summary>How often everybody's ship is compared with the last one. Movement itself raises nothing here.</summary>
     private static readonly TimeSpan ShipInterval = TimeSpan.FromSeconds(5);
@@ -90,10 +98,20 @@ public sealed partial class WGPlayerPanelHistorySystem : EntitySystem
         if (!_timelines.TryGetValue(user, out var entries))
             _timelines[user] = entries = new List<WGPlayerPanelTimelineEntry>();
 
+        var time = _ticker.RunLevel == GameRunLevel.PreRoundLobby ? TimeSpan.Zero : _ticker.RoundDuration();
+        // Emptying a bag thing by thing is one line, not thirty.
+        if (kind == WGPlayerPanelMoment.Staff)
+        {
+            if (entries.Count > 0 && entries[^1] is { Kind: WGPlayerPanelMoment.Staff } last && last.Text == text
+                && _lastWork.TryGetValue(user, out var then) && _timing.RealTime - then < SameWork)
+                entries.RemoveAt(entries.Count - 1);
+
+            _lastWork[user] = _timing.RealTime;
+        }
+
         if (entries.Count >= MaxEntries)
             entries.RemoveAt(0);
 
-        var time = _ticker.RunLevel == GameRunLevel.PreRoundLobby ? TimeSpan.Zero : _ticker.RoundDuration();
         entries.Add(new WGPlayerPanelTimelineEntry(time, kind, text));
     }
 
@@ -150,6 +168,7 @@ public sealed partial class WGPlayerPanelHistorySystem : EntitySystem
     private void OnRoundRestart(RoundRestartCleanupEvent ev)
     {
         _timelines.Clear();
+        _lastWork.Clear();
         _handovers.Clear();
         _ships.Clear();
     }

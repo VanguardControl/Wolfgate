@@ -588,7 +588,7 @@ public sealed partial class WGPlayerPanelWindow : FancyWindow
             control.OnMessage += message =>
             {
                 // Whatever pressed it: between two players an action is meant for neither.
-                if (message is WGPlayerPanelActionMessage && _sections[id].Waiting)
+                if (message is WGPlayerPanelActionMessage or WGPlayerPanelLookMessage && _sections[id].Waiting)
                     return;
 
                 OnMessage?.Invoke(message);

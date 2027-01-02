@@ -1,8 +1,8 @@
 # PlayerPanel
 
 Staff's window for one player at a time. The player list is on the left, with search, filters, pinned and recent players.
-The header shows the player as they look now, wherever they are. The tabs under it are Overview, This Round, Record and
-Tools, and other modules add theirs. The Quick Actions stand at the right edge on every tab. It opens with `playerpanel [player] [tab]`, from the ticket panel,
+The header shows the player as they look now, wherever they are. The tabs under it are Overview, This Round, Inventory,
+Record and Tools, and other modules add theirs. The Quick Actions stand at the right edge on every tab. It opens with `playerpanel [player] [tab]`, from the ticket panel,
 and from the first entry of the right-click menu on a player's body or ghost, above Inspect. It works for
 players who disconnected and for bodies whose player has left: the account of the mind decides whose panel it is.
 
@@ -137,7 +137,7 @@ wg-thirst-set = Thirst set.
 - `Allows`: a rule for who may see and use it that flags alone can't say, such as who may answer this player's ahelp.
 - `Tab`: the section whose tab it stands in. Its own id makes it a tab. `WGAssistSection` stands in Tools and
   `WGBankLedgerSection` in Record. `Header` puts it under the Quick Actions, where the pinned tools are; that is never a tab.
-- `Order`: lower comes first. Overview is 100, This Round 150, Record 900, Tools 1000.
+- `Order`: lower comes first. Overview is 100, This Round 150, Inventory 200, Record 900, Tools 1000.
 - `Load`: the slow part, such as the database. It runs when the tab is opened and after an action, and `GetData` gets its
   result every time. Read the game in `GetData`, not after an `await`. Return times from `Load` and compare them with
   `request.Now` in `GetData`, so a ban that runs out while the panel is open stops showing as running.
@@ -153,6 +153,9 @@ wg-thirst-set = Thirst set.
   that changes. Sizes are in `WGPlayerPanelSizes`, fonts and colors in `StyleWolfgate.PlayerPanel.cs`.
 - When another player is opened, the section keeps what it shows, dimmed, until the new data is in. `SubjectChanged` only
   empties what was typed. In `Show`, leave rows alone that say the same as before.
+- `Look` on the client tells the server what the viewer has opened or searched for, in a class derived from
+  `WGPlayerPanelArgs`. `GetData` finds it in `request.Look` and sends no more than that. It isn't logged, and ends when
+  another player is opened.
 - A result's `Data` goes to `Show` of the viewer who asked, for something too costly to load with the tab.
 - `request.Confirmed` is for warnings the section works out itself, as Tools does for each verb.
 
@@ -170,6 +173,7 @@ A section has one instance for all viewers and all players. Keep nothing about t
 - **This Round** (`Round`): the timeline, newest first, and the newest 50 log entries of the current round, which load on a
   button (Load Latest) from the database. Open Full Search has the earlier rounds. The timeline runs on round time and the
   log entries on the clock.
+- **Inventory:** what the character wears, holds and carries. See below.
 - **Record:** the handover note, the last notes, bans and role bans, Kick, whitelists and playtime. Notes and bans are
   written in the windows they have always been written in. A part that needs a flag the viewer doesn't have says so.
 - **Tools:** every verb of the staff's categories the viewer may use on the body, by name, the pinned ones first. The list
@@ -179,6 +183,34 @@ A section has one instance for all viewers and all players. Keep nothing about t
 Opened without a player, the panel has the keyboard in the list's search. Opened for one it leaves the keyboard alone, and
 a click or Ctrl+F goes to the search. There the arrow keys move through the players, Enter opens one and Escape empties the field. Below 1100
 pixels the list narrows, below 1040 the Quick Actions become icons, and below 880 the tabs do.
+
+## Inventory
+
+The figure on the left has every slot and hand, and for a cyborg its modules, power cell and brain. On the right are the
+bags as a tree, implants and the floor within two metres among them, and a search over everything they carry. A thing moves
+by drag, onto a slot, a bag, the floor or the staff member's own hands, or with the buttons of the picked one. It works
+from any distance and as a ghost. `WGCarriedSystem` does the work and `WGInventorySection` names the actions:
+
+| Action | Needs | Does |
+|---|---|---|
+| Move, Take It Yourself | Admin | Moves a thing. What is worn or held where it goes changes places with it. |
+| Force Off | Admin | Takes off what the game says stays on, after a warning. |
+| Give a Thing, Swap for Another, Put a Thing In | Spawn | Makes a new thing in a slot, a hand, a bag or on the floor. |
+| Delete | Spawn or Debug | Deletes a thing with what is in it, after a warning. Not if a player is in there. |
+| Dress as Outfit, Strip All to a Bag | Admin | Their own things go into a `WGClothesBag` at their feet, which can be dragged but not carried. |
+| Save This Outfit, Wear Saved Outfit | Admin | Keeps the prototypes they wear until the round ends, without the ID, and gives new copies. |
+| Charge | Admin | Fills a cyborg's power cell. |
+
+Give Back Loadout opens the ticket panel's window, which asks for the price.
+
+The game's own rules decide what fits and what comes off (`InventorySystem.WGStaffCanEquip`, `WGStaffCanUnequip`, the
+storage, item slot and cyborg systems), and the window shows their reason. Only the wearer's cuffs, stuns and death don't
+count, nor how far away the staff member is. What hangs on a piece, such as an ID on a jumpsuit, goes back on it after a swap and
+falls to the floor when the piece is taken off. An outfit's clothes that the body can't wear end up on the floor, and the
+result names them; what an outfit carries in its pockets stays, even if it is a little too big for them. A module its character bought stays theirs when staff take it out.
+
+The server sends the slots, and the contents of what the viewer has opened, 40 rows at a time; a closed bag is only
+counted. The list makes controls for the rows in view alone. `PlayerPanelInventoryTest.OnlyWhatIsOpenIsSent` measures it.
 
 ## Second Chance and Rejuvenate
 
@@ -195,13 +227,14 @@ item are things outside the body.
 - The list is read once every three seconds for all open panels together, and only while one is open. Rows that changed are
   sent. Each player's ship is compared with their last one every five seconds, for the timeline.
 - The picture in the header is the real body. While a panel shows somebody, the server sends that one body, with what it
-  wears and carries, to that one viewer (a PVS session override), plus the grid it stands on if the viewer doesn't have it.
+  wears and holds but not what is in the bags, to that one viewer (PVS force sends), plus the grid it stands on if the viewer
+  doesn't have it.
   For a player on a planet that grid is the planet's surface, which costs as much as going there once.
 - Database queries run when a tab opens, at the same time, and the viewer's flags are checked again when the answers are in.
 
 ## Persistence
 
-Rollback: nothing to do. The timeline and the handover notes live in memory and end with the round. The favorites are a
+Rollback: nothing to do. The timeline, the handover notes and the saved outfits live in memory and end with the round. The favorites are a
 setting on the staff member's own machine.
 
 <!-- WOLFGATE-GENERATED START -->
@@ -212,6 +245,11 @@ setting on the staff member's own machine.
 ### Server
 
 - [`Content.Server/_WG/PlayerPanel/AfkManager.WGIdleTime.cs`](AfkManager.WGIdleTime.cs)
+- [`Content.Server/_WG/PlayerPanel/Inventory/WGCarriedSystem.cs`](Inventory/WGCarriedSystem.cs)
+- [`Content.Server/_WG/PlayerPanel/Inventory/WGCarriedSystem.Move.cs`](Inventory/WGCarriedSystem.Move.cs)
+- [`Content.Server/_WG/PlayerPanel/Inventory/WGCarriedSystem.Outfit.cs`](Inventory/WGCarriedSystem.Outfit.cs)
+- [`Content.Server/_WG/PlayerPanel/Inventory/WGCarriedSystem.Read.cs`](Inventory/WGCarriedSystem.Read.cs)
+- [`Content.Server/_WG/PlayerPanel/Inventory/WGInventorySection.cs`](Inventory/WGInventorySection.cs)
 - [`Content.Server/_WG/PlayerPanel/JobWhitelistManager.WGGlobal.cs`](JobWhitelistManager.WGGlobal.cs)
 - [`Content.Server/_WG/PlayerPanel/Sections/WGHeaderSection.cs`](Sections/WGHeaderSection.cs)
 - [`Content.Server/_WG/PlayerPanel/Sections/WGOverviewSection.cs`](Sections/WGOverviewSection.cs)
@@ -220,6 +258,7 @@ setting on the staff member's own machine.
 - [`Content.Server/_WG/PlayerPanel/Sections/WGToolsSection.cs`](Sections/WGToolsSection.cs)
 - [`Content.Server/_WG/PlayerPanel/WGLogAccount.cs`](WGLogAccount.cs)
 - [`Content.Server/_WG/PlayerPanel/WGPlayerPanelEui.cs`](WGPlayerPanelEui.cs)
+- [`Content.Server/_WG/PlayerPanel/WGPlayerPanelEui.Picture.cs`](WGPlayerPanelEui.Picture.cs)
 - [`Content.Server/_WG/PlayerPanel/WGPlayerPanelHistorySystem.cs`](WGPlayerPanelHistorySystem.cs)
 - [`Content.Server/_WG/PlayerPanel/WGPlayerPanelSection.cs`](WGPlayerPanelSection.cs)
 - [`Content.Server/_WG/PlayerPanel/WGPlayerPanelSystem.Bodies.cs`](WGPlayerPanelSystem.Bodies.cs)
@@ -229,6 +268,9 @@ setting on the staff member's own machine.
 
 ### Shared
 
+- [`Content.Shared/_WG/PlayerPanel/Inventory/InventorySystem.PlayerPanel.cs`](../../../Content.Shared/_WG/PlayerPanel/Inventory/InventorySystem.PlayerPanel.cs)
+- [`Content.Shared/_WG/PlayerPanel/Inventory/WGCarriedData.cs`](../../../Content.Shared/_WG/PlayerPanel/Inventory/WGCarriedData.cs)
+- [`Content.Shared/_WG/PlayerPanel/Inventory/WGCarriedRules.cs`](../../../Content.Shared/_WG/PlayerPanel/Inventory/WGCarriedRules.cs)
 - [`Content.Shared/_WG/PlayerPanel/WGPlayerPanelCVars.cs`](../../../Content.Shared/_WG/PlayerPanel/WGPlayerPanelCVars.cs)
 - [`Content.Shared/_WG/PlayerPanel/WGPlayerPanelEvents.cs`](../../../Content.Shared/_WG/PlayerPanel/WGPlayerPanelEvents.cs)
 - [`Content.Shared/_WG/PlayerPanel/WGPlayerPanelMessages.cs`](../../../Content.Shared/_WG/PlayerPanel/WGPlayerPanelMessages.cs)
@@ -236,7 +278,12 @@ setting on the staff member's own machine.
 
 ### Client
 
+- [`Content.Client/_WG/PlayerPanel/Inventory/WGCarriedList.cs`](../../../Content.Client/_WG/PlayerPanel/Inventory/WGCarriedList.cs)
+- [`Content.Client/_WG/PlayerPanel/Inventory/WGCarriedPicked.cs`](../../../Content.Client/_WG/PlayerPanel/Inventory/WGCarriedPicked.cs)
+- [`Content.Client/_WG/PlayerPanel/Inventory/WGCarriedTile.cs`](../../../Content.Client/_WG/PlayerPanel/Inventory/WGCarriedTile.cs)
 - [`Content.Client/_WG/PlayerPanel/Sections/WGHeaderControl.cs`](../../../Content.Client/_WG/PlayerPanel/Sections/WGHeaderControl.cs)
+- [`Content.Client/_WG/PlayerPanel/Sections/WGInventoryControl.cs`](../../../Content.Client/_WG/PlayerPanel/Sections/WGInventoryControl.cs)
+- [`Content.Client/_WG/PlayerPanel/Sections/WGInventoryControl.Drag.cs`](../../../Content.Client/_WG/PlayerPanel/Sections/WGInventoryControl.Drag.cs)
 - [`Content.Client/_WG/PlayerPanel/Sections/WGOverviewControl.cs`](../../../Content.Client/_WG/PlayerPanel/Sections/WGOverviewControl.cs)
 - [`Content.Client/_WG/PlayerPanel/Sections/WGRecordControl.cs`](../../../Content.Client/_WG/PlayerPanel/Sections/WGRecordControl.cs)
 - [`Content.Client/_WG/PlayerPanel/Sections/WGRoundControl.cs`](../../../Content.Client/_WG/PlayerPanel/Sections/WGRoundControl.cs)
@@ -253,6 +300,7 @@ setting on the staff member's own machine.
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/PlayerPanel/PlayerPanelInventoryTest.cs`](../../../Content.IntegrationTests/Tests/_WG/PlayerPanel/PlayerPanelInventoryTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/PlayerPanel/PlayerPanelLayoutTest.cs`](../../../Content.IntegrationTests/Tests/_WG/PlayerPanel/PlayerPanelLayoutTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/PlayerPanel/PlayerPanelSectionsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/PlayerPanel/PlayerPanelSectionsTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/PlayerPanel/PlayerPanelTest.cs`](../../../Content.IntegrationTests/Tests/_WG/PlayerPanel/PlayerPanelTest.cs)
@@ -261,8 +309,13 @@ setting on the staff member's own machine.
 
 - [`Content.Tests/_WG/PlayerPanel/GlobalWhitelistOrderTest.cs`](../../../Content.Tests/_WG/PlayerPanel/GlobalWhitelistOrderTest.cs)
 
+### Prototypes
+
+- [`Resources/Prototypes/_WG/PlayerPanel/clothes_bag.yml`](../../../Resources/Prototypes/_WG/PlayerPanel/clothes_bag.yml)
+
 ### Localization
 
+- [`Resources/Locale/en-US/_WG/PlayerPanel/player-panel-inventory.ftl`](../../../Resources/Locale/en-US/_WG/PlayerPanel/player-panel-inventory.ftl)
 - [`Resources/Locale/en-US/_WG/PlayerPanel/player-panel.ftl`](../../../Resources/Locale/en-US/_WG/PlayerPanel/player-panel.ftl)
 
 ## Non-modular edits
@@ -281,5 +334,6 @@ setting on the staff member's own machine.
 - [`Content.Server/Players/JobWhitelist/JobWhitelistManager.cs`](../../Players/JobWhitelist/JobWhitelistManager.cs): one change at a time for each player
 - [`Content.Server/Verbs/VerbSystem.cs`](../../Verbs/VerbSystem.cs): what staff do to a player goes on the player's timeline; before the verb, as Control Mob moves both of them
 - [`Content.Shared.Database/LogType.cs`](../../../Content.Shared.Database/LogType.cs): what staff do in the Player Panel
+- [`Content.Shared/Inventory/InventorySystem.Equip.cs`](../../../Content.Shared/Inventory/InventorySystem.Equip.cs): staff change what somebody wears from anywhere, through the Player Panel
 
 <!-- WOLFGATE-GENERATED END -->
