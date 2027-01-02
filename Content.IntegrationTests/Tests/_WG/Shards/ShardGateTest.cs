@@ -244,21 +244,22 @@ public sealed class ShardGateTest
             there = shards.Create(Wild, 62);
         });
         await Until(pair, () => shards.IsOpen(from) && shards.IsOpen(there), "both zones are there");
-        Entity<WGGateComponent> gate = default;
+        var index = -1;
         await server.WaitAssertion(() =>
         {
             var other = ents.SpawnAttachedTo("MobHuman", new EntityCoordinates(there.Map!.Value, default(Vector2)));
             minds.TransferTo(minds.GetOrCreateMind(somebody.UserId), other, ghostCheckOverride: true, createGhost: false);
 
-            gate = Gates(pair, from).First(one => !one.Comp.Marked);
+            var gate = Gates(pair, from).First(one => !one.Comp.Marked);
+            index = gate.Comp.Index;
             var at = new EntityCoordinates(from.Map!.Value, gate.Comp.Spot.Tile(32, 5) + new Vector2(0.5f, 0.5f));
             var body = ents.SpawnAttachedTo("MobHuman", at);
             Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(body, ents.SpawnAtPosition("FoodPoppy", at)), Is.True);
             Assert.That(server.System<WGGateSystem>().ThoughtOf(body)?.OfPeople, Is.True);
             minds.TransferTo(minds.GetOrCreateMind(server.ResolveDependency<IPlayerManager>().Sessions.First(one => one != somebody).UserId), body, ghostCheckOverride: true, createGhost: false);
         });
-        await Until(pair, () => ents.GetComponent<WGGatesComponent>(from.Map!.Value).Behind.ContainsKey(gate.Comp.Index), "it is settled where the gate leads");
-        Assert.That(ents.GetComponent<WGGatesComponent>(from.Map!.Value).Behind[gate.Comp.Index] == there.Id, Is.EqualTo(leads));
+        await Until(pair, () => ents.GetComponent<WGGatesComponent>(from.Map!.Value).Behind.ContainsKey(index), "it is settled where the gate leads");
+        Assert.That(ents.GetComponent<WGGatesComponent>(from.Map!.Value).Behind[index] == there.Id, Is.EqualTo(leads));
         await server.RemoveAllDummySessions();
         await Return(pair);
     }
