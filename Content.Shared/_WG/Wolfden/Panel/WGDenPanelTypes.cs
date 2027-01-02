@@ -105,8 +105,11 @@ public sealed class WGDenHomeDetail
     public int Resets;
     public DateTime Visited;
 
-    /// <summary>When new land is due, or null where that is turned off.</summary>
+    /// <summary>When new land is due, or null where that is turned off or nobody has come home since it was turned on.</summary>
     public DateTime? Due;
+
+    /// <summary>Whether new land can be ordered.</summary>
+    public bool CanRenew;
 }
 
 /// <summary>What the hub is made of, and its stone.</summary>

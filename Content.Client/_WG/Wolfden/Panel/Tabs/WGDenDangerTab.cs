@@ -11,6 +11,9 @@ public sealed class WGDenDangerTab : WGDenZoneTab
     private readonly BoxContainer _files = WGPlayerPanelParts.Stack(4);
     private readonly RichTextLabel _here = WGPlayerPanelParts.Rich(string.Empty);
 
+    /// <summary>When the file was written that counted as the files were asked for. Null while none are shown.</summary>
+    private DateTime? _filesOf;
+
     public WGDenDangerTab(WGDenPanelDesk desk) : base(desk, "wg-den-panel-tab-danger")
     {
         var empty = WGDenPanelDesk.Block("wg-den-panel-empty", desk.Button("wg-den-panel-empty", "person-walking-arrow-right", WGDenPanelAction.Empty, () => Wish(WGDenPanelAction.Empty), "wg-den-panel-empty-warning",
@@ -31,11 +34,22 @@ public sealed class WGDenDangerTab : WGDenZoneTab
         Body.AddChild(delete);
     }
 
-    protected override void Cleared() => _files.RemoveAllChildren();
+    protected override void Cleared()
+    {
+        _files.RemoveAllChildren();
+        _filesOf = null;
+    }
 
     protected override void Show(WGDenZoneDetail zone)
     {
         WGPlayerPanelParts.SetRich(_here, Loc.GetString("wg-den-panel-there", ("people", WGDenPanelText.People(zone.Players, zone.People))));
+
+        // Another file counts now: the zone was saved, or went back to an older one.
+        if (_filesOf == null || _filesOf == zone.SavedAt)
+            return;
+
+        _filesOf = zone.SavedAt;
+        Desk.Send(new WGDenPanelFilesRequest(zone.Id));
     }
 
     /// <summary>Lists the files the zone could go back to, the newest first.</summary>
@@ -44,6 +58,7 @@ public sealed class WGDenDangerTab : WGDenZoneTab
         if (files.Zone != Zone.Id)
             return;
 
+        _filesOf = Zone.SavedAt;
         _files.RemoveAllChildren();
         if (files.Files.Count == 0)
             _files.AddChild(WGDenPanelDesk.Note("wg-den-panel-no-files"));

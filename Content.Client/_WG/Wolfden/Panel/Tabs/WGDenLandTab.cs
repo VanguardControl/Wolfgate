@@ -26,7 +26,7 @@ public sealed class WGDenLandTab : WGDenZoneTab
         Body.AddChild(land);
 
         var anew = WGDenPanelDesk.Block("wg-den-board-anew", desk.Button("wg-den-board-anew", "seedling", WGDenPanelAction.NewLand, () => Wish(WGDenPanelAction.NewLand), "wg-den-board-anew-warning",
-            blocked: () => Zone.Home is { Due: null } ? Loc.GetString("wg-den-panel-new-land-refused") : null));
+            blocked: () => Zone.Home is { CanRenew: false } ? Loc.GetString("wg-den-panel-new-land-refused") : null));
         anew.AddChild(WGDenPanelDesk.Note("wg-den-panel-anew-help"));
         Body.AddChild(_home = anew);
 

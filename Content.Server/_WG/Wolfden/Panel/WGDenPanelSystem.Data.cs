@@ -110,7 +110,7 @@ public sealed partial class WGDenPanelSystem
         if (!_shards.TryGetShard(id, out var shard))
             return null;
 
-        var occupants = shard.Map is { } map && !TerminatingOrDeleted(map) ? _shards.PeopleIn(map).ToList() : new List<EntityUid>();
+        var occupants = shard.Map is { } map && !TerminatingOrDeleted(map) ? _shards.BodiesIn(map).ToList() : new List<EntityUid>();
         var half = CompOrNull<WGGatesComponent>(shard.Map) is { Half: > 0 } gates ? gates.Half : _shards.HalfSize(shard);
         var hub = shard == _den.HubZone;
         return new WGDenZoneDetail
@@ -165,7 +165,8 @@ public sealed partial class WGDenPanelSystem
             Shape = _proto.TryIndex<WGLandShapePrototype>(home.Shape, out var shape) ? Loc.GetString(shape.Name) : home.Shape,
             Resets = home.Resets,
             Visited = home.Visited,
-            Due = home.Due == DateTime.MaxValue || _cfg.GetCVar(WGDenCVars.ResetHours) <= 0 ? null : home.Due,
+            Due = home.Due == DateTime.MaxValue || !_homes.LandRenews ? null : home.Due,
+            CanRenew = _homes.LandRenews,
         };
 
         static List<WGDenPerson> People(Dictionary<Guid, string> all)

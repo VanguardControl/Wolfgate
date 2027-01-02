@@ -184,9 +184,11 @@ public sealed class DenPanelTest
         });
 
         // What can't be taken back is refused without a second press, and nothing has changed.
+        var unconfirmed = server.ResolveDependency<ILocalizationManager>().GetString("wg-den-panel-unconfirmed");
         foreach (var action in new[] { WGDenPanelAction.Delete, WGDenPanelAction.NewLand, WGDenPanelAction.GiveAway, WGDenPanelAction.Empty, WGDenPanelAction.Rewind, WGDenPanelAction.BuildHub })
         {
-            Assert.That((await Do(action, home, confirmed: false)).Done, Is.False, $"{action} without a yes");
+            var refused = await Do(action, home, confirmed: false);
+            Assert.That((refused.Done, refused.Text), Is.EqualTo((false, unconfirmed)), $"{action} without a yes");
         }
 
         Assert.That(home.Goal, Is.EqualTo(WGShardGoal.Awake));
@@ -202,6 +204,16 @@ public sealed class DenPanelTest
         Assert.That((await Do(WGDenPanelAction.ForOwner, wild, wish => wish.Home = WGDenHomeAction.NewCode)).Done, Is.False, "nobody owns the wilds");
         Assert.That((await Do(WGDenPanelAction.NewLand, home)).Done, Is.True);
         Assert.That(Now().Due, Is.LessThanOrEqualTo(DateTime.UtcNow));
+
+        // A home from when land never renewed has no date. New land can be ordered for it once it does.
+        await server.WaitAssertion(() =>
+        {
+            var hours = server.CfgMan.GetCVar(WGDenCVars.ResetHours);
+            server.CfgMan.SetCVar(WGDenCVars.ResetHours, 0);
+            Assert.That((panels.Home(Now()).Due, panels.Home(Now()).CanRenew), Is.EqualTo(((DateTime?) null, false)));
+            server.CfgMan.SetCVar(WGDenCVars.ResetHours, hours);
+            Assert.That(panels.Home(Now() with { Due = DateTime.MaxValue }), Has.Property("Due").Null.And.Property("CanRenew").True);
+        });
 
         // To disk and back, and to an older file.
         Assert.That((await Do(WGDenPanelAction.Save, home)).Done, Is.True);

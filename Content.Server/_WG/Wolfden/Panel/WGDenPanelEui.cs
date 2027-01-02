@@ -26,6 +26,9 @@ public sealed partial class WGDenPanelEui : BaseEui
     private byte[] _sentServer = Array.Empty<byte>();
     private WGDenLoadRow? _sentLoad;
     private NetEntity? _shelves;
+
+    /// <summary>How many plans were asked for. An older one that is late would take the place of the newer.</summary>
+    private int _plans;
     private bool _closed;
 
     public WGDenPanelPage Page { get; private set; }
@@ -178,10 +181,11 @@ public sealed partial class WGDenPanelEui : BaseEui
     {
         try
         {
+            var number = wish.Action == WGDenPanelAction.PreviewHub ? ++_plans : _plans;
             var answer = await _panels.Run(Player, wish);
 
             // Rights can be taken away while a plan is drawn.
-            if (answer.Plan is { } plan && !_closed && WGDenPanelPermissions.Allowed(_panels.Flags(Player), wish.Action))
+            if (answer.Plan is { } plan && number == _plans && !_closed && WGDenPanelPermissions.Allowed(_panels.Flags(Player), wish.Action))
                 SendMessage(plan);
 
             Answer(answer);

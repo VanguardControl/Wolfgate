@@ -30,7 +30,7 @@ public sealed class WGDenPlayerPanelControl : WGPlayerPanelSectionControl
         var own = Block(Loc.GetString("wg-den-panel-own-home"),
             Gated(WGDenPlayerPanelIds.OpenHome, "eye", data => data.Home == null ? "wg-den-panel-no-home" : null),
             Gated(WGDenPlayerPanelIds.MakeHome, "plus", data => data.Home != null ? "wg-den-panel-has-home" : View.Connected ? null : "wg-den-panel-player-gone", "wg-den-panel-make-home-help"),
-            Gated(WGDenPlayerPanelIds.NewLand, "seedling", data => data.Home == null ? "wg-den-panel-no-home" : data.HomeDetail?.Due == null ? "wg-den-panel-new-land-refused" : null, "wg-den-board-anew-help"));
+            Gated(WGDenPlayerPanelIds.NewLand, "seedling", data => data.Home == null ? "wg-den-panel-no-home" : data.HomeDetail?.CanRenew != true ? "wg-den-panel-new-land-refused" : null, "wg-den-board-anew-help"));
         own.AddChild(_own);
         var shared = Block(Loc.GetString("wg-den-panel-shared-home"), Gated(WGDenPlayerPanelIds.OpenShared, "eye", data => data.Shared == null ? "wg-den-panel-nowhere" : null));
         shared.AddChild(_shared);

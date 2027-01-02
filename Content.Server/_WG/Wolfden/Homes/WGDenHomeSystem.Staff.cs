@@ -54,17 +54,17 @@ public sealed partial class WGDenHomeSystem
         if (shard.Map is not { } map || shard == _den.HubZone)
             return default;
 
-        var (gone, left) = (0, 0);
+        // Whoever is carried goes with the one who carries them, and counts as well.
+        var people = _shards.BodiesIn(map).ToList();
         foreach (var who in _shards.PeopleIn(map))
         {
             // Somebody who was pulled along is out already.
-            if (Transform(who).MapUid != map || BringToHub(who))
-                gone++;
-            else
-                left++;
+            if (Transform(who).MapUid == map)
+                BringToHub(who);
         }
 
-        return (gone, left);
+        var left = people.Count(who => Transform(who).MapUid == map);
+        return (people.Count - left, left);
     }
 
     /// <summary>
@@ -133,10 +133,13 @@ public sealed partial class WGDenHomeSystem
         return true;
     }
 
+    /// <summary>Whether the land around homes is made anew at all.</summary>
+    public bool LandRenews => _cfg.GetCVar(Content.Shared._WG.Wolfden.WGDenCVars.ResetHours) > 0;
+
     /// <summary>Has the land around a home made anew the next time somebody comes home.</summary>
     public bool DueNow(WGShard shard)
     {
-        if (!TryGetHome(shard, out var home) || _cfg.GetCVar(Content.Shared._WG.Wolfden.WGDenCVars.ResetHours) <= 0)
+        if (!TryGetHome(shard, out var home) || !LandRenews)
             return false;
 
         Note(shard, home with { Due = DateTime.UtcNow });
