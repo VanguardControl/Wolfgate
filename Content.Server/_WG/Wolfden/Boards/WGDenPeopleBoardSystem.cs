@@ -93,7 +93,7 @@ public sealed partial class WGDenPeopleBoardSystem : EntitySystem
     private Task<WGBoardAnswer> Act(WGBoardWish wish)
     {
         var said = Guid.TryParse(wish.Row, out var id) ? wish.Action is ToHub or ToHome or ToPlayer ? Move(wish, id) : Change(wish, id) : "wg-board-no-row";
-        return Task.FromResult(new WGBoardAnswer(said == "wg-den-board-done", Loc.GetString(said)));
+        return Task.FromResult(new WGBoardAnswer(said == "wg-den-board-done", Loc.GetString(said)) { Changed = said == "wg-den-board-home-waits" });
     }
 
     private string Move(WGBoardWish wish, Guid user)
