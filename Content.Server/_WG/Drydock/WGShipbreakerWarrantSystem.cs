@@ -141,16 +141,16 @@ public sealed partial class WGShipbreakerWarrantSystem : EntitySystem
         foreach (var session in hunters)
         {
             var amount = share + carry;
-            if (amount <= 0 || !_bounties.Deposit(session, amount, name))
+            if (amount <= 0 || !_bounties.DepositBounty(session, amount, name, out var paid))
             {
                 carry = amount;
                 continue;
             }
 
             carry = 0;
-            _chat.DispatchServerMessage(session, Loc.GetString(ent.Comp.PaidMessage, ("name", name), ("amount", amount)));
+            _chat.DispatchServerMessage(session, Loc.GetString(ent.Comp.PaidMessage, ("name", name), ("amount", paid)));
             _adminLog.Add(LogType.Action, LogImpact.Medium,
-                $"{session.Name} was paid {amount} thalers for the shipbreaking warrant on {ToPrettyString(ent):entity}");
+                $"{session.Name} was paid {paid} thalers for the shipbreaking warrant on {ToPrettyString(ent):entity}");
         }
 
         if (carry > 0)

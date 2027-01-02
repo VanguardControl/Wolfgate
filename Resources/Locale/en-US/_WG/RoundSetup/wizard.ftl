@@ -26,5 +26,6 @@ wg-round-setup-save-replace-help = Overwrite the saved scenario with your curren
 wg-round-setup-save-limit = You've saved 20 scenarios. Delete one or reuse a name to overwrite it.
 wg-round-setup-save-success = Scenario saved. Load it under Create to start a new crew.
 wg-round-setup-save-failed = Couldn't save. Check the name and the 20-scenario limit. If it still fails, contact an admin.
+wg-round-setup-saved-ship-gone = Your crew was loaded, but it can't start in its saved ship any more. Pick another one under Your Ship.
 wg-round-setup-saved-invalid = A ship, job or scenario in this save is no longer available. Create a new setup.
 wg-round-setup-delete-confirm = Confirm Delete

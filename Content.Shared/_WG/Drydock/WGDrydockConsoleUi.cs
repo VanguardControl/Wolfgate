@@ -73,7 +73,13 @@ public sealed class WGDrydockConsoleState : BoundUserInterfaceState
     /// <summary>Berth booked for this ship, or null if none.</summary>
     public string? BookedBerth;
 
-    /// <summary>Seconds left on the booking.</summary>
+    /// <summary>The caller's place in line for a berth, from 1, or 0 when they aren't waiting.</summary>
+    public int LinePlace;
+
+    /// <summary>Whether every berth is taken but an order would put the ship in line for one.</summary>
+    public bool CanWait;
+
+    /// <summary>Seconds left on the booking, or on the place in line.</summary>
     public float BookingSeconds;
 
     /// <summary>Localized line explaining why nothing can be booked, or null.</summary>
@@ -133,6 +139,9 @@ public sealed class WGDrydockConsoleState : BoundUserInterfaceState
     /// <summary>Thalers a chop shop pays for breaking the whole ship.</summary>
     public int BreakCash;
 
+    /// <summary>The most a chop shop pays for a ship no player bought, when that lowers <see cref="BreakCash"/>; else 0.</summary>
+    public int BreakCap;
+
     /// <summary>Whether breaking the ship posts a warrant, unless its deed is in the breaker's name.</summary>
     public bool BreakWarrant;
 
@@ -179,6 +188,9 @@ public sealed class WGDrydockQuote
 
     /// <summary>The viewer's price for cleaning the Drift out of the berthed hull.</summary>
     public int CleanDriftPrice;
+
+    /// <summary>What a chop shop would pay the viewer for the ship, after their round allowance.</summary>
+    public int BreakCash;
 
     /// <summary>The viewer's price for each refit line's next tier, by refit id.</summary>
     public Dictionary<string, int> RefitPrices = new();
@@ -324,6 +336,9 @@ public abstract class WGDrydockBerthMessage : BoundUserInterfaceMessage
 {
     /// <summary>The berth console a terminal sends this for, or null at the console.</summary>
     public NetEntity? Berth;
+
+    /// <summary>The ship the sender's window showed. Work ordered for one ship is refused once another has the berth.</summary>
+    public NetEntity? Ship;
 }
 
 /// <summary>

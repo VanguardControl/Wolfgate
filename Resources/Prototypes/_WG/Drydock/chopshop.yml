@@ -1,5 +1,6 @@
 # Blackanvil Chop-Shop: an illegal drydock on Anvilhold's layout. Its berths only break ships, and print 80% of the
 # ship's shipyard value in thalers by the console as its tiles come off, or 40% of what its voucher's materials are worth.
+# A ship no player bought pays 500,000 at most.
 # Breaking a registered ship or a lawful NPC ship posts a warrant on the breaker. See the Drydock README.
 
 - type: entity
@@ -38,6 +39,7 @@
   - type: WGDrydockChopShop
     valueShare: 0.8
     voucherShare: 0.4
+    capturedCap: 500000
     warrantReward: 15000
     outlawFactions:
     - PirateNF

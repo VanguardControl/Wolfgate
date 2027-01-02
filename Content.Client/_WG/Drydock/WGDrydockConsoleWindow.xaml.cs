@@ -77,6 +77,9 @@ public sealed partial class WGDrydockConsoleWindow : FancyWindow
     private readonly WGDrydockReadout _cash = new("drydock-ui-chop-cash");
     private readonly WGDrydockReadout _warrant = new("drydock-ui-chop-warrant");
 
+    /// <summary>Why a chop shop pays less than the hull is worth, wrapped under its payout.</summary>
+    private readonly RichTextLabel _cashHint = new() { HorizontalExpand = true, Margin = new Thickness(2, 0) };
+
     /// <summary>Why a break posts a warrant, wrapped under the warrant readout.</summary>
     private readonly RichTextLabel _warrantHint = new() { HorizontalExpand = true, Margin = new Thickness(2, 0) };
 
@@ -172,12 +175,12 @@ public sealed partial class WGDrydockConsoleWindow : FancyWindow
         _warrant.Tint = Red;
         _warrant.Lit = true;
         _warrant.Value = Loc.GetString("drydock-ui-chop-warrant-text");
-        var survey = Panel("drydock-ui-repairs", Column(_counters, _quote, _anvilholdQuote, _progress, _eta, RepairButton, CleanDriftButton, RecordButton, _owner, _lastAboard, _salvage, _refusalHint, _cash, _warrant, _warrantHint, BreakButton), padding: 10, gap: 4);
+        var survey = Panel("drydock-ui-repairs", Column(_counters, _quote, _anvilholdQuote, _progress, _eta, RepairButton, CleanDriftButton, RecordButton, _owner, _lastAboard, _salvage, _refusalHint, _cash, _cashHint, _warrant, _warrantHint, BreakButton), padding: 10, gap: 4);
         var supplies = new ScrollContainer { HScrollEnabled = false, HorizontalExpand = true, SetHeight = SupplyListHeight };
         supplies.AddChild(_supplyList);
         _suppliesPanel = Panel("drydock-ui-supplies", supplies, padding: 10, gap: 4);
         BuildModules();
-        var refits = Column(RefitContainer, _moduleSection);
+        var refits = Column(RefitContainer, BuildFitAll(), _moduleSection);
         refits.SeparationOverride = 10;
         _refitsPanel = Panel("drydock-ui-refits", refits, padding: 10, gap: 4);
         _bookingPanel = Panel("drydock-ui-booking", Column(_booked, _expires, CancelBookingButton), padding: 10, gap: 4);
@@ -204,8 +207,9 @@ public sealed partial class WGDrydockConsoleWindow : FancyWindow
         _state = state;
         Title = Loc.GetString(state.Booking ? "drydock-ui-booking-title" : "drydock-ui-title");
 
-        // A booking window with a notice cannot book anything, and work needs a crane linked to this console.
-        var blocked = (state.Booking && state.Notice != null) || state.CraneCount == 0;
+        // A booking window with a notice can't book anything, unless an order puts the ship in line. Work needs a crane
+        // linked to this console.
+        var blocked = (state.Booking && state.Notice != null && !state.CanWait) || state.CraneCount == 0;
         _blocked = blocked;
 
         UpdateStatus(state);
@@ -214,6 +218,7 @@ public sealed partial class WGDrydockConsoleWindow : FancyWindow
         UpdateRepairs(state, blocked);
         UpdateSupplies(state);
         UpdateRefits(state, blocked);
+        UpdateFitAll(state, blocked);
         UpdateModules(state, blocked);
         UpdateBerthLights(state, blocked);
     }
@@ -297,12 +302,16 @@ public sealed partial class WGDrydockConsoleWindow : FancyWindow
 
     private void UpdateBooking(WGDrydockConsoleState state)
     {
-        _bookingPanel.Visible = state.BookedBerth != null;
-        if (state.BookedBerth == null)
+        var inLine = state.BookedBerth == null && state.LinePlace > 0;
+        _bookingPanel.Visible = state.BookedBerth != null || inLine;
+        if (!_bookingPanel.Visible)
             return;
 
         var left = (int) MathF.Ceiling(state.BookingSeconds);
-        BookedLabel.Text = Loc.GetString("drydock-ui-booked", ("berth", state.BookedBerth));
+        BookedLabel.Text = inLine
+            ? Loc.GetString("wg-drydock-line-booked", ("place", state.LinePlace))
+            : Loc.GetString("drydock-ui-booked", ("berth", state.BookedBerth ?? string.Empty));
+        CancelBookingButton.Text = Loc.GetString(inLine ? "wg-drydock-line-leave" : "drydock-ui-cancel-booking");
         _expires.Value = Clock(left);
         _expires.Tint = left <= 60 ? Red : null;
     }
@@ -354,8 +363,19 @@ public sealed partial class WGDrydockConsoleWindow : FancyWindow
         _quote.Visible &= !state.BreakOnly;
         _refitsPanel.Visible = !state.BreakOnly;
         _cash.Visible = state.BreakOnly && !state.Working && state.BreakRefusal == null;
-        _cash.Value = Loc.GetString("drydock-ui-credits", ("price", state.BreakCash.ToString("N0", CultureInfo.InvariantCulture)));
-        _cash.Lit = state.BreakCash > 0;
+        var cash = Math.Min(ViewerQuote(state)?.BreakCash ?? state.BreakCash, state.BreakCash);
+        _cash.Value = Loc.GetString("drydock-ui-credits", ("price", cash.ToString("N0", CultureInfo.InvariantCulture)));
+        _cash.Lit = cash > 0;
+
+        // Why it is less than the hull is worth: nobody bought it, or the viewer or their crew earned a lot already.
+        var why = new List<string>();
+        if (state.BreakCap > 0)
+            why.Add(Loc.GetString("drydock-ui-chop-capped", ("cap", state.BreakCap.ToString("N0", CultureInfo.InvariantCulture))));
+        if (cash < state.BreakCash)
+            why.Add(Loc.GetString("drydock-ui-chop-allowance", ("full", state.BreakCash.ToString("N0", CultureInfo.InvariantCulture))));
+        _cashHint.Visible = _cash.Visible && why.Count > 0;
+        if (_cashHint.Visible)
+            _cashHint.SetMessage(string.Join(" ", why), Muted);
         _warrant.Visible = _warrantHint.Visible = state.BreakWarrant && !state.Working;
         if (_warrantHint.Visible)
             _warrantHint.SetMessage(Loc.GetString("drydock-ui-chop-warrant-hint"), Muted);
@@ -419,7 +439,7 @@ public sealed partial class WGDrydockConsoleWindow : FancyWindow
     /// <summary>
     /// Whether the stored materials cover every amount in a bill.
     /// </summary>
-    private static bool Covers(Dictionary<string, int> bill, Dictionary<string, int> stored)
+    internal static bool Covers(Dictionary<string, int> bill, Dictionary<string, int> stored)
     {
         foreach (var (id, amount) in bill)
         {

@@ -201,7 +201,7 @@ public sealed partial class WGAdsCampaignSystem
         return true;
     }
 
-    /// <summary>Withdraws a deployment's contest; destroyed, it pays half a node's bounty and is announced.</summary>
+    /// <summary>Withdraws a deployment's contest; destroyed, it pays half a node's bounty, is announced and holds back the next.</summary>
     private void DeploymentResolved(Entity<WGAdsDeploymentComponent> deployment, WGEncounterResolution resolution)
     {
         var (uid, comp) = deployment;
@@ -213,6 +213,7 @@ public sealed partial class WGAdsCampaignSystem
 
         var (bounty, paid) = PayDeploymentBounty(campaign, state, uid);
         state.DeploymentsStopped++;
+        state.DeploymentLost = _timing.CurTime;
         AnnounceRadio(Loc.GetString("wg-ads-deployment-stopped",
             ("callsign", WGSectorHex.Callsign(comp.Target)),
             ("bounty", bounty),

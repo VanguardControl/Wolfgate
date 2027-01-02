@@ -35,6 +35,7 @@ public sealed partial class WGDrydockConsoleWindow
                 else
                     _sides.Remove(id);
                 UpdateRefits(_state, _blocked);
+                UpdateFitAll(_state, _blocked);
             };
             row.AddChild(button);
             buttons.Add((choice, button));

@@ -3,6 +3,7 @@ using System.Linq;
 using System.Numerics;
 using Content.Client._WG.PdaUi;
 using Content.Shared._WG.BankLedger;
+using Content.Shared._WG.RoundAllowance;
 using Robust.Client.Graphics;
 using Robust.Client.ResourceManagement;
 using Robust.Client.UserInterface;
@@ -21,6 +22,7 @@ public sealed class WGBankLedgerWindow : PdaOsWindow
     private readonly PdaIconButton _companyTab;
     private readonly ScrollContainer _personalView;
     private readonly ScrollContainer _companyView;
+    private readonly PdaSection _allowance;
     private readonly PdaSection _personal;
     private readonly PdaSection _company;
 
@@ -50,6 +52,13 @@ public sealed class WGBankLedgerWindow : PdaOsWindow
             Children = { tabs },
         });
 
+        _allowance = new PdaSection
+        {
+            Title = Loc.GetString("wg-allowance-title"),
+            ToolTip = Loc.GetString("wg-allowance-tooltip"),
+            MouseFilter = MouseFilterMode.Stop,
+            Visible = false,
+        };
         _personal = new PdaSection { Title = Loc.GetString("wg-bank-ledger-personal"), VerticalExpand = true };
         _company = new PdaSection { Title = Loc.GetString("wg-bank-ledger-company"), VerticalExpand = true };
         _personalView = View(_personal);
@@ -61,6 +70,7 @@ public sealed class WGBankLedgerWindow : PdaOsWindow
             VerticalExpand = true,
             Margin = new Thickness(6, 4, 6, 6),
         };
+        body.AddChild(_allowance);
         body.AddChild(_personalView);
         body.AddChild(_companyView);
         ContentsContainer.AddChild(body);
@@ -72,6 +82,7 @@ public sealed class WGBankLedgerWindow : PdaOsWindow
     /// <summary>Shows the rows the server sent.</summary>
     public void Update(WGBankLedgerEvent ledger)
     {
+        ShowAllowance(ledger.Allowance);
         _personal.Body.RemoveAllChildren();
         if (ledger.Personal.Count == 0)
             _personal.Body.AddChild(Notice(Loc.GetString("wg-bank-ledger-empty")));
@@ -106,6 +117,19 @@ public sealed class WGBankLedgerWindow : PdaOsWindow
         }
     }
 
+    /// <summary>Shows what the player can still be paid this round, while there is a limit.</summary>
+    private void ShowAllowance(WGAllowanceView? allowance)
+    {
+        _allowance.Visible = allowance != null;
+        _allowance.Body.RemoveAllChildren();
+        if (allowance == null)
+            return;
+
+        _allowance.Body.AddChild(Cell(Loc.GetString("wg-allowance-left",
+            ("left", allowance.Left.ToString("N0", CultureInfo.CurrentCulture)),
+            ("limit", allowance.Limit.ToString("N0", CultureInfo.CurrentCulture))), 11, PdaPalette.TextSoft, 0));
+    }
+
     private void Select(bool company)
     {
         _personalTab.IsCurrent = !company;
@@ -128,7 +152,11 @@ public sealed class WGBankLedgerWindow : PdaOsWindow
         detail.HorizontalExpand = true;
         detail.ClipText = true;
         row.AddChild(detail);
-        var change = Cell((amount > 0 ? "+" : string.Empty) + amount.ToString("N0", CultureInfo.CurrentCulture), 11,
+        // A sale paid in cash moves nothing here; its note says how much.
+        var moved = amount == 0
+            ? Loc.GetString("wg-bank-ledger-in-cash")
+            : (amount > 0 ? "+" : string.Empty) + amount.ToString("N0", CultureInfo.CurrentCulture);
+        var change = Cell(moved, 11,
             amount >= 0 ? PdaPalette.Good : PdaPalette.Bad, 80);
         change.Align = Label.AlignMode.Right;
         row.AddChild(change);

@@ -11,6 +11,7 @@ Bench's ticket range, debt deadline, debt cap, garnish share and outlaw bounty. 
 whisper (`wg.speech.vacuum_whisper`), which the test pool turns off. `ShipCombatCVars` sets how much of a ship
 collision gets past a standing wall (`wg.impact_wall_share`) and how much of an explosion reaches someone leaning on
 one (`wg.explosion_wall_share`).
+`DrydockCVars` sets how long a ship may sit idle in a public drydock's berth while others wait in line.
 `NumobCVars` holds numob's
 spawn-time switch, the kill switch for its conversion of spawned mobs (on by default) and its admin overlay.
 
@@ -25,6 +26,7 @@ spawn-time switch, the kill switch for its conversion of spawned mobs (on by def
 - [`Content.Shared/_WG/CCVar/BenchCVars.cs`](BenchCVars.cs)
 - [`Content.Shared/_WG/CCVar/CavernCVars.cs`](CavernCVars.cs)
 - [`Content.Shared/_WG/CCVar/CollisionWarningCVars.cs`](CollisionWarningCVars.cs)
+- [`Content.Shared/_WG/CCVar/DrydockCVars.cs`](DrydockCVars.cs)
 - [`Content.Shared/_WG/CCVar/EncountersCVars.cs`](EncountersCVars.cs)
 - [`Content.Shared/_WG/CCVar/FeedbackCVars.cs`](FeedbackCVars.cs)
 - [`Content.Shared/_WG/CCVar/GaspCVars.cs`](GaspCVars.cs)

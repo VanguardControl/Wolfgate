@@ -1,6 +1,7 @@
 using System.Linq;
 using Content.Server._NF.Bank;
 using Content.Server._NF.BountyContracts;
+using Content.Server._WG.RoundAllowance;
 using Content.Server._WG.BankLedger;
 using Content.Server._WG.Encounters.Components;
 using Content.Server._WG.NpcCrew.Components;
@@ -51,6 +52,7 @@ public sealed partial class WGEncounterBountySystem : EntitySystem
     [Dependency] private BankSystem _bank = default!;
     [Dependency] private WGBankLedgerSystem _ledger = default!;
     [Dependency] private Content.Server._WG.Companies.WGCompanySystem _companies = default!;
+    [Dependency] private WGAllowanceSystem _allowance = default!;
     [Dependency] private Content.Server._WG.Contracts.WGContractSystem _contracts = default!;
     [Dependency] private WGEncounterSystem _encounters = default!;
     [Dependency] private WGCrewSystem _crew = default!;
@@ -393,6 +395,20 @@ public sealed partial class WGEncounterBountySystem : EntitySystem
         return true;
     }
 
+    /// <summary>
+    /// Pays a share of a bounty into a helper's account: what their round allowance leaves of it. What it takes off is paid
+    /// to nobody. False, with nothing counted, when the account won't take it.
+    /// </summary>
+    public bool DepositBounty(ICommonSession session, int amount, string note, out int paid)
+    {
+        paid = _allowance.Quote(WGAllowanceSource.Bounty, session.UserId, amount);
+        if (paid > 0 && !Deposit(session, paid, note))
+            return false;
+
+        _allowance.Charge(WGAllowanceSource.Bounty, session.UserId, amount);
+        return true;
+    }
+
     private bool DepositAll(ICommonSession session, int amount, string note)
     {
         // An Ironman's account is frozen: their share waits in cash at a contracts board.
@@ -434,7 +450,7 @@ public sealed partial class WGEncounterBountySystem : EntitySystem
             if (amount <= 0)
                 continue;
 
-            if (!Deposit(session, amount, bounty.Name))
+            if (!DepositBounty(session, amount, bounty.Name, out var paid))
             {
                 carry = amount;
                 continue;
@@ -442,9 +458,9 @@ public sealed partial class WGEncounterBountySystem : EntitySystem
 
             carry = 0;
             _chat.DispatchServerMessage(session, Loc.GetString("wg-encounter-bounty-paid",
-                ("title", bounty.Title), ("name", bounty.Name), ("amount", amount)));
+                ("title", bounty.Title), ("name", bounty.Name), ("amount", paid)));
             _adminLog.Add(LogType.Action, LogImpact.Medium,
-                $"{session.Name} was paid {amount} thalers for warrant {contract} ({bounty.Title}) on encounter {encounter.Prototype} ({ToPrettyString(uid):entity})");
+                $"{session.Name} was paid {paid} thalers for warrant {contract} ({bounty.Title}) on encounter {encounter.Prototype} ({ToPrettyString(uid):entity})");
         }
 
         if (carry > 0)

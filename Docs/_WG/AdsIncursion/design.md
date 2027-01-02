@@ -178,7 +178,7 @@ sentinel <node uid> | tier <n> | spread | sweep | interdict <grid uid> | challen
 | regroupDelay | 45 min | 30 min | 20 min |
 | spreadInterval | 25 min | 15 min | 9 min |
 | quietMinutes | 15 | 10 | 6 |
-| deployInterval | 100 min | 70 min | 45 min |
+| deployInterval (from a founding, or a deployment destroyed) | 100 min | 70 min | 45 min |
 | cellsPerNode | 8 | 7 | 6 |
 | maxNodes | 2 | 3 | 4 |
 | supportRange | 2 | 2 | 3 |

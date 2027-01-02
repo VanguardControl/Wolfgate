@@ -98,6 +98,37 @@ public sealed class WGAdsNodeTest : WGAdsTestBase
         });
     }
 
+    /// <summary>A destroyed deployment holds back the next for the whole interval, however long ago a node was founded.</summary>
+    [Test]
+    public async Task DestroyedDeploymentHoldsBackTheNext()
+    {
+        await StartAds();
+        await Server.WaitAssertion(() =>
+        {
+            var ads = Server.System<WGAdsCampaignSystem>();
+            var node = FoundNode(AdsHome);
+            // A deployment goes two cells out, past the ring the node claims.
+            foreach (var cell in WGSectorHex.Ring(AdsHome, 2).Where(cell => WGSectorHex.InSector(cell, 3000f)))
+            {
+                Server.System<WGSectorTerritorySystem>().TryClaim(MapData.MapId, cell, Ads, node);
+            }
+
+            Assert.That(ads.TryLaunchDeployment(out var deployment), Is.True);
+            Server.System<WGEncounterSystem>().Resolve(deployment, WGEncounterResolution.Destroyed);
+            Assert.That(AdsState().DeploymentLost, Is.EqualTo(STiming.CurTime));
+            AdsState().LastFounded = STiming.CurTime - TimeSpan.FromHours(3);
+        });
+        await RunTicks(90);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(Server.System<WGAdsCampaignSystem>().Deployments(), Is.Empty, "The next deployment launched at once.");
+            AdsState().DeploymentLost = STiming.CurTime - TimeSpan.FromHours(3);
+        });
+        await RunTicks(90);
+        await Server.WaitAssertion(() =>
+            Assert.That(Server.System<WGAdsCampaignSystem>().Deployments(), Has.Count.EqualTo(1), "No deployment followed after the wait."));
+    }
+
     /// <summary>A node whose lead is out of the fight is broken: its cells are freed and its bounty paid to those who hit it.</summary>
     [Test]
     public async Task BrokenNodePaysAndFreesItsCells()

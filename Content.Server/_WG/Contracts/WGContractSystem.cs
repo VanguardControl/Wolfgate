@@ -4,6 +4,7 @@ using Content.Server._WG.BankLedger;
 using Content.Server._WG.Encounters;
 using Content.Server._WG.Encounters.Systems;
 using Content.Server._WG.NpcCrew.Systems;
+using Content.Server._WG.RoundAllowance;
 using Content.Server.Administration.Logs;
 using Content.Server.Cargo.Systems;
 using Content.Server.Chat.Managers;
@@ -131,6 +132,7 @@ public sealed partial class WGContractSystem : EntitySystem
         _wires.Clear();
         _skimmed.Clear();
         _repeats.Clear();
+        _filled.Clear();
         _privateOffers.Clear();
         _contracts.Clear();
         _standing.Clear();
@@ -313,6 +315,9 @@ public sealed partial class WGContractSystem : EntitySystem
 
         if (proto.Contractor != Fixer && held >= slots)
             return Loc.GetString("wg-contract-locked-full", ("max", slots));
+
+        if (OutOfStock(who.User, contract, size) is { } wait)
+            return wait;
 
         // Kept on the board while every site is taken, rather than lost when it fails to start.
         if (Objective(contract).Planet is { } planet && Objective(contract) is not (WGContractSweep or WGContractSupply) && !SiteOpen(contract, planet))
@@ -537,7 +542,8 @@ public sealed partial class WGContractSystem : EntitySystem
         contract.Reward += artifact;
         End(contract, WGContractStatus.Completed);
 
-        var (pool, shares, crewCount) = PayOut(contract, holder, proto, amount, final: true);
+        CountFilled(contract, holder);
+        var (paid, shares, crewCount) = PayOut(contract, holder, proto, amount, final: true);
         if (BonusSummary(contract, proto) is { } bonuses)
             Tell(holder, bonuses);
 
@@ -555,11 +561,14 @@ public sealed partial class WGContractSystem : EntitySystem
         AdvanceStory(holder, contract);
 
         _adminLog.Add(LogType.Action, LogImpact.Low,
-            $"Contract #{contract.Id} {contract.Prototype} completed by {holder.Character} ({user}): {pool} split {shares} ways among {crewCount}, deposit {contract.Deposit} returned");
+            $"Contract #{contract.Id} {contract.Prototype} completed by {holder.Character} ({user}): {paid} thalers paid in {shares} shares among {crewCount}, deposit {contract.Deposit} returned");
     }
 
-    /// <summary>Splits pay among the crew less company cuts, plus rank bonuses; on completion also returns the deposit and moves standing.</summary>
-    private (int Pool, int Shares, int Crew) PayOut(WGContract contract, WGContractHolder holder, WGContractPrototype proto, int amount, bool final)
+    /// <summary>
+    /// Splits pay among the crew less company cuts, plus rank bonuses; on completion also returns the deposit and moves
+    /// standing. Returns what the crew earned after the round allowance, company cuts included and the deposit not.
+    /// </summary>
+    private (int Paid, int Shares, int Crew) PayOut(WGContract contract, WGContractHolder holder, WGContractPrototype proto, int amount, bool final)
     {
         var crew = contract.Signatures?.ToList() ?? PaidCrew(holder);
         var pool = CrewPool(amount, proto, crew.Count);
@@ -567,22 +576,25 @@ public sealed partial class WGContractSystem : EntitySystem
         var shares = Shares(proto, crew.Count);
         var share = pool / shares;
         var remainder = pool - share * shares;
+        var total = 0;
         // Read before anyone's standing moves, so a newcomer who ranks up on this job still counts for their mentor.
         var newcomers = final ? crew.Where(m => IsNewcomer(m, proto.Contractor)).ToList() : new List<WGContractHolder>();
         foreach (var member in crew)
         {
             var firstJob = newcomers.Contains(member) && _newcomersPaid.Add(member);
             var wanted = final && contract.WantedSigners?.Contains(member) == true;
-            var (earned, newcomerPay, wantedPay) = CalculatePay(proto, share + (member == holder ? remainder : 0),
+            var (earned, newcomerPay, _) = CalculatePay(proto, share + (member == holder ? remainder : 0),
                 RankWith(member, proto.Contractor), Regular(member, proto.Contractor), firstJob, wanted);
             if (firstJob)
                 Tell(member, Loc.GetString("wg-contract-newcomer-pay", ("percent", Percent(Table.NewcomerPay)), ("pay", newcomerPay)));
             if (wanted && proto.CreditEntity is { } currency)
             {
-                pool += wantedPay;
                 Award(member, currency, proto.Tier - 2);
             }
 
+            // Counted before the company's cut, which is taken from what is really paid.
+            earned = _allowance.Charge(WGAllowanceSource.Contract, member.User, earned).Paid;
+            total += earned;
             var cut = CompanyCut(member, earned);
             var pay = earned - cut + (final && member == holder ? contract.Deposit : 0);
             var paid = Pay(member, pay, Title(contract));
@@ -611,7 +623,7 @@ public sealed partial class WGContractSystem : EntitySystem
                 OfferRepairs(contract, member, earned - cut);
         }
 
-        return (pool, shares, crew.Count);
+        return (total, shares, crew.Count);
     }
 
     /// <summary>Ends a live contract that failed: the deposit is lost and standing falls.</summary>

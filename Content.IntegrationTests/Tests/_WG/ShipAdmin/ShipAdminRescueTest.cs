@@ -1,10 +1,13 @@
 #nullable enable
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Content.Client._WG.ShipAdmin;
 using Content.IntegrationTests.Tests._WG.Drydock;
 using Content.Server._Mono.FireControl;
+using Content.Server._NF.SectorServices;
 using Content.Server._WG.Administration.Systems;
+using Content.Server._WG.Drydock;
 using Content.Server._WG.ShipAdmin;
 using Content.Server.Administration.Managers;
 using Content.Server.Light.EntitySystems;
@@ -169,6 +172,54 @@ public sealed class ShipAdminRescueTest
         });
 
         await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A ship staff spawn for a player is theirs as if bought; one spawned for nobody, as for an event, stays captured.</summary>
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task ShipSpawnedForAPlayerCountsAsBought(bool owned)
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { Connected = true, Dirty = true });
+        var server = pair.Server;
+        var em = server.EntMan;
+        var admins = server.ResolveDependency<IAdminManager>();
+        var map = await pair.CreateTestMap();
+        var session = server.PlayerMan.GetSessionById(pair.Client.Session!.UserId);
+
+        await server.WaitAssertion(() =>
+        {
+            var wasAdmin = admins.IsAdmin(session);
+            if (!wasAdmin)
+                admins.PromoteHost(session);
+
+            // Deeds write a sector shuttle record; the host component gives it somewhere to go.
+            em.EnsureComponent<StationSectorServiceHostComponent>(em.Spawn());
+            var body = em.Spawn("MobHuman", new MapCoordinates(new Vector2(-60, 0), map.MapId));
+            server.PlayerMan.SetAttachedEntity(session, body);
+            var before = Ships();
+            server.ConsoleHost.ExecuteCommand(session, $"spawnvessel {VesselProto}" + (owned ? $" {session.Name}" : string.Empty));
+            var ship = Ships().Except(before).Single();
+            Assert.That(server.System<WGDrydockSystem>().IsBought(ship), Is.EqualTo(owned));
+
+            em.DeleteEntity(ship);
+            em.DeleteEntity(body);
+            if (!wasAdmin)
+                admins.DeAdmin(session);
+        });
+
+        await pair.CleanReturnAsync();
+
+        List<EntityUid> Ships()
+        {
+            var ships = new List<EntityUid>();
+            var query = em.AllEntityQueryEnumerator<MapGridComponent>();
+            while (query.MoveNext(out var uid, out _))
+            {
+                ships.Add(uid);
+            }
+
+            return ships;
+        }
     }
 
     /// <summary>The quick fixes delete loose trash and puddles, leave held trash, and put a new bulb in a broken fitting.</summary>

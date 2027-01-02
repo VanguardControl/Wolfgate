@@ -20,6 +20,10 @@ A held cell that a crewed player ship has sat in for three minutes (`wg.sector.r
 of the holder's ships there is retaken: the map pulses it in a neutral colour with the countdown, and at zero it is freed
 (`WGSectorRetakeAttemptEvent` lets a driver veto a cell, `WGSectorCellRetakenEvent` tells it and names the crewed player
 ships that held the cell through the whole countdown). The holder's ships reappearing, the player leaving or a contest on the cell reset the countdown.
+The campaign that lost the cell pays its bounty to the players aboard those ships who did anything in the last
+`wg.sector.capture_idle_seconds` (300, 0 pays everyone). `WGPresenceSystem` keeps that time: the game's away-from-keyboard
+clock (`IAfkManager`: keys, commands and chat), or a use of any window since, gunnery included. Shares are worked out among
+them alone, and a cell taken by a crew that is all away pays nothing.
 A cell that was held and is freed (a retake, the last source gone, `Free`, `Release` or `Clear`) is clearing for
 `wg.sector.clearing_minutes` (10, 0 turns it off): `IsHeldOrClearing` keeps the drone hook out of it as for a held cell,
 `WGSectorCellClearingEvent` (with the faction that held it) fires when it starts and `WGSectorCellClearedEvent` when it
@@ -69,6 +73,7 @@ Admins use `wg_sector status | claim <faction> <q> <r> | free <q> <r> | contest 
 
 - [`Content.Server/_WG/SectorControl/Commands/WGSectorCommand.cs`](Commands/WGSectorCommand.cs)
 - [`Content.Server/_WG/SectorControl/Components/WGSectorTerritoryComponent.cs`](Components/WGSectorTerritoryComponent.cs)
+- [`Content.Server/_WG/SectorControl/Systems/WGPresenceSystem.cs`](Systems/WGPresenceSystem.cs)
 - [`Content.Server/_WG/SectorControl/Systems/WGSectorActivitySystem.cs`](Systems/WGSectorActivitySystem.cs)
 - [`Content.Server/_WG/SectorControl/Systems/WGSectorNoticeSystem.cs`](Systems/WGSectorNoticeSystem.cs)
 - [`Content.Server/_WG/SectorControl/Systems/WGSectorProtectionSystem.cs`](Systems/WGSectorProtectionSystem.cs)
@@ -98,6 +103,7 @@ Admins use `wg_sector status | claim <faction> <q> <r> | free <q> <r> | contest 
 
 ### Integration tests
 
+- [`Content.IntegrationTests/Tests/_WG/SectorControl/WGPresenceTest.cs`](../../../Content.IntegrationTests/Tests/_WG/SectorControl/WGPresenceTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/SectorControl/WGSectorActivityTest.cs`](../../../Content.IntegrationTests/Tests/_WG/SectorControl/WGSectorActivityTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/SectorControl/WGSectorChallengeTest.cs`](../../../Content.IntegrationTests/Tests/_WG/SectorControl/WGSectorChallengeTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/SectorControl/WGSectorClearingTest.cs`](../../../Content.IntegrationTests/Tests/_WG/SectorControl/WGSectorClearingTest.cs)
@@ -138,6 +144,7 @@ Admins use `wg_sector status | claim <faction> <q> <r> | free <q> <r> | contest 
 - [`Content.Client/UserInterface/Systems/EscapeMenu/EscapeUIController.cs`](../../../Content.Client/UserInterface/Systems/EscapeMenu/EscapeUIController.cs): sector map entry in the game menu
 - [`Content.Client/UserInterface/Systems/MenuBar/GameTopMenuBarUIController.cs`](../../../Content.Client/UserInterface/Systems/MenuBar/GameTopMenuBarUIController.cs): sector map button
 - [`Content.Client/UserInterface/Systems/MenuBar/Widgets/GameTopMenuBar.xaml`](../../../Content.Client/UserInterface/Systems/MenuBar/Widgets/GameTopMenuBar.xaml): sector map button beside the guidebook; its icon is set in code from menu.rsi
+- [`Content.IntegrationTests/PoolManager.Cvars.cs`](../../../Content.IntegrationTests/PoolManager.Cvars.cs): test players send no input; the capture test turns it on
 - [`Content.Shared/Input/ContentKeyFunctions.cs`](../../../Content.Shared/Input/ContentKeyFunctions.cs): sector map
 - [`Resources/clientCommandPerms.yml`](../../../Resources/clientCommandPerms.yml): client-only command that opens the sector map window
 - [`Resources/keybinds.yml`](../../../Resources/keybinds.yml): sector map key

@@ -17,6 +17,9 @@ public sealed class WGDrydockJobSlot
     /// <summary>Item in progress, or null when idle.</summary>
     public WGDrydockWorkItem? Item;
 
+    /// <summary>Items finished together with <see cref="Item"/>, taken when a fit-everything job is behind its time limit.</summary>
+    public readonly List<WGDrydockWorkItem> Also = new();
+
     /// <summary>Time the crane reaches the item and work begins.</summary>
     public TimeSpan WorkFrom;
 
@@ -173,6 +176,10 @@ public sealed partial class WGDrydockJobComponent : Component
     /// <summary>Ship-local tile centers for ambient sparks and machinery sounds.</summary>
     public List<Vector2> SparkTiles = new();
 
+    /// <summary>Whether the job fits several refit lines at once.</summary>
+    [ViewVariables]
+    public bool FitAll;
+
     /// <summary>Whether the job breaks the ship up instead of repairing it.</summary>
     [ViewVariables]
     public bool Break;
@@ -186,18 +193,18 @@ public sealed partial class WGDrydockJobComponent : Component
     /// <summary>Who started a break, reported as attacking the ship in person.</summary>
     public EntityUid? Breaker;
 
-    /// <summary>Thalers a chop-shop break pays for the whole hull, fixed when it starts.</summary>
+    /// <summary>The hull's price for a chop-shop break, fixed when it starts. <see cref="WGChopPayComponent"/> has what is printed for it.</summary>
     [ViewVariables]
     public int CashTotal;
 
     /// <summary>
-    /// The share of each item's cost the payer paid, after a commanded ship's price rule: refunds of unfinished items
-    /// are scaled by it, so a free or discounted job never refunds more than it took.
+    /// The share of each item's cost the payer paid, after the yard's service price and a commanded ship's price rule:
+    /// refunds of unfinished items are scaled by it, so a job gives back what it took for them, no more and no less.
     /// </summary>
     [ViewVariables]
-    public float RefundScale = 1f;
+    public double RefundScale = 1d;
 
-    /// <summary>Thalers a chop-shop break has printed so far.</summary>
+    /// <summary>How much of <see cref="CashTotal"/> the broken tiles have used up.</summary>
     [ViewVariables]
     public int CashPaid;
 

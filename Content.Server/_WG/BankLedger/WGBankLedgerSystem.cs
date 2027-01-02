@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Content.Server._WG.Companies;
+using Content.Server._WG.RoundAllowance;
 using Content.Server._WG.SideServer;
 using Content.Server.Database;
 using Content.Shared._WG.BankLedger;
@@ -30,6 +31,7 @@ public sealed partial class WGBankLedgerSystem : EntitySystem
     [Dependency] private ITaskManager _tasks = default!;
     [Dependency] private WGCompanySystem _companies = default!;
     [Dependency] private WGEconomyDumpSystem _dump = default!;
+    [Dependency] private WGAllowanceSystem _allowance = default!;
     [Dependency] private WGSideServerManager _side = default!;
 
     /// <summary>Whether the round's money is the bank's. Any other keeps its rows for the round and stores none.</summary>
@@ -162,9 +164,16 @@ public sealed partial class WGBankLedgerSystem : EntitySystem
             ?? (amount > 0 ? WGBankLedgerKind.Deposit : WGBankLedgerKind.Withdrawal, string.Empty);
         var write = new WGBankLedgerWrite(user, slot, time ?? Stamp(), kind, amount, balanceAfter, Storable(note));
         _dump.Personal(write);
+        Enqueue(write);
+    }
+
+    /// <summary>Queues a row for the database and shows it in a ledger already loaded.</summary>
+    private void Enqueue(WGBankLedgerWrite write)
+    {
+        var key = (write.UserId, write.Slot);
         if (!Stored)
         {
-            _recent[(user, slot)] = Newest((_recent.GetValueOrDefault((user, slot)) ?? new()).Append(Row(write)), Shown);
+            _recent[key] = Newest((_recent.GetValueOrDefault(key) ?? new()).Append(Row(write)), Shown);
             return;
         }
 
@@ -175,7 +184,6 @@ public sealed partial class WGBankLedgerSystem : EntitySystem
         }
 
         _queue.Add(write);
-        var key = (user, slot);
         foreach (var reading in _readings)
         {
             if (reading.Character == key)
@@ -337,7 +345,8 @@ public sealed partial class WGBankLedgerSystem : EntitySystem
         if (await GetRecent(session) is not { } rows || session.Status == SessionStatus.Disconnected)
             return;
 
-        RaiseNetworkEvent(new WGBankLedgerEvent(rows.ToList(), _companies.LedgerFor(session)), session.Channel);
+        RaiseNetworkEvent(new WGBankLedgerEvent(rows.ToList(), _companies.LedgerFor(session), _allowance.View(session.UserId)),
+            session.Channel);
     }
 
     private static WGBankLedgerRow Row(WGBankLedgerWrite write)

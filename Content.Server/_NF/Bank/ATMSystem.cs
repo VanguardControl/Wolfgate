@@ -66,6 +66,7 @@ public sealed partial class BankSystem
 
         state.Balance = bank.Balance;
         state.Savings = GetEntSavings(player);
+        state.WGSavingsHeld = WGHeldSavings(player); // WOLFGATE(Savings)
 
         // WOLFGATE(SideServer) START: no cash comes out of a bank that never runs dry
         if (!WgGivesCash)
@@ -135,6 +136,7 @@ public sealed partial class BankSystem
         state.Balance = bank.Balance;
         if (_playerManager.TryGetSessionByEntity(player, out var session))
             state.Savings = _coins.GetMonoCoinsBalance(session.UserId) ?? 0;
+        state.WGSavingsHeld = WGHeldSavings(player); // WOLFGATE(Savings)
 
         // validating the cash slot was setup correctly in the yaml
         if (component.CashSlot.ContainerSlot is not BaseContainer cashSlot)
@@ -197,6 +199,7 @@ public sealed partial class BankSystem
         state.Balance = bank.Balance;
         if (session != null)
             state.Savings = _coins.GetMonoCoinsBalance(session.UserId) ?? 0;
+        state.WGSavingsHeld = WGHeldSavings(player); // WOLFGATE(Savings)
 
         // yeet and delete the stack in the cash slot after success
         _containerSystem.CleanContainer(cashSlot);
@@ -222,6 +225,7 @@ public sealed partial class BankSystem
 
             var state = new BankATMMenuInterfaceState(bank.Balance, 0, true, deposit);
             state.Savings = GetEntSavings(player);
+            state.WGSavingsHeld = WGHeldSavings(player); // WOLFGATE(Savings)
 
             if (component.CashSlot.ContainerSlot?.ContainedEntity is not { Valid : true } cash)
                 state.Deposit = 0;
@@ -252,6 +256,7 @@ public sealed partial class BankSystem
 
         state.Balance = bank.Balance;
         state.Savings = GetEntSavings(player);
+        state.WGSavingsHeld = WGHeldSavings(player); // WOLFGATE(Savings)
 
         state.Enabled = true;
         _uiSystem.SetUiState(uid, args.UiKey, state);
