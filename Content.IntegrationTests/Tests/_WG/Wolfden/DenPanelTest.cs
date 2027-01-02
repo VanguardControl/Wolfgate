@@ -224,9 +224,22 @@ public sealed class DenPanelTest
         Assert.That((await Do(WGDenPanelAction.Sleep, home)).Done, Is.True);
         await Until(pair, () => home is { State: WGShardState.Stored, Busy: false }, "it sleeps");
         Assert.That((await Do(WGDenPanelAction.Jump, home)).Done, Is.False, "nobody goes to a zone on disk");
+        async Task Listed(string file)
+        {
+            await pair.RunTicksSync(30);
+            await pair.Client.WaitAssertion(() => Assert.That(Window(pair)!.Zones.Danger.Used, Is.EqualTo(file)));
+        }
+
+        Assert.That(home.File, Is.Not.EqualTo(older));
+        await server.WaitPost(() => panel.HandleMessage(new WGDenPanelSelectMessage(home.Id)));
+        await server.WaitPost(() => panel.HandleMessage(new WGDenPanelFilesRequest(home.Id)));
+        await Listed(home.File!);
         Assert.That((await Do(WGDenPanelAction.Rewind, home, wish => wish.Text = "no such file")).Done, Is.False);
         Assert.That((await Do(WGDenPanelAction.Rewind, home, wish => wish.Text = older)).Done, Is.True);
         await Until(pair, () => home is { State: WGShardState.Stored, Busy: false } && home.File == older, "the older file counts");
+        // The window hears of it with the next look at the zone, and asks for the files then.
+        await pair.RunTicksSync(180);
+        await Listed(older);
         Assert.That((await Do(WGDenPanelAction.Wake, home)).Done, Is.True);
         await Until(pair, () => home is { State: WGShardState.Awake, Busy: false }, "it is awake again");
 

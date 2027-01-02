@@ -126,6 +126,7 @@ public sealed partial class WGDenPanelSystem
             Things = shard.Things,
             Fault = shard.Fault ?? "",
             SavedAt = shard.File is { } file ? WGShardStore.WrittenAt(file) : null,
+            File = shard.File ?? "",
             Players = shard.Map is { } here ? PlayersByMap().GetValueOrDefault(here) : 0,
             People = _shards.CountPeople(shard),
             Occupants = occupants.Select(Occupant).OrderByDescending(one => one.Online).ThenBy(one => one.Name, StringComparer.OrdinalIgnoreCase).ThenBy(one => one.Body.Id).Take(MostOccupants).ToList(),

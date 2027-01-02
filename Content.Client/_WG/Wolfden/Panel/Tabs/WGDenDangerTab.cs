@@ -11,8 +11,11 @@ public sealed class WGDenDangerTab : WGDenZoneTab
     private readonly BoxContainer _files = WGPlayerPanelParts.Stack(4);
     private readonly RichTextLabel _here = WGPlayerPanelParts.Rich(string.Empty);
 
-    /// <summary>When the file was written that counted as the files were asked for. Null while none are shown.</summary>
-    private DateTime? _filesOf;
+    /// <summary>The file that counted as the files were last listed. Null while they aren't shown.</summary>
+    private string? _filesOf;
+
+    /// <summary>The file that is listed as the one in use, for tests.</summary>
+    public string? Used { get; private set; }
 
     public WGDenDangerTab(WGDenPanelDesk desk) : base(desk, "wg-den-panel-tab-danger")
     {
@@ -37,7 +40,7 @@ public sealed class WGDenDangerTab : WGDenZoneTab
     protected override void Cleared()
     {
         _files.RemoveAllChildren();
-        _filesOf = null;
+        _filesOf = Used = null;
     }
 
     protected override void Show(WGDenZoneDetail zone)
@@ -45,10 +48,10 @@ public sealed class WGDenDangerTab : WGDenZoneTab
         WGPlayerPanelParts.SetRich(_here, Loc.GetString("wg-den-panel-there", ("people", WGDenPanelText.People(zone.Players, zone.People))));
 
         // Another file counts now: the zone was saved, or went back to an older one.
-        if (_filesOf == null || _filesOf == zone.SavedAt)
+        if (_filesOf == null || _filesOf == zone.File)
             return;
 
-        _filesOf = zone.SavedAt;
+        _filesOf = zone.File;
         Desk.Send(new WGDenPanelFilesRequest(zone.Id));
     }
 
@@ -58,7 +61,7 @@ public sealed class WGDenDangerTab : WGDenZoneTab
         if (files.Zone != Zone.Id)
             return;
 
-        _filesOf = Zone.SavedAt;
+        _filesOf = Used = files.Used;
         _files.RemoveAllChildren();
         if (files.Files.Count == 0)
             _files.AddChild(WGDenPanelDesk.Note("wg-den-panel-no-files"));

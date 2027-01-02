@@ -147,6 +147,9 @@ public sealed class WGDenZoneDetail
     public int Things;
     public string Fault = string.Empty;
     public DateTime? SavedAt;
+
+    /// <summary>The name of the file that counts, or empty before the first save.</summary>
+    public string File = string.Empty;
     public int Players;
     public int People;
     public List<WGDenOccupant> Occupants = new();
