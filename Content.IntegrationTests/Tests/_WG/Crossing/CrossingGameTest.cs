@@ -44,9 +44,15 @@ public sealed class CrossingGameTest
 {
     private const string Planet = "WGSurfaceMerak";
 
+    /// <summary>Waits by the real clock, as the crossing goes by that. A fast machine gets through a thousand ticks between two looks.</summary>
     private static async Task Until(TestPair pair, Func<bool> done, string what)
     {
-        await PoolManager.WaitUntil(pair.Server, done, maxTicks: 1200);
+        for (var i = 0; i < 1200 && !done(); i++)
+        {
+            await pair.RunTicksSync(5);
+            await Task.Delay(50);
+        }
+
         Assert.That(done(), Is.True, what);
     }
 
