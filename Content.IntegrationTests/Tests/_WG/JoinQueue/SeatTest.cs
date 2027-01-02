@@ -1,5 +1,4 @@
 #nullable enable
-using System.Linq;
 using Content.Client._WG.JoinQueue;
 using Content.Client.Lobby;
 using Content.Client.UserInterface.Systems.Ghost.Widgets;
@@ -23,6 +22,7 @@ using Content.Shared.Mind;
 using Robust.Client.State;
 using Robust.Client.UserInterface;
 using Robust.Shared.GameObjects;
+using Robust.Shared.Network;
 using Robust.Shared.Player;
 using ServerQueue = Content.Server._WG.JoinQueue.JoinQueueManager;
 
@@ -88,17 +88,7 @@ public sealed class SeatTest
             Assert.That(queue.Cap, Is.EqualTo(1 + JoinQueueCVars.WaitingRoom.DefaultValue), "The lobby has no room for those who wait.");
             Assert.That(queue.WaitingForSeats, Is.EqualTo(1));
 
-            var jobs = server.System<StationJobsSystem>();
-            var stations = entMan.EntityQueryEnumerator<StationJobsComponent>();
-            while (stations.MoveNext(out var station, out _))
-            {
-                foreach (var job in jobs.GetAvailableJobs(station).Take(1))
-                {
-                    command = $"joingame {job.Id} {entMan.GetNetEntity(station)}";
-                }
-            }
-
-            Assert.That(command, Is.Not.Empty, "Precondition: the test map has a job.");
+            command = LateJoinCommand(pair);
         });
         await client.WaitAssertion(() =>
         {
@@ -111,7 +101,6 @@ public sealed class SeatTest
             Assert.That(panel.Visible, Is.True);
             Assert.That(panel.Accept.Visible, Is.False, "There is a button for a seat that isn't free.");
 
-            // What the late join menu sends.
             client.ConsoleHost.ExecuteCommand(command);
         });
         await pair.RunTicksSync(20);
@@ -218,6 +207,59 @@ public sealed class SeatTest
             Assert.That(seats.ViewOf(other).Status, Is.EqualTo(WGSeatStatus.Offered), "An offer was taken back.");
         });
 
+        await Return(pair);
+    }
+
+    /// <summary>A player on the panel's skip list joins a full round at once, and has no place in line when their seat ends.</summary>
+    [Test]
+    public async Task APlayerWhoSkipsTheQueueNeedsNoFreeSeat()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
+        var server = pair.Server;
+        var client = pair.Client;
+        var entMan = server.EntMan;
+        var minds = server.System<SharedMindSystem>();
+        var seats = server.System<WGSeatSystem>();
+        var queue = server.ResolveDependency<ServerQueue>();
+        var mine = client.System<WGSeatClientSystem>();
+        var player = pair.Player!;
+
+        await StartWithOneSeat(pair);
+        // Three seconds.
+        await server.WaitPost(() => server.CfgMan.SetCVar(JoinQueueCVars.SeatEmptyMinutes, 0.05f));
+        await Spawn(pair, await server.AddDummySession());
+        await WaitFor(pair, () => seats.IsWaiting(player.UserId), "the player in the lobby to be in line");
+
+        await server.WaitPost(() => queue.SetSkippers(new[] { player.UserId }));
+        await WaitFor(pair, () => !seats.IsWaiting(player.UserId), "a player who never waits to leave the line");
+        await pair.RunTicksSync(10);
+        var command = string.Empty;
+        await server.WaitAssertion(() => command = LateJoinCommand(pair));
+        await client.WaitAssertion(() =>
+        {
+            Assert.That(mine.Matters, Is.False, "A player who never waits is told that the round is full.");
+            client.ConsoleHost.ExecuteCommand(command);
+        });
+        await WaitFor(pair, () => player.AttachedEntity != null, "the player to join a full round");
+
+        var other = await server.AddDummySession();
+        await WaitFor(pair, () => seats.IsWaiting(other.UserId), "the third player to be in line");
+        await server.WaitAssertion(() =>
+        {
+            Assert.That(seats.Seats, Is.EqualTo(1));
+            Assert.That(seats.Used, Is.EqualTo(2));
+            Assert.That(seats.InPlay, Is.EqualTo(2));
+
+            Assert.That(minds.TryGetMind(player, out var mind, out _), Is.True);
+            var body = entMan.GetComponent<TransformComponent>(player.AttachedEntity!.Value);
+            minds.Visit(mind, entMan.SpawnAtPosition("MobObserver", body.Coordinates));
+        });
+        await WaitFor(pair, () => seats.ViewOf(player).Status == WGSeatStatus.Out, "the ghost's seat to end");
+        await pair.RunTicksSync(10);
+        await server.WaitAssertion(() => Assert.That(seats.Line, Is.EqualTo(new[] { other.UserId }), "The ghost is in line."));
+        await client.WaitAssertion(() => Assert.That(mine.Matters, Is.False, "The ghost is told to get in line."));
+
+        await server.WaitPost(() => queue.SetSkippers(Array.Empty<NetUserId>()));
         await Return(pair);
     }
 
@@ -402,6 +444,24 @@ public sealed class SeatTest
     {
         await OneSeat(pair);
         await pair.Server.WaitPost(() => pair.Server.System<GameTicker>().StartRound(force: true));
+    }
+
+    /// <summary>What the late join menu sends, for a job on the test map.</summary>
+    private static string LateJoinCommand(TestPair pair)
+    {
+        var entMan = pair.Server.EntMan;
+        var jobs = pair.Server.System<StationJobsSystem>();
+        var stations = entMan.EntityQueryEnumerator<StationJobsComponent>();
+        while (stations.MoveNext(out var station, out _))
+        {
+            foreach (var job in jobs.GetAvailableJobs(station))
+            {
+                return $"joingame {job.Id} {entMan.GetNetEntity(station)}";
+            }
+        }
+
+        Assert.Fail("Precondition: the test map has a job.");
+        return string.Empty;
     }
 
     /// <summary>Spawns a player from the lobby the way staff do, which asks for no seat.</summary>
