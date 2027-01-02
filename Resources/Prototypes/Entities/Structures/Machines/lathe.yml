@@ -366,6 +366,7 @@
     - ReactorCircuitboards # FH edit\
     - ServiceBoardsGoob #Forge-Change
     - WGXenobiologyBoards # WOLFGATE(Xenobiology): slime grinder and bounty console boards
+    - WGSearchDroneBoards # WOLFGATE(SearchDrone): the Viper Group's search drone console board
   - type: MaterialStorage
     whitelist:
       tags:

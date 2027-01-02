@@ -18,6 +18,8 @@ using Content.Shared._NF.Shipyard.Components;
 using Content.Shared._WG.Newbie;
 using Content.Shared._WG.RoundSetup;
 using Content.Shared._WG.VgContracts;
+using Content.Shared.Access.Components;
+using Content.Shared.Access.Systems;
 using Content.Shared.CartridgeLoader;
 using Content.Shared.CCVar;
 using Content.Shared.Database;
@@ -64,6 +66,7 @@ public sealed partial class WGVgContractSystem : EntitySystem
     [Dependency] private SharedJobSystem _jobs = default!;
     [Dependency] private CartridgeLoaderSystem _cartridgeLoader = default!;
     [Dependency] private CrewManifestSystem _manifest = default!;
+    [Dependency] private SharedIdCardSystem _cards = default!;
     [Dependency] private UserInterfaceSystem _ui = default!;
     [Dependency] private InventorySystem _inventory = default!;
     [Dependency] private IPrototypeManager _proto = default!;
@@ -305,22 +308,24 @@ public sealed partial class WGVgContractSystem : EntitySystem
             if (FindCharacter(name) is not { } found)
                 return Loc.GetString("wg-vg-contracts-error-no-person", ("name", name));
 
-            if (contract.Targets.Any(t => t.Person == found))
+            // Others still see the old name of someone who renamed their character during the round.
+            var person = _holders.Current(found);
+            if (contract.Targets.Any(t => t.Person == person))
                 return Loc.GetString("wg-vg-contracts-error-repeat", ("name", found.Character));
 
             if (contract.Kind == WGVgContractKind.Cull)
             {
-                if (found == contract.Client)
+                if (person == contract.Client)
                     return Loc.GetString("wg-vg-contracts-error-self");
 
                 if (!Eligible(found))
                     return Loc.GetString("wg-vg-contracts-error-new-player-target", ("name", found.Character));
 
-                if (Body(found) is { } body && _mobState.IsDead(body))
+                if (Body(person) is { } body && _mobState.IsDead(body))
                     return Loc.GetString("wg-vg-contracts-error-dead", ("name", found.Character));
             }
 
-            contract.Targets.Add(new WGVgTarget { Name = found.Character, Person = found });
+            contract.Targets.Add(new WGVgTarget { Name = found.Character, Person = person });
         }
 
         return null;
@@ -412,6 +417,13 @@ public sealed partial class WGVgContractSystem : EntitySystem
             || (iff.Flags & (IFFFlags.HideLabel | IFFFlags.HideLabelAlways | IFFFlags.Hide)) == 0;
     }
 
+    /// <summary>Whether others see a mob under this name: the one on its ID card, which cuts a long name short, or else its own.</summary>
+    public bool GoesBy(EntityUid mob, string name)
+    {
+        var shown = Clean(_cards.TryFindIdCard(mob, out var card) ? card.Comp.FullName ?? Name(mob) : Name(mob), IdCardConsoleComponent.MaxFullNameLength);
+        return shown.Equals(Clean(name, IdCardConsoleComponent.MaxFullNameLength), StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>Offer only names that can resolve to one target. Posting checks the current state again.</summary>
     private List<string> TargetChoices(WGContractHolder viewer, WGVgContractKind kind)
     {
@@ -430,11 +442,12 @@ public sealed partial class WGVgContractSystem : EntitySystem
         }
         else if (kind is WGVgContractKind.Cull or WGVgContractKind.Extraction)
         {
+            // The manifest reads a name off the ID card, which cuts a long one short.
             var visible = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (_cfg.GetCVar(CCVars.CrewManifestUnsecure) && _manifest.GetCrewManifest() is { } manifest)
             {
                 foreach (var entry in manifest.Entries)
-                    visible.Add(entry.Name);
+                    visible.Add(Clean(entry.Name, IdCardConsoleComponent.MaxFullNameLength));
             }
 
             var minds = EntityQueryEnumerator<MindComponent>();
@@ -444,7 +457,9 @@ public sealed partial class WGVgContractSystem : EntitySystem
                     continue;
 
                 var name = person.Character;
-                var listed = person == viewer || visible.Contains(name) && _jobs.MindTryGetJobId(id, out _);
+                person = _holders.Current(person);
+                var listed = person == viewer || visible.Contains(Clean(name, IdCardConsoleComponent.MaxFullNameLength)) && _jobs.MindTryGetJobId(id, out _)
+                    && mind.OwnedEntity is { } owned && GoesBy(owned, name);
                 choices[name] = !choices.ContainsKey(name) && listed && (kind == WGVgContractKind.Extraction
                     || person != viewer && Eligible(person) && Body(person) is { } body && !_mobState.IsDead(body));
             }

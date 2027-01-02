@@ -1,0 +1,237 @@
+# The Viper Group's search drones: the console that sells and runs them, its board and research, and the three drones.
+# Each drone is delivered packed and becomes a flying one when it is launched.
+
+- type: entity
+  parent: BaseComputer
+  id: WGComputerSearchDrone
+  components:
+  - type: WGSearchDroneConsole
+    drones:
+    - WGSearchDroneTier1
+    - WGSearchDroneTier2
+    - WGSearchDroneTier3
+  - type: Computer
+    board: WGSearchDroneComputerCircuitboard
+  - type: Sprite
+    layers:
+    - map: [ "computerLayerBody" ]
+      state: computer
+    - map: [ "computerLayerKeyboard" ]
+      state: generic_keyboard
+    - map: [ "computerLayerScreen" ]
+      state: syndishuttle
+    - map: [ "computerLayerKeys" ]
+      state: syndie_key
+    - map: [ "enum.WiresVisualLayers.MaintenancePanel" ]
+      state: generic_panel_open
+  - type: ActivatableUI
+    key: enum.WGSearchDroneUiKey.Key
+  - type: CompanyAccessReader
+    requiredCompanies:
+    - TheViperGroup
+    popupMessage: wg-search-drone-error-not-viper
+  - type: UserInterface
+    interfaces:
+      enum.WGSearchDroneUiKey.Key:
+        type: WGSearchDroneBoundUserInterface
+      enum.WiresUiKey.Key:
+        type: WiresBoundUserInterface
+  - type: PointLight
+    color: "#b82121"
+
+- type: entity
+  parent: BaseComputerCircuitboard
+  id: WGSearchDroneComputerCircuitboard
+  components:
+  - type: Sprite
+    state: cpu_security
+  - type: ComputerBoard
+    prototype: WGComputerSearchDrone
+
+- type: technology
+  id: WGViperGroupSearchDrones
+  name: wg-search-drone-tech
+  entityIcon: WGSearchDroneTier3
+  discipline: ViperGroup
+  tier: 2
+  cost: 40000
+  recipeUnlocks:
+  - WGSearchDroneComputerCircuitboard
+  technologyPrerequisites:
+  - UniversalMaterialResearchT2
+  position: 5, -16
+
+- type: latheRecipe
+  parent: BaseGoldCircuitboardRecipe
+  id: WGSearchDroneComputerCircuitboard
+  result: WGSearchDroneComputerCircuitboard
+
+- type: latheRecipePack
+  id: WGSearchDroneBoards
+  recipes:
+  - WGSearchDroneComputerCircuitboard
+
+# As delivered, too big to carry, so it is dragged outside. The resale value is far below the price, so none is bought to be sold.
+- type: entity
+  abstract: true
+  parent: BaseStructureDynamic
+  id: WGBaseSearchDrone
+  save: false
+  components:
+  - type: Sprite
+    sprite: _WG/SearchDrone/search_drone.rsi
+    noRot: true
+  - type: InteractionOutline
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.4
+        density: 60
+        mask:
+        - MachineMask
+        layer:
+        - MidImpassable
+        - LowImpassable
+  - type: StaticPrice
+    price: 500
+  - type: CleanupImmune
+
+- type: entity
+  parent: WGBaseSearchDrone
+  id: WGSearchDroneTier1
+  components:
+  - type: Sprite
+    state: tier1
+  - type: WGSearchDronePacked
+    price: 20000
+    flying: WGSearchDroneTier1Flying
+
+- type: entity
+  parent: WGBaseSearchDrone
+  id: WGSearchDroneTier2
+  components:
+  - type: Sprite
+    state: tier2
+  - type: WGSearchDronePacked
+    price: 40000
+    flying: WGSearchDroneTier2Flying
+
+- type: entity
+  parent: WGBaseSearchDrone
+  id: WGSearchDroneTier3
+  components:
+  - type: Sprite
+    state: tier3
+  - type: WGSearchDronePacked
+    price: 80000
+    flying: WGSearchDroneTier3Flying
+
+# In flight, on what every robot that flies by itself is built on.
+- type: entity
+  abstract: true
+  parent: WGBaseDroneFlying
+  id: WGBaseSearchDroneFlying
+  components:
+  - type: WGSearchDrone
+  - type: Sprite
+    sprite: _WG/SearchDrone/search_drone.rsi
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.WGSearchDroneVisuals.Running:
+        light:
+          True: { visible: true }
+          False: { visible: false }
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 1000 # three hits or more from most ship guns, and more for the dearer tiers
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalBreak
+  - type: RadarBlip
+    radarColor: "#8c8c8c"
+    scale: 1
+  - type: Eye # the console's camera, and walls block its view as they would a person's
+    pvsScale: 2 # as far as its window shows a live picture
+  - type: PointLight # open space is unlit, so without it only the lens and the engine show
+    radius: 2.5
+    energy: 5
+    color: "#ffe0dc"
+    castShadows: false
+
+- type: entity
+  parent: WGBaseSearchDroneFlying
+  id: WGSearchDroneTier1Flying
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    layers:
+    - state: tier1
+    - state: tier1_light
+      map: [ "light" ]
+      shader: unshaded
+  - type: WGDroneFlight
+    speed: 100
+  - type: DetectionRangeMultiplier
+    infraredMultiplier: 0.5
+    visualMultiplier: 0.5
+
+- type: entity
+  parent: WGBaseSearchDroneFlying
+  id: WGSearchDroneTier2Flying
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    layers:
+    - state: tier2
+    - state: tier2_light
+      map: [ "light" ]
+      shader: unshaded
+  - type: WGDroneFlight
+    speed: 150
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 1250
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalBreak
+  - type: DetectionRangeMultiplier
+    infraredMultiplier: 0.75
+    visualMultiplier: 0.75
+
+- type: entity
+  parent: WGBaseSearchDroneFlying
+  id: WGSearchDroneTier3Flying
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    layers:
+    - state: tier3
+    - state: tier3_light
+      map: [ "light" ]
+      shader: unshaded
+  - type: WGDroneFlight
+    speed: 200
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 1500
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+      - !type:PlaySoundBehavior
+        sound:
+          collection: MetalBreak

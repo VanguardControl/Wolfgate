@@ -1,0 +1,38 @@
+{
+    "version": 1,
+    "license": "CC-BY-SA-3.0",
+    "copyright": "Made for Wolfgate by rayforx.",
+    "size": {
+        "x": 32,
+        "y": 32
+    },
+    "states": [
+        {
+            "name": "tier1"
+        },
+        {
+            "name": "tier1_light",
+            "delays": [
+                [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2]
+            ]
+        },
+        {
+            "name": "tier2"
+        },
+        {
+            "name": "tier2_light",
+            "delays": [
+                [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2]
+            ]
+        },
+        {
+            "name": "tier3"
+        },
+        {
+            "name": "tier3_light",
+            "delays": [
+                [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2]
+            ]
+        }
+    ]
+}

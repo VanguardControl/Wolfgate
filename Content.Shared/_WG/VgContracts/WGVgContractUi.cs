@@ -103,7 +103,7 @@ public static class WGVgContractRules
     public const int MaxTitle = 40;
     public const int MaxDetails = 300;
     public const int MaxMessage = 200;
-    public const int MaxName = 64;
+    public const int MaxName = 100;
 
     /// <summary>Contracts one client may have open or in work at a time.</summary>
     public const int MaxLive = 3;

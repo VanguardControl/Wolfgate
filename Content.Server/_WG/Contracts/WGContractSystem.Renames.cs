@@ -27,7 +27,7 @@ public sealed partial class WGContractSystem
     }
 
     /// <summary>A holder under the character's current name.</summary>
-    private WGContractHolder Current(WGContractHolder holder)
+    public WGContractHolder Current(WGContractHolder holder)
     {
         return _mind.TryGetMind(holder.User, out var mind) && mind.Value.Comp.CharacterName == holder.Character
                                                            && _renamed.TryGetValue(mind.Value.Owner, out var now)

@@ -1,0 +1,41 @@
+# What a robot that flies through open space by itself is built on. It is loose on the map and never on a grid. Ships shove it aside
+# without harm. Shots, blasts and blows hurt it. A robot adds its sprite, a WGDroneFlight with its speed, a Destructible and a
+# component of its own.
+- type: entity
+  abstract: true
+  id: WGBaseDroneFlying
+  save: false
+  components:
+  - type: Transform
+    gridTraversal: false
+  - type: Clickable
+  - type: InteractionOutline
+  - type: Sprite
+    drawdepth: Effects
+  - type: Physics
+    bodyType: Dynamic
+    linearDamping: 0
+    angularDamping: 0
+    fixedRotation: true
+    sleepingAllowed: false
+  - type: TileFrictionModifier
+    modifier: 0 # it keeps its speed between two steps of its flight
+  - type: Fixtures
+    fixtures:
+      hit:
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.6
+        layer:
+        - BulletImpassable
+        - Opaque # beams look for this one
+      body: # smaller, so it fits through a door
+        shape:
+          !type:PhysShapeCircle
+          radius: 0.35
+        density: 100
+        mask:
+        - FlyingMobMask
+  - type: Damageable
+    damageContainer: Inorganic
+  - type: CleanupImmune
