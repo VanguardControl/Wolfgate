@@ -65,7 +65,8 @@ public sealed partial class WGSeatLoadSystem : EntitySystem
         if (tick != _counted)
         {
             _counted = tick;
-            _planner.Note(ms, TimeSpan.FromSeconds(frameTime), TimeSpan.FromSeconds(Math.Max(1f, _cfg.GetCVar(WGSeatLoadCVars.AverageSeconds))));
+            var average = _cfg.GetCVar(WGSeatLoadCVars.AverageSeconds);
+            _planner.Note(ms, TimeSpan.FromSeconds(frameTime), TimeSpan.FromSeconds(average > 1f ? Math.Min(average, 3600f) : 1f));
         }
 
         if (Plan == null || now - _lastLook >= LookEvery)

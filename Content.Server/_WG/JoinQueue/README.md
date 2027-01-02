@@ -60,7 +60,8 @@ then works out how many seats there would be, and only logs them and puts them o
 
 Every five seconds `WGSeatLoadSystem` takes the limit, `wg.join_queue.load_limit_ms` (28), and subtracts three things:
 
-- The work in a tick, averaged over `wg.join_queue.load_average_seconds` (300).
+- The work in a tick, averaged over `wg.join_queue.load_average_seconds` (300). A single tick counts for 100 ms at most, so
+  that the start of a round or another freeze doesn't close seats for minutes.
 - What the round will still add by itself. That is `wg.join_queue.load_growth_ms` (11) at its start, 55% of it after an
   hour, 27% after two, 12% after three and nothing after four.
 - What new players will still add. Each one costs `wg.join_queue.load_later_ms` (0.145) more half an hour after they join

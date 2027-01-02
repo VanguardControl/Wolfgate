@@ -102,6 +102,21 @@ public sealed class WGSeatPlannerTest
         Assert.That(planner.Look(Rules, 140, Old, Minute).TickMs, Is.EqualTo(25f).Within(0.001f));
     }
 
+    [Test]
+    public void AFreezeClosesNoSeats()
+    {
+        // All of a round's start is one tick.
+        var tick = TimeSpan.FromSeconds(1 / 30.0);
+        var planner = new WGSeatPlanner();
+        planner.Note(20000, tick, Average);
+        for (var i = 0; i < 1800; i++)
+        {
+            planner.Note(15, tick, Average);
+        }
+
+        Assert.That(planner.Look(Rules, 140, Old, Minute).TickMs, Is.EqualTo(15f).Within(0.1f));
+    }
+
     [TestCase(0f, 0.2f, 3f)]
     [TestCase(float.NaN, 0.2f, 3f)]
     [TestCase(28f, 0f, 3f)]

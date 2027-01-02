@@ -34,6 +34,9 @@ public sealed class WGSeatPlanner
     /// <summary>How long it takes until everything a player adds shows in the tick.</summary>
     public static readonly TimeSpan Ramp = TimeSpan.FromMinutes(30);
 
+    /// <summary>The most milliseconds a single tick counts for, as a hitch says nothing about the ticks around it.</summary>
+    private const double LongestCounted = 100;
+
     /// <summary>The share of a round's growth that is still to come at the start of each hour, measured over six evenings.</summary>
     private static readonly float[] ToCome = { 1f, 0.55f, 0.27f, 0.12f, 0f };
 
@@ -58,7 +61,7 @@ public sealed class WGSeatPlanner
     public void Note(double ms, TimeSpan passed, TimeSpan average)
     {
         var share = average > passed ? 1 - Math.Exp(-(passed / average)) : 1;
-        _tickMs += (ms - _tickMs) * share;
+        _tickMs += (Math.Min(ms, LongestCounted) - _tickMs) * share;
         _weight += (1 - _weight) * share;
     }
 
