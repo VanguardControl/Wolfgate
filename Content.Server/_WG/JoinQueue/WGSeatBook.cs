@@ -147,6 +147,16 @@ public sealed class WGSeatBook
         HandOut(now);
     }
 
+    /// <summary>Offers someone in line a seat ahead of the others, free or not. False if they aren't in line or have an offer.</summary>
+    public bool OfferNow(NetUserId user, TimeSpan now)
+    {
+        if (_offers.ContainsKey(user) || !_line.IsPresent(user))
+            return false;
+
+        Offer(user, now);
+        return true;
+    }
+
     /// <summary>
     /// Lets others go first. An offer goes to the next in line and the place is kept; a seat without a body goes there too,
     /// for a place at the front. Whoever never waits needs no place.
@@ -392,7 +402,13 @@ public sealed class WGSeatBook
 
             _offers.Remove(user);
             if (_line.ReadyPresent == 0)
+            {
+                // Nobody else wants the seat, so it is still free. If it was one more than there are, they wait on.
+                if (Free == 0)
+                    _line.SetReady(user, true);
+
                 continue;
+            }
 
             _why[user] = WGSeatNews.Missed;
             _news.Add((user, WGSeatNews.Missed));
@@ -447,12 +463,17 @@ public sealed class WGSeatBook
     {
         while (Free > 0 && _line.NextReady is { } user)
         {
-            _line.SetReady(user, false);
             _line.NoteOpening(now);
-            _offers[user] = now + Rules.Offer;
-            _why.Remove(user);
-            _news.Add((user, WGSeatNews.Offered));
+            Offer(user, now);
         }
+    }
+
+    private void Offer(NetUserId user, TimeSpan now)
+    {
+        _line.SetReady(user, false);
+        _offers[user] = now + Rules.Offer;
+        _why.Remove(user);
+        _news.Add((user, WGSeatNews.Offered));
     }
 
     private void StandInLine(NetUserId user, TimeSpan now)
