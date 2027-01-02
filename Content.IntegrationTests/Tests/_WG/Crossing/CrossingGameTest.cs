@@ -9,6 +9,7 @@ using Content.Shared._WG.Crossing;
 using Content.Shared.Cargo.Components;
 using Content.Shared.GameTicking;
 using Content.Shared.Inventory;
+using Content.Shared.Mind;
 using Content.Shared.Preferences;
 using Content.Shared.Storage.EntitySystems;
 using Robust.Shared.GameObjects;
@@ -38,6 +39,18 @@ public sealed class CrossingGameTest
     {
         await PoolManager.WaitUntil(pair.Server, done, maxTicks: 1200);
         Assert.That(done(), Is.True, what);
+    }
+
+    /// <summary>A player in a body of their own.</summary>
+    private static async Task<(TestPair Pair, EntityUid Body)> Player()
+    {
+        var (pair, body) = await SideGameTest.Player();
+        await pair.Server.WaitPost(() =>
+        {
+            var minds = pair.Server.System<SharedMindSystem>();
+            minds.TransferTo(minds.GetOrCreateMind(pair.Player!.UserId), body, ghostCheckOverride: true, createGhost: false);
+        });
+        return (pair, body);
     }
 
     /// <summary>Opens the way, as the other server has room.</summary>
@@ -111,7 +124,7 @@ public sealed class CrossingGameTest
     [Test]
     public async Task WhoeverTurnsRoundHasWhatTheyTook()
     {
-        var (pair, body) = await SideGameTest.Player();
+        var (pair, body) = await Player();
         await using (var role = await SideGameTest.InRole.Begin(pair, WGSideRole.Side))
         {
             var ents = pair.Server.EntMan;
@@ -147,7 +160,7 @@ public sealed class CrossingGameTest
     [Test]
     public async Task NobodyIsOnBothServers()
     {
-        var (pair, body) = await SideGameTest.Player();
+        var (pair, body) = await Player();
         await using (var role = await SideGameTest.InRole.Begin(pair, WGSideRole.Side))
         {
             var crossing = await Open(pair, role);
@@ -177,7 +190,7 @@ public sealed class CrossingGameTest
     [Test]
     public async Task WhatABoxRefusesStaysOnWolfgate()
     {
-        var (pair, body) = await SideGameTest.Player();
+        var (pair, body) = await Player();
         await using (var role = await SideGameTest.InRole.Begin(pair, WGSideRole.Main))
         {
             var crossing = await Open(pair, role);
@@ -187,6 +200,12 @@ public sealed class CrossingGameTest
                 Assert.That(crossing.StaysBehind(body), Is.EquivalentTo(new[] { things[1], things[2] }));
                 Assert.That(Count(pair, "SafetyDepositBoxLarge"), Is.Zero, "the box was only asked");
                 Assert.That(crossing.WhyNot(body), Is.Null);
+                var minds = pair.Server.System<SharedMindSystem>();
+                var mind = minds.GetMind(pair.Player!.UserId)!.Value;
+                var borrowed = pair.Server.EntMan.SpawnAtPosition("MobHuman", pair.Server.EntMan.GetComponent<TransformComponent>(body).Coordinates);
+                minds.Visit(mind, borrowed);
+                Assert.That(crossing.WhyNot(borrowed), Is.Not.Null, "a body they only visit stays");
+                minds.UnVisit(mind);
             });
 
             await role.AsOther(() => role.Db.WGSetRoom(80, 80, "ss14://example.com:1212"));

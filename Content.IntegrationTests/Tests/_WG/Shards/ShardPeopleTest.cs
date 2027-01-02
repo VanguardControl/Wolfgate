@@ -739,7 +739,7 @@ public sealed class ShardPeopleTest
     [Test]
     public async Task NoFileCountsForATraveller()
     {
-        await using var pair = await Pair();
+        await using var pair = await Pair(connected: true);
         var server = pair.Server;
         var ents = server.EntMan;
         var shards = server.System<WGShardSystem>();
@@ -761,13 +761,13 @@ public sealed class ShardPeopleTest
             return System.Threading.Tasks.Task.CompletedTask;
         };
 
-        var user = new NetUserId(Guid.NewGuid());
+        var user = server.ResolveDependency<IPlayerManager>().Sessions.Single().UserId;
         var zone = await Zone(pair, 39);
         EntityUid body = default;
         await server.WaitPost(() =>
         {
             body = Person(pair, zone, "Human", 2, 2, 1f, 1f);
-            minds.TransferTo(minds.CreateMind(user, "A traveller"), body, ghostCheckOverride: true, createGhost: false);
+            minds.TransferTo(minds.GetOrCreateMind(user), body, ghostCheckOverride: true, createGhost: false);
         });
         await Blink(pair, zone);
         var number = ents.GetComponent<WGShardSleeperComponent>(body).Body;

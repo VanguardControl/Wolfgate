@@ -38,6 +38,10 @@ public sealed partial class WGCrossingSystem
             return "wg-crossing-no-closed";
         if (!TryComp<ActorComponent>(who, out var actor) || HasComp<GhostComponent>(who) || _leaving.Contains(actor.PlayerSession.UserId))
             return "wg-crossing-no-busy";
+
+        // Somebody who only visits a body would take it from whoever it belongs to.
+        if (!_minds.TryGetMind(actor.PlayerSession.UserId, out _, out var mind) || mind.OwnedEntity != who)
+            return "wg-crossing-no-body";
         if (!_mobs.IsAlive(who))
             return "wg-crossing-no-alive";
         if (HasComp<BeingCarriedComponent>(who) || TryComp<CuffableComponent>(who, out var cuffs) && !cuffs.CanStillInteract)

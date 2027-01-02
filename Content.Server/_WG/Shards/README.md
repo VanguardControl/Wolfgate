@@ -213,6 +213,7 @@ the cost of every trip is written to `shard-trips.txt` beside the test binaries.
 - [`Content.Server/_WG/Shards/WGShardSystem.cs`](WGShardSystem.cs)
 - [`Content.Server/_WG/Shards/WGShardSystem.Faults.cs`](WGShardSystem.Faults.cs)
 - [`Content.Server/_WG/Shards/WGShardSystem.Jobs.cs`](WGShardSystem.Jobs.cs)
+- [`Content.Server/_WG/Shards/WGShardSystem.Journeys.cs`](WGShardSystem.Journeys.cs)
 - [`Content.Server/_WG/Shards/WGShardSystem.Notes.cs`](WGShardSystem.Notes.cs)
 - [`Content.Server/_WG/Shards/WGShardSystem.Packing.cs`](WGShardSystem.Packing.cs)
 - [`Content.Server/_WG/Shards/WGShardSystem.Register.cs`](WGShardSystem.Register.cs)
