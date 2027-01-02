@@ -1,0 +1,12 @@
+cmd-wg_perf_compare-desc = Measures what an on/off server setting does to the tick, by turning it on and off by turns on the running server.
+cmd-wg_perf_compare-help = Usage: wg_perf_compare <setting> <minutes> <windows>, wg_perf_compare stop, or no arguments to see how the last one went. An even number of windows gives on and off the same share. The results go to the server log, and the setting goes back to what it was.
+cmd-wg_perf_compare-hint-setting = an on/off setting that only the server has, or stop
+cmd-wg_perf_compare-hint-minutes = minutes for each window
+cmd-wg_perf_compare-hint-windows = number of windows
+cmd-wg_perf_compare-started = Started. {$setting} changes after every window. Type "wg_perf_compare" to see how it goes.
+cmd-wg_perf_compare-stopped = Stopped, and the setting is back to what it was.
+cmd-wg_perf_compare-idle = No comparison is running.
+cmd-wg_perf_compare-none = Nothing has been compared since the server started.
+wg-perf-compare-running = A comparison of {$setting} is still running. Stop it first.
+wg-perf-compare-setting = {$setting} is not an on/off setting that only the server has.
+wg-perf-compare-length = A window takes more than 0 and at most {$longest} minutes, and a comparison needs 2 windows or more.
