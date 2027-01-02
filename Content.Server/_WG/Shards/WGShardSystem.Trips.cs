@@ -237,17 +237,21 @@ public sealed partial class WGShardSystem
         var made = new WGNewFile(shard, name, file, sleepers, things.Count - (whole ? 1 : 0));
         joint.Files.Add(made);
         var slice = new Dictionary<string, SequenceDataNode>();
+        var bodies = new HashSet<Guid>();
         foreach (var part in Parts(serializer, things))
         {
-            var taken = new List<(string Proto, MappingDataNode Thing)>(part.Count);
-            foreach (var uid in part)
+            var taken = new List<(string Proto, Guid? Body, MappingDataNode Thing)>(part.Count);
+            void Add(EntityUid uid)
             {
                 if (Take(serializer, uid, lifted) is { } thing)
-                {
-                    if (uid == map)
-                        TakeOutPause(thing);
-                    taken.Add((MetaData(uid).EntityPrototype?.ID ?? "", thing));
-                }
+                    taken.Add((MetaData(uid).EntityPrototype?.ID ?? "", CompOrNull<WGShardSleeperComponent>(uid)?.Body, thing));
+            }
+
+            foreach (var uid in part)
+            {
+                Add(uid);
+                if (uid == map && taken.Count > 0)
+                    TakeOutPause(taken[0].Thing);
 
                 Taken?.Invoke(uid);
                 if (part.Count > 1 && Spent)
@@ -261,14 +265,15 @@ public sealed partial class WGShardSystem
                 foreach (var uid in part)
                 {
                     Forget(serializer, uid);
-                    if (Take(serializer, uid, lifted) is { } thing)
-                        taken.Add((MetaData(uid).EntityPrototype?.ID ?? "", thing));
+                    Add(uid);
                 }
             }
 
-            foreach (var (proto, thing) in taken)
+            foreach (var (proto, body, thing) in taken)
             {
                 slice.GetOrNew(proto).Add(thing);
+                if (body != null)
+                    bodies.Add(body.Value);
             }
 
             if (!Spent)
@@ -281,6 +286,12 @@ public sealed partial class WGShardSystem
         HandOver(file, slice, roots);
         if (serializer.ErroringEntities.Contains(map))
             throw new InvalidOperationException("Its ground could not be written.");
+
+        // Nobody is listed as being in this file whose body was deleted on the way.
+        foreach (var number in sleepers.Keys.Except(bodies).ToList())
+        {
+            sleepers.Remove(number);
+        }
 
         // A thing that can't be written is left out. Somebody's body never is: the zone rather stays as it is.
         foreach (var uid in serializer.ErroringEntities)
@@ -368,6 +379,7 @@ public sealed partial class WGShardSystem
         if (!TerminatingOrDeleted(uid))
             return false;
 
+        Forget(serializer, uid);
         serializer.YamlUidMap.Remove(uid);
         return true;
     }

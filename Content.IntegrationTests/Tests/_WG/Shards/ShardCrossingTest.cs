@@ -377,15 +377,44 @@ public sealed class ShardCrossingTest
         await server.WaitAssertion(() =>
         {
             var query = ents.AllEntityQueryEnumerator<HumanoidAppearanceComponent, ActionsComponent>();
-            Assert.That(query.MoveNext(out _, out _, out var comp), Is.True);
+            Assert.That(query.MoveNext(out var back, out _, out var comp), Is.True);
             var listed = comp!.Actions;
             Assert.That(listed, Has.Count.GreaterThanOrEqualTo(left));
+            var held = server.System<SharedHandsSystem>().EnumerateHeld(back).Select(item => ents.GetComponent<MetaDataComponent>(item).EntityPrototype?.ID).ToList();
+            Assert.That(held, Has.Count.EqualTo(1).And.None.EqualTo(Carried), "the steel is still in their other hand");
             foreach (var action in listed)
             {
                 Assert.That(ents.EntityExists(action), Is.True);
             }
         });
         await AllHeldIsThere(pair);
+        await Return(pair);
+    }
+
+    /// <summary>A whole body is deleted right after it was written, where only people are saved. The file is sound, and nobody waits for it.</summary>
+    [Test]
+    public async Task ABodyThatIsGoneHalfwayIsNotListed()
+    {
+        await using var pair = await Pair();
+        var server = pair.Server;
+        var shards = server.System<WGShardSystem>();
+        var user = server.ResolveDependency<IPlayerManager>().Sessions.Single().UserId;
+        var stop = await Zone(pair, 74, Stop);
+        await server.WaitPost(() =>
+        {
+            var body = Person(pair, stop);
+            shards.Taken = uid =>
+            {
+                if (uid == body)
+                    server.EntMan.DeleteEntity(body);
+            };
+        });
+        await Blink(pair, stop);
+        await server.WaitPost(() => shards.Taken = null);
+        Assert.That(shards.TryGetSleeper(user, out _), Is.False, "the file doesn't have them");
+
+        var zones = await KillAndWake(pair);
+        Assert.That(Count(pair, zones), Is.EqualTo((0, 0, 0, 0)));
         await Return(pair);
     }
 
