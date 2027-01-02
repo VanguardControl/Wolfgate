@@ -1,0 +1,41 @@
+# Vessel prototype made in mapping mode from "NSC-Floodlight-EXP". Check every field before it goes in the game.
+# Grid: put NSC-Floodlight-EXP.yml at Resources/SharedMaps/_WG/Community/asf_floodlight_exp.yml
+# Prototype: put this file, NSC-Floodlight-EXP.vessel.yml, at Resources/Prototypes/_WG/Community/asf_floodlight_exp.yml
+# Guessed from the grid (400 tiles), not set by the mapper: engine. Check them.
+# Set by the mapper in the export wizard: name, description, price, category, class, group, access, requireCrew.
+
+- type: vessel
+  id: WGASFFloodlightEXP
+  parent: BaseVessel
+  name: 'ASF-Floodlight-EXP'
+  description: 'A first-of-its-kind ship developed by the Astraeus Star Federation after the unmooring, the Floodlight was designed as the ASF''s response to a need for Static-Diving ships that are capable of performing drydock operations as well as a ASF-branded salvage vessel. The floodlght is moderately armored and shielded, as well as sufficiantly armed to handle swarms of automated drones. It''s rear-facing drydock is encased in a protective layer of armor, with two light energy hardpoints that are intended to be swapped with the provided mining lasers within the hold on an as-needed basis. Like all Federation ships it has comfortable crew quarters and a passable medbay for recovering crew from the fallout of dangerous anomolies. It''s default armermants are two Prometheus medium lasers, two Hummingbird Pattern medium lasers, and two light Phalanx turrets  Due to its specifications as the heart of a fleet intended for studying the regions outside of the unmooring, it is difficult to expand its drydock.'
+  price: 170000 # appraised at 133924
+  category: Medium # 400 tiles
+  group: Custom
+  shuttlePath: /SharedMaps/_WG/Community/asf_floodlight_exp.yml
+  guidebookPage: null
+  class:
+  - Expedition
+  - Salvage
+  - Engineering
+  - Destroyer
+  engine:
+  - Plasma
+
+- type: gameMap
+  id: WGASFFloodlightEXP
+  mapName: 'ASF-Floodlight-EXP'
+  mapPath: /SharedMaps/_WG/Community/asf_floodlight_exp.yml
+  minPlayers: 0
+  stations:
+    WGASFFloodlightEXP:
+      stationProto: StandardFrontierVessel
+      components:
+      - type: StationNameSetup
+        mapNameTemplate: 'ASF-Floodlight-EXP {1}'
+        nameGenerator:
+          !type:NanotrasenNameGenerator
+          prefixCreator: '14'
+      - type: StationJobs
+        availableJobs:
+          Contractor: [ 0, 0 ]
