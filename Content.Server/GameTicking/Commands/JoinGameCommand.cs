@@ -1,3 +1,4 @@
+using Content.Server._WG.JoinQueue; // WOLFGATE(JoinQueue)
 using Content.Server.Administration.Managers;
 using Content.Server.Station.Systems;
 using Content.Shared.Administration;
@@ -72,6 +73,11 @@ namespace Content.Server.GameTicking.Commands
                     shell.WriteLine($"{jobPrototype.LocalizedName} has no available slots.");
                     return;
                 }
+
+                // WOLFGATE(JoinQueue) START: a full round gives the player a place in line instead
+                if (!_entManager.System<WGSeatSystem>().TryTake(player))
+                    return;
+                // WOLFGATE END
 
                 if (_adminManager.IsAdmin(player) && _cfg.GetCVar(CCVars.AdminDeadminOnJoin))
                 {

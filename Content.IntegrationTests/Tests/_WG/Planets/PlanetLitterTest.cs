@@ -4,11 +4,13 @@ using System.Linq;
 using System.Numerics;
 using Content.IntegrationTests.Tests._WG.Caverns;
 using Content.IntegrationTests.Pair;
+using Content.Server._WG.Cleanup;
 using Content.Server._WG.Planets;
 using Content.Server._WG.Planets.Atmosphere;
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Fluids.EntitySystems;
 using Content.Shared._WG.CCVar;
+using Content.Shared._WG.Cleanup;
 using Content.Shared.Chemistry.Components;
 using Content.Shared.Maps;
 using Content.Shared.Mind;
@@ -283,6 +285,58 @@ public sealed class PlanetLitterTest
             await server.WaitPost(puddles.Sweep);
             await pair.RunTicksSync(2);
         }
+    }
+
+    /// <summary>Rubbish left on bare ground goes after its time; on a floor somebody built it stays.</summary>
+    [Test]
+    public async Task OnlyLitterOnBareGroundGoes()
+    {
+        await using var pair = await PoolManager.GetServerClient();
+        await EnableFeature(pair);
+        var layers = await BuildStandalone(pair);
+        var server = pair.Server;
+        var em = server.EntMan;
+        var ground = layers[0];
+        var litter = server.System<WGLitterCleanupSystem>();
+        var bare = new Vector2i(200, 40);
+        var floor = new Vector2i(240, 40);
+        EntityUid wild = default, indoors = default;
+
+        await CavernFixture.LoadChunks(pair, ground, bare, bare + new Vector2i(23, 23));
+        await CavernFixture.LoadChunks(pair, ground, floor, floor);
+        await LayTiles(pair, ground, floor - new Vector2i(2, 2), floor + new Vector2i(2, 2));
+        await server.WaitPost(() =>
+        {
+            server.CfgMan.SetCVar(WGFloorCleanupCVars.LitterMinutes, 1f / 60f);
+            server.CfgMan.SetCVar(WGFloorCleanupCVars.LitterBudgetMs, 5f);
+            server.CfgMan.SetCVar(WGFloorCleanupCVars.LitterDryRun, false);
+            litter.PassNow();
+        });
+        await server.WaitRunTicks(pair.SecondsToTicks(2f));
+
+        await server.WaitPost(() =>
+        {
+            bare = DryGround(pair, ground, bare);
+            wild = em.SpawnAttachedTo("FoodPacketBoritosTrash", new EntityCoordinates(ground, CavernFixture.TileCentre(bare)));
+            indoors = em.SpawnAttachedTo("FoodPacketBoritosTrash", new EntityCoordinates(ground, CavernFixture.TileCentre(floor)));
+            litter.PassNow();
+        });
+
+        // One look starts the wait, another ends it.
+        await server.WaitRunTicks(pair.SecondsToTicks(1.5f));
+        await server.WaitPost(litter.PassNow);
+        await server.WaitRunTicks(pair.SecondsToTicks(1f));
+        await server.WaitAssertion(() =>
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(em.Deleted(wild), Is.True, "Rubbish on bare ground nobody is near stayed.");
+                Assert.That(em.Deleted(indoors), Is.False, "Rubbish on a built floor was deleted.");
+            });
+        });
+
+        await Teardown(pair, layers);
+        await pair.CleanReturnAsync();
     }
 
     /// <summary>A tile the ground's own biome lays or digging leaves, which doesn't count as built; call on the server thread.</summary>

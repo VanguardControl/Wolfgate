@@ -1,4 +1,5 @@
 using Content.Server._WG.Defcon;
+using Content.Server._WG.JoinQueue;
 using Content.Server._WG.Remade.Conversion;
 using Content.Server._WG.Wolfmed.Life;
 using Content.Server.Administration.Logs;
@@ -62,6 +63,7 @@ public sealed partial class WGChoirSystem : EntitySystem
     [Dependency] private MetaDataSystem _meta = default!;
     [Dependency] private MobThresholdSystem _thresholds = default!;
     [Dependency] private Content.Server._WG.Ghost.GhostNoticeSystem _ghostNotice = default!;
+    [Dependency] private WGSeatSystem _seats = default!;
 
     public const string Faction = "WGChoir";
     private const string ActionPrototype = "WGChoirActionAnswer";
@@ -185,8 +187,8 @@ public sealed partial class WGChoirSystem : EntitySystem
         return Room() <= 0;
     }
 
-    /// <summary>Whether the song looks for people by itself: it is on, and there are enough players online.</summary>
-    public bool Open => _config.GetCVar(WGChoirCVars.Enabled) && _player.PlayerCount >= _config.GetCVar(WGChoirCVars.MinPlayers);
+    /// <summary>Whether the song looks for people by itself: it is on, and enough players have a body.</summary>
+    public bool Open => _config.GetCVar(WGChoirCVars.Enabled) && _seats.InPlay >= _config.GetCVar(WGChoirCVars.MinPlayers);
 
     /// <summary>How many more players this round allows the Choir.</summary>
     public int Room()

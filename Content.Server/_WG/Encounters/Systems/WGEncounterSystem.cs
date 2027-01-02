@@ -9,6 +9,7 @@ using Content.Server._WG.NpcCrew.Components;
 using Content.Server._WG.NpcCrew.Systems;
 using Content.Server._WG.NpcDialogue;
 using Content.Server._WG.NpcDialogue.Systems;
+using Content.Server._WG.WorldBudget;
 using Content.Server.Chat.Systems;
 using Content.Server.NPC.Components;
 using Content.Server.NPC.Systems;
@@ -71,6 +72,7 @@ public sealed partial class WGEncounterSystem : EntitySystem
     [Dependency] private WGPirateRetrofitSystem _retrofit = default!;
     [Dependency] private WGBattleHeatSystem _battleHeat = default!;
     [Dependency] private WGNewbieSystem _newbies = default!;
+    [Dependency] private WGWorldBudgetSystem _worldBudget = default!;
 
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(5);
 
@@ -1707,7 +1709,7 @@ public sealed partial class WGEncounterSystem : EntitySystem
             else
                 ship.Quiet ??= _timing.CurTime;
 
-            if (ship.Quiet is { } quiet && _timing.CurTime - quiet >= _cleanupDelay)
+            if (ship.Quiet is { } quiet && _timing.CurTime - quiet >= _cleanupDelay * _worldBudget.WaitShare)
                 RemoveShip(ship);
             else
                 remaining = true;

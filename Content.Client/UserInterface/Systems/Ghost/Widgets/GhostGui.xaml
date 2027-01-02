@@ -1,7 +1,15 @@
+<!-- WOLFGATE(JoinQueue): joinQueue namespace for the seat panel -->
 <widgets:GhostGui xmlns="https://spacestation14.io"
                   xmlns:widgets="clr-namespace:Content.Client.UserInterface.Systems.Ghost.Widgets"
+                  xmlns:joinQueue="clr-namespace:Content.Client._WG.JoinQueue"
                   HorizontalAlignment="Center">
-    <BoxContainer Orientation="Horizontal">
+    <!-- WOLFGATE(JoinQueue) START: the seat panel stands over the buttons, in a holder without a height so they stay where they are -->
+    <BoxContainer Orientation="Vertical" SeparationOverride="0">
+    <LayoutContainer InheritChildMeasure="False">
+        <joinQueue:WGSeatPanel Name="SeatPanel" Access="Public" />
+    </LayoutContainer>
+    <!-- WOLFGATE END -->
+    <BoxContainer Orientation="Horizontal" HorizontalAlignment="Center">
         <Button Name="ReturnToBodyButton" Text="{Loc ghost-gui-return-to-body-button}" />
         <Button Name="GhostWarpButton" Text="{Loc ghost-gui-ghost-warp-button}" />
         <Button Name="GhostRolesButton" />
@@ -9,5 +17,7 @@
         <Button Name="CryosleepReturnButton" Text="{Loc ghost-gui-uncryo}" />
         <!-- WOLFGATE(Cathedral): coming back on the Shard, shown only when it has room -->
         <Button Name="CathedralReturnButton" Visible="False" ToolTip="{Loc wg-cathedral-return-tip}" />
+    </BoxContainer>
+    <!-- WOLFGATE(JoinQueue): closes the box that holds the seat panel and the buttons -->
     </BoxContainer>
 </widgets:GhostGui>

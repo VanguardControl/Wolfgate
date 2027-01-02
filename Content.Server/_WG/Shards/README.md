@@ -117,6 +117,9 @@ from one zone to another, the two are tied from then on until both are saved (`W
 - One that was never saved is deleted right away, since nobody is in a file of it. Those it was tied to are tied to each other then. They are
   not saved because of it, so save them yourself if it matters.
 - A zone that is on disk already isn't tied to anything: it was saved after the last one had left it.
+- `WGShard.Note` is for the game mode: what it has to know of a zone that is on disk, such as whose home it is. It is kept for each file, so a
+  rollback that puts a zone back to an older file has the note of that time. Who may enter or what a home is called can change without a new
+  file. Rollback: such a change stays if the zone wasn't saved again in that round.
 - A zone that only keeps its people (`keeps: People`), such as a hub, decides when those tied to it are saved, as it has the most people
   who would notice.
 
@@ -210,7 +213,9 @@ the cost of every trip is written to `shard-trips.txt` beside the test binaries.
 - [`Content.Server/_WG/Shards/WGShardSystem.cs`](WGShardSystem.cs)
 - [`Content.Server/_WG/Shards/WGShardSystem.Faults.cs`](WGShardSystem.Faults.cs)
 - [`Content.Server/_WG/Shards/WGShardSystem.Jobs.cs`](WGShardSystem.Jobs.cs)
+- [`Content.Server/_WG/Shards/WGShardSystem.Journeys.cs`](WGShardSystem.Journeys.cs)
 - [`Content.Server/_WG/Shards/WGShardSystem.Notes.cs`](WGShardSystem.Notes.cs)
+- [`Content.Server/_WG/Shards/WGShardSystem.Packing.cs`](WGShardSystem.Packing.cs)
 - [`Content.Server/_WG/Shards/WGShardSystem.Register.cs`](WGShardSystem.Register.cs)
 - [`Content.Server/_WG/Shards/WGShardSystem.Sleepers.cs`](WGShardSystem.Sleepers.cs)
 - [`Content.Server/_WG/Shards/WGShardSystem.Ties.cs`](WGShardSystem.Ties.cs)
@@ -233,6 +238,7 @@ the cost of every trip is written to `shard-trips.txt` beside the test binaries.
 - [`Content.IntegrationTests/Tests/_WG/Shards/ShardPeopleTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shards/ShardPeopleTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shards/ShardRegisterTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shards/ShardRegisterTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/Shards/ShardTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shards/ShardTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/Shards/ShardWildTest.cs`](../../../Content.IntegrationTests/Tests/_WG/Shards/ShardWildTest.cs)
 
 ### Prototypes
 

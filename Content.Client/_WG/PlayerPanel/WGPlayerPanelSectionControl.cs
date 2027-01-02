@@ -135,6 +135,15 @@ public abstract class WGPlayerPanelSectionControl : BoxContainer
         OnMessage?.Invoke(new WGPlayerPanelActionMessage(View.User, View.Slot, section, action, args, confirmed));
     }
 
+    /// <summary>
+    /// Tells the server what the viewer has opened or searched for in this section. Its half gets that with every request
+    /// for data, until another player is open. Nothing is logged for it.
+    /// </summary>
+    protected void Look(WGPlayerPanelArgs look)
+    {
+        OnMessage?.Invoke(new WGPlayerPanelLookMessage(View.User, View.Slot, Id, look));
+    }
+
     /// <summary>Whether the viewer may run an action on what is open. It is this section's unless another is named.</summary>
     protected bool Allowed(string action, string? section = null)
     {

@@ -35,7 +35,7 @@ public sealed partial class WGShardSystem
     private Job? _practice;
     private int _turn;
 
-    private double Budget => _hurry ? HurrySliceMs : Ready ? _sliceMs : PracticeSliceMs;
+    private double Budget => _hurry ? HurrySliceMs : Ready || !_enabled ? _sliceMs : PracticeSliceMs;
 
     /// <summary>Whether this tick's time for zones is used up.</summary>
     private bool Spent => _tick.Elapsed.TotalMilliseconds >= Budget;
@@ -131,6 +131,9 @@ public sealed partial class WGShardSystem
 
         if (shard.Map is { } rest)
         {
+            // Whoever sleeps there is in the file that counts now, if there is one.
+            if (shard.File != null && shard.Goal != WGShardGoal.Gone)
+                SendToSleep(rest);
             Evacuate(rest, false);
             QueueDel(rest);
         }

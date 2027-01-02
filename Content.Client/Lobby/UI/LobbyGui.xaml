@@ -1,6 +1,7 @@
 <!-- WOLFGATE(RoundSetup): roundSetup namespace mounts the live player lobby browser -->
 <!-- WOLFGATE(LobbyShenanigans): shenanigans namespace for the layer the lobby fun plays on -->
 <!-- WOLFGATE(TitleScreen): titleScreen and wgcp namespaces for the neon rule, the test merge panel and the countdown's shadow -->
+<!-- WOLFGATE(JoinQueue): joinQueue namespace for the seat panel -->
 <lobbyUi:LobbyGui
     xmlns="https://spacestation14.io"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -11,6 +12,7 @@
     xmlns:style="clr-namespace:Content.Client.Stylesheets"
     xmlns:lobbyUi="clr-namespace:Content.Client.Lobby.UI"
     xmlns:roundSetup="clr-namespace:Content.Client._WG.RoundSetup"
+    xmlns:joinQueue="clr-namespace:Content.Client._WG.JoinQueue"
     xmlns:shenanigans="clr-namespace:Content.Client._WG.LobbyShenanigans"
     xmlns:titleScreen="clr-namespace:Content.Client._WG.TitleScreen"
     xmlns:wgcp="clr-namespace:Content.Client._WG.CharacterPreview"
@@ -160,6 +162,8 @@
     <BoxContainer Name="MainContainer" VerticalExpand="True" HorizontalExpand="True" Orientation="Vertical" SeparationOverride="0">
         <roundSetup:WGLobbyLayout Name="LobbyColumns" DockChat="True" HorizontalExpand="True" VerticalExpand="True" Margin="24 24 24 16">
             <BoxContainer Name="LeftSide" Orientation="Vertical" HorizontalExpand="True" VerticalExpand="True" SeparationOverride="0">
+                <!-- WOLFGATE(JoinQueue): where the player stands with a seat in the round; above the character creator too, which hides the menu and the chat -->
+                <joinQueue:WGSeatPanel Name="SeatPanel" Access="Public" HorizontalAlignment="Center" Margin="0 0 0 8" />
                 <roundSetup:WGLobbyLayout Name="DefaultState" HeroLayout="True" HorizontalExpand="True" VerticalExpand="True">
                     <BoxContainer Name="LobbyMenu" Orientation="Vertical" SeparationOverride="0" Margin="0 8 0 8">
                         <!-- Menu entries stay put and only the active crews scroll, while the window is tall enough.

@@ -42,6 +42,14 @@ public sealed partial class GhostGui : UIWidget
 
         MouseFilter = MouseFilterMode.Ignore;
 
+        // WOLFGATE(JoinQueue) START: the seat panel is centred over the buttons and grows upward
+        LayoutContainer.SetAnchorPreset(SeatPanel, LayoutContainer.LayoutPreset.CenterBottom);
+        LayoutContainer.SetGrowHorizontal(SeatPanel, LayoutContainer.GrowDirection.Both);
+        LayoutContainer.SetGrowVertical(SeatPanel, LayoutContainer.GrowDirection.Begin);
+        LayoutContainer.SetMarginBottom(SeatPanel, -6);
+        LayoutContainer.SetMarginTop(SeatPanel, -6);
+        // WOLFGATE END
+
         GhostWarpButton.OnPressed += _ => RequestWarpsPressed?.Invoke();
         ReturnToBodyButton.OnPressed += _ => ReturnToBodyPressed?.Invoke();
         GhostRolesButton.OnPressed += _ => GhostRolesPressed?.Invoke();

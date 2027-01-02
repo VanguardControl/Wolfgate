@@ -17,10 +17,12 @@ public sealed partial class LobbyState
         _roundSetup = _entityManager.System<WGRoundSetupClientSystem>();
         _roundSetup.Received += RoundSetupChanged;
         _roundSetup.Send(new WGRoundSetupRequest(WGRoundSetupAction.Refresh));
+        InitializeSeat();
     }
 
     private void ShutdownRoundSetupHome()
     {
+        ShutdownSeat();
         if (_roundSetup != null)
             _roundSetup.Received -= RoundSetupChanged;
         _roundSetup = null;
@@ -62,6 +64,7 @@ public sealed partial class LobbyState
         Lobby.ReadyButton.RemoveStyleClass("ButtonColorRed");
         Lobby.ReadyButton.AddStyleClass(ready || _gameTicker.IsGameStarted ? "ButtonColorGreen" : "ButtonColorRed");
         Lobby.SetRoundSetupJoinText(Loc.GetString($"wg-round-setup-home-{action}"), Loc.GetString($"wg-round-setup-home-{help}"));
+        ShowSeatOnJoin();
         Lobby.RoundSetupButton.Visible = !_gameTicker.IsGameStarted;
         Lobby.RoundSetupButton.Disabled = !own && _roundSetup?.State is not { CanJoin: true };
         if (Lobby.ReadyButton.Disabled)
@@ -84,6 +87,7 @@ public sealed partial class LobbyState
                 SetReady(false);
             return;
         }
+        TakeOfferedSeat();
         if (_joinChoice is { IsOpen: true })
         {
             _joinChoice.MoveToFront();
