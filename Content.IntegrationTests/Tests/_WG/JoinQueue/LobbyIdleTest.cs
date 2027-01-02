@@ -50,6 +50,7 @@ public sealed class LobbyIdleTest
         await server.WaitPost(() =>
         {
             cfg.SetCVar(CCVars.SoftMaxPlayers, 1);
+            cfg.SetCVar(JoinQueueCVars.WaitingRoom, 0);
             cfg.SetCVar(CCVars.AdminsCountForMaxPlayers, true);
             cfg.SetCVar(JoinQueueCVars.LobbyIdleMinutes, ShortLimit);
         });
@@ -71,6 +72,7 @@ public sealed class LobbyIdleTest
             cfg.SetCVar(CCVars.SoftMaxPlayers, cap);
             cfg.SetCVar(CCVars.AdminsCountForMaxPlayers, adminsCount);
             cfg.SetCVar(CCVars.ConsoleLoginLocal, CCVars.ConsoleLoginLocal.DefaultValue);
+            cfg.SetCVar(JoinQueueCVars.WaitingRoom, JoinQueueCVars.WaitingRoom.DefaultValue);
             cfg.SetCVar(JoinQueueCVars.LobbyIdleMinutes, JoinQueueCVars.LobbyIdleMinutes.DefaultValue);
         });
         await pair.CleanReturnAsync();
@@ -101,6 +103,7 @@ public sealed class LobbyIdleTest
         await server.WaitPost(() =>
         {
             cfg.SetCVar(CCVars.SoftMaxPlayers, 1);
+            cfg.SetCVar(JoinQueueCVars.WaitingRoom, 0);
             cfg.SetCVar(CCVars.AdminsCountForMaxPlayers, true);
         });
 
@@ -113,6 +116,7 @@ public sealed class LobbyIdleTest
         await server.WaitPost(() =>
         {
             cfg.SetCVar(CCVars.SoftMaxPlayers, cap);
+            cfg.SetCVar(JoinQueueCVars.WaitingRoom, JoinQueueCVars.WaitingRoom.DefaultValue);
             cfg.SetCVar(CCVars.AdminsCountForMaxPlayers, adminsCount);
         });
         await WaitFor(pair, () => ticker.PlayerGameStatuses.ContainsKey(user), "the returning player to be let in");

@@ -563,6 +563,14 @@ public partial class RCDSystem : EntitySystem
         if (component.CachedPrototype.Prototype == null)
             return;
 
+        // WOLFGATE(Cleanup) START: the hull sweep leaves alone what a player built on
+        if (component.CachedPrototype.Mode is RcdMode.ConstructTile or RcdMode.ConstructObject)
+        {
+            var wgBuilt = new Content.Shared._WG.Cleanup.WGBuiltOnEvent(user);
+            RaiseLocalEvent(mapGridData.GridUid, ref wgBuilt);
+        }
+        // WOLFGATE END
+
         switch (component.CachedPrototype.Mode)
         {
             case RcdMode.ConstructTile:

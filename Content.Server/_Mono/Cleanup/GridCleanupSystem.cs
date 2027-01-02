@@ -1,5 +1,6 @@
 using Content.Server.Cargo.Systems;
 using Content.Server.Power.Components;
+using Content.Server._WG.WorldBudget; // WOLFGATE(WorldBudget)
 using Content.Shared._Mono.CCVar;
 using Content.Shared._WG.Cleanup; // WOLFGATE(Cleanup)
 using Content.Shared.Power.Components;
@@ -21,6 +22,7 @@ public sealed partial class GridCleanupSystem : BaseCleanupSystem<MapGridCompone
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private PricingSystem _pricing = default!;
     [Dependency] private SharedMapSystem _map = default!;
+    [Dependency] private WGWorldBudgetSystem _wgBudget = default!; // WOLFGATE(WorldBudget)
 
     private float _maxDistance;
     private float _maxValue;
@@ -94,7 +96,7 @@ public sealed partial class GridCleanupSystem : BaseCleanupSystem<MapGridCompone
         }
         // WOLFGATE END
         // see if we should update timer or just be deleted
-        else if (state.CleanupAccumulator < _duration)
+        else if (state.CleanupAccumulator < _duration * _wgBudget.WaitShare) // WOLFGATE(WorldBudget): a shorter wait while the server is busy
         {
             state.CleanupAccumulator += WGStep(state.CleanupAcceleration, scale); // WOLFGATE(Cleanup): by the interval this pass started with, without overflowing
             return false;

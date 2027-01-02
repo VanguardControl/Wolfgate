@@ -93,21 +93,46 @@ public sealed partial class WGShardSystem
     /// </summary>
     public bool HoldSpawn(ICommonSession player, Action spawn)
     {
-        if (!_enabled || Listed)
+        if (!_enabled || Listed && !SpawnsWait)
             return false;
 
         _early[player.UserId] = spawn;
         return true;
     }
 
+    /// <summary>
+    /// Whether new bodies wait for more than the list, such as for a place to wake up in. Switched off, those who wait are let in.
+    /// </summary>
+    public bool SpawnsWait
+    {
+        get => _spawnsWait;
+        set
+        {
+            if (_spawnsWait == value)
+                return;
+
+            _spawnsWait = value;
+            LetIn();
+        }
+    }
+
+    private bool _spawnsWait;
+
     /// <summary>Once the list is read: back into their bodies with those who have one, and a new one for the others.</summary>
     private void LetIn()
     {
+        if (!Listed)
+            return;
+
         foreach (var player in _players.Sessions)
         {
             if (player.Status == SessionStatus.InGame)
                 Return(player);
         }
+
+        // Who has a body needs no place to wake up in. The others may.
+        if (SpawnsWait)
+            return;
 
         var early = _early.ToList();
         _early.Clear();
@@ -182,10 +207,13 @@ public sealed partial class WGShardSystem
         }
     }
 
-    /// <summary>The bodies in the file of a zone that counts, by their number, and whose they are.</summary>
-    private static IReadOnlyDictionary<Guid, Guid> PeopleOnDisk(WGShard shard)
+    /// <summary>The bodies in the file of a zone that counts, by their number, and whose they are. Without those who have left for another server.</summary>
+    private IReadOnlyDictionary<Guid, Guid> PeopleOnDisk(WGShard shard)
     {
-        return shard.File is { } file && shard.People.TryGetValue(file, out var people) ? people : NoPeople;
+        if (shard.File is not { } file || !shard.People.TryGetValue(file, out var people))
+            return NoPeople;
+
+        return people.Keys.Any(_inNoFile.Contains) ? people.Where(body => !_inNoFile.Contains(body.Key)).ToDictionary() : people;
     }
 
     /// <summary>How many people a zone is home to for the moment, on the server or not.</summary>
@@ -239,7 +267,7 @@ public sealed partial class WGShardSystem
                 return true;
         }
 
-        return IsNewerElsewhere(shard, body.Comp.Body);
+        return _inNoFile.Contains(body.Comp.Body) || IsNewerElsewhere(shard, body.Comp.Body);
     }
 
     /// <summary>

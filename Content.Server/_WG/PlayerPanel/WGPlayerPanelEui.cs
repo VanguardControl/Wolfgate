@@ -2,7 +2,6 @@ using System.IO;
 using Content.Server.EUI;
 using Content.Shared._WG.PlayerPanel;
 using Content.Shared.Eui;
-using Robust.Server.GameStates;
 using Robust.Shared.Network;
 using Robust.Shared.Serialization;
 using Robust.Shared.Timing;
@@ -29,9 +28,11 @@ public sealed partial class WGPlayerPanelEui : BaseEui
     private readonly WGPlayerPanelSystem _panels;
     private readonly Dictionary<string, Shown> _shown = new();
 
+    /// <summary>What the viewer has opened or searched for in each section, on this player.</summary>
+    private readonly Dictionary<string, WGPlayerPanelArgs> _looks = new();
+
     private string _tab = WGPlayerPanelIds.Overview;
     private byte[] _sentView = Array.Empty<byte>();
-    private EntityUid? _picture;
     private bool _closed;
 
     /// <summary>Counts the players and characters opened, so an answer that took long knows it is about an earlier one.</summary>
@@ -94,6 +95,9 @@ public sealed partial class WGPlayerPanelEui : BaseEui
             case WGPlayerPanelActionMessage action:
                 Run(action);
                 break;
+            case WGPlayerPanelLookMessage look:
+                Look(look);
+                break;
         }
     }
 
@@ -109,7 +113,10 @@ public sealed partial class WGPlayerPanelEui : BaseEui
         }
 
         if (User != user || Slot != slot)
+        {
             _selection++;
+            _looks.Clear();
+        }
 
         User = user;
         Slot = slot;
@@ -236,6 +243,7 @@ public sealed partial class WGPlayerPanelEui : BaseEui
     private void Send(WGPlayerPanelSection section, Shown shown, WGPlayerPanelRequest request)
     {
         WGPlayerPanelData? data;
+        request.Look = _looks.GetValueOrDefault(section.Id);
         try
         {
             data = section.GetData(request, shown.Data);
@@ -253,6 +261,18 @@ public sealed partial class WGPlayerPanelEui : BaseEui
 
         shown.Sent = packed;
         SendMessage(new WGPlayerPanelSectionMessage(request.Subject.User, request.Subject.Slot, section.Id, data));
+    }
+
+    /// <summary>Notes what the viewer opened in a section, and sends it as it looks with that.</summary>
+    private void Look(WGPlayerPanelLookMessage msg)
+    {
+        if (msg.User != User || msg.Slot != Slot || msg.Look is not { } look || _panels.Section(msg.Section ?? string.Empty) is not { } section)
+            return;
+
+        _looks[section.Id] = look;
+        if (_shown.TryGetValue(section.Id, out var shown) && shown.Loaded
+            && _panels.Request(Player, msg.User, msg.Slot) is { } request && _panels.Refusal(section, request) == null)
+            Send(section, shown, request);
     }
 
     private async void Run(WGPlayerPanelActionMessage msg)
@@ -320,24 +340,6 @@ public sealed partial class WGPlayerPanelEui : BaseEui
         LastResult = result;
         if (!_closed)
             SendMessage(new WGPlayerPanelResultMessage(result.Done, result.Text));
-    }
-
-    /// <summary>
-    /// Sends the viewer the player's body wherever it is, so the header can draw it as it looks. That is the one body
-    /// with what it wears and carries, for as long as the panel shows it.
-    /// </summary>
-    private void SetPicture(EntityUid? body)
-    {
-        if (_picture == body)
-            return;
-
-        var overrides = _entMan.System<PvsOverrideSystem>();
-        if (_picture is { } old && _entMan.EntityExists(old))
-            overrides.RemoveSessionOverride(old, Player);
-
-        _picture = body;
-        if (body is { } shown)
-            overrides.AddSessionOverride(shown, Player);
     }
 
     private byte[] Pack(object? data)

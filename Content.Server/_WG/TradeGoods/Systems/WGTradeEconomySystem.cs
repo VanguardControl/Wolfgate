@@ -1,6 +1,7 @@
 using System.Linq;
 using Content.Server._NF.Market.Systems;
 using Content.Server._WG.Encounters;
+using Content.Server._WG.JoinQueue;
 using Content.Server._WG.TradeGoods.Components;
 using Content.Server.GameTicking;
 using Content.Shared._WG.Encounters;
@@ -30,7 +31,7 @@ public sealed partial class WGTradeEconomySystem : EntitySystem
     [Dependency] private WGTradeSectorSystem _sector = default!;
     [Dependency] private WGTradeShortageSystem _shortages = default!;
     [Dependency] private MarketSystem _stock = default!;
-    [Dependency] private Robust.Server.Player.IPlayerManager _players = default!;
+    [Dependency] private WGSeatSystem _seats = default!;
 
     /// <summary>Freighter stops per hour each station is assumed to get while the sector settles at round start.</summary>
     private const float OpeningStops = 1f;
@@ -219,7 +220,7 @@ public sealed partial class WGTradeEconomySystem : EntitySystem
             }
         }
 
-        var scale = PopulationScale(profile, _players.PlayerCount);
+        var scale = PopulationScale(profile, _seats.InPlay);
         var hoarded = stations.Select(station => station.Grid).Where(_sector.IsBlockaded).ToHashSet();
         foreach (var (grid, role) in stations)
         {

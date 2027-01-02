@@ -33,7 +33,7 @@ public sealed partial class WGDenSystem : EntitySystem
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private WGShardSystem _shards = default!;
 
-    private static readonly ProtoId<WGShardKindPrototype> HubKind = "WGShardDenHub";
+    public static readonly ProtoId<WGShardKindPrototype> HubKind = "WGShardDenHub";
 
     /// <summary>How likely each sort of crowd is.</summary>
     private static readonly (WGHubFolk Folk, float Weight)[] Crowds =
@@ -58,6 +58,10 @@ public sealed partial class WGDenSystem : EntitySystem
 
     /// <summary>The map of the hub while there is one to walk around in.</summary>
     public EntityUid? HubMap => _hub is { State: WGShardState.Awake, Map: { } map } && Exists(map) ? map : null;
+
+    /// <summary>The zone of the hub there is, and the one that is being built to take its place.</summary>
+    public WGShard? HubZone => _hub;
+    public WGShard? NextHubZone => _next;
 
     /// <summary>What the hub there is now was made of.</summary>
     public WGDenHub? Hub => CompOrNull<WGDenHubComponent>(HubMap)?.Hub;
@@ -242,7 +246,7 @@ public sealed partial class WGDenSystem : EntitySystem
     }
 
     /// <summary>A place on the road around the stone.</summary>
-    private EntityCoordinates? ArrivalIn(EntityUid map)
+    internal EntityCoordinates? ArrivalIn(EntityUid map)
     {
         if (!TryComp<WGDenHubComponent>(map, out var hub))
             return null;

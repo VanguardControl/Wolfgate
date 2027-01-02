@@ -167,6 +167,12 @@ public sealed class WGPlayerPanelRequest(ICommonSession viewer, AdminFlags flags
     /// <summary>When it was asked. A section compares times from <see cref="WGPlayerPanelSection.Load"/> with this in <see cref="WGPlayerPanelSection.GetData"/>, since what it loaded can be hours old.</summary>
     public DateTimeOffset Now { get; init; } = DateTimeOffset.UtcNow;
 
+    /// <summary>
+    /// What the viewer has opened or searched for in the section, for <see cref="WGPlayerPanelSection.GetData"/> to send no
+    /// more than that; null until they did. It is whatever the client sent.
+    /// </summary>
+    public WGPlayerPanelArgs? Look { get; internal set; }
+
     /// <summary>The body in the round. Only for a section or action that works on <see cref="WGPlayerPanelWorks.Round"/>.</summary>
     public EntityUid Body => Subject.Body ?? throw new InvalidOperationException("The player has no body in the round.");
 

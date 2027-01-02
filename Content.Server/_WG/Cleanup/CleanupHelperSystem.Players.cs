@@ -1,7 +1,9 @@
 using System.Numerics;
+using Content.Shared._WG.Vehicles.Core;
 using Content.Shared.Mind;
 using Content.Shared.Mind.Components;
 using Robust.Shared.Map;
+using Robust.Shared.Player;
 using Robust.Shared.Timing;
 
 namespace Content.Server._Mono.Cleanup;
@@ -13,6 +15,10 @@ public sealed partial class CleanupHelperSystem
 
     private List<MapCoordinates> _wgPlayers = new();
     private GameTick _wgPlayersTick = GameTick.Zero;
+
+    /// <summary>Where every connected player's entity is, ghosts too, and every vehicle with a player in its cabin.</summary>
+    private readonly List<MapCoordinates> _wgWitnesses = new();
+    private GameTick _wgWitnessesTick = GameTick.Zero;
 
     private EntityQuery<MindContainerComponent> _wgContainerQuery;
     private EntityQuery<TransformComponent> _wgXformQuery;
@@ -38,6 +44,47 @@ public sealed partial class CleanupHelperSystem
         }
 
         return MathF.Sqrt(bestSquared);
+    }
+
+    /// <summary>
+    /// Whether anybody is within range of a spot to see what happens there: a body with a mind, a ghost, or someone in a
+    /// vehicle. A range that is no positive number counts as somebody, so that it never lets anything be deleted.
+    /// </summary>
+    public bool WGIsAnyoneNear(EntityCoordinates coord, float range)
+    {
+        if (!float.IsFinite(range) || range <= 0f || WGNearestPlayerDistance(coord) <= range)
+            return true;
+
+        WGRefreshWitnesses();
+        var spot = _transform.ToMapCoordinates(coord, logError: false);
+        foreach (var witness in _wgWitnesses)
+        {
+            if (witness.MapId == spot.MapId && Vector2.DistanceSquared(witness.Position, spot.Position) <= range * range)
+                return true;
+        }
+
+        return false;
+    }
+
+    private void WGRefreshWitnesses()
+    {
+        var now = _timing.CurTick;
+        if (now == _wgWitnessesTick)
+            return;
+
+        _wgWitnessesTick = now;
+        _wgWitnesses.Clear();
+        var query = AllEntityQuery<ActorComponent>();
+        while (query.MoveNext(out var uid, out _))
+        {
+            // Someone in a vehicle's cabin is where the vehicle is.
+            if (TryComp<VehicleInteriorOccupantComponent>(uid, out var occupant) && Exists(occupant.Vehicle))
+                uid = occupant.Vehicle;
+
+            var at = _transform.GetMapCoordinates(uid);
+            if (at.MapId != MapId.Nullspace)
+                _wgWitnesses.Add(at);
+        }
     }
 
     /// <summary>

@@ -51,6 +51,12 @@ public sealed partial class CableSystem
         var newCable = EntityManager.SpawnEntity(component.CablePrototypeId, _map.GridTileToLocal(gridUid, grid, snapPos));
         _adminLogger.Add(LogType.Construction, LogImpact.Low,
             $"{ToPrettyString(args.User):player} placed {ToPrettyString(newCable):cable} at {Transform(newCable).Coordinates}");
+
+        // WOLFGATE(Cleanup) START: the hull sweep leaves alone what a player built on
+        var wgBuilt = new Content.Shared._WG.Cleanup.WGBuiltOnEvent(args.User);
+        RaiseLocalEvent(gridUid, ref wgBuilt);
+        // WOLFGATE END
+
         args.Handled = true;
     }
 }

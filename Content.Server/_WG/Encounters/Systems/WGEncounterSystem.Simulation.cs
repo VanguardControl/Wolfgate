@@ -250,27 +250,43 @@ public sealed partial class WGEncounterSystem
     /// </summary>
     private bool CanSimulate(WGEncounterComponent encounter, WGEncounterShipState ship)
     {
-        if (!_simulate || !encounter.Simulated || encounter.Resolution != null || encounter.Pinned || ship.Touched || ship.Derelict
-            || ship.Building)
-            return false;
-
-        if (PlayersAboard(ship.Grid) || DockedWithPlayerShip(ship.Grid)
-            || encounter.ShipHits.Keys.Any(hit => hit.Side == ship.Side) || encounter.Kills.Count > 0)
-        {
+        var kept = KeptReal(encounter, ship);
+        if (kept == WGKeptReal.Touched)
             ship.Touched = true;
-            return false;
-        }
 
-        if (_alerts.IsAlerted(ship.Grid, ship.Group) || LivingCrew(ship) < ship.Crew)
-            return false;
+        return kept == WGKeptReal.Nothing;
+    }
+
+    /// <summary>What keeps a real ship from going back to simulation once nobody is near. Changes nothing.</summary>
+    public WGKeptReal KeptReal(WGEncounterComponent encounter, WGEncounterShipState ship)
+    {
+        if (!_simulate || !encounter.Simulated)
+            return WGKeptReal.NeverSimulated;
+        if (encounter.Resolution != null)
+            return WGKeptReal.Resolved;
+        if (encounter.Pinned)
+            return WGKeptReal.Pinned;
+        if (ship.Derelict)
+            return WGKeptReal.Derelict;
+        if (ship.Building)
+            return WGKeptReal.Building;
+
+        if (ship.Touched || PlayersAboard(ship.Grid) || DockedWithPlayerShip(ship.Grid)
+            || encounter.ShipHits.Keys.Any(hit => hit.Side == ship.Side) || encounter.Kills.Count > 0)
+            return WGKeptReal.Touched;
+
+        if (_alerts.IsAlerted(ship.Grid, ship.Group))
+            return WGKeptReal.Alerted;
+        if (LivingCrew(ship) < ship.Crew)
+            return WGKeptReal.LostCrew;
 
         foreach (var dock in _docking.GetDocks(ship.Grid))
         {
             if (dock.Comp.DockedWith is { } other && Transform(other).GridUid is { } docked && !HasComp<WGEncounterGridComponent>(docked))
-                return false;
+                return WGKeptReal.Docked;
         }
 
-        return true;
+        return WGKeptReal.Nothing;
     }
 
     private int LivingCrew(WGEncounterShipState ship)
