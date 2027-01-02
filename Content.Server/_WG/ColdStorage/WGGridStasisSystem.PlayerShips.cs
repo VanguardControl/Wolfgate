@@ -108,7 +108,8 @@ public sealed partial class WGGridStasisSystem
                 break;
             case WGGridStasisState.Awake:
                 rec.IdleSince ??= now;
-                if ((now - rec.IdleSince.Value).TotalSeconds < PlayerIdle)
+                var alone = now - rec.IdleSince.Value;
+                if (alone.TotalSeconds < PlayerIdle)
                     break;
 
                 // The policy is from the last registry refresh; it may have landed or been given up since.
@@ -121,7 +122,7 @@ public sealed partial class WGGridStasisSystem
                 }
 
                 BeginPausing(rec);
-                TellOwners(rec.Grid);
+                TellOwners(rec.Grid, alone);
                 break;
             case WGGridStasisState.Pausing when near:
             case WGGridStasisState.Paused when near:
@@ -165,8 +166,8 @@ public sealed partial class WGGridStasisSystem
                && (!miner.Comp.NeedsAnchored || Transform(miner).Anchored);
     }
 
-    /// <summary>Tells a ship's owners who are connected that it has gone to sleep.</summary>
-    private void TellOwners(EntityUid grid)
+    /// <summary>Tells a ship's owners who are connected that it has gone to sleep, and how long it was alone.</summary>
+    private void TellOwners(EntityUid grid, TimeSpan alone)
     {
         var now = _timing.CurTime;
         if (_told.TryGetValue(grid, out var last) && now - last < TellAgain)
@@ -178,7 +179,7 @@ public sealed partial class WGGridStasisSystem
         }
 
         _told[grid] = now;
-        var message = Loc.GetString("wg-player-ship-asleep", ("ship", Name(grid)), ("minutes", MathF.Ceiling(PlayerIdle / 60f)));
+        var message = Loc.GetString("wg-player-ship-asleep", ("ship", Name(grid)), ("minutes", Math.Max(1, Math.Round(alone.TotalMinutes))));
         foreach (var user in _ships.OwnerAccounts(grid))
         {
             if (_players.TryGetSessionById(user, out var session) && session.Status == SessionStatus.InGame)
