@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Content.Server._NF.Bank;
 using Content.Server._NF.Shipyard.Systems;
+using Content.Server._WG.ColdStorage;
 using Content.Server._WG.Cyborgs;
 using Content.Server._WG.NanoChat;
 using Content.Server._WG.ShipAccess;
@@ -68,6 +69,7 @@ public sealed partial class WGIdReissueSystem : EntitySystem
     [Dependency] private StationRecordKeyStorageSystem _keys = default!;
     [Dependency] private TraderSystem _trader = default!;
     [Dependency] private WGBorgIdCardServerSystem _borgCards = default!;
+    [Dependency] private WGGridStasisSystem _stasis = default!;
     [Dependency] private WGShipAccessServerSystem _shipAccess = default!;
 
     /// <summary>The inert card left where a voided one was.</summary>
@@ -298,6 +300,10 @@ public sealed partial class WGIdReissueSystem : EntitySystem
             newPda = true;
         }
 
+        // Taken off a ship in stasis as they are, they would stay paused in the player's hands.
+        WakeGridOf(card);
+        WakeGridOf(pda);
+
         if (pda is { } holder && TryComp<PdaComponent>(holder, out var pdaComp) && pdaComp.IdSlot.Item != card)
         {
             _container.TryRemoveFromContainer(card, force: true);
@@ -318,10 +324,16 @@ public sealed partial class WGIdReissueSystem : EntitySystem
         return true;
     }
 
-    /// <summary>A PDA made out to this character with no card in it.</summary>
+    private void WakeGridOf(EntityUid? item)
+    {
+        if (item is { } uid && Transform(uid).GridUid is { } grid)
+            _stasis.Wake(grid);
+    }
+
+    /// <summary>A PDA made out to this character with no card in it, one on a grid in stasis included.</summary>
     private EntityUid? EmptyPdaOf(string name)
     {
-        var query = EntityQueryEnumerator<PdaComponent>();
+        var query = AllEntityQuery<PdaComponent>();
         while (query.MoveNext(out var uid, out var pda))
         {
             if (pda.OwnerName == name && pda.IdSlot.Item == null && !TerminatingOrDeleted(uid))
@@ -332,13 +344,13 @@ public sealed partial class WGIdReissueSystem : EntitySystem
     }
 
     /// <summary>
-    /// Every ID card issued to this character, and a cyborg's own card whatever name or player it was stamped with. The deed
-    /// card from an AI's core isn't an ID anyone lost.
+    /// Every ID card issued to this character, those on a grid in stasis included, and a cyborg's own card whatever name or
+    /// player it was stamped with. The deed card from an AI's core isn't an ID anyone lost.
     /// </summary>
     private List<EntityUid> CardsOf(EntityUid body, NetUserId user, string name)
     {
         var cards = new List<EntityUid>();
-        var query = EntityQueryEnumerator<IdCardOwnerComponent, IdCardComponent>();
+        var query = AllEntityQuery<IdCardOwnerComponent, IdCardComponent>();
         while (query.MoveNext(out var uid, out var owner, out _))
         {
             if ((owner.UserId == user && owner.CharacterName == name || _borgCards.IsOwnCard(body, uid)) && !TerminatingOrDeleted(uid) && !HasComp<WGAiDeedCardComponent>(uid))

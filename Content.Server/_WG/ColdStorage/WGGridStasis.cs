@@ -13,7 +13,7 @@ public enum WGStasisPolicy : byte
     /// <summary>No deed: a wreck, derelict or debris hull. Everything but walls and cables is paused.</summary>
     Ownerless,
 
-    /// <summary>A deeded ship: only with <see cref="WGStasisCVars.PlayerShips"/>, and only while its power is off.</summary>
+    /// <summary>A ship with a deed or a registered owner: only with <see cref="WGStasisCVars.PlayerShips"/>, by ranges and a wait of its own.</summary>
     PlayerShip,
 
     /// <summary>A station or point of interest, most of them empty for most of a round: only with <see cref="WGStasisCVars.Stations"/>.</summary>
@@ -41,6 +41,9 @@ public sealed class WGStasisGrid
 
     /// <summary>Since when nobody has attended it; null while someone does.</summary>
     public TimeSpan? IdleSince;
+
+    /// <summary>A player's ship that was due to sleep when last looked at, but for a crew or a machine at work aboard.</summary>
+    public bool AtWork;
 
     /// <summary>Metres to the nearest attendee of its dock group at the last look; 0 for someone aboard.</summary>
     public float Distance = float.MaxValue;

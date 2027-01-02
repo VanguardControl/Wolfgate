@@ -47,8 +47,9 @@ public sealed class NanoChatTest
             Assert.That(numbers, Is.Unique);
             Assert.That(numbers.Select(n => n!.Value), Has.All.InRange(1u, 9999u));
 
-            // Giving one card another's number moves the other onto a free one.
+            // Giving one card another's number moves the other onto a free one, on a ship in stasis too.
             var nanoChat = entMan.System<NanoChatSystem>();
+            entMan.System<MetaDataSystem>().SetEntityPaused(cards[1], true);
             var first = (cards[0], entMan.GetComponent<NanoChatCardComponent>(cards[0]));
             var taken = numbers[1]!.Value;
             nanoChat.AssignNumber(first, taken);
@@ -93,6 +94,11 @@ public sealed class NanoChatTest
             Assert.That(entMan.System<CartridgeLoaderSystem>()
                 .TryGetProgram<NanoChatCartridgeComponent>(pdaA, out var program, out _), "PDA has no NanoChat app.");
             cartA = program!.Value;
+
+            // A PDA left on a ship in stasis still gets its messages.
+            var meta = entMan.System<MetaDataSystem>();
+            meta.SetEntityPaused(pdaB, true);
+            meta.SetEntityPaused(cardB, true);
 
             Send(entMan, pdaA, cartA, cardB.Comp.Number!.Value, "hello");
             Send(entMan, pdaA, cartA, cardB.Comp.Number!.Value, "too soon");

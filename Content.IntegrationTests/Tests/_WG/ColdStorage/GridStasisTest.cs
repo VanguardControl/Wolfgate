@@ -139,7 +139,7 @@ public sealed class GridStasisTest
         await pair.CleanReturnAsync();
     }
 
-    /// <summary>A mind aboard keeps a grid, its docked neighbours and its station awake, but never a station its ships; stations and deeded ships stay out.</summary>
+    /// <summary>A mind aboard keeps a grid, its docked neighbours and its station awake, but never a station its ships; stations and deeded ships sleep only with their switches on.</summary>
     [Test]
     public async Task MindsStationsDeedsAndDocksDecideWhoSleeps()
     {
@@ -155,6 +155,8 @@ public sealed class GridStasisTest
         await Enable(pair);
         await server.WaitPost(() =>
         {
+            server.CfgMan.SetCVar(WGStasisCVars.PlayerShips, false);
+            server.CfgMan.SetCVar(WGStasisCVars.PlayerIdle, 0f);
             minded = BuildWreck(pair, map.MapId, new Vector2(0f, 1000f));
             partner = BuildWreck(pair, map.MapId, new Vector2(Size, 1000f));
             Dock(entMan, minded.Grid, partner.Grid);
@@ -193,7 +195,7 @@ public sealed class GridStasisTest
                 });
             });
 
-            // The mind leaves: the docked pair sleeps together. A dark player ship sleeps once player ships may.
+            // The mind leaves: the docked pair sleeps together. A player ship sleeps once player ships may.
             await server.WaitPost(() =>
             {
                 entMan.DeleteEntity(body);
@@ -206,7 +208,7 @@ public sealed class GridStasisTest
                 {
                     Assert.That(stasis.IsInStasis(minded.Grid), Is.True, "The grid stayed awake after its mind left.");
                     Assert.That(stasis.IsInStasis(partner.Grid), Is.True, "Its docked partner stayed awake.");
-                    Assert.That(stasis.IsInStasis(ship.Grid), Is.True, "A player ship with no power stayed awake with player ships on.");
+                    Assert.That(stasis.IsInStasis(ship.Grid), Is.True, "A player ship stayed awake with player ships on.");
                     Assert.That(stasis.IsInStasis(station.Grid), Is.False, "A station went into stasis with stations off.");
                 });
             });
@@ -238,7 +240,8 @@ public sealed class GridStasisTest
             await server.WaitPost(() =>
             {
                 server.CfgMan.SetCVar(WGStasisCVars.Stations, false);
-                server.CfgMan.SetCVar(WGStasisCVars.PlayerShips, false);
+                server.CfgMan.SetCVar(WGStasisCVars.PlayerShips, WGStasisCVars.PlayerShips.DefaultValue);
+                server.CfgMan.SetCVar(WGStasisCVars.PlayerIdle, WGStasisCVars.PlayerIdle.DefaultValue);
                 server.CfgMan.SetCVar(WGStasisCVars.Enabled, false);
             });
         }

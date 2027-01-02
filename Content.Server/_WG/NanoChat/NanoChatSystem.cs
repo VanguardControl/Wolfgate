@@ -148,10 +148,11 @@ public sealed partial class NanoChatSystem : SharedNanoChatSystem
         return (uint) _random.Next((int) MinNumber, (int) MaxNumber + 1);
     }
 
+    /// <summary>Every number a card holds, one on a grid in stasis included, so that none is given out twice.</summary>
     private HashSet<uint> LiveNumbers()
     {
         var live = new HashSet<uint>();
-        var query = EntityQueryEnumerator<NanoChatCardComponent>();
+        var query = AllEntityQuery<NanoChatCardComponent>();
         while (query.MoveNext(out var card))
         {
             if (card.Number is { } number)
@@ -214,7 +215,7 @@ public sealed partial class NanoChatSystem : SharedNanoChatSystem
         if (card.Comp.Number == number)
             return;
 
-        var query = EntityQueryEnumerator<NanoChatCardComponent>();
+        var query = AllEntityQuery<NanoChatCardComponent>();
         while (query.MoveNext(out var uid, out var other))
         {
             if (uid != card.Owner && other.Number == number)

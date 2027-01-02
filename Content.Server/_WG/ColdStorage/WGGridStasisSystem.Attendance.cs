@@ -192,6 +192,8 @@ public sealed partial class WGGridStasisSystem
             Link(a, b);
             Link(b, a);
         }
+
+        MarkBerths();
     }
 
     private void Link(EntityUid from, EntityUid to)

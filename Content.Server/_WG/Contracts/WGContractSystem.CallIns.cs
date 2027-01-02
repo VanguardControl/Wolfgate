@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Server._WG.ColdStorage;
 using Content.Server._WG.Encounters;
 using Content.Server._WG.PlanetWarrants;
 using Content.Server._WG.ShipCommand;
@@ -28,6 +29,7 @@ public sealed partial class WGContractSystem
     [Dependency] private WGMarketCartridgeSystem _marketApp = default!;
     [Dependency] private WGPlanetWarrantSystem _warrants = default!;
     [Dependency] private LazyParts.WGLazyPartsSystem _lazyParts = default!;
+    [Dependency] private WGGridStasisSystem _stasis = default!;
     [Dependency] private Content.Server._NF.Shipyard.Systems.ShipyardSystem _shipyard = default!;
     [Dependency] private Content.Server._Mono.Shipyard.ShipyardDirectionSystem _shipDirections = default!;
 
@@ -383,6 +385,8 @@ public sealed partial class WGContractSystem
             if (now < loan.Until)
                 continue;
 
+            // In stasis the queries below pass over bodies nobody plays, which would be deleted with the ship.
+            _stasis.Wake(grid);
             var aboard = new List<EntityUid>();
             var minds = EntityQueryEnumerator<Content.Shared.Mind.Components.MindContainerComponent, TransformComponent>();
             while (minds.MoveNext(out var body, out var mind, out var xform))

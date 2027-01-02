@@ -13,7 +13,7 @@ using Robust.Shared.GameObjects;
 
 namespace Content.IntegrationTests.Tests._WG.Photography;
 
-/// <summary>A saved album comes back only to a character with the Photographer trait, and otherwise stays saved.</summary>
+/// <summary>A saved album comes back only to a character with the Photographer trait, and otherwise stays saved; one on a ship in stasis is saved too.</summary>
 [TestFixture]
 [TestOf(typeof(PhotoAlbumSystem))]
 public sealed class PhotoAlbumTraitTest
@@ -46,6 +46,7 @@ public sealed class PhotoAlbumTraitTest
             var owner = entMan.AddComponent<PhotoAlbumOwnerComponent>(album);
             owner.AlbumId = albumId.ToString();
             owner.ProfileId = profile;
+            entMan.System<MetaDataSystem>().SetEntityPaused(album, true); // as it lay on a ship in stasis
             Assert.That(entMan.System<PersistentProfileSystem>().TrySerializeEntity(album, out data), Is.True);
             entMan.DeleteEntity(album);
         });
@@ -94,8 +95,34 @@ public sealed class PhotoAlbumTraitTest
 
         await Spawn(true);
         await PoolManager.WaitUntil(server, () => InWorld().Contains(albumId.ToString()), maxTicks: 300);
+        EntityUid restored = default;
         await server.WaitAssertion(() =>
-            Assert.That(InWorld(), Does.Contain(albumId.ToString()), "The album didn't come back with the trait."));
+        {
+            var query = entMan.AllEntityQueryEnumerator<PhotoAlbumOwnerComponent>();
+            while (query.MoveNext(out var uid, out var owner))
+            {
+                if (owner.AlbumId == albumId.ToString())
+                    restored = uid;
+            }
+
+            Assert.That(restored.IsValid(), Is.True, "The album didn't come back with the trait.");
+            Assert.That(entMan.GetComponent<MetaDataComponent>(restored).EntityPaused, Is.False, "An album saved on a ship in stasis came back paused.");
+
+            // Changed, then left on a ship in stasis.
+            entMan.GetComponent<PhotoAlbumOwnerComponent>(restored).Changed = true;
+            entMan.System<MetaDataSystem>().SetEntityPaused(restored, true);
+            server.CfgMan.SetCVar(PhotoCVars.AlbumSaveMinutes, 0f);
+        });
+
+        var savedAt = kept[0].UpdatedAt;
+        for (var i = 0; i < 30 && savedAt == kept[0].UpdatedAt; i++)
+        {
+            await server.WaitRunTicks(10);
+            savedAt = (await db.GetPhotoAlbumsAsync(user.UserId)).Single(a => a.AlbumId == albumId).UpdatedAt;
+        }
+
+        await server.WaitPost(() => server.CfgMan.SetCVar(PhotoCVars.AlbumSaveMinutes, PhotoCVars.AlbumSaveMinutes.DefaultValue));
+        Assert.That(savedAt, Is.GreaterThan(kept[0].UpdatedAt), "An album left on a ship in stasis wasn't saved.");
 
         await pair.CleanReturnAsync();
     }
