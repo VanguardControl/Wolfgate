@@ -19,7 +19,7 @@
   parent: BaseFlatpack
   id: TurretFlareFlatpack
   name: GS-002 Sunny flatpack
-  description: A flatpack used for constructing a Sunny flare system.
+  description: A flatpack used for constructing a Sunny flare system. For use on ultralight ballistic hardpoints.
   components:
   - type: Flatpack
     entity: WeaponTurretFlare
@@ -30,7 +30,7 @@
   parent: BaseFlatpack
   id: L58Flatpack
   name: L85 flatpack
-  description: A flatpack used for constructing an L85 14x97mm autocannon.
+  description: A flatpack used for constructing an L85 14x97mm autocannon. For use on light ballistic hardpoints.
   components:
   - type: Flatpack
     entity: WeaponTurretL85Autocannon
@@ -41,7 +41,7 @@
   parent: BaseFlatpack
   id: M220Flatpack
   name: Rubicon flatpack
-  description: A flatpack used for constructing a Rubicon EMP launcher.
+  description: A flatpack used for constructing a Rubicon EMP launcher. For use on light energy hardpoints.
   components:
   - type: Flatpack
     entity: WeaponTurretM220
@@ -52,7 +52,7 @@
   parent: BaseFlatpack
   id: L1PhalanxFlatpack
   name: Phalanx flatpack
-  description: A flatpack used for constructing an Phalanx laser point defense turret.
+  description: A flatpack used for constructing an Phalanx laser point defense turret. For use on light energy hardpoints.
   components:
   - type: Flatpack
     entity: WeaponLaserTurretL1Phalanx
@@ -63,7 +63,7 @@
   parent: BaseFlatpack
   id: AdderScattercannonFlatpack
   name: Adder flatpack
-  description: A flatpack used for constructing an Adder canister launcher
+  description: A flatpack used for constructing an Adder canister launcher. For use on light ballistic hardpoints.
   components:
   - type: Flatpack
     entity: WeaponTurretAdderScattercannon
@@ -74,7 +74,7 @@
   parent: BaseFlatpack
   id: LightMunitionsBayFlatpack
   name: GPOB flatpack
-  description: A flatpack used for constructing a GPOB munitions bay.
+  description: A flatpack used for constructing a GPOB munitions bay. For use on light missile hardpoints.
   components:
   - type: Flatpack
     entity: WeaponTurretLightMunitionsBay
@@ -85,7 +85,7 @@
   parent: BaseFlatpack
   id: VanykFlatpack
   name: Vanyk flatpack
-  description: A flatpack used for constructing a Vanyk 150mm missile launcher.
+  description: A flatpack used for constructing a Vanyk 150mm missile launcher. For use on light missile hardpoints.
   components:
   - type: Flatpack
     entity: WeaponTurretVanyk
@@ -96,7 +96,7 @@
   parent: BaseFlatpack
   id: AK570Flatpack
   name: AK570 flatpack
-  description: A flatpack used for constructing an AK570 40x360mm autocannon.
+  description: A flatpack used for constructing an AK570 40x360mm autocannon. For use on light ballistic hardpoints.
   components:
   - type: Flatpack
     entity: WeaponTurretAK570
@@ -107,7 +107,7 @@
   parent: BaseFlatpack
   id: M25Flatpack
   name: M25 mining pulsar flatpack
-  description: A flatpack used for constructing a M25 mining pulsar. Useful for breaking up rock.
+  description: A flatpack used for constructing a M25 mining pulsar. Useful for breaking up rock. For use on light energy hardpoints.
   components:
   - type: Flatpack
     entity: WeaponTurretM25
@@ -118,7 +118,7 @@
   parent: BaseFlatpack
   id: WeaponTurretShardFlatpack
   name: Shard flatpack
-  description: A flatpack used for constructing a "Shard"-designation ultralight mass driver.
+  description: A flatpack used for constructing a "Shard"-designation ultralight mass driver. For use on light ballistic hardpoints.
   components:
   - type: Flatpack
     entity: WeaponTurretShard
@@ -130,7 +130,7 @@
   parent: BaseFlatpack
   id: Type35Flatpack
   name: MARAUDER flatpack
-  description: A flatpack used for constructing an MARAUDER-type plasma weapon.
+  description: A flatpack used for constructing an MARAUDER-type plasma weapon. For use on medium energy hardpoints.
   components:
   - type: Flatpack
     entity: WeaponTurretType35
@@ -141,7 +141,7 @@
   parent: BaseFlatpack
   id: Type54Flatpack
   name: Type-54C flatpack
-  description: A flatpack used for constructing a model 54C plasma weapon.
+  description: A flatpack used for constructing a model 54C plasma weapon. For use on medium energy hardpoints.
   components:
   - type: Flatpack
     entity: WeaponTurretType54
@@ -152,7 +152,7 @@
   parent: BaseFlatpack
   id: PrometheusFlatpack
   name: Prometheus flatpack
-  description: A flatpack used for constructing a model 54C plasma weapon.
+  description: A flatpack used for constructing a Prometheus energy turret. For use on medium energy hardpoints.
   components:
   - type: Flatpack
     entity: WeaponLaserTurretPrometheus
@@ -163,7 +163,7 @@
   parent: BaseFlatpack
   id: DraupnirFlatpack
   name: Draupnir flatpack
-  description: A flatpack used for constructing a Draupnir 20x141mm autocannon.
+  description: A flatpack used for constructing a Draupnir 20x141mm autocannon. For use on medium ballistic hardpoints.
   components:
   - type: Flatpack
     entity: WeaponTurretRAC30
@@ -174,7 +174,7 @@
   parent: BaseFlatpack
   id: DravonFlatpack
   name: DRAVON flatpack
-  description: A flatpack used for constructing a DRAVON 57mm autocannon.
+  description: A flatpack used for constructing a DRAVON 57mm autocannon.  For use on medium ballistic hardpoints.
   components:
   - type: Flatpack
     entity: WeaponTurretDravon
@@ -185,7 +185,7 @@
   parent: BaseFlatpack
   id: AC-35Flatpack
   name: AC-35 flatpack
-  description: A flatpack used for constructing an AC-25 25x170mm chaingun.
+  description: A flatpack used for constructing an AC-25 25x170mm chaingun. For use on medium ballistic hardpoints.
   components:
   - type: Flatpack
     entity: WeaponTurretAC-35
@@ -196,7 +196,7 @@
   parent: BaseFlatpack
   id: TarnyxFlatpack
   name: TARNYX flatpack
-  description: A flatpack used for constructing a TARNYX 90mm EMP cannon.
+  description: A flatpack used for constructing a TARNYX 90mm EMP cannon. For use on medium ballistic hardpoints.
   components:
   - type: Flatpack
     entity: WeaponTurretTarnyxReload
@@ -207,7 +207,7 @@
   parent: BaseFlatpack
   id: EquinoxFlatpack
   name: GS-001 EQUINOX flatpack
-  description: A flatpack used for constructing an EQUINOX 90mm EMP cannon.
+  description: A flatpack used for constructing an EQUINOX 90mm EMP cannon. For use on medium ballistic hardpoints.
   components:
   - type: Flatpack
     entity: WeaponTurretTarnyxReloadAP
@@ -218,7 +218,7 @@
   parent: BaseFlatpack
   id: SerpentFlatpack
   name: Serpent flatpack
-  description: A flatpack used for constructing a Serpent torpedo launcher.
+  description: A flatpack used for constructing a Serpent torpedo launcher. For use on medium missile hardpoints.
   components:
   - type: Flatpack
     entity: WeaponTurretSerpentMissile
@@ -229,7 +229,7 @@
   parent: BaseFlatpack
   id: TovekFlatpack
   name: TOVEK flatpack
-  description: A flatpack used for constructing a TOVEK 250mm missile launcher.
+  description: A flatpack used for constructing a TOVEK 250mm missile launcher. For use on medium missile hardpoints.
   components:
   - type: Flatpack
     entity: WeaponTurretTovek
@@ -240,7 +240,7 @@
   parent: BaseFlatpack
   id: VesperaFlatpack
   name: Vespera flatpack
-  description: A flatpack used for constructing a VESPERA swarm missile launcher.
+  description: A flatpack used for constructing a VESPERA swarm missile launcher. For use on medium missile hardpoints.
   components:
   - type: Flatpack
     entity: WeaponTurretVespera
@@ -253,7 +253,7 @@
   parent: BaseFlatpack
   id: WeaponTurretPinholeFlatpack
   name: Pinhole flatpack
-  description: A flatpack used for constructing a "Pinhole"-designation mass driver.
+  description: A flatpack used for constructing a "Pinhole"-designation mass driver. For use on heavy ballistic hardpoints.
   components:
   - type: Flatpack
     entity: WeaponTurretPinhole
@@ -264,7 +264,7 @@
   parent: BaseFlatpack
   id: CerberusFlatpack
   name: Cerberus flatpack
-  description: A flatpack used for constructing a Cerberus plasma scattercannon.
+  description: A flatpack used for constructing a Cerberus plasma scattercannon. For use on heavy energy hardpoints.
   components:
   - type: Flatpack
     entity: WeaponTurretCerberus
@@ -275,7 +275,7 @@
   parent: BaseFlatpack
   id: ApolloFlatpack
   name: Apollo flatpack
-  description: A flatpack used for constructing an Apollo mining laser.
+  description: A flatpack used for constructing an Apollo mining laser. For use on heavy energy hardpoints.
   components:
   - type: Flatpack
     entity: WeaponLaserTurretApollo
@@ -286,7 +286,7 @@
   parent: BaseFlatpack
   id: CyrexaFlatpack
   name: Cyrexa flatpack
-  description: A flatpack used for constructing a CYREXA 130x820mm cannon.
+  description: A flatpack used for constructing a CYREXA 130x820mm cannon. For use on heavy ballistic hardpoints.
   components:
   - type: Flatpack
     entity: WeaponTurretCyrexa
@@ -297,7 +297,7 @@
   parent: BaseFlatpack
   id: Ak820Flatpack
   name: AK820 flatpack
-  description: A flatpack used for constructing an AK820 100x650mm dual barreled autocannon.
+  description: A flatpack used for constructing an AK820 100x650mm dual barreled autocannon. For use on heavy ballistic hardpoints.
   components:
   - type: Flatpack
     entity: WeaponTurretAk820
@@ -308,7 +308,7 @@
   parent: BaseFlatpack
   id: Ak800Flatpack
   name: AK800 flatpack
-  description: A flatpack used for constructing an AK800 100x650mm autocannon.
+  description: A flatpack used for constructing an AK800 100x650mm autocannon. For use on heavy ballistic hardpoints.
   components:
   - type: Flatpack
     entity: WeaponTurretAk800
@@ -319,7 +319,7 @@
   parent: BaseFlatpack
   id: BoforsFlatpack
   name: BOFORS flatpack
-  description: A flatpack used for constructing a BOFORS 203x940mm cannon.
+  description: A flatpack used for constructing a BOFORS 203x940mm cannon. For use on heavy ballistic hardpoints.
   components:
   - type: Flatpack
     entity: WeaponTurretBofors
@@ -330,7 +330,7 @@
   parent: BaseFlatpack
   id: FangFlatpack
   name: Fang flatpack
-  description: A flatpack used for constructing a Fang 57mm quad barreled autocannon.
+  description: A flatpack used for constructing a Fang 57mm quad barreled autocannon. For use on heavy ballistic hardpoints.
   components:
   - type: Flatpack
     entity: WeaponTurretFang
@@ -341,7 +341,7 @@
   parent: BaseFlatpack
   id: HydraFlatpack
   name: Hydra flatpack
-  description: A flatpack used for constructing a Hydra 130mm artillery gun.
+  description: A flatpack used for constructing a Hydra 130mm artillery gun. For use on heavy ballistic hardpoints.
   components:
   - type: Flatpack
     entity: WeaponTurretHydra
@@ -352,7 +352,7 @@
   parent: BaseFlatpack
   id: PaladinFlatpack
   name: Paladin flatpack
-  description: A flatpack used for constructing a Paladin 250mm missile platform.
+  description: A flatpack used for constructing a Paladin 250mm missile platform. For use on heavy missile hardpoints.
   components:
   - type: Flatpack
     entity: WeaponTurretPaladin
@@ -363,7 +363,7 @@
   parent: BaseFlatpack
   id: TridentFlatpack
   name: Trident flatpack
-  description: A flatpack used for constructing a Trident torpedo rack.
+  description: A flatpack used for constructing a Trident torpedo rack. For use on heavy missile hardpoints.
   components:
   - type: Flatpack
     entity: WeaponTurretASM220
@@ -374,7 +374,7 @@
   parent: BaseFlatpack
   id: VanquisherFlatpack
   name: Vanquisher flatpack
-  description: A flatpack used for constructing a Vanquisher 150mm unguided rocket platform.
+  description: A flatpack used for constructing a Vanquisher 150mm unguided rocket platform. For use on heavy missile hardpoints.
   components:
   - type: Flatpack
     entity: WeaponTurretVanquisher
@@ -387,7 +387,7 @@
   parent: BaseFlatpack
   id: M381Flatpack
   name: M381 CHARON flatpack
-  description: A flatpack used for constructing a M381 CHARON mass driver. How the fuck did they make this into a flatpack?
+  description: A flatpack used for constructing a M381 CHARON mass driver. How the fuck did they make this into a flatpack? For use on superheavy ballistic hardpoints.
   components:
   - type: Flatpack
     entity: WeaponTurretCharonReload
