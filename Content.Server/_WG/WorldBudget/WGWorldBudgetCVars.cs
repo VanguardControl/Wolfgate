@@ -10,7 +10,7 @@ public sealed class WGWorldBudgetCVars
     private const string Dials = "world-budget";
 
     /// <summary>Milliseconds of work in a tick, on average, from which on what nobody is near is put away sooner. 0 is never.</summary>
-    [WGDial(Dials, Min = 0, Max = 1000)]
+    [WGDial(Dials, Min = 0, Max = 50)]
     public static readonly CVarDef<float> WaitsMs =
         CVarDef.Create("wg.world_budget.waits_ms", 24f, CVar.SERVERONLY);
 
@@ -20,7 +20,7 @@ public sealed class WGWorldBudgetCVars
         CVarDef.Create("wg.world_budget.wait_share", 0.5f, CVar.SERVERONLY);
 
     /// <summary>Milliseconds of work in a tick, on average, from which on background jobs run half as often. 0 is never.</summary>
-    [WGDial(Dials, Min = 0, Max = 1000)]
+    [WGDial(Dials, Min = 0, Max = 50)]
     public static readonly CVarDef<float> JobsMs =
         CVarDef.Create("wg.world_budget.jobs_ms", 28f, CVar.SERVERONLY);
 

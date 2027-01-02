@@ -24,7 +24,8 @@ The wait of an owned ship (`wg.cleanup.owned_ship_duration`) and the waits of th
 **`JobPace`** is 1, or 2 while the second switch is on. These jobs multiply their interval by it, and do the work of the
 longer interval each time, so nothing happens less than it would have:
 
-- Rotting (`RottingSystem`): a body is looked at every 10 seconds instead of 5.
+- Rotting (`RottingSystem`): a body is looked at every 10 seconds instead of 5. Each look counts the time until the next
+  one, so its totals can be 5 seconds ahead while the switch is on, and no more.
 - The health display of synthetics (`WolfmedSyntheticHudSystem`): once a second instead of twice.
 - The planning of NPCs in low energy, which have nobody near and nothing going on (`NumobSystem.Thinks`).
 
