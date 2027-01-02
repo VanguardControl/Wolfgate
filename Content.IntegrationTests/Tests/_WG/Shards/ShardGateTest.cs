@@ -252,14 +252,16 @@ public sealed class ShardGateTest
 
             var gate = Gates(pair, from).First(one => !one.Comp.Marked);
             index = gate.Comp.Index;
-            var at = new EntityCoordinates(from.Map!.Value, gate.Comp.Spot.Tile(32, 5) + new Vector2(0.5f, 0.5f));
+            var spot = gate.Comp.Spot;
+            var at = new EntityCoordinates(from.Map!.Value, spot.Tile(32, 5) + new Vector2(0.5f, 0.5f));
             var body = ents.SpawnAttachedTo("MobHuman", at);
             Assert.That(server.System<SharedHandsSystem>().TryPickupAnyHand(body, ents.SpawnAtPosition("FoodPoppy", at)), Is.True);
             Assert.That(server.System<WGGateSystem>().ThoughtOf(body)?.OfPeople, Is.True);
             minds.TransferTo(minds.GetOrCreateMind(server.ResolveDependency<IPlayerManager>().Sessions.First(one => one != somebody).UserId), body, ghostCheckOverride: true, createGhost: false);
         });
-        await Until(pair, () => ents.GetComponent<WGGatesComponent>(from.Map!.Value).Behind.ContainsKey(index), "it is settled where the gate leads");
-        Assert.That(ents.GetComponent<WGGatesComponent>(from.Map!.Value).Behind[index] == there.Id, Is.EqualTo(leads));
+        var behind = ents.GetComponent<WGGatesComponent>(from.Map!.Value).Behind;
+        await Until(pair, () => behind.ContainsKey(index), "it is settled where the gate leads");
+        Assert.That(behind[index] == there.Id, Is.EqualTo(leads));
         await server.RemoveAllDummySessions();
         await Return(pair);
     }
