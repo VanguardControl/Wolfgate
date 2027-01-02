@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Numerics;
+using Content.Server._WG.Blueprints;
 using Content.Server._WG.Contracts;
 using Content.Server._WG.PlanetExpeditions;
 using Content.Server._WG.PlanetPois;
@@ -42,6 +43,7 @@ public sealed partial class SalvageSystem
     [Dependency] private WGPlanetPoiSystem _wgPois = default!;
     [Dependency] private SharedRoofSystem _wgRoof = default!;
     [Dependency] private IPlayerManager _wgPlayers = default!;
+    [Dependency] private WGBlueprintSystem _wgBlueprints = default!;
     [Dependency] private WGContractSystem _wgContracts = default!;
     [Dependency] private WGPlanetWarrantSystem _wgWarrants = default!;
 
@@ -62,7 +64,7 @@ public sealed partial class SalvageSystem
     /// How long a cleared site lies quiet before it is offered again. Without it every world ran dry over a long
     /// round but Carcinoma, whose sites nobody clears, and the console offered nothing else.
     /// </summary>
-    private static readonly TimeSpan WgSiteRecovery = TimeSpan.FromMinutes(45);
+    public static readonly TimeSpan WgSiteRecovery = TimeSpan.FromMinutes(45);
 
     /// <summary>How long the console waits before looking for a free site again when every one is taken or cleared.</summary>
     private static readonly TimeSpan WgSiteRetry = TimeSpan.FromMinutes(3);
@@ -115,13 +117,8 @@ public sealed partial class SalvageSystem
             for (var i = 0; i < record.Sites.Count; i++)
             {
                 var site = record.Sites[i];
-                if (site.Cleared && _timing.CurTime >= site.ClearedAt + WgSiteRecovery)
-                {
-                    site.Cleared = false;
-                    WgClearLeftovers(site);
-                }
-
-                if (site.Expeditions && site.ExpeditionClaim == null && site.ContractClaim == null && !site.Cleared)
+                WgRecoverSite(site);
+                if (site.Expeditions && site.ExpeditionClaim == null && site.ContractClaim == null && site.BlueprintClaim == null && !site.Cleared)
                     free.Add((ground, i));
             }
         }
@@ -165,6 +162,16 @@ public sealed partial class SalvageSystem
         return true;
     }
 
+    /// <summary>Opens a cleared site again once it has had time to fill back up.</summary>
+    public void WgRecoverSite(WGPlanetPoiSite site)
+    {
+        if (!site.Cleared || _timing.CurTime < site.ClearedAt + WgSiteRecovery)
+            return;
+
+        site.Cleared = false;
+        WgClearLeftovers(site);
+    }
+
     /// <summary>The planet networks the station's ships are in, on any of their layers.</summary>
     private HashSet<NetEntity> WgStationWorlds(EntityUid station)
     {
@@ -192,7 +199,7 @@ public sealed partial class SalvageSystem
 
         if (!TryComp<WGPlanetPoiComponent>(offer.Ground, out var record)
             || offer.SiteIndex >= record.Sites.Count
-            || record.Sites[offer.SiteIndex] is not { ExpeditionClaim: null, ContractClaim: null, Cleared: false } site)
+            || record.Sites[offer.SiteIndex] is not { ExpeditionClaim: null, ContractClaim: null, BlueprintClaim: null, Cleared: false } site)
         {
             // Another crew got there first; only that offer goes.
             PlayDenySound(console, component);
@@ -263,10 +270,10 @@ public sealed partial class SalvageSystem
         return _biome.WgHoldArea((ground, biome, grid), site.Bounds);
     }
 
-    /// <summary>Lets go of a mission's chunks, but not those a contract or another station's mission still holds.</summary>
+    /// <summary>Lets go of a mission's chunks, but not those a contract, a pattern hunt or another station's mission still holds.</summary>
     private void WgReleaseChunks(EntityUid ground, List<Vector2i> chunks)
     {
-        var shared = _wgContracts.HeldChunksOn(ground).Concat(WgHeldChunksOn(ground)).ToHashSet();
+        var shared = _wgContracts.HeldChunksOn(ground).Concat(WgHeldChunksOn(ground)).Concat(_wgBlueprints.HeldChunksOn(ground)).ToHashSet();
         _biome.WgReleaseChunks(ground, chunks.Where(chunk => !shared.Contains(chunk)));
     }
 
@@ -327,9 +334,57 @@ public sealed partial class SalvageSystem
         var random = new Random(missionParams.Seed);
         var faction = _prototypeManager.Index<SalvageFactionPrototype>(mission.Faction);
         var tiles = WgSiteTiles(ground, grid, site, random);
-        var cursor = 0;
+        var place = WgPlacer(ground, grid, tiles);
 
-        EntityUid? Place(string proto)
+        var scale = 1f;
+        switch (missionParams.MissionType)
+        {
+            case SalvageMissionType.Destruction:
+                for (var i = 0; i < GetStructureCount(missionParams.Difficulty); i++)
+                {
+                    if (place(faction.Configs["DefenseStructure"]) is not { } structure)
+                        break;
+
+                    AddComp<SalvageStructureComponent>(structure);
+                    objectives.Add(structure);
+                }
+
+                break;
+            case SalvageMissionType.Elimination:
+                if (place(faction.Configs["Megafauna"]) is { } megafauna)
+                    objectives.Add(megafauna);
+
+                // Fewer groups, as upstream: the creature is the fight.
+                scale = 0.5f;
+                break;
+        }
+
+        WgPlaceHostiles(ground, faction, missionParams.Difficulty, scale, random, place, hostiles);
+        return objectives;
+    }
+
+    /// <summary>
+    /// Posts guards on a site without an expedition's objectives, for a pattern hunt (Blueprints): the groups an expedition
+    /// of the site's rating gets, times <paramref name="scale"/>.
+    /// </summary>
+    public void WgGuardSite(EntityUid ground, WGPlanetPoiSite site, float scale, List<EntityUid> hostiles)
+    {
+        if (!TryComp<MapGridComponent>(ground, out var grid))
+            return;
+
+        WgClearLeftovers(site);
+        var seed = _random.Next();
+        var random = new Random(seed);
+        var mission = GetMission(SalvageMissionType.Destruction, site.Difficulty, seed);
+        var faction = _prototypeManager.Index<SalvageFactionPrototype>(mission.Faction);
+        WgPlaceHostiles(ground, faction, site.Difficulty, scale, random, WgPlacer(ground, grid, WgSiteTiles(ground, grid, site, random)), hostiles);
+    }
+
+    /// <summary>Spawns what it is given on one free tile after another, ghost roles off; null once there is no room left.</summary>
+    private Func<string, EntityUid?> WgPlacer(EntityUid ground, MapGridComponent grid, List<Vector2i> tiles)
+    {
+        var cursor = 0;
+        return proto =>
         {
             while (cursor < tiles.Count)
             {
@@ -345,45 +400,27 @@ public sealed partial class SalvageSystem
             }
 
             return null;
-        }
+        };
+    }
 
-        var scale = 1f;
-        switch (missionParams.MissionType)
-        {
-            case SalvageMissionType.Destruction:
-                for (var i = 0; i < GetStructureCount(missionParams.Difficulty); i++)
-                {
-                    if (Place(faction.Configs["DefenseStructure"]) is not { } structure)
-                        break;
-
-                    AddComp<SalvageStructureComponent>(structure);
-                    objectives.Add(structure);
-                }
-
-                break;
-            case SalvageMissionType.Elimination:
-                if (Place(faction.Configs["Megafauna"]) is { } megafauna)
-                    objectives.Add(megafauna);
-
-                // Fewer groups, as upstream: the creature is the fight.
-                scale = 0.5f;
-                break;
-        }
-
-        var groups = GetSpawnCount(missionParams.Difficulty) * scale;
+    /// <summary>The hostile groups of a mission: the faction's mobs, or at times the world's own wildlife.</summary>
+    private void WgPlaceHostiles(EntityUid ground, SalvageFactionPrototype faction, DifficultyRating difficulty, float scale, Random random,
+        Func<string, EntityUid?> place, List<EntityUid> hostiles)
+    {
+        var groups = GetSpawnCount(difficulty) * scale;
 
         // Some sites are held by the world's own wildlife instead; the objectives stay the faction's.
         if (random.NextDouble() < WgNativeChance && WgNativeFauna(ground) is { } fauna)
         {
-            var heavyChance = (int) missionParams.Difficulty * WgNativeHeavyStep;
+            var heavyChance = (int) difficulty * WgNativeHeavyStep;
             for (var i = 0; i < groups * WgNativePack; i++)
             {
                 var pool = fauna.Heavy.Count > 0 && random.NextFloat() < heavyChance ? fauna.Heavy : fauna.Light;
-                if (Place(pool[random.Next(pool.Count)].Id) is { } native)
+                if (place(pool[random.Next(pool.Count)].Id) is { } native)
                     hostiles.Add(native);
             }
 
-            return objectives;
+            return;
         }
 
         var groupSum = faction.MobGroups.Sum(group => group.Prob);
@@ -401,15 +438,13 @@ public sealed partial class SalvageSystem
 
                 foreach (var proto in EntitySpawnCollection.GetSpawns(group.Entries, random))
                 {
-                    if (proto != null && Place(proto) is { } hostile)
+                    if (proto != null && place(proto) is { } hostile)
                         hostiles.Add(hostile);
                 }
 
                 break;
             }
         }
-
-        return objectives;
     }
 
     /// <summary>The native wildlife of the world a ground belongs to, as planetside contracts draw it; null if it has none.</summary>

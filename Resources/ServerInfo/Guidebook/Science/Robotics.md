@@ -1,5 +1,5 @@
   # Robotics
-  The science team has the ability to create several unique types of robots to suit the station's needs. In order to begin, you'll want to research [color=#a4885c]Robotics[/color] technology.
+  The science team has the ability to create several unique types of robots to suit the station's needs. In order to begin, you'll want an exosuit fabricator linked to a research server.
 
   ## Exosuit Fabricator
 <Box>
@@ -11,10 +11,10 @@
   - Proximity sensors
 
   Operating the exosuit fabricator is the same as every other lathe on the station; simply click the fabricator to open the UI, then click the icon for whatever part you want to print.
-  - Are there no recipes? click the [color=#a4885c]sync[/color] button on the UI to check for any new blueprints. If, even then, nothing shows up, you've likely not researched the relevant technology yet!
+  - Are there no recipes? click the [color=#a4885c]sync[/color] button on the UI to check for any new blueprints. If, even then, nothing shows up, your research server likely doesn't know the relevant technology yet! It has to be bought with [research points](Science) or [recovered](WGPatternHunting) first.
   - If a recipe appears grayed-out, it's likely due to a lack of materials. To insert new materials (either [color=#99A3A4]steel[/color], [color=#ECF0F1]plastic[/color], or [color=#AED6F1]glass[/color]), simply click the fabricator while holding said material.
 
-  Every station starts with a full suite of robotics equipment by default, but you can make another fabricator if [color=#a4885c]Robotics[/color] technology is available, which will allow you to make the respective circuit board.
+  Every station starts with a full suite of robotics equipment by default, but you can make another fabricator. A circuit imprinter prints its circuit board.
 
   ## Bots
 <Box>

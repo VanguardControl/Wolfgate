@@ -73,6 +73,9 @@ public sealed partial class PersistentProfileSystem
         var items = new List<PersistentProfileItem>(profile.Items);
         foreach (var entity in entities)
         {
+            if (!WGKeepsItem(entity)) // WOLFGATE(Blueprints): what a relic pattern prints lasts one round
+                continue;
+
             var sticky = false;
             if (TryComp(entity, out PersistAtRoundEndComponent? persistence) &&
                 (persistence.Sticky || persistence.Once))

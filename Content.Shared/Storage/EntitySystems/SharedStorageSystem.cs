@@ -1111,7 +1111,10 @@ public abstract partial class SharedStorageSystem : EntitySystem
         if (!ContainerSystem.CanInsert(insertEnt, storageComp.Container))
         {
             CheckingCanInsert = false;
-            reason = null;
+            // reason = null;
+            // WOLFGATE(Blueprints): a deposit box says why it refuses a relic
+            reason = HasComp<Content.Shared._WG.SafetyDepositBox.Components.SafetyDepositAllowListComponent>(uid)
+                && HasComp<Content.Shared._WG.Blueprints.WGRelicPrintComponent>(insertEnt) ? "wg-relic-print-no-deposit" : null;
             return false;
         }
         CheckingCanInsert = false;

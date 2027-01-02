@@ -29475,6 +29475,9 @@ entities:
       powerLoad: 5
     - type: Battery
       startingCharge: 0
+    - type: AccessReader
+      access:
+      - - Tsfmc
   - uid: 4644
     components:
     - type: Transform
@@ -29485,6 +29488,9 @@ entities:
       powerLoad: 5
     - type: Battery
       startingCharge: 0
+    - type: AccessReader
+      access:
+      - - Tsfmc
   - uid: 4645
     components:
     - type: Transform
@@ -29495,6 +29501,9 @@ entities:
       powerLoad: 5
     - type: Battery
       startingCharge: 0
+    - type: AccessReader
+      access:
+      - - Tsfmc
   - uid: 4646
     components:
     - type: Transform
@@ -29504,6 +29513,9 @@ entities:
       powerLoad: 5
     - type: Battery
       startingCharge: 0
+    - type: AccessReader
+      access:
+      - - Tsfmc
 - proto: ComputerShipyardNfsd
   entities:
   - uid: 4647
@@ -30930,6 +30942,7 @@ entities:
       parent: 1
     - type: ResearchPointSource
       pointsPerSecond: 600
+      huntingPointsPerSecond: 35
 - proto: DefaultStationBeaconBar
   entities:
   - uid: 4852

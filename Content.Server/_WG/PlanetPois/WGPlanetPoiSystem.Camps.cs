@@ -287,6 +287,7 @@ public sealed partial class WGPlanetPoiSystem
             TileCount = tiles,
             Connection = WGPlanetPoiConnection.Isolated,
             Expeditions = false,
+            Hideout = true,
             Difficulty = table.Difficulty,
         };
         site.Signal = SpawnSignal(ground, orbit, origin, new WGPlanetPoiEntry { Name = camp.Name }, table);

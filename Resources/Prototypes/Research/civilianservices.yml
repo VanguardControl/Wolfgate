@@ -148,6 +148,7 @@
 - type: technology
   id: BiochemicalStasis
   name: research-technology-biochemical-stasis
+  entityIcon: StasisBed # WOLFGATE(Blueprints): the technology tree draws entities only
   icon:
     sprite: _Impstation/Structures/Machines/stasis_bed.rsi # WOLFGATE(Resprites): Imp Sprite Ports
     state: icon

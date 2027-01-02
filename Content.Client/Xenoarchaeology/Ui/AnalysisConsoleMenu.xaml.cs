@@ -5,6 +5,7 @@ using Content.Client.Resources;
 using Content.Client.UserInterface.Controls;
 using Content.Client.Xenoarchaeology.Artifact;
 using Content.Client.Xenoarchaeology.Equipment;
+using Content.Shared.Research.Systems; // WOLFGATE(Blueprints)
 using Content.Shared.Xenoarchaeology.Artifact.Components;
 using Content.Shared.Xenoarchaeology.Equipment.Components;
 using Robust.Client.Audio;
@@ -103,7 +104,7 @@ public sealed partial class AnalysisConsoleMenu : FancyWindow
         var count = 0;
         foreach (var node in nodes)
         {
-            var pointValue = _xenoArtifact.GetResearchValue(node);
+            var pointValue = _ent.System<SharedResearchSystem>().WGArtifactPoints(_xenoArtifact.GetResearchValue(node)); // WOLFGATE(Blueprints): what the server pays
             if (pointValue <= 0)
                 continue;
 

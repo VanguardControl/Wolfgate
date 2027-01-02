@@ -31344,6 +31344,9 @@ entities:
       powerLoad: 5
     - type: Battery
       startingCharge: 0
+    - type: AccessReader
+      access:
+      - - Tsfmc
   - uid: 4882
     components:
     - type: Transform
@@ -31354,6 +31357,9 @@ entities:
       powerLoad: 5
     - type: Battery
       startingCharge: 0
+    - type: AccessReader
+      access:
+      - - Tsfmc
   - uid: 4883
     components:
     - type: Transform
@@ -31363,6 +31369,9 @@ entities:
       powerLoad: 5
     - type: Battery
       startingCharge: 0
+    - type: AccessReader
+      access:
+      - - Tsfmc
   - uid: 4884
     components:
     - type: Transform
@@ -31373,6 +31382,9 @@ entities:
       powerLoad: 5
     - type: Battery
       startingCharge: 0
+    - type: AccessReader
+      access:
+      - - Tsfmc
 - proto: ComputerShipyard
   entities:
   - uid: 4885

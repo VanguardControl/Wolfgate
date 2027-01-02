@@ -23991,6 +23991,9 @@ entities:
       powerLoad: 5
     - type: Battery
       startingCharge: 0
+    - type: AccessReader
+      access:
+      - - PDV
 - proto: ComputerShipyardBlackMarket
   entities:
   - uid: 3626
@@ -24157,6 +24160,9 @@ entities:
       powerLoad: 5
     - type: Battery
       startingCharge: 0
+    - type: AccessReader
+      access:
+      - - PDV
 - proto: ComputerWallmountBlackMarketBankATM
   entities:
   - uid: 3640
@@ -25548,6 +25554,7 @@ entities:
       parent: 1
     - type: ResearchPointSource
       pointsPerSecond: 600
+      huntingPointsPerSecond: 35
 - proto: DefaultStationBeaconAI
   entities:
   - uid: 3893

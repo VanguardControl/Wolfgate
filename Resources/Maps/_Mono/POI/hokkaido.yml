@@ -15918,6 +15918,9 @@ entities:
       powerLoad: 5
     - type: Battery
       startingCharge: 0
+    - type: AccessReader
+      access:
+      - - Mieyo
 - proto: ComputerShipyardMMC
   entities:
   - uid: 2253

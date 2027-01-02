@@ -99,6 +99,7 @@
   - ArtifactAnalyzerMachineCircuitboard
   - ArtifactCrusherMachineCircuitboard
   - DataFarmResearchCircuitboard
+  - WGDecodingArrayCircuitboard # WOLFGATE(Blueprints): known to every server while hunts are on
 
 - type: latheRecipePack
   id: CameraBoards

@@ -2,8 +2,12 @@
   id: Science
   name: guide-entry-science
   autoLink: false # WOLFGATE(Guidebook): an everyday word, so mentions of it don't link here
-  text: "/ServerInfo/Guidebook/Science/Science.md" # WOLFGATE(Guidebook): Markdown page
+  # WOLFGATE(Blueprints) START: science buys technology and hunts patterns
+  # text: "/ServerInfo/Guidebook/Science/Science.md"
+  text: "/ServerInfo/_WG/Blueprints/Science.md"
+  # WOLFGATE END
   children:
+  - WGPatternHunting # WOLFGATE(Blueprints): how a hunt works, step by step
   - Technologies
   - AnomalousResearch
   - Xenoarchaeology
@@ -14,7 +18,10 @@
 - type: guideEntry
   id: Technologies
   name: guide-entry-technologies
-  text: "/ServerInfo/Guidebook/Science/Technologies.md" # WOLFGATE(Guidebook): Markdown page
+  # WOLFGATE(Blueprints) START: technology is bought with points or hunted
+  # text: "/ServerInfo/Guidebook/Science/Technologies.md"
+  text: "/ServerInfo/_WG/Blueprints/Technologies.md"
+  # WOLFGATE END
   filterEnabled: True
 
 - type: guideEntry

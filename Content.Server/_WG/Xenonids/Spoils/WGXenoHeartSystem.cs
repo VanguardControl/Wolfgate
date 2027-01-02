@@ -1,3 +1,4 @@
+using Content.Server._WG.Blueprints;
 using Content.Server.Research.Systems;
 using Content.Shared.Interaction;
 using Content.Shared.Popups;
@@ -42,6 +43,7 @@ public sealed partial class WGXenoHeartSystem : EntitySystem
 
         var points = heart.Comp.Points >> Math.Min(repeats, 30);
         _research.ModifyServerPoints(server, points, server.Comp);
+        _research.WGCountPoints(WGPointSource.Heart, points);
         QueueDel(heart);
         return (points, repeats);
     }

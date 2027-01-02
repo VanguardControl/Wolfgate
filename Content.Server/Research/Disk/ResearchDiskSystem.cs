@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Server._WG.Blueprints; // WOLFGATE(Blueprints)
 using Content.Shared.Interaction;
 using Content.Server.Popups;
 using Content.Shared.Research.Prototypes;
@@ -29,6 +30,7 @@ namespace Content.Server.Research.Disk
                 return;
 
             _research.ModifyServerPoints(args.Target.Value, component.Points, server);
+            _research.WGCountPoints(WGPointSource.Disk, component.Points); // WOLFGATE(Blueprints): for the round's tally
             _popupSystem.PopupEntity(Loc.GetString("research-disk-inserted", ("points", component.Points)), args.Target.Value, args.User);
             EntityManager.QueueDeleteEntity(uid);
             args.Handled = true;

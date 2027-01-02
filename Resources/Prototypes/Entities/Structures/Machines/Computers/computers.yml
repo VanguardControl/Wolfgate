@@ -699,7 +699,10 @@
     - Science
   - type: TechnologyDatabase
   - type: ActivatableUI
-    key: enum.ResearchConsoleUiKey.Key
+    # WOLFGATE(Blueprints) START: the console opens the Codex window; WGBlueprintConsoleSystem puts the old key back with hunts off
+    # key: enum.ResearchConsoleUiKey.Key
+    key: enum.WGBlueprintLocatorUiKey.Key
+    # WOLFGATE END
   - type: UserInterface
     interfaces:
       enum.ResearchConsoleUiKey.Key:
@@ -708,6 +711,10 @@
         type: ResearchClientBoundUserInterface
       enum.WiresUiKey.Key:
         type: WiresBoundUserInterface
+      # WOLFGATE(Blueprints) START: the Codex window
+      enum.WGBlueprintLocatorUiKey.Key:
+        type: WGBlueprintLocatorBoundUserInterface
+      # WOLFGATE END
   - type: ApcPowerReceiver
     powerLoad: 1000
   - type: Computer
@@ -720,11 +727,13 @@
     color: "#b53ca1"
   - type: GuideHelp
     guides:
+    - WGPatternHunting # WOLFGATE(Blueprints): what the console does now
     - Science
   # Mono
   - type: ShipRepairable
     repairTime: 4
     repairCost: 8
+  - type: WGBlueprintLocator # WOLFGATE(Blueprints): hunts lost patterns and decodes their shards
 
 - type: entity
   parent: BaseComputerAiAccess

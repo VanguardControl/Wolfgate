@@ -25375,6 +25375,9 @@ entities:
       powerLoad: 5
     - type: Battery
       startingCharge: 0
+    - type: AccessReader
+      access:
+      - - PDV
 - proto: ComputerShipyardBlackMarket
   entities:
   - uid: 3731
@@ -25530,6 +25533,9 @@ entities:
       powerLoad: 5
     - type: Battery
       startingCharge: 0
+    - type: AccessReader
+      access:
+      - - PDV
 - proto: ComputerTabletopShipyard
   entities:
   - uid: 3744
@@ -25577,6 +25583,9 @@ entities:
       powerLoad: 5
     - type: Battery
       startingCharge: 0
+    - type: AccessReader
+      access:
+      - - PDV
 - proto: ComputerTelevision
   entities:
   - uid: 3748

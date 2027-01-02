@@ -79,9 +79,11 @@ public sealed partial class ResearchSystem
         if (!CanServerUnlockTechnology(client, prototype, clientDatabase, component))
             return false;
 
+        var price = _wgBlueprints.Price(serverEnt.Value, prototype); // WOLFGATE(Blueprints): the list price only while hunts are off
         AddTechnology(serverEnt.Value, prototype);
         //TrySetMainDiscipline(prototype, serverEnt.Value); // Goobstation commented
-        ModifyServerPoints(serverEnt.Value, -prototype.Cost);
+        ModifyServerPoints(serverEnt.Value, -price); // WOLFGATE(Blueprints): was -prototype.Cost
+        _wgBlueprints.RecordPurchase(serverEnt.Value, prototype, price); // WOLFGATE(Blueprints): makes it cheaper for others
         UpdateTechnologyCards(serverEnt.Value);
 
         _adminLog.Add(LogType.Action, LogImpact.Medium,
@@ -145,13 +147,13 @@ public sealed partial class ResearchSystem
         if (!Resolve(uid, ref client, ref database, false))
             return false;
 
-        if (!TryGetClientServer(uid, out _, out var serverComp, client))
+        if (!TryGetClientServer(uid, out var server, out var serverComp, client)) // WOLFGATE(Blueprints): the price depends on the server
             return false;
 
         if (!IsTechnologyAvailable(database, technology))
             return false;
 
-        if (technology.Cost > serverComp.Points)
+        if (_wgBlueprints.Price(server.Value, technology) > serverComp.Points) // WOLFGATE(Blueprints): was technology.Cost
             return false;
 
         return true;

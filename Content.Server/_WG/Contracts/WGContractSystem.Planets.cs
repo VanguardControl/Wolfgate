@@ -17,6 +17,7 @@ public sealed partial class WGContractSystem
     [Dependency] private WGPlanetPoiSystem _pois = default!;
     [Dependency] private Content.Server.Parallax.BiomeSystem _biome = default!;
     [Dependency] private Content.Server.Salvage.SalvageSystem _salvage = default!;
+    [Dependency] private Content.Server._WG.Blueprints.WGBlueprintSystem _blueprints = default!;
 
     /// <summary>Worlds no contract is ever posted on. Carcinoma is a quarantined death world.</summary>
     public static readonly HashSet<string> ExcludedWorlds = new() { "WGSurfaceCarcinoma" };
@@ -115,7 +116,7 @@ public sealed partial class WGContractSystem
     private int? FreeSite(WGPlanetPoiComponent record)
     {
         var free = Enumerable.Range(0, record.Sites.Count)
-            .Where(i => record.Sites[i] is { Expeditions: true, ExpeditionClaim: null, ContractClaim: null, City: false })
+            .Where(i => record.Sites[i] is { Expeditions: true, ExpeditionClaim: null, ContractClaim: null, BlueprintClaim: null, City: false })
             .ToList();
         return free.Count == 0 ? null : _random.Pick(free);
     }
@@ -233,7 +234,8 @@ public sealed partial class WGContractSystem
             return null;
 
         var site = record.Sites[index];
-        return site.ExpeditionClaim == null && (site.ContractClaim == null || site.ContractClaim == contract.Home) ? index : null;
+        return site.ExpeditionClaim == null && site.BlueprintClaim == null
+            && (site.ContractClaim == null || site.ContractClaim == contract.Home) ? index : null;
     }
 
     /// <summary>Holds a finished link's site for the next link of its chain.</summary>
@@ -241,6 +243,7 @@ public sealed partial class WGContractSystem
     {
         if (world == null || ExcludedWorlds.Contains(world) || !TryComp<WGPlanetPoiComponent>(ground, out var record)
             || index >= record.Sites.Count || record.Sites[index].ExpeditionClaim != null
+            || record.Sites[index].BlueprintClaim != null
             || record.Sites[index].ContractClaim is { } other && other != offer.Home)
             return;
 
@@ -267,7 +270,7 @@ public sealed partial class WGContractSystem
             return;
 
         var site = record.Sites[index];
-        if (site.ExpeditionClaim == null && site.ContractClaim == null)
+        if (site.ExpeditionClaim == null && site.ContractClaim == null && site.BlueprintClaim == null)
             site.ContractClaim = offer.Home;
     }
 
@@ -386,9 +389,9 @@ public sealed partial class WGContractSystem
         if (contract.PlanetGround is not { } ground || contract.PlanetSite is not { } index)
             return;
 
-        // Sites can share a chunk; one another contract or an expedition still holds stays held.
+        // Sites can share a chunk; one another contract, an expedition or a pattern hunt still holds stays held.
         var shared = _contracts.Values.Where(c => c != contract && c.CavernGrid == null && c.PlanetGround == ground)
-            .SelectMany(c => c.HeldChunks).Concat(_salvage.WgHeldChunksOn(ground)).ToHashSet();
+            .SelectMany(c => c.HeldChunks).Concat(_salvage.WgHeldChunksOn(ground)).Concat(_blueprints.HeldChunksOn(ground)).ToHashSet();
         _biome.WgReleaseChunks(ground, contract.HeldChunks.Where(chunk => !shared.Contains(chunk)));
         contract.HeldChunks.Clear();
 

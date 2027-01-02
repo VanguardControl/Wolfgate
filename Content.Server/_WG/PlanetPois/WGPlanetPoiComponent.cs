@@ -127,6 +127,12 @@ public sealed class WGPlanetPoiSite
     public EntityUid? ContractClaim;
     public bool Cleared;
 
+    /// <summary>The research server whose hunt has hidden shards here (Blueprints module); expeditions and contracts skip it.</summary>
+    public EntityUid? BlueprintClaim;
+
+    /// <summary>Whether a pattern hunt may use the site though expeditions don't: a camp or a wreck.</summary>
+    public bool Hideout;
+
     /// <summary>When an expedition cleared the site; it is offered again once it has had time to fill back up.</summary>
     public TimeSpan ClearedAt;
 

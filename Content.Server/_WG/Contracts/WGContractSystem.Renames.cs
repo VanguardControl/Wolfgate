@@ -35,20 +35,30 @@ public sealed partial class WGContractSystem
             : holder;
     }
 
-    /// <summary>A slot was saved: a rename moves its record, or joins another slot's and sets its own aside.</summary>
+    /// <summary>
+    /// A slot was saved: a rename moves its record, or joins another slot's and sets its own aside. Other systems hear of the
+    /// rename through <see cref="WGCharacterRenamedEvent"/>.
+    /// </summary>
     /// <returns>An undo for a failed profile save, or null.</returns>
     public Action? ProfileSaved(NetUserId user, int slot, IReadOnlyDictionary<int, ICharacterProfile> before, ICharacterProfile after)
     {
         // Called from the profile save itself, which must go ahead whatever happens to the contract record.
+        Action? undo = null;
         try
         {
-            return Guarded(MoveRecord(user, slot, before, after));
+            undo = Guarded(MoveRecord(user, slot, before, after));
+            if (before.TryGetValue(slot, out var old) && old.Name != after.Name)
+            {
+                var renamed = new WGCharacterRenamedEvent(user, slot, old.Name, after.Name);
+                RaiseLocalEvent(ref renamed);
+            }
         }
         catch (Exception e)
         {
             Log.Error($"Could not move the contract record of {user}'s slot {slot}: {e}");
-            return null;
         }
+
+        return undo;
     }
 
     private Action? MoveRecord(NetUserId user, int slot, IReadOnlyDictionary<int, ICharacterProfile> before, ICharacterProfile after)
@@ -392,6 +402,17 @@ public sealed partial class WGContractSystem
         }
     }
 }
+
+/// <summary>
+/// Raised when a saved character gets another name, just before the save. A save that fails gives the old name back without
+/// another event.
+/// </summary>
+[ByRefEvent]
+public readonly record struct WGCharacterRenamedEvent(NetUserId User, int Slot, string From, string To);
+
+/// <summary>Raised once a character's deletion is saved. One that fails to save raises nothing.</summary>
+[ByRefEvent]
+public readonly record struct WGCharacterDeletedEvent(NetUserId User, int Slot);
 
 /// <summary>Raised when a character's body goes on under another name, so work other systems keep by holder follows it.</summary>
 [ByRefEvent]

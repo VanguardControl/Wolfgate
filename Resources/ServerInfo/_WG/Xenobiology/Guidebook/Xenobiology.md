@@ -2,7 +2,7 @@
   Xenobiology is breeding slimes and harvesting their extracts.
 
   ## Getting Started
-  Research [color=#a4885c]Xenobiology[/color] in the Experimental tree to print a slime grinder board, a xenobiological bounty console board, a slime scanner and a xenovac. Cargo sells a starter crate with two grey slimes, a scanner and a xenovac.
+  Every research server knows [color=#a4885c]Xenobiology[/color] from the start, so its linked lathes print a slime grinder board, a xenobiological bounty console board, a slime scanner and a xenovac. Cargo sells a starter crate with two grey slimes, a scanner and a xenovac.
 
   ## Feeding
   Slimes eat anything: food, monkeys, and you. They latch onto other creatures and slowly digest them. One monkey is enough for a baby slime to grow into an adult.

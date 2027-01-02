@@ -61,4 +61,4 @@ The Clarke has its own construction process, but it is equipped with space insul
 - Mechs currently lock their rotation to the ship/station you enter them on, which will cause you to uncontrollably rotate in space. Press your Camera Reset keybind (Default: Numpad 8) to both reset your camera to point towards true North and unanchor it from the ship.
 - Camera Zoom controls can be used in S2/S4 Mechs to scale how far you can see down to normal zoom, when needed.
 - Mechs standing on a ship's lattice/tiles will survive an FTL jump even while exposed to space.
-- Power Cages can be inserted into Mechs instead of standard Power Cells. These are printable at a Mercenary Techfab or Military-Multipurpose Assembler with the applicable researched technology.
+- Power Cages can be inserted into Mechs instead of standard Power Cells. These are printable at a Mercenary Techfab or Military-Multipurpose Assembler once its research server knows the technology.

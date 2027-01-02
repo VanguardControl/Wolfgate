@@ -81,6 +81,6 @@
   </Box>
   The fire extinguisher and jetpack modules both come with a GPS, a mass scanner and a station map.
 
-  Additional modules with advanced or novel capabilities can be acquired through new [textlink="technologies"  link="Technologies"] researched by scientists.
+  Additional modules with advanced or novel capabilities can be acquired through new [textlink="technologies"  link="Technologies"] recovered by scientists.
 </Document>
 

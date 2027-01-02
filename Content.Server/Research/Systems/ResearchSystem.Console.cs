@@ -30,6 +30,9 @@ public sealed partial class ResearchSystem
 
         var act = args.Actor;
 
+        if (WGHunting) // WOLFGATE(Blueprints): the Codex window has its own message, which checks whose points it spends
+            return;
+
         if (!this.IsPowered(uid, EntityManager))
             return;
 
@@ -57,6 +60,9 @@ public sealed partial class ResearchSystem
     private void UpdateConsoleInterface(EntityUid uid, ResearchConsoleComponent? component = null, ResearchClientComponent? clientComponent = null)
     {
         if (!Resolve(uid, ref component, ref clientComponent, false))
+            return;
+
+        if (WGHunting) // WOLFGATE(Blueprints): the points window can't open while hunts are on
             return;
 
         // R&D Console Rework Start

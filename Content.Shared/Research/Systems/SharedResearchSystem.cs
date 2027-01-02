@@ -70,6 +70,9 @@ public abstract partial class SharedResearchSystem : EntitySystem
         if (tech.Hidden)
             return false;
 
+        if (WGIsHuntOnly(tech.ID) || WGIsShelved(tech.ID)) // WOLFGATE(Blueprints): special technology is recovered by hunting, not points
+            return false;
+
         if (!component.SupportedDisciplines.Contains(tech.Discipline))
             return false;
 
@@ -154,7 +157,7 @@ public abstract partial class SharedResearchSystem : EntitySystem
         TechDisciplinePrototype? disciplinePrototype = null)
     {
         var description = new FormattedMessage();
-        if (includeTier)
+        if (includeTier && !WGHunting) // WOLFGATE(Blueprints): the line below names the kind of hunt, which is not this number
         {
             disciplinePrototype ??= PrototypeManager.Index(technology.Discipline);
             description.AddMarkupOrThrow(Loc.GetString("research-console-tier-discipline-info",
@@ -164,7 +167,8 @@ public abstract partial class SharedResearchSystem : EntitySystem
 
         if (includeCost)
         {
-            description.AddMarkupOrThrow(Loc.GetString("research-console-cost", ("amount", technology.Cost)));
+            WGAddRecoveryLine(description, technology); // WOLFGATE(Blueprints): how it is recovered while hunts are on, else its cost
+            // description.AddMarkupOrThrow(Loc.GetString("research-console-cost", ("amount", technology.Cost))); // WOLFGATE(Blueprints)
             description.PushNewline();
         }
 

@@ -188,7 +188,7 @@ public sealed partial class WGContractSystem
     /// Where a ship's waypoint for a target on a world's layer goes: the same spot on whichever layer of that world the
     /// ship is on, since the layers line up; the world's sector body while the ship is on the sector map; else the target.
     /// </summary>
-    private MapCoordinates MarkerOnMap(EntityUid ship, MapCoordinates at)
+    public MapCoordinates MarkerOnMap(EntityUid ship, MapCoordinates at)
     {
         var xform = Transform(ship);
         if (xform.MapUid is not { } map || !_map.TryGetMap(at.MapId, out var target) || map == target.Value

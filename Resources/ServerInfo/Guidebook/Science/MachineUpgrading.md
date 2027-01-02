@@ -11,7 +11,7 @@ Machines help the station run smoothly, and as a scientist, you can help them ru
 </Box>
 You can examine each machine part to see both the type and the rating, which range from 1 to 4.
 
-Parts of higher levels can be researched as well as found through artifacts or salvage.
+Better parts are printed once Science has bought Advanced Parts and Super Parts with [research points](Science). They also turn up in artifacts and salvage.
 <Box>
 <GuideEntityEmbed Entity="AdvancedMatterBinStockPart"/>
 <GuideEntityEmbed Entity="SuperMatterBinStockPart"/>

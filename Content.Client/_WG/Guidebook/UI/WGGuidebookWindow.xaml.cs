@@ -13,6 +13,7 @@ using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.XAML;
 using Robust.Shared.Configuration;
 using Robust.Shared.Prototypes;
+using GuideSection = Content.Client._WG.Guidebook.Tags.Collapsible;
 
 namespace Content.Client._WG.Guidebook.UI;
 
@@ -388,6 +389,7 @@ public sealed partial class WGGuidebookWindow : FancyWindow, ILinkClickHandler
             return;
 
         var text = FilterBox.Text.Trim();
+        GuideSection.Filter(PageBody, text);
         foreach (var element in PageBody.GetSearchableControls())
         {
             element.SetHiddenState(true, text);

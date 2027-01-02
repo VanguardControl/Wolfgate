@@ -1,0 +1,66 @@
+# Space sites for pattern hunts: a hull adrift at its tier's depth in the Lattice, squatters aboard. Hunts put them there and
+# take them away again (WGBlueprintSystem.Space); the storyteller never starts one. Distances are from the sector's centre.
+- type: wgEncounter
+  id: WGEncounterPatternDerelictRecovered
+  name: wg-blueprint-derelict-recovered
+  start: Manual
+  category: Distress
+  icon: Ghost
+  hidden: true # only the hunters know; a Forgotten find is announced
+  minDistance: 10000
+  maxDistance: 28000
+  stationClearance: 2000
+  ships:
+  - key: hulk
+    vessels: [ Piva, Plutomkii ]
+    side: hulk
+    distress: false
+    derelict:
+      dwellers: 3
+      dwellerPool: [ WGMobDweller ]
+      debris: 25
+      debrisPool: [ RandomSpawner, RandomSpawner, SalvageSpawnerScrapCommon, ShardGlass, PartRodMetal1, Cobweb1 ]
+
+- type: wgEncounter
+  id: WGEncounterPatternDerelictLost
+  name: wg-blueprint-derelict-lost
+  start: Manual
+  category: Distress
+  icon: Ghost
+  hidden: true
+  minDistance: 36000
+  maxDistance: 60000
+  latticeBand: 2
+  stationClearance: 2000
+  ships:
+  - key: hulk
+    vessels: [ WGBrute, Argent ]
+    side: hulk
+    distress: false
+    derelict:
+      dwellers: 8
+      dwellerPool: [ WGMobDweller, WGMobDweller, WGMobDwellerHooded ]
+      debris: 40
+      debrisPool: [ RandomSpawner, RandomSpawner, SalvageSpawnerScrapCommon, ShardGlass, PartRodMetal1, Cobweb1 ]
+
+- type: wgEncounter
+  id: WGEncounterPatternDerelictForgotten
+  name: wg-blueprint-derelict-forgotten
+  start: Manual
+  category: Distress
+  icon: Ghost
+  hidden: true
+  minDistance: 68000
+  maxDistance: 76000
+  latticeBand: 4
+  stationClearance: 3000
+  ships:
+  - key: hulk
+    vessels: [ WGBrute, Argent ]
+    side: hulk
+    distress: false
+    derelict:
+      dwellers: 14
+      dwellerPool: [ WGMobDweller, WGMobDwellerHooded ]
+      debris: 50
+      debrisPool: [ RandomSpawner, RandomSpawner, SalvageSpawnerScrapCommon, ShardGlass, PartRodMetal1, Cobweb1 ]

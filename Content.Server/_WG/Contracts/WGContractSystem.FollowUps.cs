@@ -30,7 +30,7 @@ public sealed partial class WGContractSystem
     {
         if (GroundWorld(ground) is not { } world || ExcludedWorlds.Contains(world)
             || !TryComp<WGPlanetPoiComponent>(ground, out var record) || index < 0 || index >= record.Sites.Count
-            || record.Sites[index] is not { ExpeditionClaim: null, ContractClaim: null, City: false }
+            || record.Sites[index] is not { ExpeditionClaim: null, ContractClaim: null, BlueprintClaim: null, City: false }
             || BoardStation() is not { } board)
             return null;
 
