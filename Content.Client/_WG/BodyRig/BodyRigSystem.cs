@@ -525,10 +525,9 @@ public sealed partial class BodyRigSystem : EntitySystem
             if (animation.Trigger == BodyRigTrigger.Loop)
                 continue;
 
-            var number = numbers.GetValueOrDefault(animation.Trigger);
-            numbers[animation.Trigger] = number + 1;
-            if (animation.Trigger == BodyRigTrigger.Walk)
-                number = BodyRigData.WalkOf(animation.Pose, animation.Gait);
+            var place = numbers.GetValueOrDefault(animation.Trigger);
+            numbers[animation.Trigger] = place + 1;
+            var number = BodyRigData.NumberOf(animation) ?? place;
 
             for (var i = 0; i < animation.Frames.Count; i++)
             {

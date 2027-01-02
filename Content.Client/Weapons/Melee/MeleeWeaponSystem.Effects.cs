@@ -29,7 +29,8 @@ public sealed partial class MeleeWeaponSystem
         _animation.Stop(user, MeleeLungeKey);
         _animation.Play(user, lunge, MeleeLungeKey);
 
-        if (localPos == Vector2.Zero || animation == null)
+        // WOLFGATE(BodyRig): a body that swings the weapon in its hands needs no second one flying past it
+        if (localPos == Vector2.Zero || animation == null || _wgBodies.IsStriking(user))
             return;
 
         if (!_xformQuery.TryGetComponent(user, out var userXform) || userXform.MapID == MapId.Nullspace)

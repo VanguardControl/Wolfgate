@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Numerics;
 using Content.Shared._WG.BodyRig;
 using Content.Shared.Movement.Components;
@@ -343,6 +344,9 @@ public sealed partial class BodyRigSystem
             var goal = poses?.Pose ?? -1;
             var runs = IsMoving(uid, out _, out var speed) ? speed >= RunFrom : TryComp<InputMoverComponent>(uid, out var mover) && mover.Sprinting;
             AddWalks(poses == null ? -1 : BodyRigPoseSystem.Kept(poses, goal));
+            if (ArmedWith(uid) is { } weapon)
+                AddStrikes(goal, AttackOf(uid, weapon));
+
             if (goal >= 0)
             {
                 groups.Add(FramesOf(variant, BodyRigTrigger.Pose, goal));
@@ -370,7 +374,18 @@ public sealed partial class BodyRigSystem
                     }
                 }
 
+                groups.Add(variant.Poses.Where(posed => posed.Trigger == BodyRigTrigger.Strike));
                 groups.Add(FramesOf(variant, BodyRigTrigger.Talk, 0));
+            }
+
+            // Either may come next, and a light blow without warning.
+            void AddStrikes(int pose, BodyRigAttack attack)
+            {
+                foreach (var blow in new[] { BodyRigBlow.Swing, BodyRigBlow.SwingBack, BodyRigBlow.Windup, BodyRigBlow.Release })
+                {
+                    if (variant.Rig.StrikeFor(pose, blow, attack) is { } strike)
+                        groups.Add(FramesOf(variant, BodyRigTrigger.Strike, strike));
+                }
             }
 
             void AddWalks(int pose)
@@ -464,6 +479,12 @@ public sealed partial class BodyRigSystem
 
         public float Speed;
         public bool Runs;
+
+        /// <summary>The blow it deals or winds up, if any, when it dealt the last light one and whether that was swung back.</summary>
+        public Blow? Strikes;
+
+        public TimeSpan Swung;
+        public bool SwungBack;
 
         /// <summary>Whether it goes backwards, and how much of the time it lately went against the way it faces, from 0 to 1.</summary>
         public bool Backwards;

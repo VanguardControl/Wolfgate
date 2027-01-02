@@ -1,4 +1,5 @@
 using System.Numerics;
+using Content.Client._WG.BodyRig;
 using Content.Client._WG.PixelShift;
 using Content.Shared._WG.Gags;
 using Content.Shared._WG.MeleeCombat;
@@ -35,6 +36,9 @@ public sealed class WGMeleeEffectInstance
     public EntityUid Subject;
 
     public EntityUid? Weapon;
+
+    /// <summary>The swinger's custom body swings the weapon itself, so no ghost of it is drawn.</summary>
+    public bool SwungByBody;
 
     /// <summary>Varies sparks and shards between effects.</summary>
     public int Seed;
@@ -93,6 +97,7 @@ internal struct WGMeleeRecoilJolt
 public sealed partial class WGMeleeEffectsSystem : EntitySystem
 {
     [Dependency] private AnimationPlayerSystem _animation = default!;
+    [Dependency] private BodyRigSystem _bodies = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPlayerManager _player = default!;
     [Dependency] private SharedCameraRecoilSystem _cameraRecoil = default!;
@@ -173,6 +178,8 @@ public sealed partial class WGMeleeEffectsSystem : EntitySystem
             Weapon = GetEntity(ev.Weapon),
             Seed = ++_seed,
         };
+
+        instance.SwungByBody = _bodies.TryStrike(subject.Value, ev.Effect, instance.Weapon);
 
         EntityUid? otherEnt = null;
         var isLightStrike = ev.Effect is WGMeleeEffect.LightStrike or WGMeleeEffect.RiposteStrike;

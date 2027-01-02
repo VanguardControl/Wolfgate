@@ -271,6 +271,7 @@ public sealed partial class BodyRigSystem
         {
             BodyRigTrigger.Pose => shown.Number,
             BodyRigTrigger.Walk => BodyRigData.PoseOf(shown.Number),
+            BodyRigTrigger.Strike => BodyRigData.PoseOfStrike(shown.Number),
             _ => NoPose,
         };
 

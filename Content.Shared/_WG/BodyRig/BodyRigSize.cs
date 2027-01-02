@@ -25,7 +25,7 @@ public static class BodyRigSize
     public static CharacterSizeMetrics Preview(BodyRigData? rig, (float Width, float Height) scale, float density = 1f)
         => (rig == null ? BodyMeasurements.Standard : Snapshot(rig)).Scale(scale) with { Density = WGBodyDensity.Validate(density) };
 
-    /// <summary>All frames limit rendering. Temporary poses do not affect gameplay measurements.</summary>
+    /// <summary>All frames limit rendering. Temporary poses and strikes do not affect gameplay measurements.</summary>
     public static BodyMeasurements Dimensions(BodyRigData rig)
     {
         if (rig.Measurements is { } known)
@@ -35,7 +35,7 @@ public static class BodyRigSize
         var most = Shown(rig, ref bounds);
         foreach (var animation in rig.Animations)
         {
-            var temporary = animation.Trigger == BodyRigTrigger.Pose && !animation.Stays;
+            var temporary = animation.Trigger == BodyRigTrigger.Strike || animation.Trigger == BodyRigTrigger.Pose && !animation.Stays;
             if (temporary && rig.Canvas == BodyRigRules.FrameSize)
                 continue;
 

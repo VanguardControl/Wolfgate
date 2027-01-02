@@ -116,6 +116,9 @@ public sealed partial class BodyRigSystem
             return;
 
         var wanted = walk != null ? WalkDoll(uid, worn, walk, tiles, time) : Wanted(uid, worn, frameTime);
+        if (walk == null && !_shown.ContainsKey(uid))
+            wanted = Struck(uid, worn, frameTime) ?? wanted;
+
         if (wanted != worn.Posed)
             Pose(uid, worn, wanted);
     }

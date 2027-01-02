@@ -320,7 +320,7 @@ public sealed class WGMeleeImpactOverlay : Overlay
                 hue = _combat.DisplayColor(weapon, mode);
 
             // Brief fading weapon-sprite ghost smear along the swing or thrust path (skipped for fists).
-            if (weapon != effect.Subject && _entities.TryGetComponent<SpriteComponent>(weapon, out var weaponSprite))
+            if (weapon != effect.Subject && !effect.SwungByBody && _entities.TryGetComponent<SpriteComponent>(weapon, out var weaponSprite))
                 DrawWeaponSmear(handle, (weapon, weaponSprite), effect, dir, heading, mark, t, riposte, hue, eyeRotation);
         }
 

@@ -82,6 +82,9 @@ public static class BodyRigCodec
     /// </summary>
     private const byte FlowVersion = 14;
 
+    /// <summary>The version that added strikes. Likewise only written for bodies with any, and refused by what can't read it.</summary>
+    private const byte StrikeVersion = 15;
+
     /// <summary>What a loop has where a walk has its pose, plus one: that it waits between plays.</summary>
     private const byte WaitMark = 1;
 
@@ -156,7 +159,8 @@ public static class BodyRigCodec
     {
         var stream = new MemoryStream();
         stream.Write(Magic);
-        var version = Flows(rig) ? FlowVersion
+        var version = rig.Count(BodyRigTrigger.Strike) > 0 ? StrikeVersion
+            : Flows(rig) ? FlowVersion
             : IsFitted(rig) ? FitVersion
             : rig.Parts.Exists(part => part.Visor) ? VisorVersion // WOLFGATE(RaceProtogen)
             : rig.Anchors.Exists(anchor => anchor.IsScaled) ? ScaleVersion
@@ -241,7 +245,7 @@ public static class BodyRigCodec
     {
         return rig.Anchors.Exists(anchor => anchor.IsFitted)
                || rig.Parts.Exists(part => !part.Cloth.IsEmpty)
-               || rig.Animations.Exists(animation => IsPoseWalk(animation) || TimingOf(animation) != 0 || animation.Frames.Exists(IsFitted));
+               || rig.Animations.Exists(animation => IsOfPose(animation) || TimingOf(animation) != 0 || animation.Frames.Exists(IsFitted));
     }
 
     private static bool IsFitted(BodyRigFrame frame)
@@ -339,9 +343,10 @@ public static class BodyRigCodec
             : (byte) 0;
     }
 
-    private static bool IsPoseWalk(BodyRigAnimation animation)
+    /// <summary>Whether an animation is a pose's walk or strike.</summary>
+    private static bool IsOfPose(BodyRigAnimation animation)
     {
-        return animation.Trigger == BodyRigTrigger.Walk && animation.Pose >= 0;
+        return animation.Trigger is BodyRigTrigger.Walk or BodyRigTrigger.Strike && animation.Pose >= 0;
     }
 
     /// <summary>Whether a body has anything that only <see cref="TurnVersion"/> can hold.</summary>
@@ -523,7 +528,7 @@ public static class BodyRigCodec
 
             if (version >= FitVersion)
             {
-                stream.WriteByte(IsPoseWalk(animation) ? (byte) (animation.Pose + 1) : TimingOf(animation));
+                stream.WriteByte(IsOfPose(animation) ? (byte) (animation.Pose + 1) : TimingOf(animation));
                 switch (TimingOf(animation))
                 {
                     case WaitMark:
@@ -544,6 +549,11 @@ public static class BodyRigCodec
             {
                 stream.WriteByte((byte) animation.Gait);
                 stream.WriteByte((byte) animation.Stride);
+            }
+            else if (animation.Trigger == BodyRigTrigger.Strike)
+            {
+                stream.WriteByte((byte) animation.Blow);
+                stream.WriteByte((byte) animation.Attack);
             }
 
             stream.WriteByte((byte) animation.Frames.Count);
@@ -637,7 +647,7 @@ public static class BodyRigCodec
             }
 
             var version = bytes[at++];
-            if (version is < FirstVersion or > FlowVersion)
+            if (version is < FirstVersion or > StrikeVersion)
                 return null;
 
             var form = (BodyRigForm) bytes[at++];
@@ -871,6 +881,9 @@ public static class BodyRigCodec
         for (var i = 0; i < animations; i++)
         {
             var animation = new BodyRigAnimation { Trigger = (BodyRigTrigger) bytes[at++] };
+            if (animation.Trigger == BodyRigTrigger.Strike && version < StrikeVersion)
+                return false;
+
             if (version >= PoseVersion)
             {
                 animation.Name = ReadText(bytes, ref at);
@@ -891,6 +904,8 @@ public static class BodyRigCodec
                 animation.From = bytes[at++] - 1;
             else if (version >= FlowVersion && animation.Trigger == BodyRigTrigger.Walk)
                 (animation.Gait, animation.Stride) = ((BodyRigGait) bytes[at++], bytes[at++]);
+            else if (animation.Trigger == BodyRigTrigger.Strike)
+                (animation.Blow, animation.Attack) = ((BodyRigBlow) bytes[at++], (BodyRigAttack) bytes[at++]);
 
             var frames = bytes[at++];
             total += frames;
@@ -954,10 +969,10 @@ public static class BodyRigCodec
         // And a loop may follow one after it.
         var loops = rig.Count(BodyRigTrigger.Loop);
         return rig.Animations.TrueForAll(animation =>
-            animation.Follows < loops && animation.From < poses && (animation.Pose < 0 || IsPoseWalk(animation) && animation.Pose < poses));
+            animation.Follows < loops && animation.From < poses && (animation.Pose < 0 || IsOfPose(animation) && animation.Pose < poses));
     }
 
-    /// <summary>Reads the pose a walk is for, or how long a loop waits or which it follows. False when that isn't well formed.</summary>
+    /// <summary>Reads the pose a walk or a strike is for, or how long a loop waits or which it follows. False when that isn't well formed.</summary>
     private static bool ReadTiming(byte[] bytes, ref int at, BodyRigAnimation animation)
     {
         var mark = bytes[at++];

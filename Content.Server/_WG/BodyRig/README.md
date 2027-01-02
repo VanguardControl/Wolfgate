@@ -93,6 +93,11 @@ again. A pose starts from standing or from another pose, and its frames play bac
 pose by the same way, quickly, unless its player set it to be kept while moving. Falling and passing out end it at once. A pose that is
 kept can have a walk and a run of its own, which play while its wearer moves. Their frames count toward the same limits.
 
+A body can deal blows with large melee weapons in its own way: swings that take turns for light blows, and a windup and a release for
+heavy ones, for all attack modes or one of them, standing or in a pose it holds. The weapon in its hand is moved by the frames, and
+the copy of it that the game otherwise swings is left out. This is only looks: damage, reach and timing are the weapon's. Strikes can't
+be made in the studio yet; `Docs/_WG/BodyRig/DESIGN.md` lists what that takes.
+
 Parts can have loops, up to `wg.body_rig.max_loops` for a body (6; 0 turns them off): frames that change only that part
 and what hangs from it, such as a tail, ears or eyes. Each plays always, while its wearer stands or moves, or with an
 action button like a pose's. One that starts over can wait a random time between plays, up to five minutes, or start
@@ -272,6 +277,7 @@ outfits on every body, and asserts that every garment comes out unchanged on the
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Drape.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Drape.cs)
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Edge.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Edge.cs)
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Errors.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Errors.cs)
+- [`Content.Client/_WG/BodyRig/BodyRigSystem.Fight.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Fight.cs)
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Fire.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Fire.cs)
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Fit.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Fit.cs)
 - [`Content.Client/_WG/BodyRig/BodyRigSystem.Flow.cs`](../../../Content.Client/_WG/BodyRig/BodyRigSystem.Flow.cs)
@@ -318,6 +324,7 @@ outfits on every body, and asserts that every garment comes out unchanged on the
 - [`Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigSpawnTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigSpawnTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigSplitTailTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigSplitTailTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigStatsTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigStatsTest.cs)
+- [`Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigStrikePlayTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigStrikePlayTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigUnderwearTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigUnderwearTest.cs)
 - [`Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigUninitializedTest.cs`](../../../Content.IntegrationTests/Tests/_WG/BodyRig/BodyRigUninitializedTest.cs)
 
@@ -337,6 +344,7 @@ outfits on every body, and asserts that every garment comes out unchanged on the
 - [`Content.Tests/_WG/BodyRig/BodyRigSeatTest.cs`](../../../Content.Tests/_WG/BodyRig/BodyRigSeatTest.cs)
 - [`Content.Tests/_WG/BodyRig/BodyRigSizeTest.cs`](../../../Content.Tests/_WG/BodyRig/BodyRigSizeTest.cs)
 - [`Content.Tests/_WG/BodyRig/BodyRigSlantTest.cs`](../../../Content.Tests/_WG/BodyRig/BodyRigSlantTest.cs)
+- [`Content.Tests/_WG/BodyRig/BodyRigStrikeTest.cs`](../../../Content.Tests/_WG/BodyRig/BodyRigStrikeTest.cs)
 - [`Content.Tests/_WG/BodyRig/BodyRigTestPixels.cs`](../../../Content.Tests/_WG/BodyRig/BodyRigTestPixels.cs)
 
 ### Prototypes
@@ -420,6 +428,8 @@ outfits on every body, and asserts that every garment comes out unchanged on the
 - [`Content.Client/UserInterface/Systems/Character/Windows/CharacterWindow.xaml`](../../../Content.Client/UserInterface/Systems/Character/Windows/CharacterWindow.xaml)
   - the bodyRig xmlns, for the sprite view below
   - a view that places a custom body's hair and items for the facing it shows, with its xmlns
+- [`Content.Client/Weapons/Melee/MeleeWeaponSystem.cs`](../../../Content.Client/Weapons/Melee/MeleeWeaponSystem.cs): a custom body may swing its weapon itself
+- [`Content.Client/Weapons/Melee/MeleeWeaponSystem.Effects.cs`](../../../Content.Client/Weapons/Melee/MeleeWeaponSystem.Effects.cs): a body that swings the weapon in its hands needs no second one flying past it
 - [`Content.IntegrationTests/PoolManager.Cvars.cs`](../../../Content.IntegrationTests/PoolManager.Cvars.cs): tests count ticks until a frame shows, which another thread doesn't keep to; its own tests turn it on
 - [`Content.Server.Database/Model.cs`](../../../Content.Server.Database/Model.cs)
   - player-made bodies and each player's library of them
