@@ -115,6 +115,9 @@ public sealed partial class WGCrossingSystem : EntitySystem
         }
     }
 
+    /// <summary>Has the other server asked at once. For tests.</summary>
+    internal void AskNow() => _nextRoom = default;
+
     /// <summary>Tells the other server how full this one is, and asks the same of it.</summary>
     private async Task TellRoom()
     {

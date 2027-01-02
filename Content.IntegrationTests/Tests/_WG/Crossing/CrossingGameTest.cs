@@ -1,0 +1,202 @@
+#nullable enable
+using System.Linq;
+using Content.IntegrationTests.Pair;
+using Content.IntegrationTests.Tests._WG.SideServer;
+using Content.Server._WG.Crossing;
+using Content.Server._WG.SideServer;
+using Content.Server.Database;
+using Content.Shared._WG.Crossing;
+using Content.Shared.Cargo.Components;
+using Content.Shared.GameTicking;
+using Content.Shared.Inventory;
+using Content.Shared.Preferences;
+using Content.Shared.Storage.EntitySystems;
+using Robust.Shared.GameObjects;
+using Robust.Shared.Map;
+
+namespace Content.IntegrationTests.Tests._WG.Crossing;
+
+/// <summary>Has whoever arrives in a test come out at one place.</summary>
+public sealed partial class CrossingPlaceSystem : EntitySystem
+{
+    public EntityCoordinates? Where;
+
+    public override void Initialize()
+    {
+        base.Initialize();
+        SubscribeLocalEvent((ref WGCrossingArrivalEvent args) => args.Where ??= Where);
+    }
+}
+
+/// <summary>A running game sends somebody to the other server on its database, and takes them back in.</summary>
+[TestFixture]
+public sealed class CrossingGameTest
+{
+    private const string Planet = "WGSurfaceMerak";
+
+    private static async Task Until(TestPair pair, Func<bool> done, string what)
+    {
+        await PoolManager.WaitUntil(pair.Server, done, maxTicks: 1200);
+        Assert.That(done(), Is.True, what);
+    }
+
+    /// <summary>Opens the way, as the other server has room.</summary>
+    private static async Task<WGCrossingSystem> Open(TestPair pair, SideGameTest.InRole role)
+    {
+        var crossing = pair.Server.System<WGCrossingSystem>();
+        await role.AsOther(() => role.Db.WGSetRoom(3, 80, "ss14://example.com:1212"));
+        await pair.Server.WaitPost(() =>
+        {
+            pair.Server.CfgMan.SetCVar(WGCrossingCVars.Enabled, true);
+            crossing.AskNow();
+        });
+        await Until(pair, () => crossing.Open, "the other server has room");
+        return crossing;
+    }
+
+    private static async Task Close(TestPair pair)
+    {
+        await pair.Server.WaitPost(() =>
+        {
+            pair.Server.CfgMan.SetCVar(WGCrossingCVars.Enabled, false);
+            pair.Server.System<CrossingPlaceSystem>().Where = null;
+        });
+    }
+
+    /// <summary>A backpack with these things in it, on their back.</summary>
+    private static async Task<EntityUid[]> Pack(TestPair pair, EntityUid body, params string[] things)
+    {
+        var made = new EntityUid[things.Length];
+        await pair.Server.WaitAssertion(() =>
+        {
+            var ents = pair.Server.EntMan;
+            var at = ents.GetComponent<TransformComponent>(body).Coordinates;
+            var bag = ents.SpawnAtPosition("ClothingBackpack", at);
+            Assert.That(pair.Server.System<InventorySystem>().TryEquip(body, bag, "back", silent: true, force: true), Is.True);
+            for (var i = 0; i < things.Length; i++)
+            {
+                made[i] = ents.SpawnAtPosition(things[i], at);
+                Assert.That(pair.Server.System<SharedStorageSystem>().Insert(bag, made[i], out _, playSound: false), Is.True, things[i]);
+            }
+        });
+        return made;
+    }
+
+    private static int Count(TestPair pair, string proto)
+    {
+        return pair.Server.EntMan.GetEntities().Count(uid => pair.Server.EntMan.GetComponent<MetaDataComponent>(uid).EntityPrototype?.ID == proto);
+    }
+
+    private static async Task<bool> Leave(TestPair pair, SideGameTest.InRole role, WGCrossingSystem crossing, EntityUid body)
+    {
+        var left = false;
+        await role.Run(async () => left = await crossing.Leave(body, Planet));
+        return left;
+    }
+
+    /// <summary>What the game asks before it makes a new body for somebody.</summary>
+    private static async Task<bool> AskToJoin(TestPair pair)
+    {
+        var handled = false;
+        await pair.Server.WaitPost(() =>
+        {
+            var ev = new PlayerBeforeSpawnEvent(pair.Player!, new HumanoidCharacterProfile(), null, true, EntityUid.Invalid);
+            pair.Server.EntMan.EventBus.RaiseEvent(EventSource.Local, ev);
+            handled = ev.Handled;
+        });
+        return handled;
+    }
+
+    /// <summary>They leave, never get over and are back with what they took along.</summary>
+    [Test]
+    public async Task WhoeverTurnsRoundHasWhatTheyTook()
+    {
+        var (pair, body) = await SideGameTest.Player();
+        await using (var role = await SideGameTest.InRole.Begin(pair, WGSideRole.Side))
+        {
+            var ents = pair.Server.EntMan;
+            var crossing = await Open(pair, role);
+            var things = await Pack(pair, body, "Wrench", "SpaceCash100");
+            Assert.That(await Leave(pair, role, crossing, body), Is.True);
+            Assert.That(ents.Deleted(body), Is.True, "nothing of them stays");
+            Assert.That(Count(pair, "Wrench"), Is.Zero);
+            Assert.That(ents.EntityExists(things[1]) && ents.HasComponent<CashComponent>(things[1]), Is.True, "cash stays");
+
+            WolfgateCrossing? found = null;
+            await role.AsOther(async () => found = await role.Db.WGFindArrival(pair.Player!.UserId));
+            Assert.That((found?.Planet, found?.Data.Length > 1000), Is.EqualTo((Planet, true)));
+
+            // Until they ask, nothing pulls them back.
+            var place = await pair.CreateTestMap();
+            await pair.Server.WaitPost(() => pair.Server.System<CrossingPlaceSystem>().Where = place.GridCoords);
+            await pair.RunTicksSync(60);
+            Assert.That(Count(pair, "Wrench"), Is.Zero);
+
+            Assert.That(await AskToJoin(pair), Is.True, "no new body");
+            await Until(pair, () => pair.Player!.AttachedEntity is { } back && ents.EntityExists(back) && Count(pair, "Wrench") == 1, "they are back");
+            await pair.Server.WaitAssertion(() => Assert.That(ents.GetComponent<TransformComponent>(pair.Player!.AttachedEntity!.Value).MapUid, Is.EqualTo(place.MapUid)));
+            await role.AsOther(async () => Assert.That(await role.Db.WGFindArrival(pair.Player!.UserId), Is.Null, "and nobody waits for them over there"));
+            Assert.That(await AskToJoin(pair), Is.False);
+            await Close(pair);
+        }
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>They are on the other server by the time this one unpacks them.</summary>
+    [Test]
+    public async Task NobodyIsOnBothServers()
+    {
+        var (pair, body) = await SideGameTest.Player();
+        await using (var role = await SideGameTest.InRole.Begin(pair, WGSideRole.Side))
+        {
+            var crossing = await Open(pair, role);
+            await Pack(pair, body, "Wrench");
+            Assert.That(await Leave(pair, role, crossing, body), Is.True);
+            await role.AsOther(async () =>
+            {
+                var found = await role.Db.WGFindArrival(pair.Player!.UserId);
+                Assert.That(await role.Db.WGArrive(found!.Id, settled: true), Is.True);
+            });
+
+            var place = await pair.CreateTestMap();
+            await pair.Server.WaitPost(() => pair.Server.System<CrossingPlaceSystem>().Where = place.GridCoords);
+            Assert.That(await AskToJoin(pair), Is.True);
+            await pair.RunTicksSync(300);
+            await role.Run(() => Task.Delay(1500));
+            await pair.RunTicksSync(60);
+            Assert.That((Count(pair, "Wrench"), pair.Player!.AttachedEntity), Is.EqualTo((0, (EntityUid?) null)));
+            Assert.That(await AskToJoin(pair), Is.False, "they can play here with a new body");
+            await Close(pair);
+        }
+
+        await pair.CleanReturnAsync();
+    }
+
+    /// <summary>A deposit box decides what goes to Wolfden, and nobody gets there while it is full.</summary>
+    [Test]
+    public async Task WhatABoxRefusesStaysOnWolfgate()
+    {
+        var (pair, body) = await SideGameTest.Player();
+        await using (var role = await SideGameTest.InRole.Begin(pair, WGSideRole.Main))
+        {
+            var crossing = await Open(pair, role);
+            var things = await Pack(pair, body, "Wrench", "PassengerPDA", "SpaceCash100", "FoodBreadPlain");
+            await pair.Server.WaitAssertion(() =>
+            {
+                Assert.That(crossing.StaysBehind(body), Is.EquivalentTo(new[] { things[1], things[2] }));
+                Assert.That(Count(pair, "SafetyDepositBoxLarge"), Is.Zero, "the box was only asked");
+                Assert.That(crossing.WhyNot(body), Is.Null);
+            });
+
+            await role.AsOther(() => role.Db.WGSetRoom(80, 80, "ss14://example.com:1212"));
+            await pair.Server.WaitPost(crossing.AskNow);
+            await Until(pair, () => !crossing.Open, "it is full");
+            Assert.That(await Leave(pair, role, crossing, body), Is.False);
+            Assert.That(pair.Player!.AttachedEntity, Is.EqualTo((EntityUid?) body));
+            await Close(pair);
+        }
+
+        await pair.CleanReturnAsync();
+    }
+}
