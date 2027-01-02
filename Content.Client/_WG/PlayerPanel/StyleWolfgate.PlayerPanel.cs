@@ -83,6 +83,7 @@ public sealed partial class StyleWolfgate
                      (WGPanelStyle.Chip, PanelFlat(GlassLight, EdgeSoft, new Thickness(1), 6, 1)),
                      (WGPanelStyle.Edge, PanelFlat(Edge)),
                      (WGPanelStyle.EdgeSoft, PanelFlat(EdgeSoft)),
+                     (WGPanelStyle.Card, PanelFlat(GlassRaised, EdgeSoft, new Thickness(1), 9, 7)),
                  })
         {
             rules.Add(Element<PanelContainer>().Class(name).Prop(PanelContainer.StylePropertyPanel, box));
@@ -121,6 +122,18 @@ public sealed partial class StyleWolfgate
             rules.Add(Element<ContainerButton>().Class(WGPanelStyle.Key).Pseudo(pseudo)
                 .Prop(ContainerButton.StylePropertyStyleBox, PanelFlat(key, across: 4, down: 4))
                 .Prop(Control.StylePropertyModulateSelf, Color.White));
+        }
+
+        // A slot of the figure. What is held over one lights it up, and a picked one keeps its edge.
+        foreach (var pseudo in PlayerPanelPseudos)
+        {
+            var hover = pseudo is ContainerButton.StylePseudoClassHover or ContainerButton.StylePseudoClassPressed;
+            rules.Add(Element<ContainerButton>().Class(WGPanelStyle.Tile).Pseudo(pseudo)
+                .Prop(ContainerButton.StylePropertyStyleBox, PanelFlat(Ink, hover ? EdgeLight : EdgeSoft, new Thickness(1), 0, 0)));
+            rules.Add(Element<ContainerButton>().Class(WGPanelStyle.Tile).Class(WGPanelStyle.TilePicked).Pseudo(pseudo)
+                .Prop(ContainerButton.StylePropertyStyleBox, PanelFlat(Selection, Accent, new Thickness(1), 0, 0)));
+            rules.Add(Element<ContainerButton>().Class(WGPanelStyle.Tile).Class(WGPanelStyle.TileAimed).Pseudo(pseudo)
+                .Prop(ContainerButton.StylePropertyStyleBox, PanelFlat(GlassLight, Good, new Thickness(2), 0, 0)));
         }
 
         foreach (var (name, box) in new[]

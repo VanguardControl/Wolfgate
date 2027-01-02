@@ -70,6 +70,8 @@ namespace Content.Server.GameTicking
             Dictionary<NetUserId, HumanoidCharacterProfile> profiles,
             bool force)
         {
+            WGSeatReadyPlayers(readyPlayers, profiles); // WOLFGATE(JoinQueue): those without a seat in the round stay in the lobby
+
             // Allow game rules to spawn players by themselves if needed. (For example, nuke ops or wizard)
             RaiseLocalEvent(new RulePlayerSpawningEvent(readyPlayers, profiles, force));
 

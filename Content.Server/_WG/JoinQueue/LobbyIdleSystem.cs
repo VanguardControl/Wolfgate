@@ -29,6 +29,7 @@ public sealed partial class LobbyIdleSystem : EntitySystem
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private GameTicker _ticker = default!;
+    [Dependency] private WGSeatSystem _seats = default!;
 
     private readonly LobbyIdleList _idle = new();
     private TimeSpan _nextCheck;
@@ -110,11 +111,12 @@ public sealed partial class LobbyIdleSystem : EntitySystem
 
     private bool InLobby(ICommonSession session)
     {
-        // One an admin put in a body has no lobby screen, and reports no input.
+        // One an admin put in a body has no lobby screen, and reports no input. Someone in line for a seat is there to wait.
         return session.Status == SessionStatus.InGame
             && session.AttachedEntity == null
             && _ticker.PlayerGameStatuses.TryGetValue(session.UserId, out var status)
             && status != PlayerGameStatus.JoinedGame
+            && !_seats.IsWaiting(session.UserId)
             && !_admins.IsAdmin(session, includeDeAdmin: true);
     }
 }

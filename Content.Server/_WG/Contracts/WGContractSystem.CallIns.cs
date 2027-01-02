@@ -615,7 +615,7 @@ public sealed partial class WGContractSystem
         var now = _timing.CurTime;
         // Only work the caller's rank lets them take, since it is held for them alone.
         if (BoardStation() is not { } board
-            || RollOffer(_proto.Index<WGContractorPrototype>(contractor), ContractorHomes(), board, _players.PlayerCount, now,
+            || RollOffer(_proto.Index<WGContractorPrototype>(contractor), ContractorHomes(), board, _seats.InPlay, now,
                 maxTier: RankWith(holder, contractor).Tier) is not { } offer)
             return Loc.GetString("wg-contract-callin-no-work");
 

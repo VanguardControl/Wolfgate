@@ -1,8 +1,10 @@
 using System.Numerics;
 using Content.Server._WG.Planets;
 using Content.Server._WG.Wolfmed.Life;
+using Content.Server.Administration.Managers;
 using Content.Shared._CE.ZLevels.Core.Components;
 using Content.Shared.Body.Organ;
+using Content.Shared.Ghost;
 using Content.Shared.Mind.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Shuttles.Components;
@@ -20,7 +22,8 @@ namespace Content.Server._WG.Dormancy;
 
 /// <summary>
 /// Says whether a spot on a planet is near a player, so systems can leave planet ground nobody is on alone.
-/// Off-planet, and on a planet's orbit layer, everything is always active.
+/// Off-planet, and on a planet's orbit layer, everything is always active. A ghost is no player here (see
+/// <see cref="OnlyWatches"/>).
 /// </summary>
 public sealed partial class WGDormancySystem : EntitySystem
 {
@@ -30,6 +33,7 @@ public sealed partial class WGDormancySystem : EntitySystem
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private MobStateSystem _mobState = default!;
     [Dependency] private WolfmedLifeSystem _life = default!;
+    [Dependency] private IAdminManager _admins = default!;
 
     /// <summary>Side of an activity chunk, in metres.</summary>
     public const float ChunkSize = 16f;
@@ -42,6 +46,7 @@ public sealed partial class WGDormancySystem : EntitySystem
     private readonly HashSet<(EntityUid Network, Vector2i Chunk)> _active = new();
     private readonly HashSet<EntityUid> _activeNetworks = new();
     private readonly Dictionary<EntityUid, List<Vector2>> _viewers = new();
+    private readonly Dictionary<EntityUid, List<Vector2>> _attendees = new();
     private readonly Dictionary<EntityUid, EntityUid?> _networkOf = new();
     private TimeSpan _nextRefresh;
 
@@ -62,6 +67,8 @@ public sealed partial class WGDormancySystem : EntitySystem
     private EntityQuery<OrganComponent> _organQuery;
     private EntityQuery<MindContainerComponent> _mindQuery;
     private EntityQuery<PhysicsComponent> _physicsQuery;
+    private EntityQuery<GhostComponent> _ghostQuery;
+    private EntityQuery<ActorComponent> _actorQuery;
 
     public override void Initialize()
     {
@@ -76,6 +83,8 @@ public sealed partial class WGDormancySystem : EntitySystem
         _mindQuery = GetEntityQuery<MindContainerComponent>();
         _physicsQuery = GetEntityQuery<PhysicsComponent>();
         _ftlQuery = GetEntityQuery<FTLComponent>();
+        _ghostQuery = GetEntityQuery<GhostComponent>();
+        _actorQuery = GetEntityQuery<ActorComponent>();
 
         Subs.CVar(_cfg, WolfmedCVars.OffPlanetDormancy, value => _offPlanetDormancy = value, true);
         InitializeWellBodies();
@@ -182,14 +191,43 @@ public sealed partial class WGDormancySystem : EntitySystem
         return _activeNetworks.Contains(network);
     }
 
+    /// <summary>Whether a body is a ghost that isn't a signed-in admin's: it sees what it is near but keeps nothing awake.</summary>
+    public bool OnlyWatches(EntityUid body)
+    {
+        return _ghostQuery.HasComp(body) && !(_actorQuery.TryComp(body, out var actor) && _admins.IsAdmin(actor.PlayerSession));
+    }
+
     /// <summary>
-    /// Where on a planet anyone can see from: players' bodies (a vehicle, for someone in its cabin) and the eyes they
-    /// watch through. Positions are shared by every layer of the planet.
+    /// Where on a planet anyone can see from: players' bodies (a vehicle, for someone in its cabin), ghosts and the eyes
+    /// they watch through. Positions are shared by every layer of the planet. For what takes things out of sight; what
+    /// puts them to sleep where they stand asks <see cref="Attendees"/>.
     /// </summary>
     public IReadOnlyList<Vector2> Viewers(EntityUid network)
     {
         Refresh();
         return _viewers.TryGetValue(network, out var viewers) ? viewers : Array.Empty<Vector2>();
+    }
+
+    /// <summary>The <see cref="Viewers"/> of a planet without those who only watch.</summary>
+    public IReadOnlyList<Vector2> Attendees(EntityUid network)
+    {
+        Refresh();
+        return _attendees.TryGetValue(network, out var attendees) ? attendees : Array.Empty<Vector2>();
+    }
+
+    /// <summary>Whether anyone, a ghost too, is close enough to see a spot; true off-planet.</summary>
+    public bool IsSeenAt(EntityUid map, Vector2 worldPosition)
+    {
+        if (NetworkOf(map) is not { } network)
+            return true;
+
+        foreach (var viewer in Viewers(network))
+        {
+            if (Vector2.DistanceSquared(viewer, worldPosition) <= Range * Range)
+                return true;
+        }
+
+        return false;
     }
 
     /// <summary>The planet a map is a layer of, or null off-planet and on an orbit layer.</summary>
@@ -235,6 +273,11 @@ public sealed partial class WGDormancySystem : EntitySystem
             viewers.Clear();
         }
 
+        foreach (var attendees in _attendees.Values)
+        {
+            attendees.Clear();
+        }
+
         var reach = (int) MathF.Ceiling(Range / ChunkSize);
         RefreshOffPlanet();
         foreach (var session in _players.Sessions)
@@ -242,7 +285,8 @@ public sealed partial class WGDormancySystem : EntitySystem
             if (session.Status != SessionStatus.InGame || session.AttachedEntity is not { } body)
                 continue;
 
-            AddEyes(session, reach);
+            var attends = !OnlyWatches(body);
+            AddEyes(session, reach, attends);
 
             // In a vehicle's cabin a player is wherever the vehicle is.
             if (_occupantQuery.TryComp(body, out var occupant) && Exists(occupant.Vehicle))
@@ -251,15 +295,21 @@ public sealed partial class WGDormancySystem : EntitySystem
             if (!_xformQuery.TryComp(body, out var xform) || xform.MapUid is not { } map)
                 continue;
 
+            var position = _transform.GetWorldPosition(xform);
             if (NetworkOf(map) is not { } network)
             {
-                AddOffPlanetViewer(map, _transform.GetWorldPosition(xform), reach);
+                if (attends)
+                    AddOffPlanetViewer(map, position, reach);
+
                 continue;
             }
 
-            _activeNetworks.Add(network);
-            var position = _transform.GetWorldPosition(xform);
             _viewers.GetOrNew(network).Add(position);
+            if (!attends)
+                continue;
+
+            _attendees.GetOrNew(network).Add(position);
+            _activeNetworks.Add(network);
             var centre = ChunkOf(position);
             for (var x = -reach; x <= reach; x++)
             for (var y = -reach; y <= reach; y++)
@@ -270,17 +320,24 @@ public sealed partial class WGDormancySystem : EntitySystem
     }
 
     /// <summary>Notes the eyes a player watches through, such as a camera, as viewers of their planet.</summary>
-    private void AddEyes(ICommonSession session, int reach)
+    private void AddEyes(ICommonSession session, int reach, bool attends)
     {
         foreach (var eye in session.ViewSubscriptions)
         {
             if (!_xformQuery.TryComp(eye, out var xform) || xform.MapUid is not { } map)
                 continue;
 
+            var position = _transform.GetWorldPosition(xform);
             if (NetworkOf(map) is { } network)
-                _viewers.GetOrNew(network).Add(_transform.GetWorldPosition(xform));
-            else
-                AddOffPlanetViewer(map, _transform.GetWorldPosition(xform), reach);
+            {
+                _viewers.GetOrNew(network).Add(position);
+                if (attends)
+                    _attendees.GetOrNew(network).Add(position);
+            }
+            else if (attends)
+            {
+                AddOffPlanetViewer(map, position, reach);
+            }
         }
     }
 

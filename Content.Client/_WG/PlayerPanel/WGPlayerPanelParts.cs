@@ -48,6 +48,7 @@ public static class WGPanelStyle
     public const string Chip = "WGPanelChip";
     public const string Edge = "WGPanelEdge";
     public const string EdgeSoft = "WGPanelEdgeSoft";
+    public const string Card = "WGPanelCard";
 
     // Buttons.
     public const string Button = "WGPanelButton";
@@ -58,6 +59,9 @@ public static class WGPanelStyle
     public const string Key = "WGPanelKey";
     public const string Tight = "WGPanelTight";
     public const string Filter = "WGPanelFilter";
+    public const string Tile = "WGPanelTile";
+    public const string TilePicked = "WGPanelTilePicked";
+    public const string TileAimed = "WGPanelTileAimed";
 
     public static readonly string[] Colors = { Text, Muted, Accent, Good, Caution, Danger, Off };
 
@@ -74,6 +78,18 @@ public static class WGPanelStyle
         }
 
         label.AddStyleClass(color);
+    }
+
+    /// <summary>Gives a control a style class or takes it away.</summary>
+    public static void Toggle(Control control, string style, bool on)
+    {
+        if (on == control.HasStyleClass(style))
+            return;
+
+        if (on)
+            control.AddStyleClass(style);
+        else
+            control.RemoveStyleClass(style);
     }
 
     /// <summary>The color of a player's state, wherever it is written.</summary>

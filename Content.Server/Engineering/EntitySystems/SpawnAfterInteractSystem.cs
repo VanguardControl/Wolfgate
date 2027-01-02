@@ -70,6 +70,11 @@ namespace Content.Server.Engineering.EntitySystems
 
             EntityManager.SpawnEntity(component.Prototype, args.ClickLocation.SnapToGrid(grid));
 
+            // WOLFGATE(Cleanup) START: the hull sweep leaves alone what a player built on
+            var wgBuilt = new Content.Shared._WG.Cleanup.WGBuiltOnEvent(args.User);
+            RaiseLocalEvent(gridUid.Value, ref wgBuilt);
+            // WOLFGATE END
+
             if (component.RemoveOnInteract && stackComp == null)
                 QueueDel(uid); // Frontier: TryQueueDel<QueueDel
         }

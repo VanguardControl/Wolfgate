@@ -1,4 +1,5 @@
 using Content.Server._WG.Defcon;
+using Content.Server._WG.JoinQueue;
 using Content.Server._WG.Remade.Conversion;
 using Content.Server._WG.Wolfmed.Life;
 using Content.Server.Administration.Logs;
@@ -59,6 +60,7 @@ public sealed partial class WGChoirSystem : EntitySystem
     [Dependency] private SharedPopupSystem _popup = default!;
     [Dependency] private MobThresholdSystem _thresholds = default!;
     [Dependency] private Content.Server._WG.Ghost.GhostNoticeSystem _ghostNotice = default!;
+    [Dependency] private WGSeatSystem _seats = default!;
 
     public const string Faction = "WGChoir";
     private const string ActionPrototype = "WGChoirActionAnswer";
@@ -96,7 +98,7 @@ public sealed partial class WGChoirSystem : EntitySystem
             || HasComp<WGChoirMemberComponent>(mob)
             || HasComp<WGChoirOfferComponent>(mob)
             || _offered.Contains(session.UserId)
-            || _player.PlayerCount < _config.GetCVar(WGChoirCVars.MinPlayers)
+            || _seats.InPlay < _config.GetCVar(WGChoirCVars.MinPlayers)
             || Members() >= _config.GetCVar(WGChoirCVars.MaxMembers))
             return;
 

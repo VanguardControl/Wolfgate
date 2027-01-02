@@ -63,7 +63,7 @@ public sealed partial class WGContractSystem
     /// <summary>Planetside surveys, recoveries and constructions the board posts on a world that a holder's crew may take.</summary>
     private List<WGContractPrototype> SiteOfferTemplates(WGContractHolder holder, string world, Dictionary<string, EntityUid> homes)
     {
-        var players = _players.PlayerCount;
+        var players = _seats.InPlay;
         var crew = CrewSize(holder.User);
         var company = MobOf(holder) is { } mob ? CompOrNull<CompanyComponent>(mob)?.CompanyName.Id : null;
         return _proto.EnumeratePrototypes<WGContractPrototype>()

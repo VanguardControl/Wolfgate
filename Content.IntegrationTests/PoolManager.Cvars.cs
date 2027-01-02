@@ -70,6 +70,8 @@ public static partial class PoolManager
         ("wg.faction_lock.record", "false"), // WOLFGATE(FactionLock): a faction spawn would lock the pooled character for later tests
         ("wg.psionics.shrine.count", "0"), // WOLFGATE(Psionics): shrines are something other tests' maps don't expect
         ("wg.psionics.anomaly.auto", "false"), // WOLFGATE(Psionics): the anomaly would change the field under other tests
+        ("wg.world_budget.waits_ms", "0"), // WOLFGATE(WorldBudget): how slow a test machine is shouldn't shorten a wait; the module's own test turns both on
+        ("wg.world_budget.jobs_ms", "0"), // WOLFGATE(WorldBudget): the same for background jobs
         ("wg.body_rig.frames_ahead", "false"), // WOLFGATE(BodyRig): tests count ticks until a frame shows, which another thread doesn't keep to; its own tests turn it on
         (CCVars.StorageLimit.Name, "1")// Frontier: test failures with multiple storage
     };

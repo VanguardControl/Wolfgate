@@ -1,5 +1,8 @@
 using System.Diagnostics;
+using System.Linq;
 using Content.Shared._WG.Shards;
+using Content.Shared.Humanoid.Prototypes;
+using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
 
 namespace Content.Server._WG.Shards;
@@ -32,7 +35,7 @@ public sealed partial class WGShardSystem
     private Job? _practice;
     private int _turn;
 
-    private double Budget => _hurry ? HurrySliceMs : Ready ? _sliceMs : PracticeSliceMs;
+    private double Budget => _hurry ? HurrySliceMs : Ready || !_enabled ? _sliceMs : PracticeSliceMs;
 
     /// <summary>Whether this tick's time for zones is used up.</summary>
     private bool Spent => _tick.Elapsed.TotalMilliseconds >= Budget;
@@ -54,7 +57,17 @@ public sealed partial class WGShardSystem
             return;
         }
 
-        if (!Listed || _jobs.Count == 0)
+        if (!Listed)
+            return;
+
+        foreach (var shard in _released)
+        {
+            if (_shards.ContainsKey(shard.Id))
+                Steer(shard);
+        }
+
+        _released.Clear();
+        if (_jobs.Count == 0)
             return;
 
         _tick.Restart();
@@ -118,7 +131,10 @@ public sealed partial class WGShardSystem
 
         if (shard.Map is { } rest)
         {
-            Evacuate(rest);
+            // Whoever sleeps there is in the file that counts now, if there is one.
+            if (shard.File != null && shard.Goal != WGShardGoal.Gone)
+                SendToSleep(rest);
+            Evacuate(rest, false);
             QueueDel(rest);
         }
 
@@ -135,6 +151,7 @@ public sealed partial class WGShardSystem
         }
 
         _jobs.Clear();
+        _released.Clear();
         if (_practice == null)
             return;
 
@@ -190,6 +207,13 @@ public sealed partial class WGShardSystem
             yield return wait;
         }
 
+        // Bodies have most of the kinds of components there are, and each kind has code of its own to compile.
+        foreach (var species in _proto.EnumeratePrototypes<SpeciesPrototype>().Where(species => species.RoundStart).ToList())
+        {
+            SpawnAttachedTo(species.Prototype, new EntityCoordinates(shard.Map!.Value, default));
+            yield return default;
+        }
+
         foreach (var wait in GoAndReturn(shard, trips, null))
         {
             yield return wait;
@@ -208,7 +232,7 @@ public sealed partial class WGShardSystem
     /// </summary>
     public bool Travel(WGShard shard, int trips, Action<WGShard, int> report)
     {
-        if (shard.State != WGShardState.Awake || shard.Busy || shard.Map is not { } map || IsInhabited(map))
+        if (Keeps(shard) != WGShardKeep.Everything || shard.State != WGShardState.Awake || shard.Busy || shard.Map is not { } map || IsInhabited(map))
             return false;
 
         Start(shard, GoAndReturn(shard, trips, trip => report(shard, trip)));

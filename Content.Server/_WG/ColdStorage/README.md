@@ -18,10 +18,12 @@ within 128 m of for five minutes.
   whole sector reads those. A ship something is steering or firing the guns of (a drone, an NPC crew) counts as attended.
 - The grid itself stays awake: it drifts, collides, shows on radar and answers to its deed and to cleanup. Atmos leaves
   it out.
-- A viewer (a body, ghost, camera or announced jump exit) within `wg.stasis.range` (128 m) keeps a grid awake, and one
-  within `wg.stasis.wake_range` (96 m, never less than what players are sent) wakes it. A grid someone is about to see
-  is woken ahead of the budget, at most 20 ms a tick. Docked ships share the nearest viewer of any of them, and a
-  station has those of the ships docked to it.
+- A viewer (a body, camera, signed-in admin's ghost or announced jump exit) within `wg.stasis.range` (128 m) keeps a grid
+  awake, and one within `wg.stasis.wake_range` (96 m, never less than what players are sent) wakes it. A grid someone is
+  about to see is woken ahead of the budget, at most 20 ms a tick. Docked ships share the nearest viewer of any of them,
+  and a station has those of the ships docked to it.
+- Any other ghost wakes nothing and keeps nothing awake. It sees a grid in stasis standing still, and is never paused
+  itself. `Viewers` lists ghosts too, for the hull sweep, which deletes nothing anyone is looking at.
 - It also wakes for a split, a blast, a hit on its hull or shield, a collision, and a player taking a body aboard. An
   attack keeps it awake for two minutes, whether or not it was asleep.
 - A system that acts on a grid from afar calls `Wake`, or holds it with `Pin` and `Unpin`: ropes, tractor beams, the
@@ -35,7 +37,7 @@ within 128 m of for five minutes.
 `wg.stasis.enabled` alone covers grids with no owner: wrecks, derelicts and event grids. Then, one at a time,
 `wg.stasis.stations` (stations and points of interest) and `wg.stasis.npc_ships`. `wg.stasis.player_ships` adds deeded ships whose power is off. Keep each
 stage for a busy shift and compare with the one before: the p99 tick should be no worse, `wg_stasis_worst_tick_ms` under
-20 (it counts wakes other systems ask for too), and no grid should still be asleep when a player can see it.
+20 (it counts wakes other systems ask for too), and no grid should still be asleep when a player in a body can see it.
 
 Turning `wg.stasis.enabled` off wakes everything over the next ticks (`wg.stasis.drain_ms`, 5); `wg_stasis wakeall` does
 it at once. `wg_stasis` (Debug flag) counts grids by state, lists the largest asleep, and wakes, pins or unpins one.
