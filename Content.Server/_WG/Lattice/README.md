@@ -286,7 +286,7 @@ faction (the Choir's NPC ships and the Remade leave them be), is untouched by Dr
 and carry Scions inward as an antagonist. Admins get an alert for each offer and join, and joins are admin-logged.
 Removing `WGChoirMemberComponent` takes them out again. `wg.lattice.choir`, `wg.lattice.choir_min_players` (15),
 `wg.lattice.choir_max` (20) and `wg.lattice.choir_min_drift` (80) gate it. There is room for one Choir player to every ten
-online, never fewer than 3 or more than `choir_max`: 3 up to 39 players, 10 at 100, 17 at 175. Each Choir player adds 2 to the DEFCON
+players with a body, never fewer than 3 or more than `choir_max`: 3 up to 39 players, 10 at 100, 17 at 175. Each Choir player adds 2 to the DEFCON
 score, and each lost primary anchor 25 (`breachDefcon`) and holds DEFCON a step worse per anchor lost (one lost is at
 least 4, four is 1).
 

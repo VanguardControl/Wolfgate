@@ -201,7 +201,7 @@ public sealed class CathedralReturnedTest
         var layer = entMan.GetComponent<WGCathedralLayerComponent>(ground);
         await server.WaitPost(() =>
         {
-            // The song takes nobody with so few online.
+            // The song takes nobody with so few playing.
             server.CfgMan.SetCVar(WGChoirCVars.MinPlayers, 0);
             var died = entMan.SpawnAttachedTo("MobHuman", new EntityCoordinates(ground, layer.Centre + new Vector2(0.5f, -20.5f)));
             entMan.System<MetaDataSystem>().SetEntityName(died, "Test Subject");

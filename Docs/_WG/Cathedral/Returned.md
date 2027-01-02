@@ -22,7 +22,7 @@ Nobody on the world gives them a second look, and no visitor knows which of the 
 
 | | A pilgrim | One of the Choir |
 |---|---|---|
-| Places | One for each 10 players online, 3 to 16 | What the cap leaves (`WGChoirSystem.Cap` less `Members`) |
+| Places | One for each 10 players with a body, 3 to 16 | What the cap leaves (`WGChoirSystem.Cap` less `Members`) |
 | Body | A random human-sized species, robe, hood, candle | The same, with a Choir hand's kit |
 | Side | Their own | The Choir's, with the briefing and the role |
 | May leave | Yes, with a crew, or by the torn chapel | Yes |

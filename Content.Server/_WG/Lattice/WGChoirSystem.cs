@@ -72,7 +72,7 @@ public sealed partial class WGChoirSystem : EntitySystem
     /// <summary>Chance that answering the song turns the player Remade instead.</summary>
     private const float AbominationChance = 0.5f;
 
-    /// <summary>One Choir player is allowed for this many online.</summary>
+    /// <summary>One Choir player is allowed for this many with a body.</summary>
     private const int PlayersPerMember = 10;
 
     /// <summary>How many Choir players even a small round allows.</summary>
@@ -175,7 +175,7 @@ public sealed partial class WGChoirSystem : EntitySystem
         return count;
     }
 
-    /// <summary>How many Choir players a round with this many online allows, up to a most.</summary>
+    /// <summary>How many Choir players a round with this many in bodies allows, up to a most.</summary>
     public static int Cap(int players, int most)
     {
         return Math.Min(most, Math.Max(FewestMembers, players / PlayersPerMember));
@@ -193,7 +193,7 @@ public sealed partial class WGChoirSystem : EntitySystem
     /// <summary>How many more players this round allows the Choir.</summary>
     public int Room()
     {
-        return Math.Max(0, Cap(_player.PlayerCount, _config.GetCVar(WGChoirCVars.MaxMembers)) - Members());
+        return Math.Max(0, Cap(_seats.InPlay, _config.GetCVar(WGChoirCVars.MaxMembers)) - Members());
     }
 
     public override void Update(float frameTime)

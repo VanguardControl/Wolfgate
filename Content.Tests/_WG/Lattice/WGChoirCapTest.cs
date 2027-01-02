@@ -3,7 +3,7 @@ using NUnit.Framework;
 
 namespace Content.Tests._WG.Lattice;
 
-/// <summary>The Choir's size follows how many players are online.</summary>
+/// <summary>The Choir's size follows how many players have a body.</summary>
 [TestFixture]
 public sealed class WGChoirCapTest
 {

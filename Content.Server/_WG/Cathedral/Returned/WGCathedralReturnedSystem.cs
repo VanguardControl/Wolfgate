@@ -6,6 +6,7 @@ using Content.Server._WG.Cathedral.Laws;
 using Content.Server._WG.Cathedral.Nave;
 using Content.Server._WG.Cathedral.People;
 using Content.Server._WG.Cathedral.World;
+using Content.Server._WG.JoinQueue;
 using Content.Server._WG.Lattice;
 using Content.Server._WG.Wolfmed.Life;
 using Content.Server.Actions;
@@ -65,7 +66,7 @@ public sealed partial class WGCathedralReturnedComponent : Component
 /// <summary>Lets ghosts come back as a pilgrim or one of the Choir, with a new body and name and no sign that a player is in it.</summary>
 public sealed partial class WGCathedralReturnedSystem : EntitySystem
 {
-    /// <summary>One place as a pilgrim for so many players online, and the fewest and the most there are.</summary>
+    /// <summary>One place as a pilgrim for so many players with a body, and the fewest and the most there are.</summary>
     private const int PlayersPerPlace = 10, FewestPlaces = 3, MostPlaces = 16;
 
     private static readonly EntProtoId Body = "WGMobReturned", KeepTime = "WGActionKeepTime";
@@ -102,6 +103,7 @@ public sealed partial class WGCathedralReturnedSystem : EntitySystem
     [Dependency] private WGCathedralWorldSystem _world = default!;
     [Dependency] private WGChoirSystem _choir = default!;
     [Dependency] private WGKeepsTimeSystem _time = default!;
+    [Dependency] private WGSeatSystem _seats = default!;
     [Dependency] private WGTimetableSystem _table = default!;
 
     /// <summary>When each player last died this round, and what they were told of it.</summary>
@@ -258,7 +260,7 @@ public sealed partial class WGCathedralReturnedSystem : EntitySystem
                 taken++;
         }
 
-        return (Math.Max(0, Math.Clamp(_players.PlayerCount / PlayersPerPlace, FewestPlaces, MostPlaces) - taken), _choir.Open ? _choir.Room() : 0);
+        return (Math.Max(0, Math.Clamp(_seats.InPlay / PlayersPerPlace, FewestPlaces, MostPlaces) - taken), _choir.Open ? _choir.Room() : 0);
     }
 
     private void OnRequest(WGCathedralReturnRequestEvent msg, EntitySessionEventArgs args)

@@ -61,11 +61,11 @@ public sealed class WGChoirCVars
     public static readonly CVarDef<bool> Enabled =
         CVarDef.Create("wg.lattice.choir", true, CVar.SERVERONLY);
 
-    /// <summary>Fewest players online before anyone is offered it.</summary>
+    /// <summary>Fewest players with a body before anyone is offered it.</summary>
     public static readonly CVarDef<int> MinPlayers =
         CVarDef.Create("wg.lattice.choir_min_players", 15, CVar.SERVERONLY);
 
-    /// <summary>Most Choir players at once, however many are online.</summary>
+    /// <summary>Most Choir players at once, however many are playing.</summary>
     public static readonly CVarDef<int> MaxMembers =
         CVarDef.Create("wg.lattice.choir_max", 20, CVar.SERVERONLY);
 
