@@ -78,7 +78,7 @@ public sealed partial class WGDenHomeSystem
     public bool MayEnter(WGShard shard, NetUserId user) => TryGetHome(shard, out var home) && WGDenHomeRules.MayEnter(home, user);
 
     /// <summary>The name of an owner. Homes from before names were noted have it once their owner has been there again.</summary>
-    private string OwnerOf(WGDenHome home)
+    public string OwnerOf(WGDenHome home)
     {
         if (home.OwnerName.Length > 0)
             return home.OwnerName;

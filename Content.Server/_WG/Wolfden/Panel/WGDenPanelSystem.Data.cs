@@ -60,7 +60,7 @@ public sealed partial class WGDenPanelSystem
         return _zoneRows = _shards.Shards.Select(shard =>
         {
             _homes.TryGetHome(shard, out var home);
-            return new WGDenZoneRow(shard.Id, KindOf(shard), StateOf(shard), _homes.NameOf(shard), home?.OwnerName ?? "", home?.Shared ?? false,
+            return new WGDenZoneRow(shard.Id, KindOf(shard), StateOf(shard), _homes.NameOf(shard), home == null ? "" : _homes.OwnerOf(home), home?.Shared ?? false,
                 shard.Map is { } map ? players.GetValueOrDefault(map) : 0, people.GetValueOrDefault(shard), shard.Fault != null, home?.Visited);
         }).ToList();
     }
@@ -154,7 +154,7 @@ public sealed partial class WGDenPanelSystem
         return new WGDenHomeDetail
         {
             Owner = home.Owner,
-            OwnerName = home.OwnerName,
+            OwnerName = _homes.OwnerOf(home),
             Shared = home.Shared,
             Name = home.Name,
             Door = home.Door,
