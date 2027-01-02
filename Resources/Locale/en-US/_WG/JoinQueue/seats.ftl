@@ -10,6 +10,7 @@ wg-seat-chat-ending = You have a seat in the round but no body, and others are w
 wg-seat-chat-ended = Your seat went to a player who was waiting. You are at the front of the line. Press I'm Ready when you want to play again.
 wg-seat-chat-ended-skips = Your seat is gone, because you had no body for a while and others were waiting. You get a new one at once when you want to play again.
 wg-seat-chat-refused = The round is full. You are number { $position } of { $waiting } in line for a seat. You can use the lobby or observe while you wait.
+wg-seat-admin-offered = Player {$name} was offered a seat in the round by {$actor}.
 wg-seat-cryo-full = The round is full, so your body can't wake up yet. You are in line for a seat. Try again when one is free for you.
 
 wg-seat-panel-waiting = The Round Is Full

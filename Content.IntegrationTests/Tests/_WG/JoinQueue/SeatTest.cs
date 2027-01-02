@@ -1,4 +1,5 @@
 #nullable enable
+using System.Text.Json;
 using Content.Client._WG.JoinQueue;
 using Content.Client.Lobby;
 using Content.Client.UserInterface.Systems.Ghost.Widgets;
@@ -14,6 +15,7 @@ using Content.Server.Ghost.Roles;
 using Content.Server.Ghost.Roles.Components;
 using Content.Server.Station.Components;
 using Content.Server.Station.Systems;
+using Content.Server.Symphony;
 using Content.Shared._WG.Crossing;
 using Content.Shared._WG.JoinQueue;
 using Content.Shared.CCVar;
@@ -150,6 +152,55 @@ public sealed class SeatTest
             Assert.That(seats.InPlay, Is.EqualTo(1));
         });
         await client.WaitAssertion(() => Assert.That(mine.Matters, Is.False, "A player with a body is told of seats."));
+
+        await Return(pair);
+    }
+
+    /// <summary>The panel sees who is in line for a seat, and offers one though all are taken.</summary>
+    [Test]
+    public async Task ThePanelSeesTheLineAndOffersASeat()
+    {
+        await using var pair = await PoolManager.GetServerClient(new PoolSettings { InLobby = true, Dirty = true });
+        var server = pair.Server;
+        var mine = pair.Client.System<WGSeatClientSystem>();
+        var seats = server.System<WGSeatSystem>();
+        var panel = server.System<SymphonyQueueSystem>();
+        var player = pair.Player!;
+
+        await OneSeat(pair);
+        await server.WaitAssertion(() => Assert.That(panel.Snapshot().Seats, Is.Null, "There are seats before the round."));
+        await server.WaitPost(() => server.System<GameTicker>().StartRound(force: true));
+        var other = await server.AddDummySession();
+        await Spawn(pair, other);
+        await WaitFor(pair, () => seats.IsWaiting(player.UserId), "the player in the lobby to be in line");
+        await server.WaitAssertion(() =>
+        {
+            // Read the way the panel does, by the names on the wire.
+            var json = JsonSerializer.SerializeToNode(panel.Snapshot())!;
+            Assert.That(json["waiting"]!.AsArray(), Is.Empty, "A player in the lobby is on the queue screen.");
+            Assert.That(json["seats"]!["open"]!.GetValue<int>(), Is.EqualTo(1));
+            Assert.That(json["seats"]!["taken"]!.GetValue<int>(), Is.EqualTo(1));
+            Assert.That(json["seats"]!["offered"]!.GetValue<int>(), Is.Zero);
+            var waiting = json["seats"]!["waiting"]!.AsArray();
+            Assert.That(waiting, Has.Count.EqualTo(1));
+            Assert.That(waiting[0]!["user_id"]!.GetValue<string>(), Is.EqualTo(player.UserId.UserId.ToString()));
+            Assert.That(waiting[0]!["name"]!.GetValue<string>(), Is.EqualTo(player.Name));
+            Assert.That(waiting[0]!["state"]!.GetValue<string>(), Is.EqualTo("waiting"));
+            Assert.That(waiting[0]!["position"]!.GetValue<int>(), Is.EqualTo(1));
+            Assert.That(waiting[0]!["offer_seconds"], Is.Null);
+            Assert.That(waiting[0]!["watching"]!.GetValue<bool>(), Is.False);
+
+            Assert.That(panel.Admit(other.UserId, "tester"), Is.False, "Someone with a seat was offered one.");
+            Assert.That(panel.Admit(player.UserId, "tester"), Is.True);
+            Assert.That(panel.Admit(player.UserId, "tester"), Is.False, "A second click offered another seat.");
+            var now = panel.Snapshot().Seats!;
+            Assert.That(now.Taken, Is.EqualTo(2));
+            Assert.That(now.Offered, Is.EqualTo(1));
+            Assert.That(now.Waiting[0].State, Is.EqualTo("offered"));
+            Assert.That(now.Waiting[0].OfferSeconds, Is.InRange(1, (int) JoinQueueCVars.OfferSeconds.DefaultValue));
+        });
+        await pair.RunTicksSync(10);
+        await pair.Client.WaitAssertion(() => Assert.That(mine.State.Status, Is.EqualTo(WGSeatStatus.Offered)));
 
         await Return(pair);
     }

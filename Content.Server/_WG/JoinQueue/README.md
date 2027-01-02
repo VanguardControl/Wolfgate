@@ -48,6 +48,9 @@ one: admins who bypass the cap (`admin.bypass_max_players`), and players with th
 every seat taken they get one past the limit. They have no place in line either: when a seat of theirs ends they take
 another as soon as they want one.
 
+The panel's Join queue tab lists the line for seats too. Staff can offer one to anybody in line, ahead of the others and
+though all are taken. The player has the usual time to take it. If they don't and nobody else waits, they stay in line.
+
 `WGSeatSystem.InPlay` counts the players with a body. What grows with the number of players goes by it: encounters,
 campaigns, events, contracts and trade.
 
@@ -92,8 +95,10 @@ at least every ten seconds.
 
 The panel reads `GET /symphony/queue` (`SymphonyQueueSystem`): `enabled`, `players`, `cap`, `places` (held places included),
 `max_size`, `hold_seconds` and `waiting`, the connected players in order, each with `user_id`, `name`, `position`,
-`waited_seconds`, `estimate_seconds` (null while unknown) and `admin`. `POST /symphony/queue/admit` calls
-`JoinQueueManager.LetIn`.
+`waited_seconds`, `estimate_seconds` (null while unknown) and `admin`. `seats` is null without a round or without seats, and
+otherwise has `open`, `taken` (held and offered ones included), `offered` and its own `waiting`, with the fields above and
+`state` (`waiting`, `paused` for those who let others go first, or `offered`), `offer_seconds` and `watching` (as a ghost).
+`POST /symphony/queue/admit` calls `JoinQueueManager.LetIn`, then `WGSeatSystem.LetIn`.
 
 `LobbyIdleSystem` checks the lobby once a second, and `LobbyIdleList` keeps the clocks and picks who is warned and
 removed; seats without a body go by it too. The client's `LobbyActivitySystem` sends `LobbyActivityEvent` at most every ten seconds.
@@ -118,6 +123,7 @@ the player was let in: the screen says so until the lobby or the game takes over
 - [`Content.Server/_WG/JoinQueue/LobbyIdleSystem.cs`](LobbyIdleSystem.cs)
 - [`Content.Server/_WG/JoinQueue/WGSeatBook.cs`](WGSeatBook.cs)
 - [`Content.Server/_WG/JoinQueue/WGSeatSystem.cs`](WGSeatSystem.cs)
+- [`Content.Server/_WG/JoinQueue/WGSeatSystem.Panel.cs`](WGSeatSystem.Panel.cs)
 
 ### Shared
 
