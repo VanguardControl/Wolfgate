@@ -55,6 +55,9 @@ public sealed partial class WGSeatSystem : EntitySystem
     /// <summary>Seats that are taken, held for someone or on offer.</summary>
     public int Used => _book.Used;
 
+    /// <summary>Connected players in line who would take a free seat now.</summary>
+    public int ReadyInLine => Running ? _book.ReadyInLine : 0;
+
     /// <summary>Seats someone was offered and hasn't taken yet.</summary>
     public int Offers => _book.Offers;
 

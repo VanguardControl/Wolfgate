@@ -357,10 +357,12 @@ public sealed class SeatTest
         await WaitFor(pair, () => load.Plan is { Seats: 3 }, "the server to find room for two more");
         Assert.That(queue.Seats, Is.EqualTo(1));
         Assert.That(seats.IsWaiting(other.UserId), Is.True);
+        Assert.That(seats.ReadyInLine, Is.EqualTo(1));
 
         await server.WaitPost(() => cfg.SetCVar(WGSeatLoadCVars.Enabled, true));
         await WaitFor(pair, () => queue.Seats == 3, "the seats to open");
         await WaitFor(pair, () => seats.ViewOf(other).Status == WGSeatStatus.Offered, "the one who waits to be offered a seat");
+        Assert.That(seats.ReadyInLine, Is.Zero, "Someone with an offer still counts as waiting for one.");
 
         // The soft cap is above everything.
         await server.WaitPost(() => cfg.SetCVar(CCVars.SoftMaxPlayers, 2));

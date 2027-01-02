@@ -75,8 +75,8 @@ When the server gets busier, seats nobody has close at once. Nobody loses a seat
 of someone who leaves closes too while there are more than `wg.join_queue.seats`. Each round starts with that number.
 
 `WGSeatPlanner` holds the rules. The gauge `wg_seats` has the seats that are open and taken, those there would be by the
-load, and the players in line. `wg_seats_load_ms` has the limit and the three parts above. At most every five minutes the
-log says how many seats there are by the load, and why.
+load, and the players in line who would take one now. `wg_seats_load_ms` has the limit and the three parts above. At most
+every five minutes the log says how many seats there are by the load, and why.
 
 The growth and the costs were measured on WUFF between 26 December 2026 and 2 January 2027, with up to 137 players in the
 round. Set `wg.join_queue.load_growth_ms` lower once a round grows less.
