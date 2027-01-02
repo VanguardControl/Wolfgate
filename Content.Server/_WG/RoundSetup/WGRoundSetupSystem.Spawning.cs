@@ -1,4 +1,5 @@
 using System.Linq;
+using Content.Server._WG.Crossing;
 using Content.Server._WG.JoinQueue;
 using Content.Server._NF.Station.Components;
 using Content.Server.Administration.Managers;
@@ -31,6 +32,7 @@ public sealed partial class WGRoundSetupSystem
     [Dependency] private StationJobsSystem _jobs = default!;
     [Dependency] private StationSpawningSystem _spawning = default!;
     [Dependency] private WGSeatSystem _seats = default!;
+    [Dependency] private WGCrossingSystem _crossing = default!;
 
     /// <summary>How long a crew whose ship found no room waits before the same ship and start are tried again.</summary>
     private static readonly TimeSpan PlacementRetryDelay = TimeSpan.FromSeconds(5);
@@ -266,6 +268,14 @@ public sealed partial class WGRoundSetupSystem
         var member = lobby.Members[session.UserId];
         if (!CanEnter(session) || member.Spawned || member.Job == null || !CanSpawnRole(lobby, session))
             return false;
+
+        // Before anybody pays: whoever is on their way between the two servers gets the body they have.
+        if (_crossing.TakesBack(session.UserId))
+        {
+            error = "wg-crossing-wait";
+            return false;
+        }
+
         if (!CanDeployFaction(lobby))
         {
             error = "wg-round-setup-faction-balance";
