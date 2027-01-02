@@ -66,6 +66,7 @@ public abstract partial class SharedCryoSleepSystem : EntitySystem
         BodyMissing,
         NoCryopodAvailable,
         NotAGhost,
-        Disabled
+        Disabled,
+        RoundFull, // WOLFGATE(JoinQueue): no seat in the round is free
     }
 }

@@ -1,3 +1,4 @@
+using Content.Server._WG.JoinQueue;
 using Content.Server.GameTicking;
 using Content.Server.Ghost.Roles;
 using Content.Shared._WG.Xenonids.Egg;
@@ -30,6 +31,7 @@ public sealed partial class XenoEggRoleSystem : EntitySystem
     [Dependency] private IConfigurationManager _config = default!;
     [Dependency] private SharedMindSystem _mind = default!;
     [Dependency] private ContainerSystem _container = default!;
+    [Dependency] private WGSeatSystem _seats = default!;
 
     public override void Initialize()
     {
@@ -152,6 +154,10 @@ public sealed partial class XenoEggRoleSystem : EntitySystem
         //TODO RMC14 parasite bans should be checked here
         _ui.CloseUi(ent, XenoParasiteGhostUI.Key);
 
-        return UserCheck(user);
+        if (!UserCheck(user))
+            return false;
+
+        // A parasite takes a seat in the round like any other body.
+        return !_actor.TryGetSession(user, out var session) || session == null || _seats.TryTake(session);
     }
 }

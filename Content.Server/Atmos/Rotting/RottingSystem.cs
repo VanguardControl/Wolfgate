@@ -1,6 +1,7 @@
 using Content.Server.Atmos.EntitySystems;
 using Content.Server.Body.Components;
 using Content.Server.Temperature.Components;
+using Content.Server._WG.WorldBudget; // WOLFGATE(WorldBudget)
 using Content.Shared.Atmos;
 using Content.Shared.Atmos.Rotting;
 using Content.Shared.Damage;
@@ -16,6 +17,7 @@ public sealed partial class RottingSystem : SharedRottingSystem
     [Dependency] private AtmosphereSystem _atmosphere = default!;
     [Dependency] private ContainerSystem _container = default!;
     [Dependency] private DamageableSystem _damageable = default!;
+    [Dependency] private WGWorldBudgetSystem _wgBudget = default!; // WOLFGATE(WorldBudget)
 
     private bool _wgBehind; // WOLFGATE(Performance): something still owes updates after the last walk
 
@@ -81,7 +83,8 @@ public sealed partial class RottingSystem : SharedRottingSystem
         {
             if (_timing.CurTime < perishable.RotNextUpdate)
                 continue;
-            perishable.RotNextUpdate += perishable.PerishUpdateRate;
+            var wgEvery = perishable.PerishUpdateRate * _wgBudget.JobPace; // WOLFGATE(WorldBudget): less often while the server is busy, each time for as long as it takes
+            perishable.RotNextUpdate += wgEvery; // WOLFGATE(WorldBudget)
             _wgBehind |= _timing.CurTime >= perishable.RotNextUpdate; // WOLFGATE(Performance): caught up a tick at a time
 
             var stage = PerishStage((uid, perishable), MaxStages);
@@ -94,7 +97,7 @@ public sealed partial class RottingSystem : SharedRottingSystem
             if (IsRotten(uid) || !IsRotProgressing(uid, perishable))
                 continue;
 
-            perishable.RotAccumulator += perishable.PerishUpdateRate * GetRotRate(uid);
+            perishable.RotAccumulator += wgEvery * GetRotRate(uid); // WOLFGATE(WorldBudget)
             if (perishable.RotAccumulator >= perishable.RotAfter)
             {
                 var rot = AddComp<RottingComponent>(uid);
@@ -107,16 +110,17 @@ public sealed partial class RottingSystem : SharedRottingSystem
         {
             if (_timing.CurTime < rotting.NextRotUpdate) // This is where it starts to get noticable on larger animals, no need to run every second
                 continue;
-            rotting.NextRotUpdate += rotting.RotUpdateRate;
+            var wgEvery = rotting.RotUpdateRate * _wgBudget.JobPace; // WOLFGATE(WorldBudget)
+            rotting.NextRotUpdate += wgEvery; // WOLFGATE(WorldBudget)
             _wgBehind |= _timing.CurTime >= rotting.NextRotUpdate; // WOLFGATE(Performance): caught up a tick at a time
 
             if (!IsRotProgressing(uid, perishable))
                 continue;
-            rotting.TotalRotTime += rotting.RotUpdateRate * GetRotRate(uid);
+            rotting.TotalRotTime += wgEvery * GetRotRate(uid); // WOLFGATE(WorldBudget)
 
             if (rotting.DealDamage)
             {
-                var damage = rotting.Damage * rotting.RotUpdateRate.TotalSeconds;
+                var damage = rotting.Damage * wgEvery.TotalSeconds; // WOLFGATE(WorldBudget)
                 _damageable.TryChangeDamage(uid, damage, true, false);
             }
 
@@ -135,7 +139,7 @@ public sealed partial class RottingSystem : SharedRottingSystem
                 continue;
             // We need a way to get the mass of the mob alone without armor etc in the future
             // or just remove the mass mechanics altogether because they aren't good.
-            var molRate = perishable.MolsPerSecondPerUnitMass * (float)rotting.RotUpdateRate.TotalSeconds;
+            var molRate = perishable.MolsPerSecondPerUnitMass * (float)wgEvery.TotalSeconds; // WOLFGATE(WorldBudget)
             var tileMix = _atmosphere.GetTileMixture(uid, excite: true);
             tileMix?.AdjustMoles(Gas.Ammonia, molRate * physics.FixturesMass);
         }
